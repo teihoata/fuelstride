@@ -8,6 +8,7 @@ import { createPostgresDatabase, type PostgresDatabaseHandle } from './db/client
 import { errorName } from './errors.js';
 import { JobRunner, type JobHandler, type JobHandlers } from './jobs/runner.js';
 import { createMealJobHandlers } from './jobs/meals/index.js';
+import { createPlanJobHandlers } from './jobs/plans/index.js';
 import { seedRecipeLibrary } from './jobs/meals/seed.js';
 import { createLogger } from './logger.js';
 
@@ -56,6 +57,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
   const app = runtime.app;
   const handlers: JobHandlers = new Map<string, JobHandler>([
     ...createMealJobHandlers(runtime.deps),
+    ...createPlanJobHandlers(runtime.deps),
     ...createDataJobHandlers(database.db),
     ...(options.handlers ?? []),
   ]);

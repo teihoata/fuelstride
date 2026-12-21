@@ -1,8 +1,6 @@
 import {
   GenerateMealPlanBodySchema,
   MealPlanParamsSchema,
-  MealPlanSchema,
-  ProposalParamsSchema,
   UpdateMealPlanBodySchema,
   validateMealPlan,
   type MealPlan,
@@ -12,7 +10,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
-import { consents, mealPlans, proposals, recipes } from '../db/schema.js';
+import { consents, mealPlans, recipes } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
@@ -21,12 +19,11 @@ import { sessionUser } from '../http/session.js';
 import { loadProfile, loadRecipes } from '../jobs/meals/data.js';
 import { MEAL_PLAN_JOB_KIND } from '../jobs/meals/index.js';
 import { enqueueJob } from '../jobs/runner.js';
-import { toMealPlan, toProposal } from './mappers.js';
+import { toMealPlan } from './mappers.js';
 
 export type GenerateMealPlanBody = z.infer<typeof GenerateMealPlanBodySchema>;
 export type UpdateMealPlanBody = z.infer<typeof UpdateMealPlanBodySchema>;
 export type MealPlanParams = z.infer<typeof MealPlanParamsSchema>;
-export type ProposalParams = z.infer<typeof ProposalParamsSchema>;
 
 function bodyValidation(path: string, message: string): ApiError {
   return new ApiError('validation_error', 'Invalid request', [
@@ -242,63 +239,5 @@ export function registerMealPlanRoutes(
         };
       },
     ),
-  );
-
-  // Proposal acceptance is scoped here for meal plans until the shared proposals API lands with
-  // the training plan task. Accepting archives the previous active plan and activates this one in
-  // a single transaction; other proposal kinds are left to that shared route.
-  app.post(
-    '/v1/proposals/:id/accept',
-    guard,
-    defineRoute<ProposalParams>('accept-proposal', async ({ c, params }) => {
-      const user = sessionUser(c);
-      const at = now();
-      const accepted = await db.transaction(async (tx) => {
-        const proposalRows = await tx
-          .select()
-          .from(proposals)
-          .where(and(eq(proposals.id, params.id), eq(proposals.userId, user.id)))
-          .limit(1)
-          .for('update');
-        const proposal = proposalRows[0];
-        if (proposal === undefined) throw new ApiError('not_found', 'Proposal not found.');
-        if (proposal.status !== 'pending') {
-          throw new ApiError('conflict', 'That proposal has already been decided.');
-        }
-        if (proposal.kind !== 'meal_plan') {
-          throw new ApiError('conflict', 'Only meal plan proposals can be accepted here.');
-        }
-        const parsed = MealPlanSchema.safeParse(proposal.payload);
-        if (!parsed.success) {
-          throw new ApiError('validation_error', 'The proposed meal plan is not valid.');
-        }
-        const plan = parsed.data;
-        if (plan.userId !== user.id) {
-          throw new ApiError('conflict', 'The proposed meal plan belongs to another user.');
-        }
-        await tx
-          .update(mealPlans)
-          .set({ status: 'archived', updatedAt: at })
-          .where(and(eq(mealPlans.userId, user.id), eq(mealPlans.status, 'active')));
-        await tx.insert(mealPlans).values({
-          id: plan.id,
-          userId: user.id,
-          weekStart: plan.weekStart,
-          status: 'active',
-          days: plan.days,
-          createdAt: at,
-          updatedAt: at,
-        });
-        const updated = await tx
-          .update(proposals)
-          .set({ status: 'accepted', updatedAt: at })
-          .where(and(eq(proposals.id, proposal.id), eq(proposals.userId, user.id)))
-          .returning();
-        const row = updated[0];
-        if (row === undefined) throw new ApiError('not_found', 'Proposal not found.');
-        return row;
-      });
-      return { status: 200, body: toProposal(accepted) };
-    }),
   );
 }

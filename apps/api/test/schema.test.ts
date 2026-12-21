@@ -14,11 +14,13 @@ describe('database schema', () => {
       'meal_plans',
       'metric_samples',
       'otp_codes',
+      'planned_workouts',
       'profiles',
       'proposals',
       'recipes',
       'refresh_tokens',
       'sleep_sessions',
+      'training_plans',
       'users',
       'workouts',
     ]);
