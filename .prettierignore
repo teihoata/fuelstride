@@ -6,3 +6,5 @@ docs/
 contracts/
 android/
 ios/
+.github/workflows/android.yml
+.github/workflows/ios.yml
