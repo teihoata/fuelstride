@@ -295,6 +295,7 @@ internal object SampleData {
                 status = ConnectionStatus.CONNECTED,
                 available = true,
                 attribution = null,
+                policyNote = null,
                 connectedAt = "2026-12-01T09:00:00Z",
                 lastSyncedAt = "2026-12-20T21:00:00Z"
             )

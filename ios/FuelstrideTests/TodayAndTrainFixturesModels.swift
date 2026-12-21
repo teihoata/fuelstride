@@ -115,6 +115,7 @@ enum TestTrainFixtures {
               "status": "connected",
               "available": true,
               "attribution": null,
+              "policyNote": null,
               "connectedAt": "2026-12-01T09:00:00Z",
               "lastSyncedAt": "2026-12-21T05:00:00Z"
             }

@@ -13,7 +13,8 @@ func makeConnection(
     available: Bool = true
 ) throws -> Connection {
     let json = """
-    {"provider":"\(provider.rawValue)","status":"\(status.rawValue)","available":\(available),"attribution":null,"policyNote":null}
+    {"provider":"\(provider.rawValue)","status":"\(status.rawValue)","available":\(available),
+    "attribution":null,"policyNote":null}
     """
     return try StrictJSONDecoder().decode(Connection.self, from: Data(json.utf8))
 }
