@@ -47,14 +47,14 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] A05 Android Today and Train
 - [ ] A06 Android Fuel screens
 - [ ] A07 Android Shop screens
-- [ ] A08 Android Coach chat
+- [x] A08 Android Coach chat
 - [ ] A09 Android Settings screens
 - [ ] A10 Android release readiness
 
 ### iOS
 - [x] I01 iOS design system
 - [x] I02 iOS data layer
-- [ ] I03 iOS HealthKit sync
+- [x] I03 iOS HealthKit sync
 - [x] I04 iOS onboarding flow
 - [x] I05 iOS Today and Train
 - [x] I06 iOS Fuel screens
