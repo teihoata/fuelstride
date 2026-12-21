@@ -40,7 +40,7 @@ private fun sampleJob(id: String, status: JobStatus, error: ApiError? = null): J
     error = error
 )
 
-private class FakeTrainDataSource : TrainDataSource {
+internal class FakeTrainDataSource : TrainDataSource {
     var goalsFlow: Flow<Loadable<GoalListResponse>> = flowOf(content(SampleData.goals))
     var planFlow: Flow<Loadable<TrainingPlan>> = flowOf(content(SampleData.plan))
     var workoutsFlow: Flow<Loadable<WorkoutListResponse>> = flowOf(content(SampleData.workouts))
