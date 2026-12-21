@@ -198,27 +198,25 @@ public object GeneratedTokens {
 
     public data class DataColor(public val light: Long, public val dark: Long)
 
-    public object DataColors {
-        public object HeartRateZones {
-            public val zone1: DataColor = DataColor(light = 0xFF2F6BD8L, dark = 0xFF8AB4FFL)
-            public val zone2: DataColor = DataColor(light = 0xFF2E7D4FL, dark = 0xFF7FD49AL)
-            public val zone3: DataColor = DataColor(light = 0xFF7A5B00L, dark = 0xFFE6C34AL)
-            public val zone4: DataColor = DataColor(light = 0xFFB34A00L, dark = 0xFFFFB07AL)
-            public val zone5: DataColor = DataColor(light = 0xFFB3261EL, dark = 0xFFFF8A80L)
-        }
+    public object HeartRateZones {
+        public val zone1: DataColor = DataColor(light = 0xFF2F6BD8L, dark = 0xFF8AB4FFL)
+        public val zone2: DataColor = DataColor(light = 0xFF2E7D4FL, dark = 0xFF7FD49AL)
+        public val zone3: DataColor = DataColor(light = 0xFF7A5B00L, dark = 0xFFE6C34AL)
+        public val zone4: DataColor = DataColor(light = 0xFFB34A00L, dark = 0xFFFFB07AL)
+        public val zone5: DataColor = DataColor(light = 0xFFB3261EL, dark = 0xFFFF8A80L)
+    }
 
-        public object SleepStages {
-            public val awake: DataColor = DataColor(light = 0xFFA65E00L, dark = 0xFFFFC26BL)
-            public val light: DataColor = DataColor(light = 0xFF3F6FB5L, dark = 0xFF9CC2FFL)
-            public val deep: DataColor = DataColor(light = 0xFF3F4B9EL, dark = 0xFFA3AEFFL)
-            public val rem: DataColor = DataColor(light = 0xFF8A3FA0L, dark = 0xFFE0A6F0L)
-        }
+    public object SleepStages {
+        public val awake: DataColor = DataColor(light = 0xFFA65E00L, dark = 0xFFFFC26BL)
+        public val light: DataColor = DataColor(light = 0xFF3F6FB5L, dark = 0xFF9CC2FFL)
+        public val deep: DataColor = DataColor(light = 0xFF3F4B9EL, dark = 0xFFA3AEFFL)
+        public val rem: DataColor = DataColor(light = 0xFF8A3FA0L, dark = 0xFFE0A6F0L)
+    }
 
-        public object Macros {
-            public val protein: DataColor = DataColor(light = 0xFF2E7D5BL, dark = 0xFF7AD5AAL)
-            public val carbs: DataColor = DataColor(light = 0xFF8A6500L, dark = 0xFFF2C65CL)
-            public val fat: DataColor = DataColor(light = 0xFFA2477AL, dark = 0xFFF2A1C8L)
-        }
+    public object Macros {
+        public val protein: DataColor = DataColor(light = 0xFF2E7D5BL, dark = 0xFF7AD5AAL)
+        public val carbs: DataColor = DataColor(light = 0xFF8A6500L, dark = 0xFFF2C65CL)
+        public val fat: DataColor = DataColor(light = 0xFFA2477AL, dark = 0xFFF2A1C8L)
     }
 
     public object Shape {

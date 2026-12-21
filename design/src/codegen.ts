@@ -118,20 +118,18 @@ function renderKotlinDataColors(): string[] {
   const lines: string[] = [];
   lines.push('    public data class DataColor(public val light: Long, public val dark: Long)');
   lines.push('');
-  lines.push('    public object DataColors {');
   dataSets.forEach(([name, values], setIndex) => {
-    lines.push(`        public object ${name} {`);
+    lines.push(`    public object ${name} {`);
     for (const [colorName, color] of Object.entries(values)) {
       lines.push(
-        `            public val ${colorName}: DataColor = DataColor(light = ${kotlinArgb(color.light)}, dark = ${kotlinArgb(color.dark)})`,
+        `        public val ${colorName}: DataColor = DataColor(light = ${kotlinArgb(color.light)}, dark = ${kotlinArgb(color.dark)})`,
       );
     }
-    lines.push('        }');
+    lines.push('    }');
     if (setIndex < dataSets.length - 1) {
       lines.push('');
     }
   });
-  lines.push('    }');
   lines.push('');
   return lines;
 }
@@ -252,20 +250,18 @@ function renderSwiftDataColors(): string[] {
   lines.push('        public let dark: UInt32');
   lines.push('    }');
   lines.push('');
-  lines.push('    public enum DataColors {');
   dataSets.forEach(([name, values], setIndex) => {
-    lines.push(`        public enum ${name} {`);
+    lines.push(`    public enum ${name} {`);
     for (const [colorName, color] of Object.entries(values)) {
       lines.push(
-        `            public static let ${colorName} = DataColor(light: ${swiftArgb(color.light)}, dark: ${swiftArgb(color.dark)})`,
+        `        public static let ${colorName} = DataColor(light: ${swiftArgb(color.light)}, dark: ${swiftArgb(color.dark)})`,
       );
     }
-    lines.push('        }');
+    lines.push('    }');
     if (setIndex < dataSets.length - 1) {
       lines.push('');
     }
   });
-  lines.push('    }');
   lines.push('');
   return lines;
 }
@@ -281,7 +277,7 @@ function renderSwift(): string {
   ];
   lines.push('    public enum Seed: String, CaseIterable, Sendable {');
   for (const seed of SEED_NAMES) {
-    lines.push(`        case ${seed} = "${seed}"`);
+    lines.push(`        case ${seed}`);
   }
   lines.push('');
   lines.push('        public var hex: String {');

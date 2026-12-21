@@ -4,12 +4,12 @@ import Foundation
 
 public enum GeneratedTokens {
     public enum Seed: String, CaseIterable, Sendable {
-        case brand = "brand"
-        case ember = "ember"
-        case ocean = "ocean"
-        case violet = "violet"
-        case rose = "rose"
-        case gold = "gold"
+        case brand
+        case ember
+        case ocean
+        case violet
+        case rose
+        case gold
 
         public var hex: String {
             switch self {
@@ -144,27 +144,25 @@ public enum GeneratedTokens {
         public let dark: UInt32
     }
 
-    public enum DataColors {
-        public enum HeartRateZones {
-            public static let zone1 = DataColor(light: 0xFF2F6BD8, dark: 0xFF8AB4FF)
-            public static let zone2 = DataColor(light: 0xFF2E7D4F, dark: 0xFF7FD49A)
-            public static let zone3 = DataColor(light: 0xFF7A5B00, dark: 0xFFE6C34A)
-            public static let zone4 = DataColor(light: 0xFFB34A00, dark: 0xFFFFB07A)
-            public static let zone5 = DataColor(light: 0xFFB3261E, dark: 0xFFFF8A80)
-        }
+    public enum HeartRateZones {
+        public static let zone1 = DataColor(light: 0xFF2F6BD8, dark: 0xFF8AB4FF)
+        public static let zone2 = DataColor(light: 0xFF2E7D4F, dark: 0xFF7FD49A)
+        public static let zone3 = DataColor(light: 0xFF7A5B00, dark: 0xFFE6C34A)
+        public static let zone4 = DataColor(light: 0xFFB34A00, dark: 0xFFFFB07A)
+        public static let zone5 = DataColor(light: 0xFFB3261E, dark: 0xFFFF8A80)
+    }
 
-        public enum SleepStages {
-            public static let awake = DataColor(light: 0xFFA65E00, dark: 0xFFFFC26B)
-            public static let light = DataColor(light: 0xFF3F6FB5, dark: 0xFF9CC2FF)
-            public static let deep = DataColor(light: 0xFF3F4B9E, dark: 0xFFA3AEFF)
-            public static let rem = DataColor(light: 0xFF8A3FA0, dark: 0xFFE0A6F0)
-        }
+    public enum SleepStages {
+        public static let awake = DataColor(light: 0xFFA65E00, dark: 0xFFFFC26B)
+        public static let light = DataColor(light: 0xFF3F6FB5, dark: 0xFF9CC2FF)
+        public static let deep = DataColor(light: 0xFF3F4B9E, dark: 0xFFA3AEFF)
+        public static let rem = DataColor(light: 0xFF8A3FA0, dark: 0xFFE0A6F0)
+    }
 
-        public enum Macros {
-            public static let protein = DataColor(light: 0xFF2E7D5B, dark: 0xFF7AD5AA)
-            public static let carbs = DataColor(light: 0xFF8A6500, dark: 0xFFF2C65C)
-            public static let fat = DataColor(light: 0xFFA2477A, dark: 0xFFF2A1C8)
-        }
+    public enum Macros {
+        public static let protein = DataColor(light: 0xFF2E7D5B, dark: 0xFF7AD5AA)
+        public static let carbs = DataColor(light: 0xFF8A6500, dark: 0xFFF2C65C)
+        public static let fat = DataColor(light: 0xFFA2477A, dark: 0xFFF2A1C8)
     }
 
     public enum Shape {

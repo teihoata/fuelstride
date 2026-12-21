@@ -61,7 +61,7 @@ describe('renderGeneratedFiles', () => {
 
     expect(swift).toContain('import Foundation');
     expect(swift).toContain('public enum GeneratedTokens {');
-    expect(swift).toContain('case brand = "brand"');
+    expect(swift).toContain('case brand');
     expect(swift).toContain(`case .brand: "${SEED_COLOURS.brand}"`);
     expect(swift).toContain('public static let lightSchemes: [Seed: ColorScheme]');
     expect(swift).toContain('public static let darkSchemes: [Seed: ColorScheme]');

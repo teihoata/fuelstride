@@ -22,11 +22,11 @@ import Testing
     }
 
     @Test func readsGeneratedDataColours() {
-        #expect(GeneratedTokens.DataColors.HeartRateZones.zone1.light == 0xFF2F6BD8)
-        #expect(GeneratedTokens.DataColors.HeartRateZones.zone5.dark == 0xFFFF8A80)
-        #expect(GeneratedTokens.DataColors.SleepStages.deep.light == 0xFF3F4B9E)
-        #expect(GeneratedTokens.DataColors.SleepStages.rem.dark == 0xFFE0A6F0)
-        #expect(GeneratedTokens.DataColors.Macros.protein.light == 0xFF2E7D5B)
-        #expect(GeneratedTokens.DataColors.Macros.fat.dark == 0xFFF2A1C8)
+        #expect(GeneratedTokens.HeartRateZones.zone1.light == 0xFF2F6BD8)
+        #expect(GeneratedTokens.HeartRateZones.zone5.dark == 0xFFFF8A80)
+        #expect(GeneratedTokens.SleepStages.deep.light == 0xFF3F4B9E)
+        #expect(GeneratedTokens.SleepStages.rem.dark == 0xFFE0A6F0)
+        #expect(GeneratedTokens.Macros.protein.light == 0xFF2E7D5B)
+        #expect(GeneratedTokens.Macros.fat.dark == 0xFFF2A1C8)
     }
 }
