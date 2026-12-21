@@ -4,6 +4,7 @@ package nz.fuelstride.design
 
 import android.content.Context
 import android.os.Build
+import android.os.PowerManager
 import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -130,7 +131,8 @@ public fun systemReduceMotion(): Boolean {
 
 /**
  * Whether the system has disabled cross-window blur (Android 16's "Reduce blur effects" and some
- * manufacturers' reduce transparency settings turn this off).
+ * manufacturers' reduce transparency settings turn this off), or battery saver asks apps to avoid
+ * blurring.
  */
 @Composable
 public fun systemReduceTransparency(): Boolean {
@@ -140,7 +142,10 @@ public fun systemReduceTransparency(): Boolean {
             true
         } else {
             val windowManager = context.getSystemService(WindowManager::class.java)
-            windowManager != null && !windowManager.isCrossWindowBlurEnabled
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            val blurDisabled = windowManager != null && !windowManager.isCrossWindowBlurEnabled
+            val powerSaving = powerManager?.isPowerSaveMode == true
+            blurDisabled || powerSaving
         }
     }
 }

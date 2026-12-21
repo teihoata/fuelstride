@@ -76,6 +76,45 @@ internal val componentCases: List<ComponentCase> = listOf(
         }
     ),
     ComponentCase(
+        name = "top-bar",
+        glass = true,
+        semantics = hasText("Today"),
+        content = {
+            Box(modifier = Modifier.fillMaxSize()) {
+                GlassTopBar(
+                    title = "Today",
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    actions = {
+                        IconButton(
+                            symbol = FuelstrideSymbols.Settings,
+                            contentDescription = "Settings",
+                            onClick = {}
+                        )
+                    }
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "tab-bar",
+        glass = true,
+        semantics = hasText("Today"),
+        content = {
+            Box(modifier = Modifier.fillMaxSize()) {
+                GlassTabBar(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    items = listOf(
+                        TabBarItem("Today", FuelstrideSymbols.TabToday, selected = true, onClick = {}),
+                        TabBarItem("Train", FuelstrideSymbols.TabTrain, selected = false, onClick = {}),
+                        TabBarItem("Fuel", FuelstrideSymbols.TabFuel, selected = false, onClick = {}),
+                        TabBarItem("Shop", FuelstrideSymbols.TabShop, selected = false, onClick = {}),
+                        TabBarItem("Coach", FuelstrideSymbols.TabCoach, selected = false, onClick = {})
+                    )
+                )
+            }
+        }
+    ),
+    ComponentCase(
         name = "surface",
         semantics = hasText("Surface"),
         content = {

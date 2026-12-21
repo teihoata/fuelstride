@@ -63,6 +63,7 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
     var stepperValue by remember { mutableIntStateOf(2) }
     var selectedDay by remember { mutableIntStateOf(2) }
     var chipSelected by remember { mutableStateOf(true) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     var sheetVisible by remember { mutableStateOf(false) }
 
     Screen(
@@ -166,6 +167,38 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                         text = "Content is Material. Chrome is glass.",
                         role = TextRole.BodyMedium,
                         colorRole = Role.OnSurfaceVariant
+                    )
+                }
+
+                Section(title = "Chrome") {
+                    GlassTopBar(
+                        title = "Today",
+                        actions = {
+                            IconButton(
+                                symbol = FuelstrideSymbols.Settings,
+                                contentDescription = "Settings",
+                                onClick = {}
+                            )
+                        }
+                    )
+                    GlassTabBar(
+                        items = listOf(
+                            TabBarItem("Today", FuelstrideSymbols.TabToday, selectedTab == 0) {
+                                selectedTab = 0
+                            },
+                            TabBarItem("Train", FuelstrideSymbols.TabTrain, selectedTab == 1) {
+                                selectedTab = 1
+                            },
+                            TabBarItem("Fuel", FuelstrideSymbols.TabFuel, selectedTab == 2) {
+                                selectedTab = 2
+                            },
+                            TabBarItem("Shop", FuelstrideSymbols.TabShop, selectedTab == 3) {
+                                selectedTab = 3
+                            },
+                            TabBarItem("Coach", FuelstrideSymbols.TabCoach, selectedTab == 4) {
+                                selectedTab = 4
+                            }
+                        )
                     )
                 }
 
