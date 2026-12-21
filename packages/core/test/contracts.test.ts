@@ -242,15 +242,18 @@ describe('OpenAPI document', () => {
     expect(new Set(operations).size).toBe(ROUTES.length);
   });
 
-  it('declares both security schemes and puts them on protected routes', () => {
+  it('declares security schemes and puts them on protected routes', () => {
     expect(Object.keys(components.securitySchemes).sort()).toEqual([
       'accessTokenAuth',
       'sessionAuth',
+      'webhookSignature',
     ]);
     const mcp = paths['/mcp']?.post as { security: unknown };
     expect(mcp.security).toEqual([{ accessTokenAuth: [] }]);
     const me = paths['/v1/me']?.get as { security: unknown };
     expect(me.security).toEqual([{ sessionAuth: [] }]);
+    const webhook = paths['/v1/webhooks/{provider}']?.post as { security: unknown };
+    expect(webhook.security).toEqual([{ webhookSignature: [] }]);
     const health = paths['/healthz']?.get as { security: unknown };
     expect(health.security).toEqual([]);
   });

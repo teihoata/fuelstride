@@ -4570,7 +4570,11 @@
           "Connections"
         ],
         "summary": "Webhook accepted",
-        "security": [],
+        "security": [
+          {
+            "webhookSignature": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Webhook accepted",
@@ -8986,6 +8990,12 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Personal access token for POST /mcp, limited to its scopes"
+      },
+      "webhookSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Webhook-Signature",
+        "description": "Provider webhook signature, verified against the provider secret"
       }
     }
   }

@@ -109,6 +109,7 @@ function errorResponses(errors: readonly ErrorCode[]): Record<string, unknown> {
 function securityFor(route: RouteDefinition): Record<string, string[]>[] {
   if (route.auth === 'session') return [{ sessionAuth: [] }];
   if (route.auth === 'access_token') return [{ accessTokenAuth: [] }];
+  if (route.auth === 'webhook_signature') return [{ webhookSignature: [] }];
   return [];
 }
 
@@ -202,6 +203,12 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           type: 'http',
           scheme: 'bearer',
           description: 'Personal access token for POST /mcp, limited to its scopes',
+        },
+        webhookSignature: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'X-Webhook-Signature',
+          description: 'Provider webhook signature, verified against the provider secret',
         },
       },
     },

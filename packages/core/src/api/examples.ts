@@ -459,13 +459,6 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
       },
       { type: 'proposal', proposal: proposalExample },
       { type: 'done', messageId },
-      {
-        type: 'error',
-        error: {
-          code: 'upstream_error',
-          message: 'The coach could not finish the reply',
-        },
-      },
     ],
   },
   'list-proposals': {
