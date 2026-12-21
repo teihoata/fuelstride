@@ -21,9 +21,30 @@ enum SettingsFixtures {
 
     static func makeMe(
         energyUnit: EnergyUnit = .kJ,
-        displayName: String? = "Alex Tane"
+        displayName: String? = "Alex Tane",
+        includePersonalDetails: Bool = true
     ) throws -> MeResponse {
-        let name = displayName.map { "\"displayName\": \(settingsJSONString($0))," } ?? ""
+        var fields: [String] = []
+        if let displayName {
+            fields.append("\"displayName\": \(settingsJSONString(displayName))")
+        }
+        if includePersonalDetails {
+            fields.append("\"birthYear\": 1990")
+            fields.append("\"sex\": \"unspecified\"")
+            fields.append("\"heightCm\": 175")
+            fields.append("\"weightKg\": 72.5")
+        }
+        fields.append("\"timeZone\": \"Pacific/Auckland\"")
+        fields.append("\"locale\": \"en-NZ\"")
+        fields.append("\"energyUnit\": \"\(energyUnit.rawValue)\"")
+        fields.append(
+            "\"dietary\": {\"pattern\": \"omnivore\", \"allergens\": [\"peanuts\"], "
+                + "\"dislikes\": [\"coriander\"], \"cookingSkill\": \"confident\", "
+                + "\"maxWeeknightMinutes\": 30}"
+        )
+        fields.append("\"householdSize\": 2")
+        fields.append("\"weeklyGroceryBudgetCents\": 18000")
+        let profileFields = fields.joined(separator: ",\n            ")
         let json = """
         {
           "user": {
@@ -33,23 +54,7 @@ enum SettingsFixtures {
           },
           "profile": {
             "userId": "\(userId)",
-            \(name)
-            "birthYear": 1990,
-            "sex": "unspecified",
-            "heightCm": 175,
-            "weightKg": 72.5,
-            "timeZone": "Pacific/Auckland",
-            "locale": "en-NZ",
-            "energyUnit": "\(energyUnit.rawValue)",
-            "dietary": {
-              "pattern": "omnivore",
-              "allergens": ["peanuts"],
-              "dislikes": ["coriander"],
-              "cookingSkill": "confident",
-              "maxWeeknightMinutes": 30
-            },
-            "householdSize": 2,
-            "weeklyGroceryBudgetCents": 18000
+            \(profileFields)
           }
         }
         """

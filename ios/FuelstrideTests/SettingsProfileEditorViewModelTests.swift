@@ -119,7 +119,7 @@ import Testing
 
     @Test func missingOptionalFieldsCanStayEmpty() async throws {
         let service = fakeSettingsService()
-        let empty = try SettingsFixtures.makeMe(displayName: nil)
+        let empty = try SettingsFixtures.makeMe(displayName: nil, includePersonalDetails: false)
         let editor = SettingsProfileEditorViewModel(
             response: empty,
             services: service,
