@@ -1,7 +1,6 @@
 package nz.fuelstride.app.feature.fuel
 
 import kotlinx.coroutines.flow.Flow
-import nz.fuelstride.app.AppContainer
 import nz.fuelstride.core.model.AcceptProposalRequest
 import nz.fuelstride.core.model.CreateGroceryListRequest
 import nz.fuelstride.core.model.GenerateMealPlanBody
@@ -44,7 +43,7 @@ import nz.fuelstride.core.repository.NutritionRepository
  * the Fuel feature wraps them here. Screens depend on this interface, never on the repositories.
  */
 @Suppress("TooManyFunctions")
-internal interface FuelRepository {
+interface FuelRepository {
     fun mealPlan(): Flow<Loadable<MealPlan>>
 
     fun targets(from: String, to: String): Flow<Loadable<NutritionTargetsResponse>>
@@ -134,12 +133,3 @@ internal class CoreFuelRepository(
             )
         )
 }
-
-/** Builds the Fuel feature's repository from the app's container. */
-internal fun AppContainer.fuelRepository(): FuelRepository = CoreFuelRepository(
-    nutrition = nutritionRepository,
-    grocery = groceryRepository,
-    coach = coachRepository,
-    account = accountRepository,
-    api = apiClient
-)

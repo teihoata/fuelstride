@@ -17,36 +17,45 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "w411dp-h891dp-xxhdpi", application = TestFuelstrideApplication::class)
 class AppShellScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun appShellInLightTheme() {
-        composeRule.setContent {
-            FuelstrideTheme(darkTheme = false, dynamicColor = false) {
-                FuelstrideApp()
-            }
-        }
-        composeRule.assertFiveTabs()
-        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-light.png")
-    }
+    fun appShellInLightTheme() = captureShell(dark = false, name = "light")
 
     @Test
-    fun appShellInDarkTheme() {
+    fun appShellInDarkTheme() = captureShell(dark = true, name = "dark")
+
+    private fun captureShell(dark: Boolean, name: String) {
         composeRule.setContent {
-            FuelstrideTheme(darkTheme = true, dynamicColor = false) {
+            FuelstrideTheme(darkTheme = dark, dynamicColor = false) {
                 FuelstrideApp()
             }
         }
+        composeRule.waitUntil(CONTENT_TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Good morning, Alex Tane").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
         composeRule.assertFiveTabs()
-        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-dark.png")
+        composeRule.assertTodayContent()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-$name.png")
+    }
+
+    private companion object {
+        private const val CONTENT_TIMEOUT_MS: Long = 5_000
     }
 }
 
 private fun ComposeContentTestRule.assertFiveTabs() {
     listOf("Today", "Train", "Fuel", "Shop", "Coach").forEach { label ->
+        onAllNodesWithText(label).onFirst().assertExists()
+    }
+}
+
+private fun ComposeContentTestRule.assertTodayContent() {
+    listOf("Readiness", "Easy run", "Fuel").forEach { label ->
         onAllNodesWithText(label).onFirst().assertExists()
     }
 }

@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -82,8 +83,15 @@ private fun TodayRoute() {
     val factory = remember(container) {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                TodayViewModel(CoreTodayDataSource(container)) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val clock = container.clock
+                return TodayViewModel(
+                    data = container.todayDataSource,
+                    zone = clock.zone,
+                    today = { LocalDate.now(clock) },
+                    hour = { LocalTime.now(clock).hour }
+                ) as T
+            }
         }
     }
     val viewModel: TodayViewModel = viewModel(factory = factory)

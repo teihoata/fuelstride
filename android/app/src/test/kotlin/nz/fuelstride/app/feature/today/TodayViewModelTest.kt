@@ -33,7 +33,7 @@ import org.junit.Test
 
 private fun <T> content(data: T, isStale: Boolean = false): Loadable.Content<T> = Loadable.Content(data, isStale)
 
-private class FakeTodayDataSource : TodayDataSource {
+internal class FakeTodayDataSource : TodayDataSource {
     var meFlow: Flow<Loadable<MeResponse>> = flowOf(content(SampleData.me))
     var dailyFlow: Flow<Loadable<DailyResponse>> = flowOf(content(SampleData.daily))
     var planFlow: Flow<Loadable<TrainingPlan>> = flowOf(content(SampleData.plan))

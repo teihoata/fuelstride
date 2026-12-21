@@ -33,26 +33,9 @@ fun NavGraphBuilder.onboardingGraph(onFinished: () -> Unit = {}) {
     composable(Routes.ONBOARDING) {
         val context = LocalContext.current
         val application = context.applicationContext as FuelstrideApplication
-        val dependencies = remember(application) { application.onboardingDependencies() }
+        val dependencies = remember(application) { application.container.onboardingDependencies }
         OnboardingFlow(dependencies = dependencies, onFinished = onFinished)
     }
-}
-
-private fun FuelstrideApplication.onboardingDependencies(): OnboardingDependencies {
-    val appContainer = container
-    return OnboardingDependencies(
-        progressRepository = OnboardingProgressRepository(
-            SharedPreferencesOnboardingProgressStore(this)
-        ),
-        gateway = AppOnboardingGateway(
-            api = appContainer.apiClient,
-            account = appContainer.accountRepository,
-            connections = appContainer.connectionsRepository,
-            session = appContainer.session
-        ),
-        healthReader = UnavailableHealthConnectPermissionReader(),
-        syncRunner = OutboxFirstSyncRunner(appContainer.outbox, appContainer.outboxReplayer)
-    )
 }
 
 @Composable

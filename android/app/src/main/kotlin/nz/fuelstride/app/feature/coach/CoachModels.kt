@@ -150,7 +150,7 @@ internal object CoachCopy {
  * The Coach screen's data boundary. The live implementation wraps the core repositories; tests
  * inject a fake.
  */
-internal interface CoachServicing {
+interface CoachServicing {
     fun consent(): Flow<Loadable<Consent>>
 
     fun threads(): Flow<Loadable<CoachThreadListResponse>>

@@ -1,6 +1,24 @@
 package nz.fuelstride.app
 
 import android.content.Context
+import java.time.Clock
+import java.time.ZoneId
+import nz.fuelstride.app.feature.coach.CoachLiveService
+import nz.fuelstride.app.feature.coach.CoachServicing
+import nz.fuelstride.app.feature.fuel.CoreFuelRepository
+import nz.fuelstride.app.feature.fuel.FuelRepository
+import nz.fuelstride.app.feature.onboarding.AppOnboardingGateway
+import nz.fuelstride.app.feature.onboarding.OnboardingDependencies
+import nz.fuelstride.app.feature.onboarding.OnboardingProgressRepository
+import nz.fuelstride.app.feature.onboarding.OutboxFirstSyncRunner
+import nz.fuelstride.app.feature.onboarding.SharedPreferencesOnboardingProgressStore
+import nz.fuelstride.app.feature.onboarding.UnavailableHealthConnectPermissionReader
+import nz.fuelstride.app.feature.shop.CoreShopGateway
+import nz.fuelstride.app.feature.shop.ShopGateway
+import nz.fuelstride.app.feature.today.CoreTodayDataSource
+import nz.fuelstride.app.feature.today.TodayDataSource
+import nz.fuelstride.app.feature.train.CoreTrainDataSource
+import nz.fuelstride.app.feature.train.TrainDataSource
 import nz.fuelstride.core.CoreContainer
 import nz.fuelstride.core.local.FuelstrideDatabase
 import nz.fuelstride.core.local.Outbox
@@ -18,13 +36,25 @@ import nz.fuelstride.core.session.SessionManager
 import nz.fuelstride.core.sync.HealthSyncEngine
 import nz.fuelstride.core.sync.HealthSyncScheduler
 
+/** The feature data boundaries and shared clock that the app's screens read from. */
+interface AppDependencies {
+    val clock: Clock
+    val todayDataSource: TodayDataSource
+    val trainDataSource: TrainDataSource
+    val fuelRepository: FuelRepository
+    val shopGateway: ShopGateway
+    val coachService: CoachServicing
+    val onboardingDependencies: OnboardingDependencies
+}
+
 /**
  * The app's manual dependency container, created once by [FuelstrideApplication].
  *
  * Features take what they need from here as they land; there is no DI framework.
  */
-class AppContainer(context: Context, val apiBaseUrl: String) {
-    private val core: CoreContainer = CoreContainer(context.applicationContext, apiBaseUrl)
+internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDependencies {
+    private val appContext: Context = context.applicationContext
+    private val core: CoreContainer = CoreContainer(appContext, apiBaseUrl)
 
     val database: FuelstrideDatabase = core.database
 
@@ -55,4 +85,51 @@ class AppContainer(context: Context, val apiBaseUrl: String) {
     val healthSyncEngine: HealthSyncEngine = core.healthSyncEngine
 
     val healthSyncScheduler: HealthSyncScheduler = core.healthSyncScheduler
+
+    override val clock: Clock = Clock.system(ZoneId.of("Pacific/Auckland"))
+
+    override val todayDataSource: TodayDataSource by lazy { CoreTodayDataSource(this) }
+
+    override val trainDataSource: TrainDataSource by lazy {
+        CoreTrainDataSource(this, clock = clock::millis)
+    }
+
+    override val fuelRepository: FuelRepository by lazy {
+        CoreFuelRepository(
+            nutrition = nutritionRepository,
+            grocery = groceryRepository,
+            coach = coachRepository,
+            account = accountRepository,
+            api = apiClient
+        )
+    }
+
+    override val shopGateway: ShopGateway by lazy {
+        CoreShopGateway(
+            grocery = groceryRepository,
+            api = apiClient,
+            outboxStore = outbox,
+            replayer = outboxReplayer
+        )
+    }
+
+    override val coachService: CoachServicing by lazy {
+        CoachLiveService(coach = coachRepository, account = accountRepository)
+    }
+
+    override val onboardingDependencies: OnboardingDependencies by lazy {
+        OnboardingDependencies(
+            progressRepository = OnboardingProgressRepository(
+                SharedPreferencesOnboardingProgressStore(appContext)
+            ),
+            gateway = AppOnboardingGateway(
+                api = apiClient,
+                account = accountRepository,
+                connections = connectionsRepository,
+                session = session
+            ),
+            healthReader = UnavailableHealthConnectPermissionReader(),
+            syncRunner = OutboxFirstSyncRunner(outbox, outboxReplayer)
+        )
+    }
 }
