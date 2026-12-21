@@ -173,6 +173,7 @@ private fun PantryList(state: PantryListState.Content, callbacks: PantryCallback
 
 @Composable
 private fun PantryCard(item: PantryItem, callbacks: PantryCallbacks) {
+    val pending = item.id.startsWith(PENDING_PANTRY_ID_PREFIX)
     ListGroup {
         Row(
             modifier = Modifier
@@ -184,13 +185,13 @@ private fun PantryCard(item: PantryItem, callbacks: PantryCallbacks) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { callbacks.edit(item) }
+                    .clickable(enabled = !pending) { callbacks.edit(item) }
                     .semantics(mergeDescendants = true) {}
                     .padding(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 Text(text = item.name, role = TextRole.BodyLarge)
                 Text(
-                    text = pantrySupportingText(item),
+                    text = pantrySupportingText(item, pending),
                     role = TextRole.BodySmall,
                     colorRole = Role.OnSurfaceVariant
                 )
@@ -198,14 +199,15 @@ private fun PantryCard(item: PantryItem, callbacks: PantryCallbacks) {
             IconButton(
                 symbol = FuelstrideSymbols.Delete,
                 contentDescription = "Remove ${item.name}",
-                onClick = { callbacks.delete(item) }
+                onClick = { callbacks.delete(item) },
+                enabled = !pending
             )
         }
     }
 }
 
 @Suppress("SwallowedException")
-private fun pantrySupportingText(item: PantryItem): String {
+private fun pantrySupportingText(item: PantryItem, pending: Boolean): String {
     val quantity = formatQuantity(item.quantity, item.unit)
     val expiry = item.expiresOn?.let { date ->
         try {
@@ -214,7 +216,8 @@ private fun pantrySupportingText(item: PantryItem): String {
             null
         }
     }
-    return if (expiry == null) quantity else "$quantity · Best before $expiry"
+    val base = if (expiry == null) quantity else "$quantity · Best before $expiry"
+    return if (pending) "$base · Waiting to sync" else base
 }
 
 @Composable

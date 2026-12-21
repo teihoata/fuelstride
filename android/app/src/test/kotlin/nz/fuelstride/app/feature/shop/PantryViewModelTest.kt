@@ -111,6 +111,45 @@ class PantryViewModelTest {
     }
 
     @Test
+    fun offlineCreatedItemWaitsToSyncBeforeEditOrDelete() = runTest(mainRule.dispatcher) {
+        val gateway = FakeShopGateway()
+        gateway.pantryFlow.value = Loadable.Content(PantryListResponse(emptyList(), null), isStale = false)
+        gateway.createPantryHandler = {
+            gateway.outboxFlow.value = listOf(pantryOutboxEntry())
+            ApiResult.Offline
+        }
+        var deleteCalled = false
+        gateway.deletePantryHandler = {
+            deleteCalled = true
+            ApiResult.Success(Unit)
+        }
+        val viewModel = PantryViewModel(gateway)
+        advanceUntilIdle()
+        viewModel.openAdd()
+        viewModel.updateName("Rolled oats")
+        viewModel.updateQuantity("500")
+        viewModel.saveEditor()
+        advanceUntilIdle()
+        val pending = (viewModel.list() as PantryListState.Content).items.single()
+        assertTrue(pending.id.startsWith(PENDING_PANTRY_ID_PREFIX))
+
+        viewModel.openEdit(pending)
+        assertNull(viewModel.state.value.editor)
+        assertEquals(
+            "Waiting to sync. You can edit or remove this item once it's synced.",
+            viewModel.state.value.notice
+        )
+        viewModel.delete(pending)
+        advanceUntilIdle()
+        assertEquals(false, deleteCalled)
+        assertEquals(1, (viewModel.list() as PantryListState.Content).items.size)
+        assertEquals(
+            "Waiting to sync. You can edit or remove this item once it's synced.",
+            viewModel.state.value.notice
+        )
+    }
+
+    @Test
     fun editsAnExistingItem() = runTest(mainRule.dispatcher) {
         val gateway = FakeShopGateway()
         val item = samplePantryItem()

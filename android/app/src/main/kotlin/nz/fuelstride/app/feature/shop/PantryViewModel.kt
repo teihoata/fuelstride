@@ -46,6 +46,11 @@ data class PantryUiState(
 )
 
 private const val OFFLINE_PANTRY: String = "Saved offline. It will sync when you're back online."
+private const val PENDING_PANTRY_NOTICE: String =
+    "Waiting to sync. You can edit or remove this item once it's synced."
+
+/** Prefix for a pantry item added while offline that has not synced yet. */
+internal const val PENDING_PANTRY_ID_PREFIX: String = "pending-"
 
 /** The view model for the Pantry screen. */
 @Suppress("TooManyFunctions")
@@ -129,7 +134,12 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
     }
 
     /** Opens the sheet to edit an existing pantry item. */
+    @Suppress("ReturnCount")
     fun openEdit(item: PantryItem) {
+        if (item.id.startsWith(PENDING_PANTRY_ID_PREFIX)) {
+            mutableState.value = mutableState.value.copy(notice = PENDING_PANTRY_NOTICE)
+            return
+        }
         mutableState.value = mutableState.value.copy(
             editor = PantryEditorState(
                 itemId = item.id,
@@ -218,7 +228,7 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
             is ApiResult.Offline -> {
                 localIdCounter += 1
                 val item = PantryItem(
-                    id = editor.itemId ?: "pending-$localIdCounter",
+                    id = editor.itemId ?: "$PENDING_PANTRY_ID_PREFIX$localIdCounter",
                     userId = "",
                     name = name,
                     quantity = quantity,
@@ -241,9 +251,10 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
     }
 
     /** Removes a pantry item, updating the list right away and queueing the delete offline. */
+    @Suppress("ReturnCount")
     fun delete(item: PantryItem) {
-        if (item.id.startsWith("pending-")) {
-            removeLocal(item.id)
+        if (item.id.startsWith(PENDING_PANTRY_ID_PREFIX)) {
+            mutableState.value = mutableState.value.copy(notice = PENDING_PANTRY_NOTICE)
             return
         }
         removeLocal(item.id)
