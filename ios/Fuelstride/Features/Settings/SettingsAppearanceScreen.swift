@@ -63,74 +63,85 @@ struct SettingsAppearanceScreen: View {
                     kind: .error
                 )
             }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Appearance", role: .titleMedium)
-                    SegmentedControl(
-                        options: Appearance.allCases,
-                        selection: Binding(
-                            get: { model.appearance },
-                            set: { model.setAppearance($0) }
-                        ),
-                        accessibilityLabel: "Appearance",
-                        title: SettingsLabels.appearance
-                    )
-                    Text(
-                        "System follows your iPhone's light or dark setting. Changes apply straight away.",
-                        role: .bodySmall,
-                        colorRole: .onSurfaceVariant
-                    )
-                }
+            appearanceCard
+            colourCard
+            energyCard(content)
+        }
+    }
+
+    private var appearanceCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text("Appearance", role: .titleMedium)
+                SegmentedControl(
+                    options: Appearance.allCases,
+                    selection: Binding(
+                        get: { model.appearance },
+                        set: { model.setAppearance($0) }
+                    ),
+                    accessibilityLabel: "Appearance",
+                    title: SettingsLabels.appearance
+                )
+                Text(
+                    "System follows your iPhone's light or dark setting. Changes apply straight away.",
+                    role: .bodySmall,
+                    colorRole: .onSurfaceVariant
+                )
             }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Colour", role: .titleMedium)
-                    Text(
-                        "Choose the accent colour for buttons, highlights and charts.",
-                        role: .bodySmall,
-                        colorRole: .onSurfaceVariant
-                    )
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 132), spacing: GeneratedTokens.Spacing.sm)],
-                        alignment: .leading,
-                        spacing: GeneratedTokens.Spacing.sm
-                    ) {
-                        ForEach(GeneratedTokens.Seed.allCases, id: \.self) { seed in
-                            Chip(
-                                SettingsLabels.seed(seed),
-                                isSelected: model.seed == seed
-                            ) {
-                                model.setSeed(seed)
-                            }
+        }
+    }
+
+    private var colourCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text("Colour", role: .titleMedium)
+                Text(
+                    "Choose the accent colour for buttons, highlights and charts.",
+                    role: .bodySmall,
+                    colorRole: .onSurfaceVariant
+                )
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 132), spacing: GeneratedTokens.Spacing.sm)],
+                    alignment: .leading,
+                    spacing: GeneratedTokens.Spacing.sm
+                ) {
+                    ForEach(GeneratedTokens.Seed.allCases, id: \.self) { seed in
+                        Chip(
+                            SettingsLabels.seed(seed),
+                            isSelected: model.seed == seed
+                        ) {
+                            model.setSeed(seed)
                         }
                     }
                 }
             }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Energy units", role: .titleMedium)
-                    SegmentedControl(
-                        options: EnergyUnit.allCases,
-                        selection: Binding(
-                            get: { content.energyUnit },
-                            set: { unit in
-                                Task { await model.setEnergyUnit(unit) }
-                            }
-                        ),
-                        accessibilityLabel: "Energy unit",
-                        title: { unit in
-                            unit == .kJ ? "kJ" : "kcal"
+        }
+    }
+
+    private func energyCard(_ content: SettingsAppearanceContent) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text("Energy units", role: .titleMedium)
+                SegmentedControl(
+                    options: EnergyUnit.allCases,
+                    selection: Binding(
+                        get: { content.energyUnit },
+                        set: { unit in
+                            Task { await model.setEnergyUnit(unit) }
                         }
-                    )
-                    .disabled(model.isSavingEnergyUnit)
-                    Text(
-                        "Kilojoules are the default. Kilocalories show the same energy converted.",
-                        role: .bodySmall,
-                        colorRole: .onSurfaceVariant
-                    )
-                    if model.isSavingEnergyUnit {
-                        SettingsProgressRow(message: "Saving your energy unit")
-                    }
+                    ),
+                    accessibilityLabel: "Energy unit"
+                ) { unit in
+                    unit == .kJ ? "kJ" : "kcal"
+                }
+                .disabled(model.isSavingEnergyUnit)
+                Text(
+                    "Kilojoules are the default. Kilocalories show the same energy converted.",
+                    role: .bodySmall,
+                    colorRole: .onSurfaceVariant
+                )
+                if model.isSavingEnergyUnit {
+                    SettingsProgressRow(message: "Saving your energy unit")
                 }
             }
         }

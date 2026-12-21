@@ -66,27 +66,8 @@ struct SettingsAccountScreen: View {
                     kind: .warning
                 )
             }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                    Text("Account", role: .titleMedium)
-                    SettingsValueRow(label: "Email", value: content.email)
-                    SettingsValueRow(label: "Member since", value: content.memberSinceText)
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                    Text("Profile", role: .titleMedium)
-                    SettingsValueRow(label: "Name", value: content.displayNameText)
-                    SettingsValueRow(label: "Sex", value: content.sexText)
-                    SettingsValueRow(label: "Birth year", value: content.birthYearText)
-                    SettingsValueRow(label: "Height", value: content.heightText)
-                    SettingsValueRow(label: "Weight", value: content.weightText)
-                    Button("Edit profile", variant: .tonal, fillsWidth: true) {
-                        openEditor()
-                    }
-                    .padding(.top, GeneratedTokens.Spacing.sm)
-                }
-            }
+            detailsCard(content)
+            profileCard(content)
             if let deleteError = model.deleteError {
                 Banner(
                     "Couldn't delete your account",
@@ -94,31 +75,62 @@ struct SettingsAccountScreen: View {
                     kind: .error
                 )
             }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Button("Sign out", variant: .outlined, fillsWidth: true) {
-                        Task { await model.signOut() }
-                    }
-                    .disabled(model.isSigningOut || model.isDeleting)
-                    if model.isSigningOut {
-                        SettingsProgressRow(message: "Signing out")
-                    }
-                    Button(variant: .outlined, fillsWidth: true) {
-                        model.requestDeleteAccount()
-                    } label: {
-                        SettingsDestructiveLabel(title: "Delete account")
-                    }
-                    .disabled(model.isSigningOut || model.isDeleting)
-                    if model.isDeleting {
-                        SettingsProgressRow(message: "Deleting your account")
-                    }
-                    Text(
-                        "Deleting your account removes all of your data from Fuelstride. "
-                            + "This can't be undone.",
-                        role: .bodySmall,
-                        colorRole: .onSurfaceVariant
-                    )
+            actionsCard
+        }
+    }
+
+    private func detailsCard(_ content: SettingsAccountContent) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                Text("Account", role: .titleMedium)
+                SettingsValueRow(label: "Email", value: content.email)
+                SettingsValueRow(label: "Member since", value: content.memberSinceText)
+            }
+        }
+    }
+
+    private func profileCard(_ content: SettingsAccountContent) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                Text("Profile", role: .titleMedium)
+                SettingsValueRow(label: "Name", value: content.displayNameText)
+                SettingsValueRow(label: "Sex", value: content.sexText)
+                SettingsValueRow(label: "Birth year", value: content.birthYearText)
+                SettingsValueRow(label: "Height", value: content.heightText)
+                SettingsValueRow(label: "Weight", value: content.weightText)
+                Button("Edit profile", variant: .tonal, fillsWidth: true) {
+                    openEditor()
                 }
+                .padding(.top, GeneratedTokens.Spacing.sm)
+            }
+        }
+    }
+
+    private var actionsCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Button("Sign out", variant: .outlined, fillsWidth: true) {
+                    Task { await model.signOut() }
+                }
+                .disabled(model.isSigningOut || model.isDeleting)
+                if model.isSigningOut {
+                    SettingsProgressRow(message: "Signing out")
+                }
+                Button(variant: .outlined, fillsWidth: true) {
+                    model.requestDeleteAccount()
+                } label: {
+                    SettingsDestructiveLabel(title: "Delete account")
+                }
+                .disabled(model.isSigningOut || model.isDeleting)
+                if model.isDeleting {
+                    SettingsProgressRow(message: "Deleting your account")
+                }
+                Text(
+                    "Deleting your account removes all of your data from Fuelstride. "
+                        + "This can't be undone.",
+                    role: .bodySmall,
+                    colorRole: .onSurfaceVariant
+                )
             }
         }
     }

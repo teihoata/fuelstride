@@ -25,7 +25,7 @@ struct SettingsRootView: View {
                 healthService: SettingsLiveServices.makeHealthService(),
                 theme: theme,
                 mcpEndpoint: SettingsFormat.mcpEndpoint(baseURL: baseURL),
-                onSignOut: { environment.signOut() }
+                onSignOut: environment.signOut
             )
         }
     }

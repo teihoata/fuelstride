@@ -62,9 +62,10 @@ struct SettingsConnectionsScreen: View {
                     "Couldn't finish that",
                     message: error.message,
                     kind: .error,
-                    actionTitle: "Dismiss",
-                    action: { model.dismissActionError() }
-                )
+                    actionTitle: "Dismiss"
+                ) {
+                    model.dismissActionError()
+                }
             }
             healthCard
             cloudSection(connections: connections)
@@ -245,9 +246,10 @@ struct SettingsConnectionsScreen: View {
                         "Couldn't import the file",
                         message: error.message,
                         kind: .error,
-                        actionTitle: "Dismiss",
-                        action: { model.dismissImportError() }
-                    )
+                        actionTitle: "Dismiss"
+                    ) {
+                        model.dismissImportError()
+                    }
                 }
             }
         }

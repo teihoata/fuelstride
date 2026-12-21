@@ -32,7 +32,7 @@ struct SettingsPrivacyScreen: View {
                 SettingsErrorState(title: "Couldn't load privacy settings", error: error) {
                     Task { await model.load() }
                 }
-            case .content(_, _):
+            case .content:
                 contentScreen
             }
         }

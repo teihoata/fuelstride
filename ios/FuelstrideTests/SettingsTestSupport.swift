@@ -213,6 +213,10 @@ func settingsTheme() -> ThemeSettings {
 /// 21/12/2026, midday in Pacific/Auckland.
 let fixedSettingsDate = Date(timeIntervalSince1970: 1_797_807_600)
 
+func fixedSettingsNow() -> Date {
+    fixedSettingsDate
+}
+
 func fakeSettingsService() -> FakeSettingsService {
     FakeSettingsService()
 }

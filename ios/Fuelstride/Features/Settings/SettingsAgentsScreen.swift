@@ -23,7 +23,7 @@ struct SettingsAgentsScreen: View {
                 }
             case .empty:
                 contentScreen(isEmpty: true)
-            case .content(_, _):
+            case .content:
                 contentScreen(isEmpty: false)
             }
         }
@@ -198,7 +198,10 @@ struct SettingsCreateTokenView: View {
     let model: SettingsAgentsViewModel
 
     var body: some View {
-        Sheet("Create a token", onClose: { model.cancelCreateToken() }) {
+        Sheet(
+            "Create a token",
+            onClose: { model.cancelCreateToken() },
+            content: {
             Text(
                 "Give the token a name so you can recognise it later, and choose what it can read.",
                 role: .bodyMedium,
@@ -262,7 +265,8 @@ struct SettingsCreateTokenView: View {
                 model.cancelCreateToken()
             }
             .disabled(model.isSubmittingToken)
-        }
+            }
+        )
     }
 }
 

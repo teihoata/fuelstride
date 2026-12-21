@@ -23,6 +23,7 @@ enum SettingsLabels {
         }
     }
 
+    // swiftlint:disable:next cyclomatic_complexity
     static func aiSourceNote(_ source: SourceId) -> String {
         switch source {
         case .appleHealth:

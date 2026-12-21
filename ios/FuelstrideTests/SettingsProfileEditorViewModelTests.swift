@@ -13,7 +13,7 @@ import Testing
         return SettingsProfileEditorViewModel(
             response: me,
             services: service,
-            now: { fixedSettingsDate }
+            now: fixedSettingsNow
         )
     }
 
@@ -94,7 +94,7 @@ import Testing
         let editor = SettingsProfileEditorViewModel(
             response: me,
             services: service,
-            now: { fixedSettingsDate }
+            now: fixedSettingsNow
         )
         let saved = await editor.save()
         #expect(saved)
@@ -123,7 +123,7 @@ import Testing
         let editor = SettingsProfileEditorViewModel(
             response: empty,
             services: service,
-            now: { fixedSettingsDate }
+            now: fixedSettingsNow
         )
         editor.birthYear = ""
         editor.heightCm = ""

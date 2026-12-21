@@ -13,7 +13,7 @@ import Testing
         SettingsPrivacyViewModel(
             services: service,
             fileDirectory: directory,
-            now: { fixedSettingsDate },
+            now: fixedSettingsNow,
             initialState: state
         )
     }
@@ -226,7 +226,7 @@ import Testing
         let model = SettingsPrivacyViewModel(
             services: service,
             onSignOut: { signedOut += 1 },
-            now: { fixedSettingsDate }
+            now: fixedSettingsNow
         )
         await model.load()
         model.requestDeleteData()
@@ -248,10 +248,8 @@ import Testing
         let service = fakeSettingsService()
         service.deleteAccountResult = .failure(APIError(code: .internalError, message: "No"))
         var signedOut = 0
-        let model = SettingsPrivacyViewModel(
-            services: service,
-            onSignOut: { signedOut += 1 }
-        )
+        let onSignOut: @MainActor () -> Void = { signedOut += 1 }
+        let model = SettingsPrivacyViewModel(services: service, onSignOut: onSignOut)
         let deleted = await model.confirmDeleteData()
         #expect(!deleted)
         #expect(model.deleteError == .api(.internalError))
