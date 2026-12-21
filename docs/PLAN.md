@@ -55,8 +55,8 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] I01 iOS design system
 - [x] I02 iOS data layer
 - [ ] I03 iOS HealthKit sync
-- [ ] I04 iOS onboarding flow
-- [ ] I05 iOS Today and Train
+- [x] I04 iOS onboarding flow
+- [x] I05 iOS Today and Train
 - [x] I06 iOS Fuel screens
 - [x] I07 iOS Shop screens
 - [x] I08 iOS Coach chat
