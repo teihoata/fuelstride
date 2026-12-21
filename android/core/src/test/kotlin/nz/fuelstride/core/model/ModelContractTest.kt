@@ -16,11 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private data class FixtureEntry(
-    val file: String,
-    val kind: String,
-    val schema: String,
-)
+private data class FixtureEntry(val file: String, val kind: String, val schema: String)
 
 class ModelContractTest {
     private val serializers: Map<String, KSerializer<*>> = mapOf(
@@ -120,7 +116,7 @@ class ModelContractTest {
         "VerifyOtpRequest" to VerifyOtpRequest.serializer(),
         "VerifyOtpResponse" to VerifyOtpResponse.serializer(),
         "Workout" to Workout.serializer(),
-        "WorkoutListResponse" to WorkoutListResponse.serializer(),
+        "WorkoutListResponse" to WorkoutListResponse.serializer()
     )
 
     @Test
@@ -142,7 +138,7 @@ class ModelContractTest {
             assertJsonEquals(
                 "Second round trip for ${entry.file} (${entry.schema})",
                 actual,
-                FuelstrideJson.parseToJsonElement(reEncodedAgain),
+                FuelstrideJson.parseToJsonElement(reEncodedAgain)
             )
         }
     }
@@ -158,7 +154,7 @@ class ModelContractTest {
             }.exceptionOrNull()
             assertTrue(
                 "${entry.schema} accepted an unknown field",
-                failed is SerializationException,
+                failed is SerializationException
             )
         }
     }
@@ -174,7 +170,7 @@ class ModelContractTest {
             }.exceptionOrNull()
             assertTrue(
                 "${entry.schema} accepted a missing required field",
-                failed is SerializationException,
+                failed is SerializationException
             )
         }
     }
@@ -185,7 +181,7 @@ class ModelContractTest {
         assertEquals(Readiness.InsufficientData, ready)
         assertEquals(
             "{\"status\":\"insufficient_data\"}",
-            FuelstrideJson.encodeToString(Readiness.serializer(), ready),
+            FuelstrideJson.encodeToString(Readiness.serializer(), ready)
         )
     }
 
@@ -216,7 +212,7 @@ class ModelContractTest {
             FixtureEntry(
                 file = item.getValue("file").jsonPrimitive.content,
                 kind = item.getValue("kind").jsonPrimitive.content,
-                schema = item.getValue("schema").jsonPrimitive.content,
+                schema = item.getValue("schema").jsonPrimitive.content
             )
         }
     }
@@ -229,12 +225,14 @@ class ModelContractTest {
 
     private fun addUnknownField(element: JsonElement): JsonElement = when (element) {
         is JsonObject -> JsonObject(
-            element + ("unexpectedContractField" to JsonPrimitive("not part of the contract")),
+            element + ("unexpectedContractField" to JsonPrimitive("not part of the contract"))
         )
+
         is JsonArray -> {
             assertTrue("Empty array fixture", element.isNotEmpty())
             JsonArray(listOf(addUnknownField(element.first())) + element.drop(1))
         }
+
         is JsonPrimitive -> error("Cannot add an unknown field to a primitive")
     }
 
@@ -244,17 +242,19 @@ class ModelContractTest {
             val firstKey = element.keys.first()
             JsonObject(element - firstKey)
         }
+
         is JsonArray -> {
             assertTrue("Empty array fixture", element.isNotEmpty())
             JsonArray(listOf(removeFirstRequiredField(element.first())) + element.drop(1))
         }
+
         is JsonPrimitive -> error("Cannot remove a field from a primitive")
     }
 
     private fun assertJsonEquals(message: String, expected: JsonElement, actual: JsonElement) {
         assertFalse(
             "$message did not match.\nExpected: $expected\nActual:   $actual",
-            !jsonEquivalent(expected, actual),
+            !jsonEquivalent(expected, actual)
         )
     }
 
@@ -262,9 +262,11 @@ class ModelContractTest {
         expected is JsonObject && actual is JsonObject ->
             expected.keys == actual.keys &&
                 expected.all { (key, value) -> jsonEquivalent(value, actual.getValue(key)) }
+
         expected is JsonArray && actual is JsonArray ->
             expected.size == actual.size &&
                 expected.indices.all { index -> jsonEquivalent(expected[index], actual[index]) }
+
         expected is JsonPrimitive && actual is JsonPrimitive -> {
             val expectedNumber = numberOrNull(expected)
             val actualNumber = numberOrNull(actual)
@@ -274,6 +276,7 @@ class ModelContractTest {
                 expected.isString == actual.isString && expected.content == actual.content
             }
         }
+
         else -> false
     }
 

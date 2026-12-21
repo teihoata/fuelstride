@@ -1,0 +1,120 @@
+package nz.fuelstride.core.repository
+
+import kotlinx.coroutines.flow.Flow
+import nz.fuelstride.core.local.Outbox
+import nz.fuelstride.core.local.ResponseCache
+import nz.fuelstride.core.model.DailyQuery
+import nz.fuelstride.core.model.DailyResponse
+import nz.fuelstride.core.model.FuelstrideJson
+import nz.fuelstride.core.model.GetDailyRequest
+import nz.fuelstride.core.model.GetTrainingPlanRequest
+import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.TrainingInsightsResponse
+import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.TrainingPlanParams
+import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
+import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.network.ApiClient
+import nz.fuelstride.core.network.ApiResult
+
+/** Training plans, planned workouts, daily summaries and training insights. */
+public class TrainingRepository(
+    private val api: ApiClient,
+    private val cache: ResponseCache,
+    private val outbox: Outbox,
+    private val clock: () -> Long = System::currentTimeMillis
+) {
+    public fun activePlan(): Flow<Loadable<TrainingPlan>> = CachedRead(
+        cache = cache,
+        cacheKey = ACTIVE_PLAN_KEY,
+        area = AREA,
+        serializer = TrainingPlan.serializer(),
+        clock = clock,
+        fetch = { api.getActivePlan() }
+    ).observe()
+
+    public fun plan(id: String): Flow<Loadable<TrainingPlan>> = CachedRead(
+        cache = cache,
+        cacheKey = planKey(id),
+        area = AREA,
+        serializer = TrainingPlan.serializer(),
+        clock = clock,
+        fetch = { api.getTrainingPlan(GetTrainingPlanRequest(TrainingPlanParams(id))) }
+    ).observe()
+
+    public fun daily(from: String, to: String): Flow<Loadable<DailyResponse>> = CachedRead(
+        cache = cache,
+        cacheKey = "training:daily:$from:$to",
+        area = AREA,
+        serializer = DailyResponse.serializer(),
+        clock = clock,
+        fetch = { api.getDaily(GetDailyRequest(DailyQuery(from = from, to = to))) }
+    ).observe()
+
+    public fun insights(): Flow<Loadable<TrainingInsightsResponse>> = CachedRead(
+        cache = cache,
+        cacheKey = "training:insights",
+        area = AREA,
+        serializer = TrainingInsightsResponse.serializer(),
+        clock = clock,
+        fetch = { api.getTrainingInsights() }
+    ).observe()
+
+    public suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> {
+        val result = api.updatePlannedWorkout(request)
+        val planId = request.params.id
+        val workoutId = request.params.workoutId
+        when (result) {
+            is ApiResult.Success -> updateCachedPlans(planId, workoutId) { result.data }
+
+            is ApiResult.Offline -> {
+                updateCachedPlans(planId, workoutId) { existing ->
+                    existing.copy(
+                        status = request.body.status ?: existing.status,
+                        date = request.body.date ?: existing.date,
+                        completedWorkoutId = request.body.completedWorkoutId ?: existing.completedWorkoutId
+                    )
+                }
+                outbox.enqueue(
+                    area = AREA,
+                    operation = "update-planned-workout",
+                    method = "PATCH",
+                    path = "/v1/plans/$planId/workouts/$workoutId",
+                    body = FuelstrideJson.encodeToString(UpdatePlannedWorkoutBody.serializer(), request.body)
+                )
+            }
+
+            is ApiResult.Error -> Unit
+        }
+        return result
+    }
+
+    private suspend fun updateCachedPlans(
+        planId: String,
+        workoutId: String,
+        transform: (PlannedWorkout) -> PlannedWorkout
+    ) {
+        val keys = listOf(ACTIVE_PLAN_KEY, planKey(planId))
+        keys.forEach { key ->
+            val cached = cache.get(key, TrainingPlan.serializer()) ?: return@forEach
+            val plan = cached.data
+            val updated = plan.copy(
+                weeks = plan.weeks.map { week ->
+                    week.copy(
+                        days = week.days.map { day ->
+                            if (day.id == workoutId) transform(day) else day
+                        }
+                    )
+                }
+            )
+            cache.put(key, AREA, updated, TrainingPlan.serializer(), clock())
+        }
+    }
+
+    private fun planKey(id: String): String = "training:plan:$id"
+
+    private companion object {
+        private const val AREA = "training"
+        private const val ACTIVE_PLAN_KEY = "training:active-plan"
+    }
+}

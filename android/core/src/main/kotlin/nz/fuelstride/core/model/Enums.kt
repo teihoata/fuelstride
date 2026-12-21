@@ -38,7 +38,7 @@ public enum class SourceId {
     FILE_IMPORT,
 
     @SerialName("manual")
-    MANUAL,
+    MANUAL
 }
 
 @Serializable
@@ -92,7 +92,7 @@ public enum class Sport {
     TEAM_SPORT,
 
     @SerialName("other")
-    OTHER,
+    OTHER
 }
 
 @Serializable
@@ -158,7 +158,7 @@ public enum class MetricType {
     SLEEP_SCORE,
 
     @SerialName("skin_temp_delta_c")
-    SKIN_TEMP_DELTA_C,
+    SKIN_TEMP_DELTA_C
 }
 
 @Serializable
@@ -173,7 +173,7 @@ public enum class ReadinessDriverKey {
     SLEEP,
 
     @SerialName("load")
-    LOAD,
+    LOAD
 }
 
 @Serializable
@@ -185,7 +185,7 @@ public enum class Sex {
     MALE,
 
     @SerialName("unspecified")
-    UNSPECIFIED,
+    UNSPECIFIED
 }
 
 @Serializable
@@ -194,7 +194,7 @@ public enum class EnergyUnit {
     KJ,
 
     @SerialName("kcal")
-    KCAL,
+    KCAL
 }
 
 @Serializable
@@ -209,7 +209,7 @@ public enum class DietaryPattern {
     VEGAN,
 
     @SerialName("pescatarian")
-    PESCATARIAN,
+    PESCATARIAN
 }
 
 @Serializable
@@ -248,7 +248,7 @@ public enum class Allergen {
     MOLLUSCS,
 
     @SerialName("sulphites")
-    SULPHITES,
+    SULPHITES
 }
 
 @Serializable
@@ -260,7 +260,7 @@ public enum class CookingSkill {
     CONFIDENT,
 
     @SerialName("advanced")
-    ADVANCED,
+    ADVANCED
 }
 
 @Serializable
@@ -278,7 +278,7 @@ public enum class GoalKind {
     GENERAL_FITNESS,
 
     @SerialName("strength")
-    STRENGTH,
+    STRENGTH
 }
 
 @Serializable
@@ -290,7 +290,7 @@ public enum class GoalStatus {
     ACHIEVED,
 
     @SerialName("archived")
-    ARCHIVED,
+    ARCHIVED
 }
 
 @Serializable
@@ -302,7 +302,7 @@ public enum class TrainingPlanStatus {
     ACTIVE,
 
     @SerialName("archived")
-    ARCHIVED,
+    ARCHIVED
 }
 
 @Serializable
@@ -326,7 +326,7 @@ public enum class WorkoutIntensity {
     VO2,
 
     @SerialName("strength")
-    STRENGTH,
+    STRENGTH
 }
 
 @Serializable
@@ -341,7 +341,7 @@ public enum class PlannedWorkoutStatus {
     SKIPPED,
 
     @SerialName("moved")
-    MOVED,
+    MOVED
 }
 
 @Serializable
@@ -356,7 +356,7 @@ public enum class DayType {
     HARD,
 
     @SerialName("long")
-    LONG,
+    LONG
 }
 
 @Serializable
@@ -371,7 +371,7 @@ public enum class MealSlot {
     DINNER,
 
     @SerialName("snack")
-    SNACK,
+    SNACK
 }
 
 @Serializable
@@ -383,7 +383,7 @@ public enum class RecipeOrigin {
     LIBRARY,
 
     @SerialName("user")
-    USER,
+    USER
 }
 
 @Serializable
@@ -395,7 +395,7 @@ public enum class MealPlanStatus {
     ACTIVE,
 
     @SerialName("archived")
-    ARCHIVED,
+    ARCHIVED
 }
 
 @Serializable
@@ -416,7 +416,7 @@ public enum class QuantityUnit {
     TBSP,
 
     @SerialName("cup")
-    CUP,
+    CUP
 }
 
 @Serializable
@@ -446,7 +446,7 @@ public enum class Retailer {
     COSTCO_NZ,
 
     @SerialName("other")
-    OTHER,
+    OTHER
 }
 
 @Serializable
@@ -482,7 +482,7 @@ public enum class Aisle {
     HOUSEHOLD,
 
     @SerialName("other")
-    OTHER,
+    OTHER
 }
 
 @Serializable
@@ -500,7 +500,7 @@ public enum class UnitPriceBasis {
     HUNDRED_ML,
 
     @SerialName("each")
-    EACH,
+    EACH
 }
 
 @Serializable
@@ -515,7 +515,7 @@ public enum class PriceOrigin {
     STATS_NZ,
 
     @SerialName("feed")
-    FEED,
+    FEED
 }
 
 @Serializable
@@ -530,7 +530,7 @@ public enum class PriceEstimateBasis {
     FEED,
 
     @SerialName("none")
-    NONE,
+    NONE
 }
 
 @Serializable
@@ -545,7 +545,7 @@ public enum class ProposalKind {
     GROCERY_LIST,
 
     @SerialName("plan_adjustment")
-    PLAN_ADJUSTMENT,
+    PLAN_ADJUSTMENT
 }
 
 @Serializable
@@ -557,7 +557,7 @@ public enum class ProposalStatus {
     ACCEPTED,
 
     @SerialName("rejected")
-    REJECTED,
+    REJECTED
 }
 
 @Serializable
@@ -566,7 +566,7 @@ public enum class ProposalCreator {
     COACH,
 
     @SerialName("generator")
-    GENERATOR,
+    GENERATOR
 }
 
 @Serializable
@@ -578,7 +578,7 @@ public enum class ConnectionStatus {
     DISCONNECTED,
 
     @SerialName("error")
-    ERROR,
+    ERROR
 }
 
 @Serializable
@@ -593,7 +593,7 @@ public enum class JobStatus {
     SUCCEEDED,
 
     @SerialName("failed")
-    FAILED,
+    FAILED
 }
 
 @Serializable
@@ -605,7 +605,7 @@ public enum class ImportFormat {
     GPX,
 
     @SerialName("tcx")
-    TCX,
+    TCX
 }
 
 @Serializable
@@ -614,7 +614,7 @@ public enum class CoachMessageRole {
     USER,
 
     @SerialName("assistant")
-    ASSISTANT,
+    ASSISTANT
 }
 
 @Serializable
@@ -623,7 +623,7 @@ public enum class ToolActivityStatus {
     STARTED,
 
     @SerialName("completed")
-    COMPLETED,
+    COMPLETED
 }
 
 @Serializable
@@ -638,7 +638,7 @@ public enum class AccessTokenScope {
     READ_NUTRITION,
 
     @SerialName("read:grocery")
-    READ_GROCERY,
+    READ_GROCERY
 }
 
 @Serializable
@@ -650,7 +650,7 @@ public enum class ReceiptMediaType {
     PNG,
 
     @SerialName("image/webp")
-    WEBP,
+    WEBP
 }
 
 @Serializable
@@ -689,13 +689,13 @@ public enum class ErrorCode {
     UPSTREAM_ERROR,
 
     @SerialName("internal_error")
-    INTERNAL_ERROR,
+    INTERNAL_ERROR
 }
 
 @Serializable
 public enum class HealthStatus {
     @SerialName("ok")
-    OK,
+    OK
 }
 
 @Serializable
@@ -704,5 +704,5 @@ public enum class ReadyStatus {
     OK,
 
     @SerialName("unavailable")
-    UNAVAILABLE,
+    UNAVAILABLE
 }
