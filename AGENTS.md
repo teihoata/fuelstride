@@ -12,6 +12,12 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
   the docs and note it in your summary; do not write it for them.
 - Do not invent API routes, fields or enum values. They come from `packages/core` and
   `contracts/`. If one is missing or wrong, fix it in core, regenerate the contracts, and say so.
+- A contract change is one unit. The Android and iOS checks run whenever `contracts/` changes,
+  because both apps test that they decode every fixture and cover every route. If your change to
+  `contracts/` makes those tests fail, update the hand-written models and API client in both apps
+  in the same pull request (this is the one case where you work outside your task's folders; keep
+  it to the models and client for what you changed). Never merge a contract change that leaves an
+  app's contract tests red.
 - Library versions here are newer than your training data. Look up the current stable version and
   its documentation (npm, Google Maven, Maven Central, Apple and Android developer docs) before
   using an API. Never guess a version or a signature. Do not use alpha or beta releases unless the
