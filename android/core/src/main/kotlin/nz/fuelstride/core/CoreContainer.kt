@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import nz.fuelstride.core.local.FuelstrideDatabase
 import nz.fuelstride.core.local.Outbox
+import nz.fuelstride.core.local.OutboxReplayer
 import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.local.SyncCursorStore
 import nz.fuelstride.core.network.ApiClient
@@ -60,6 +61,8 @@ public class CoreContainer internal constructor(
         session = session
     )
 
+    public val outboxReplayer: OutboxReplayer = OutboxReplayer(outbox, apiClient)
+
     public val accountRepository: AccountRepository = AccountRepository(apiClient, responseCache, outbox)
 
     public val trainingRepository: TrainingRepository = TrainingRepository(apiClient, responseCache, outbox)
@@ -84,7 +87,7 @@ public class CoreContainer internal constructor(
         }
 
         private const val CONNECT_TIMEOUT_MS: Long = 15_000
-        private const val REQUEST_TIMEOUT_MS: Long = 300_000
-        private const val SOCKET_TIMEOUT_MS: Long = 300_000
+        private const val REQUEST_TIMEOUT_MS: Long = 30_000
+        private const val SOCKET_TIMEOUT_MS: Long = 30_000
     }
 }

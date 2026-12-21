@@ -498,6 +498,32 @@ class ApiClientTest {
         }
     }
 
+    @Test
+    fun malformedSseFrameSurfacesTypedErrorEventInsteadOfThrowing() = runTest {
+        val sse = "data: {\"type\":\"text_delta\",\"delta\":\"Hi\"}\n\ndata: {broken\n\n"
+        val engine = MockEngine {
+            respond(sse, HttpStatusCode.OK, SseHeaders)
+        }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access-token"))
+            val request = decodeRequest<SendCoachMessageRequest>(
+                ContractFixtures.text("send-coach-message.request.json")
+            )
+            val result = api.sendCoachMessage(request)
+            assertTrue(result is ApiResult.Success<*>)
+            @Suppress("UNCHECKED_CAST")
+            val flow = (result as ApiResult.Success<Flow<CoachStreamEvent>>).data
+            val events = flow.toList()
+            assertEquals(2, events.size)
+            assertTrue(events.first() is CoachStreamEvent.TextDelta)
+            val errorEvent = events.last() as CoachStreamEvent.ErrorEvent
+            assertEquals(ErrorCode.INTERNAL_ERROR, errorEvent.error.code)
+        } finally {
+            client.close()
+        }
+    }
+
     private fun assertAuthHeaders(route: String, request: HttpRequestData) {
         when (route) {
             "request-otp", "verify-otp", "refresh-token", "logout", "connection-callback",

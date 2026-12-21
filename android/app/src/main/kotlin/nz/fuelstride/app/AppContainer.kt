@@ -4,6 +4,7 @@ import android.content.Context
 import nz.fuelstride.core.CoreContainer
 import nz.fuelstride.core.local.FuelstrideDatabase
 import nz.fuelstride.core.local.Outbox
+import nz.fuelstride.core.local.OutboxReplayer
 import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.local.SyncCursorStore
 import nz.fuelstride.core.network.ApiClient
@@ -28,6 +29,8 @@ class AppContainer(context: Context, val apiBaseUrl: String) {
     val responseCache: ResponseCache = core.responseCache
 
     val outbox: Outbox = core.outbox
+
+    val outboxReplayer: OutboxReplayer = core.outboxReplayer
 
     val syncCursors: SyncCursorStore = core.syncCursors
 

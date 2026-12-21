@@ -65,13 +65,16 @@ public class AccountRepository(
                 clock()
             )
 
-            is ApiResult.Offline -> outbox.enqueue(
-                area = AREA,
-                operation = "update-me",
-                method = "PATCH",
-                path = "/v1/me",
-                body = FuelstrideJson.encodeToString(UpdateMeBody.serializer(), request.body)
-            )
+            is ApiResult.Offline -> {
+                patchCachedProfile(request.body)
+                outbox.enqueue(
+                    area = AREA,
+                    operation = "update-me",
+                    method = "PATCH",
+                    path = "/v1/me",
+                    body = FuelstrideJson.encodeToString(UpdateMeBody.serializer(), request.body)
+                )
+            }
 
             is ApiResult.Error -> Unit
         }
@@ -89,17 +92,48 @@ public class AccountRepository(
                 clock()
             )
 
-            is ApiResult.Offline -> outbox.enqueue(
-                area = AREA,
-                operation = "update-consent",
-                method = "PUT",
-                path = "/v1/me/consent",
-                body = FuelstrideJson.encodeToString(UpdateConsentBody.serializer(), request.body)
-            )
+            is ApiResult.Offline -> {
+                patchCachedConsent(request.body)
+                outbox.enqueue(
+                    area = AREA,
+                    operation = "update-consent",
+                    method = "PUT",
+                    path = "/v1/me/consent",
+                    body = FuelstrideJson.encodeToString(UpdateConsentBody.serializer(), request.body)
+                )
+            }
 
             is ApiResult.Error -> Unit
         }
         return result
+    }
+
+    private suspend fun patchCachedProfile(body: UpdateMeBody) {
+        val cached = cache.get(ME_KEY, MeResponse.serializer()) ?: return
+        val profile = cached.data.profile
+        val updated = profile.copy(
+            displayName = body.displayName ?: profile.displayName,
+            birthYear = body.birthYear ?: profile.birthYear,
+            sex = body.sex ?: profile.sex,
+            heightCm = body.heightCm ?: profile.heightCm,
+            weightKg = body.weightKg ?: profile.weightKg,
+            timeZone = body.timeZone ?: profile.timeZone,
+            locale = body.locale ?: profile.locale,
+            energyUnit = body.energyUnit ?: profile.energyUnit,
+            dietary = body.dietary ?: profile.dietary,
+            householdSize = body.householdSize ?: profile.householdSize,
+            weeklyGroceryBudgetCents = body.weeklyGroceryBudgetCents ?: profile.weeklyGroceryBudgetCents
+        )
+        cache.put(ME_KEY, AREA, cached.data.copy(profile = updated), MeResponse.serializer(), clock())
+    }
+
+    private suspend fun patchCachedConsent(body: UpdateConsentBody) {
+        val cached = cache.get(CONSENT_KEY, Consent.serializer()) ?: return
+        val updated = cached.data.copy(
+            aiProcessing = body.aiProcessing,
+            aiSources = body.aiSources
+        )
+        cache.put(CONSENT_KEY, AREA, updated, Consent.serializer(), clock())
     }
 
     private companion object {

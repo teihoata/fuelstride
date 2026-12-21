@@ -33,6 +33,8 @@ public class ResponseCache(private val dao: ResponseCacheDao) {
         )
     }
 
+    public suspend fun keysForArea(area: String): List<String> = dao.keysForArea(area)
+
     public suspend fun delete(cacheKey: String) {
         dao.delete(cacheKey)
     }

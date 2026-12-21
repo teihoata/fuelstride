@@ -9,6 +9,8 @@ import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.IdParams
 import nz.fuelstride.core.model.ListRecipesRequest
 import nz.fuelstride.core.model.MealPlan
+import nz.fuelstride.core.model.MealPlanDay
+import nz.fuelstride.core.model.MealPlanMeal
 import nz.fuelstride.core.model.NutritionTargetsQuery
 import nz.fuelstride.core.model.NutritionTargetsResponse
 import nz.fuelstride.core.model.Recipe
@@ -81,17 +83,68 @@ public class NutritionRepository(
                 clock()
             )
 
-            is ApiResult.Offline -> outbox.enqueue(
-                area = AREA,
-                operation = "update-meal-plan",
-                method = "PATCH",
-                path = "/v1/meal-plans/${request.params.id}/meals",
-                body = FuelstrideJson.encodeToString(UpdateMealPlanBody.serializer(), request.body)
-            )
+            is ApiResult.Offline -> {
+                patchCachedMealPlan(request.body)
+                outbox.enqueue(
+                    area = AREA,
+                    operation = "update-meal-plan",
+                    method = "PATCH",
+                    path = "/v1/meal-plans/${request.params.id}/meals",
+                    body = FuelstrideJson.encodeToString(UpdateMealPlanBody.serializer(), request.body)
+                )
+            }
 
             is ApiResult.Error -> Unit
         }
         return result
+    }
+
+    private suspend fun patchCachedMealPlan(body: UpdateMealPlanBody) {
+        val cached = cache.get(CURRENT_MEAL_PLAN_KEY, MealPlan.serializer()) ?: return
+        val plan = cached.data
+        val updated = plan.copy(days = applyMealUpdate(plan.days, body))
+        cache.put(CURRENT_MEAL_PLAN_KEY, AREA, updated, MealPlan.serializer(), clock())
+    }
+
+    private fun applyMealUpdate(days: List<MealPlanDay>, body: UpdateMealPlanBody): List<MealPlanDay> {
+        val dayExists = days.any { it.date == body.date }
+        if (!dayExists) {
+            return if (body.recipeId == null) {
+                days
+            } else {
+                days + MealPlanDay(
+                    date = body.date,
+                    meals = listOf(MealPlanMeal(body.slot, body.recipeId, body.servings ?: 1.0))
+                )
+            }
+        }
+        return days.map { day ->
+            if (day.date != body.date) {
+                day
+            } else {
+                val existing = day.meals.firstOrNull { it.slot == body.slot }
+                val updatedMeal = when {
+                    existing != null -> existing.copy(
+                        recipeId = body.recipeId ?: existing.recipeId,
+                        servings = body.servings ?: existing.servings
+                    )
+
+                    body.recipeId != null -> MealPlanMeal(body.slot, body.recipeId, body.servings ?: 1.0)
+
+                    else -> null
+                }
+                if (updatedMeal == null) {
+                    day
+                } else {
+                    val meals = if (existing != null) {
+                        day.meals.map { if (it.slot == body.slot) updatedMeal else it }
+                    } else {
+                        day.meals + updatedMeal
+                    }
+                    day.copy(meals = meals)
+                }
+            }
+        }
     }
 
     private companion object {

@@ -20,6 +20,9 @@ public interface ResponseCacheDao {
     @Query("DELETE FROM cached_responses WHERE cacheKey = :cacheKey")
     public suspend fun delete(cacheKey: String)
 
+    @Query("SELECT cacheKey FROM cached_responses WHERE area = :area")
+    public suspend fun keysForArea(area: String): List<String>
+
     @Query("DELETE FROM cached_responses WHERE area = :area")
     public suspend fun deleteByArea(area: String)
 

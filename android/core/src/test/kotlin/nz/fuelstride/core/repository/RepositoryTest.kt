@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -14,22 +15,49 @@ import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonPrimitive
 import nz.fuelstride.core.local.FuelstrideDatabase
 import nz.fuelstride.core.local.Outbox
+import nz.fuelstride.core.local.OutboxReplayer
 import nz.fuelstride.core.local.ResponseCache
+import nz.fuelstride.core.model.AcceptProposalRequest
+import nz.fuelstride.core.model.CoachThreadCreateBody
+import nz.fuelstride.core.model.CoachThreadListResponse
+import nz.fuelstride.core.model.Consent
+import nz.fuelstride.core.model.CreateCoachThreadRequest
+import nz.fuelstride.core.model.CreateGroceryListRequest
+import nz.fuelstride.core.model.CreatePantryItemRequest
+import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GroceryItemParams
 import nz.fuelstride.core.model.GroceryItemUpdateBody
 import nz.fuelstride.core.model.GroceryList
+import nz.fuelstride.core.model.GroceryListCreateBody
 import nz.fuelstride.core.model.GroceryListsResponse
+import nz.fuelstride.core.model.MeResponse
+import nz.fuelstride.core.model.MealPlan
+import nz.fuelstride.core.model.MealPlanParams
+import nz.fuelstride.core.model.MealSlot
+import nz.fuelstride.core.model.PantryItemCreateBody
+import nz.fuelstride.core.model.PantryListResponse
 import nz.fuelstride.core.model.PlannedWorkoutParams
 import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.ProposalListResponse
+import nz.fuelstride.core.model.ProposalParams
+import nz.fuelstride.core.model.ProposalStatus
+import nz.fuelstride.core.model.QuantityUnit
+import nz.fuelstride.core.model.RejectProposalBody
+import nz.fuelstride.core.model.RejectProposalRequest
+import nz.fuelstride.core.model.Retailer
+import nz.fuelstride.core.model.SourceId
 import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdateConsentBody
+import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateGroceryItemRequest
+import nz.fuelstride.core.model.UpdateMeBody
+import nz.fuelstride.core.model.UpdateMeRequest
+import nz.fuelstride.core.model.UpdateMealPlanBody
+import nz.fuelstride.core.model.UpdateMealPlanRequest
 import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.network.ApiClient
@@ -65,6 +93,7 @@ private data class RepoCase(
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
+@Suppress("LargeClass")
 class RepositoryTest {
     private lateinit var database: FuelstrideDatabase
     private lateinit var cache: ResponseCache
@@ -450,35 +479,306 @@ class RepositoryTest {
     }
 
     @Test
-    fun accountUpdateOfflineQueuesTheEncodedBody() = runTest {
+    fun offlineAccountWritesPatchCachedProfileAndConsent() = runTest {
+        val me = FuelstrideJson.decodeFromString<MeResponse>(ContractFixtures.text("get-me.response.json"))
+        val consent = FuelstrideJson.decodeFromString<Consent>(ContractFixtures.text("get-consent.response.json"))
+        cache.put("account:me", "account", me, MeResponse.serializer(), 1L)
+        cache.put("account:consent", "account", consent, Consent.serializer(), 1L)
         val engine = MockEngine { throw IOException("no network") }
         val client = HttpClient(engine) { expectSuccess = false }
         try {
             val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
             val repository = AccountRepository(api, cache, outbox)
-            val fixture = FuelstrideJson.parseToJsonElement(
-                ContractFixtures.text("update-me.request.json")
-            ) as JsonObject
-            val body = fixture.getValue("body") as JsonObject
-            val request = nz.fuelstride.core.model.UpdateMeRequest(
-                nz.fuelstride.core.model.UpdateMeBody(
-                    displayName = (body.getValue("displayName") as JsonPrimitive).content,
-                    energyUnit = nz.fuelstride.core.model.EnergyUnit.KJ
-                )
+            val profileRequest = UpdateMeRequest(
+                UpdateMeBody(displayName = "New Name", energyUnit = EnergyUnit.KCAL)
             )
-            assertEquals(ApiResult.Offline, repository.updateProfile(request))
-            val entry = outbox.pending().single()
-            assertEquals("account", entry.area)
-            assertEquals("update-me", entry.operation)
-            assertEquals("PATCH", entry.method)
-            assertEquals("/v1/me", entry.path)
+            assertEquals(ApiResult.Offline, repository.updateProfile(profileRequest))
+            val consentRequest = UpdateConsentRequest(
+                UpdateConsentBody(aiProcessing = false, aiSources = listOf(SourceId.MANUAL))
+            )
+            assertEquals(ApiResult.Offline, repository.updateConsent(consentRequest))
+
+            val updatedMe = requireNotNull(cache.get("account:me", MeResponse.serializer())).data
+            assertEquals("New Name", updatedMe.profile.displayName)
+            assertEquals(EnergyUnit.KCAL, updatedMe.profile.energyUnit)
+            val updatedConsent = requireNotNull(cache.get("account:consent", Consent.serializer())).data
+            assertTrue(!updatedConsent.aiProcessing)
+            assertEquals(listOf(SourceId.MANUAL), updatedConsent.aiSources)
+
+            val meEmissions = repository.me().toList()
+            val staleMe = meEmissions.last() as Loadable.Content<*>
+            assertTrue(staleMe.isStale)
+            assertEquals("New Name", (staleMe.data as MeResponse).profile.displayName)
+
+            val pending = outbox.pending()
+            assertEquals(2, pending.size)
+            assertEquals(setOf("update-me", "update-consent"), pending.map { it.operation }.toSet())
             assertJsonEquivalent(
                 "Outbox body",
-                fixture.getValue("body"),
-                FuelstrideJson.parseToJsonElement(entry.body!!)
+                """{"displayName":"New Name","energyUnit":"kcal"}""",
+                FuelstrideJson.parseToJsonElement(
+                    requireNotNull(pending.first { it.operation == "update-me" }.body)
+                )
             )
         } finally {
             client.close()
+        }
+    }
+
+    @Test
+    fun offlineNutritionMealUpdatePatchesCachedMealPlan() = runTest {
+        val plan = FuelstrideJson.decodeFromString<MealPlan>(
+            ContractFixtures.text("get-current-meal-plan.response.json")
+        )
+        cache.put("nutrition:current-meal-plan", "nutrition", plan, MealPlan.serializer(), 1L)
+        val engine = MockEngine { throw IOException("no network") }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+            val repository = NutritionRepository(api, cache, outbox)
+            val recipeId = "01936c8e-1c2a-7000-8000-000000000008"
+            val request = UpdateMealPlanRequest(
+                params = MealPlanParams(plan.id),
+                body = UpdateMealPlanBody(
+                    date = "2026-12-21",
+                    slot = MealSlot.DINNER,
+                    recipeId = recipeId,
+                    servings = 1.0
+                )
+            )
+            assertEquals(ApiResult.Offline, repository.updateMeal(request))
+
+            val cached = requireNotNull(cache.get("nutrition:current-meal-plan", MealPlan.serializer())).data
+            val dinner = cached.days.first { it.date == "2026-12-21" }.meals.first { it.slot == MealSlot.DINNER }
+            assertEquals(recipeId, dinner.recipeId)
+            assertEquals(1, outbox.pending().size)
+            assertEquals("update-meal-plan", outbox.pending().single().operation)
+
+            val emissions = repository.currentMealPlan().toList()
+            val stale = emissions.last() as Loadable.Content<*>
+            assertTrue(stale.isStale)
+            val stalePlan = stale.data as MealPlan
+            assertEquals(
+                recipeId,
+                stalePlan.days.first().meals.first { it.slot == MealSlot.DINNER }.recipeId
+            )
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun offlineGroceryCreatesAddLocalRecordsToCache() = runTest {
+        val me = FuelstrideJson.decodeFromString<MeResponse>(ContractFixtures.text("get-me.response.json"))
+        val pantry = FuelstrideJson.decodeFromString<PantryListResponse>(
+            ContractFixtures.text("list-pantry.response.json")
+        )
+        val lists = FuelstrideJson.decodeFromString<GroceryListsResponse>(
+            ContractFixtures.text("list-grocery-lists.response.json")
+        )
+        cache.put("account:me", "account", me, MeResponse.serializer(), 1L)
+        cache.put("grocery:pantry::", "grocery", pantry, PantryListResponse.serializer(), 1L)
+        cache.put("grocery:lists::", "grocery", lists, GroceryListsResponse.serializer(), 1L)
+        val engine = MockEngine { throw IOException("no network") }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+            val repository = GroceryRepository(api, cache, outbox, idGenerator = { "local-1" })
+            val pantryRequest = CreatePantryItemRequest(
+                PantryItemCreateBody(
+                    name = "Chia seeds",
+                    quantity = 250.0,
+                    unit = QuantityUnit.G,
+                    expiresOn = "2027-06-01"
+                )
+            )
+            assertEquals(ApiResult.Offline, repository.createPantryItem(pantryRequest))
+            val listRequest = CreateGroceryListRequest(
+                GroceryListCreateBody(title = "Birthday shop", retailer = Retailer.NEW_WORLD)
+            )
+            assertEquals(ApiResult.Offline, repository.createList(listRequest))
+
+            val cachedPantry = requireNotNull(
+                cache.get("grocery:pantry::", PantryListResponse.serializer())
+            ).data
+            val addedPantryItem = cachedPantry.items.first { it.name == "Chia seeds" }
+            assertEquals("local-1", addedPantryItem.id)
+            assertEquals(me.user.id, addedPantryItem.userId)
+            val cachedLists = requireNotNull(
+                cache.get("grocery:lists::", GroceryListsResponse.serializer())
+            ).data
+            val addedList = cachedLists.items.first { it.title == "Birthday shop" }
+            assertEquals(me.user.id, addedList.userId)
+            assertEquals(
+                setOf("create-pantry-item", "create-grocery-list"),
+                outbox.pending().map {
+                    it.operation
+                }.toSet()
+            )
+
+            val pantryEmissions = repository.pantry().toList()
+            val stalePantry = pantryEmissions.last() as Loadable.Content<*>
+            assertTrue(stalePantry.isStale)
+            assertTrue((stalePantry.data as PantryListResponse).items.any { it.name == "Chia seeds" })
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun offlineCoachWritesPatchThreadsAndProposals() = runTest {
+        val me = FuelstrideJson.decodeFromString<MeResponse>(ContractFixtures.text("get-me.response.json"))
+        val threads = FuelstrideJson.decodeFromString<CoachThreadListResponse>(
+            ContractFixtures.text("list-coach-threads.response.json")
+        )
+        val proposals = FuelstrideJson.decodeFromString<ProposalListResponse>(
+            ContractFixtures.text("list-proposals.response.json")
+        )
+        val proposalId = proposals.items.first().id
+        cache.put("account:me", "account", me, MeResponse.serializer(), 1L)
+        cache.put("coach:threads::", "coach", threads, CoachThreadListResponse.serializer(), 1L)
+        cache.put("coach:proposals::::", "coach", proposals, ProposalListResponse.serializer(), 1L)
+        val engine = MockEngine { throw IOException("no network") }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+            val repository = CoachRepository(api, cache, outbox, idGenerator = { "thread-local" })
+            val createRequest = CreateCoachThreadRequest(CoachThreadCreateBody("New thread"))
+            assertEquals(ApiResult.Offline, repository.createThread(createRequest))
+            assertEquals(
+                ApiResult.Offline,
+                repository.acceptProposal(AcceptProposalRequest(ProposalParams(proposalId)))
+            )
+            val cachedThreads = requireNotNull(
+                cache.get("coach:threads::", CoachThreadListResponse.serializer())
+            ).data
+            val newThread = cachedThreads.items.first()
+            assertEquals("thread-local", newThread.id)
+            assertEquals("New thread", newThread.title)
+            assertEquals(me.user.id, newThread.userId)
+
+            val accepted = requireNotNull(
+                cache.get("coach:proposals::::", ProposalListResponse.serializer())
+            ).data.items.first { it.id == proposalId }
+            assertEquals(ProposalStatus.ACCEPTED, accepted.status)
+
+            val rejectRequest = RejectProposalRequest(ProposalParams(proposalId), RejectProposalBody("Not now"))
+            assertEquals(ApiResult.Offline, repository.rejectProposal(rejectRequest))
+            val rejected = requireNotNull(
+                cache.get("coach:proposals::::", ProposalListResponse.serializer())
+            ).data.items.first { it.id == proposalId }
+            assertEquals(ProposalStatus.REJECTED, rejected.status)
+            assertEquals(
+                setOf("create-coach-thread", "accept-proposal", "reject-proposal"),
+                outbox.pending().map { it.operation }.toSet()
+            )
+
+            val threadEmissions = repository.threads().toList()
+            val staleThreads = threadEmissions.last() as Loadable.Content<*>
+            assertTrue(staleThreads.isStale)
+            assertTrue(
+                (staleThreads.data as CoachThreadListResponse).items.any { it.id == "thread-local" }
+            )
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun outboxReplayerDrainsQueuedWritesInOrderWithAuth() = runTest {
+        var id = 0
+        val queue = Outbox(database.outboxDao(), clock = { 1_000L + id }, idGenerator = { "queued-${++id}" })
+        queue.enqueue("account", "update-me", "PATCH", "/v1/me", """{"displayName":"Alex"}""")
+        queue.enqueue(
+            "grocery",
+            "update-grocery-item",
+            "PATCH",
+            "/v1/grocery-lists/list-1/items/item-1",
+            """{"checked":true}"""
+        )
+        val captured = mutableListOf<Triple<String, String, String?>>()
+        val engine = MockEngine { request ->
+            val body = if (request.body.toByteArray().isEmpty()) null else request.body.toByteArray().decodeToString()
+            captured += Triple(request.method.value, request.url.encodedPath, body)
+            assertEquals("Bearer test-access", request.headers[HttpHeaders.Authorization])
+            respond("", HttpStatusCode.OK, JsonHeaders)
+        }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+            val result = OutboxReplayer(queue, api).drain()
+            assertTrue(result.isComplete)
+            assertEquals(2, result.applied)
+            assertEquals(0, result.remaining)
+            assertTrue(queue.pending().isEmpty())
+            assertEquals(
+                listOf(
+                    Triple("PATCH", "/v1/me", """{"displayName":"Alex"}"""),
+                    Triple("PATCH", "/v1/grocery-lists/list-1/items/item-1", """{"checked":true}""")
+                ),
+                captured
+            )
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun outboxReplayerStopsOnOfflineOrApiErrorAndKeepsRemaining() = runTest {
+        var id = 0
+        val queue = Outbox(database.outboxDao(), clock = { 2_000L + id }, idGenerator = { "queued-${++id}" })
+        queue.enqueue("account", "update-me", "PATCH", "/v1/me", """{"displayName":"Alex"}""")
+        queue.enqueue("grocery", "delete-pantry-item", "DELETE", "/v1/pantry/item-1")
+        var offline = false
+        val engine = MockEngine { request ->
+            when {
+                request.url.encodedPath == "/v1/pantry/item-1" && offline -> throw IOException("offline")
+                request.url.encodedPath == "/v1/pantry/item-1" -> respond("", HttpStatusCode.OK, JsonHeaders)
+                else -> respond("", HttpStatusCode.OK, JsonHeaders)
+            }
+        }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+            offline = true
+            val first = OutboxReplayer(queue, api).drain()
+            assertEquals(1, first.applied)
+            assertEquals(1, first.remaining)
+            assertTrue(first.offline)
+            val remaining = queue.pending().single()
+            assertEquals("delete-pantry-item", remaining.operation)
+            assertEquals(1, remaining.attempts)
+
+            offline = false
+            val second = OutboxReplayer(queue, api).drain()
+            assertTrue(second.isComplete)
+            assertEquals(1, second.applied)
+            assertTrue(queue.pending().isEmpty())
+        } finally {
+            client.close()
+        }
+
+        val errorQueue = Outbox(database.outboxDao(), clock = { 5_000L }, idGenerator = { "error-entry" })
+        errorQueue.enqueue("coach", "create-coach-thread", "POST", "/v1/coach/threads", """{"title":"Hi"}""")
+        val errorEngine = MockEngine {
+            respond(
+                """{"error":{"code":"validation_error","message":"Bad request"}}""",
+                HttpStatusCode.BadRequest,
+                JsonHeaders
+            )
+        }
+        val errorClient = HttpClient(errorEngine) { expectSuccess = false }
+        try {
+            val api = ApiClient(errorClient, BASE_URL, FakeAuthSession("test-access"))
+            val result = OutboxReplayer(errorQueue, api).drain()
+            assertEquals(0, result.applied)
+            assertEquals(1, result.remaining)
+            assertEquals(ErrorCode.VALIDATION_ERROR, result.error?.code)
+            val kept = errorQueue.pending().single()
+            assertEquals("create-coach-thread", kept.operation)
+            assertEquals(1, kept.attempts)
+        } finally {
+            errorClient.close()
         }
     }
 

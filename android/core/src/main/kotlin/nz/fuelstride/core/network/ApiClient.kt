@@ -11,6 +11,7 @@
 package nz.fuelstride.core.network
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
@@ -44,6 +45,7 @@ import nz.fuelstride.core.model.AccessTokenCreateBody
 import nz.fuelstride.core.model.AccessTokenCreateResponse
 import nz.fuelstride.core.model.AccessTokenListResponse
 import nz.fuelstride.core.model.AccountExportResponse
+import nz.fuelstride.core.model.ApiError
 import nz.fuelstride.core.model.AuthTokens
 import nz.fuelstride.core.model.CoachStreamEvent
 import nz.fuelstride.core.model.CoachThread
@@ -603,7 +605,15 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         val routePath = path("v1", "coach", "threads", request.params.id, "messages")
         val body = encode(SendCoachMessageBody.serializer(), request.body)
         return try {
-            var response = performRaw(HttpMethod.Post, routePath, emptyList(), body, AuthMode.SESSION, token)
+            var response = performRaw(
+                HttpMethod.Post,
+                routePath,
+                emptyList(),
+                body,
+                AuthMode.SESSION,
+                token,
+                streaming = true
+            )
             if (response.status == HttpStatusCode.Unauthorized) {
                 val failedBody = response.bodyAsText()
                 when (refreshSession(token)) {
@@ -619,7 +629,8 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
                             emptyList(),
                             body,
                             AuthMode.SESSION,
-                            newToken
+                            newToken,
+                            streaming = true
                         )
                     }
                 }
@@ -816,13 +827,20 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         query: List<Pair<String, String>>,
         body: String?,
         auth: AuthMode,
-        token: String?
+        token: String?,
+        streaming: Boolean = false
     ): HttpResponse = httpClient.request {
         this.method = method
         url {
             takeFrom(baseUrl)
             encodedPath = encodedPath.trimEnd('/') + routePath
             query.forEach { (name, value) -> parameters.append(name, value) }
+        }
+        if (streaming) {
+            timeout {
+                requestTimeoutMillis = STREAM_TIMEOUT_MS
+                socketTimeoutMillis = STREAM_TIMEOUT_MS
+            }
         }
         if (body != null) {
             headers.append(HttpHeaders.ContentType, ContentType.Application.Json.toString())
@@ -890,29 +908,82 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
     }
 
     private fun sseEvents(response: HttpResponse): Flow<CoachStreamEvent> = flow {
-        val channel = response.bodyAsChannel()
-        val data = StringBuilder()
-        while (!channel.isClosedForRead) {
-            val line = channel.readLine(LineEnding.Lenient) ?: break
-            when {
-                line.isEmpty() -> {
-                    if (data.isNotEmpty()) {
-                        emit(decode(CoachStreamEvent.serializer(), data.toString()))
-                        data.clear()
+        try {
+            val channel = response.bodyAsChannel()
+            val data = StringBuilder()
+            while (!channel.isClosedForRead) {
+                val line = channel.readLine(LineEnding.Lenient) ?: break
+                when {
+                    line.isEmpty() -> {
+                        if (data.isNotEmpty()) {
+                            emit(decode(CoachStreamEvent.serializer(), data.toString()))
+                            data.clear()
+                        }
                     }
-                }
 
-                line.startsWith("data:") -> {
-                    val value = line.removePrefix("data:").removePrefix(" ")
-                    if (data.isNotEmpty()) data.append('\n')
-                    data.append(value)
-                }
+                    line.startsWith("data:") -> {
+                        val value = line.removePrefix("data:").removePrefix(" ")
+                        if (data.isNotEmpty()) data.append('\n')
+                        data.append(value)
+                    }
 
-                line.startsWith(":") -> Unit
+                    line.startsWith(":") -> Unit
+                }
             }
+            if (data.isNotEmpty()) {
+                emit(decode(CoachStreamEvent.serializer(), data.toString()))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SerializationException) {
+            emit(
+                CoachStreamEvent.ErrorEvent(
+                    ApiError(ErrorCode.INTERNAL_ERROR, "Unexpected response format")
+                )
+            )
+        } catch (e: IllegalArgumentException) {
+            emit(
+                CoachStreamEvent.ErrorEvent(
+                    ApiError(ErrorCode.INTERNAL_ERROR, "Unexpected response format")
+                )
+            )
+        } catch (e: IOException) {
+            emit(
+                CoachStreamEvent.ErrorEvent(
+                    ApiError(ErrorCode.INTERNAL_ERROR, "The coach reply was interrupted")
+                )
+            )
+        } catch (e: UnresolvedAddressException) {
+            emit(
+                CoachStreamEvent.ErrorEvent(
+                    ApiError(ErrorCode.INTERNAL_ERROR, "The coach reply was interrupted")
+                )
+            )
         }
-        if (data.isNotEmpty()) {
-            emit(decode(CoachStreamEvent.serializer(), data.toString()))
+    }
+
+    /** Sends one stored offline write with session auth and single-flight refresh. */
+    public suspend fun replay(method: String, path: String, body: String?): ApiResult<Unit> {
+        val httpMethod = when (method.uppercase()) {
+            "GET" -> HttpMethod.Get
+
+            "POST" -> HttpMethod.Post
+
+            "PUT" -> HttpMethod.Put
+
+            "PATCH" -> HttpMethod.Patch
+
+            "DELETE" -> HttpMethod.Delete
+
+            else -> return ApiResult.Error(
+                ErrorCode.VALIDATION_ERROR,
+                "Unsupported outbox method $method"
+            )
+        }
+        return when (val result = execute(httpMethod, path, emptyList(), body, AuthMode.SESSION, null)) {
+            is ApiResult.Success -> ApiResult.Success(Unit)
+            is ApiResult.Error -> result
+            is ApiResult.Offline -> ApiResult.Offline
         }
     }
 
@@ -936,4 +1007,8 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         segments.joinToString(separator = "/", prefix = "/") { it.encodeURLPathPart() }
 
     private fun SourceId.wire(): String = wire(SourceId.serializer(), this)
+
+    private companion object {
+        private const val STREAM_TIMEOUT_MS: Long = 300_000
+    }
 }

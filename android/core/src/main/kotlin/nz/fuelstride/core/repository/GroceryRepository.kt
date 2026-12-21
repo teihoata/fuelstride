@@ -1,5 +1,6 @@
 package nz.fuelstride.core.repository
 
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.ResponseCache
@@ -21,6 +22,7 @@ import nz.fuelstride.core.model.GroceryListsResponse
 import nz.fuelstride.core.model.IdParams
 import nz.fuelstride.core.model.ListGroceryListsRequest
 import nz.fuelstride.core.model.ListPantryRequest
+import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.PaginationQuery
 import nz.fuelstride.core.model.PantryItem
 import nz.fuelstride.core.model.PantryItemCreateBody
@@ -38,7 +40,8 @@ public class GroceryRepository(
     private val api: ApiClient,
     private val cache: ResponseCache,
     private val outbox: Outbox,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val idGenerator: () -> String = { UUID.randomUUID().toString() }
 ) {
     public fun lists(query: PaginationQuery = PaginationQuery()): Flow<Loadable<GroceryListsResponse>> = CachedRead(
         cache = cache,
@@ -80,14 +83,33 @@ public class GroceryRepository(
 
     public suspend fun createList(request: CreateGroceryListRequest): ApiResult<GroceryList> {
         val result = api.createGroceryList(request)
-        if (result is ApiResult.Offline) {
-            outbox.enqueue(
-                area = AREA,
-                operation = "create-grocery-list",
-                method = "POST",
-                path = "/v1/grocery-lists",
-                body = FuelstrideJson.encodeToString(GroceryListCreateBody.serializer(), request.body)
-            )
+        when (result) {
+            is ApiResult.Success -> {
+                cache.put(listKey(result.data.id), AREA, result.data, GroceryList.serializer(), clock())
+                patchCachedListsPages { page -> page.copy(items = listOf(result.data) + page.items) }
+            }
+
+            is ApiResult.Offline -> {
+                val local = GroceryList(
+                    id = idGenerator(),
+                    userId = currentUserId(),
+                    mealPlanId = request.body.mealPlanId,
+                    title = request.body.title,
+                    retailer = request.body.retailer,
+                    items = emptyList()
+                )
+                cache.put(listKey(local.id), AREA, local, GroceryList.serializer(), clock())
+                patchCachedListsPages { page -> page.copy(items = listOf(local) + page.items) }
+                outbox.enqueue(
+                    area = AREA,
+                    operation = "create-grocery-list",
+                    method = "POST",
+                    path = "/v1/grocery-lists",
+                    body = FuelstrideJson.encodeToString(GroceryListCreateBody.serializer(), request.body)
+                )
+            }
+
+            is ApiResult.Error -> Unit
         }
         return result
     }
@@ -97,7 +119,9 @@ public class GroceryRepository(
         when (result) {
             is ApiResult.Success -> {
                 cache.put(listKey(result.data.id), AREA, result.data, GroceryList.serializer(), clock())
-                patchCachedListInPage(result.data.id) { result.data }
+                patchCachedListsPages { page ->
+                    page.copy(items = page.items.map { list -> if (list.id == result.data.id) result.data else list })
+                }
             }
 
             is ApiResult.Offline -> {
@@ -105,6 +129,20 @@ public class GroceryRepository(
                     list.copy(
                         title = request.body.title ?: list.title,
                         retailer = request.body.retailer ?: list.retailer
+                    )
+                }
+                patchCachedListsPages { page ->
+                    page.copy(
+                        items = page.items.map { list ->
+                            if (list.id == request.params.id) {
+                                list.copy(
+                                    title = request.body.title ?: list.title,
+                                    retailer = request.body.retailer ?: list.retailer
+                                )
+                            } else {
+                                list
+                            }
+                        }
                     )
                 }
                 outbox.enqueue(
@@ -157,17 +195,28 @@ public class GroceryRepository(
     public suspend fun createPantryItem(request: CreatePantryItemRequest): ApiResult<PantryItem> {
         val result = api.createPantryItem(request)
         when (result) {
-            is ApiResult.Success -> patchCachedPantry { page ->
+            is ApiResult.Success -> patchCachedPantryPages { page ->
                 page.copy(items = page.items + result.data)
             }
 
-            is ApiResult.Offline -> outbox.enqueue(
-                area = AREA,
-                operation = "create-pantry-item",
-                method = "POST",
-                path = "/v1/pantry",
-                body = FuelstrideJson.encodeToString(PantryItemCreateBody.serializer(), request.body)
-            )
+            is ApiResult.Offline -> {
+                val local = PantryItem(
+                    id = idGenerator(),
+                    userId = currentUserId(),
+                    name = request.body.name,
+                    quantity = request.body.quantity,
+                    unit = request.body.unit,
+                    expiresOn = request.body.expiresOn
+                )
+                patchCachedPantryPages { page -> page.copy(items = page.items + local) }
+                outbox.enqueue(
+                    area = AREA,
+                    operation = "create-pantry-item",
+                    method = "POST",
+                    path = "/v1/pantry",
+                    body = FuelstrideJson.encodeToString(PantryItemCreateBody.serializer(), request.body)
+                )
+            }
 
             is ApiResult.Error -> Unit
         }
@@ -177,14 +226,16 @@ public class GroceryRepository(
     public suspend fun updatePantryItem(request: UpdatePantryItemRequest): ApiResult<PantryItem> {
         val result = api.updatePantryItem(request)
         when (result) {
-            is ApiResult.Success -> patchCachedPantry { page ->
+            is ApiResult.Success -> patchCachedPantryPages { page ->
                 page.copy(
-                    items = page.items.map { item -> if (item.id == result.data.id) result.data else item }
+                    items = page.items.map { item ->
+                        if (item.id == result.data.id) result.data else item
+                    }
                 )
             }
 
             is ApiResult.Offline -> {
-                patchCachedPantry { page ->
+                patchCachedPantryPages { page ->
                     page.copy(
                         items = page.items.map { item ->
                             if (item.id == request.params.id) {
@@ -217,12 +268,12 @@ public class GroceryRepository(
     public suspend fun deletePantryItem(request: DeletePantryItemRequest): ApiResult<Unit> {
         val result = api.deletePantryItem(request)
         when (result) {
-            is ApiResult.Success -> patchCachedPantry { page ->
+            is ApiResult.Success -> patchCachedPantryPages { page ->
                 page.copy(items = page.items.filterNot { item -> item.id == request.params.id })
             }
 
             is ApiResult.Offline -> {
-                patchCachedPantry { page ->
+                patchCachedPantryPages { page ->
                     page.copy(items = page.items.filterNot { item -> item.id == request.params.id })
                 }
                 outbox.enqueue(
@@ -242,8 +293,20 @@ public class GroceryRepository(
         patchCachedList(listId) { list ->
             list.copy(items = list.items.map { existing -> if (existing.id == item.id) item else existing })
         }
-        patchCachedListInPage(listId) { list ->
-            list.copy(items = list.items.map { existing -> if (existing.id == item.id) item else existing })
+        patchCachedListsPages { page ->
+            page.copy(
+                items = page.items.map { list ->
+                    if (list.id == listId) {
+                        list.copy(
+                            items = list.items.map { existing ->
+                                if (existing.id == item.id) item else existing
+                            }
+                        )
+                    } else {
+                        list
+                    }
+                }
+            )
         }
     }
 
@@ -252,28 +315,34 @@ public class GroceryRepository(
         cache.put(listKey(listId), AREA, transform(cached.data), GroceryList.serializer(), clock())
     }
 
-    private suspend fun patchCachedListInPage(listId: String, transform: (GroceryList) -> GroceryList) {
-        val key = listsKey(PaginationQuery())
-        val cached = cache.get(key, GroceryListsResponse.serializer()) ?: return
-        val updated = cached.data.copy(
-            items = cached.data.items.map { list -> if (list.id == listId) transform(list) else list }
-        )
-        cache.put(key, AREA, updated, GroceryListsResponse.serializer(), clock())
+    private suspend fun patchCachedListsPages(transform: (GroceryListsResponse) -> GroceryListsResponse) {
+        val keys = cache.keysForArea(AREA).filter { it.startsWith(LISTS_KEY_PREFIX) }
+        keys.forEach { key ->
+            val cached = cache.get(key, GroceryListsResponse.serializer()) ?: return@forEach
+            cache.put(key, AREA, transform(cached.data), GroceryListsResponse.serializer(), clock())
+        }
     }
 
-    private suspend fun patchCachedPantry(transform: (PantryListResponse) -> PantryListResponse) {
-        val key = pantryKey(PaginationQuery())
-        val cached = cache.get(key, PantryListResponse.serializer()) ?: return
-        cache.put(key, AREA, transform(cached.data), PantryListResponse.serializer(), clock())
+    private suspend fun patchCachedPantryPages(transform: (PantryListResponse) -> PantryListResponse) {
+        val keys = cache.keysForArea(AREA).filter { it.startsWith(PANTRY_KEY_PREFIX) }
+        keys.forEach { key ->
+            val cached = cache.get(key, PantryListResponse.serializer()) ?: return@forEach
+            cache.put(key, AREA, transform(cached.data), PantryListResponse.serializer(), clock())
+        }
     }
 
-    private fun listsKey(query: PaginationQuery): String = "grocery:lists:${query.cursor ?: ""}:${query.limit ?: ""}"
+    private suspend fun currentUserId(): String = cache.get("account:me", MeResponse.serializer())?.data?.user?.id ?: ""
+
+    private fun listsKey(query: PaginationQuery): String = "$LISTS_KEY_PREFIX${query.cursor ?: ""}:${query.limit ?: ""}"
 
     private fun listKey(id: String): String = "grocery:list:$id"
 
-    private fun pantryKey(query: PaginationQuery): String = "grocery:pantry:${query.cursor ?: ""}:${query.limit ?: ""}"
+    private fun pantryKey(query: PaginationQuery): String =
+        "$PANTRY_KEY_PREFIX${query.cursor ?: ""}:${query.limit ?: ""}"
 
     private companion object {
         private const val AREA = "grocery"
+        private const val LISTS_KEY_PREFIX = "grocery:lists:"
+        private const val PANTRY_KEY_PREFIX = "grocery:pantry:"
     }
 }
