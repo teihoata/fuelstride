@@ -1,5 +1,6 @@
 export * from './errors.js';
 export * from './fixture.js';
+export * from './garmin/index.js';
 export * from './googleHealth/index.js';
 export * from './hmac.js';
 export * from './http.js';
@@ -9,6 +10,7 @@ export * from './oura/index.js';
 export * from './parse.js';
 export * from './polar/index.js';
 export * from './registry.js';
+export * from './strava/index.js';
 export * from './types.js';
 export * from './whoop/index.js';
 export * from './withings/index.js';

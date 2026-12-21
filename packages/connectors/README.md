@@ -44,3 +44,25 @@ Shared pieces:
 - `googleHealth/`: Google Health API v4 adapter (exercise, steps, sleep, heart rate, resting heart
   rate, HRV, weight, body fat and VO2 max through `dataPoints` list and `:reconcile`), OAuth 2 with
   PKCE, marked `operator_opt_in` by the core source policy.
+- `garmin/`: Garmin Connect Developer Program adapter behind `operator_opt_in`. OAuth 2 with PKCE
+  (`authorizeUrl` requires a code challenge, `exchangeCode` requires the verifier and fetches the
+  Garmin user id), rotating refresh tokens, and revocation by deleting the user registration. Push
+  webhooks map Health API data (dailies, sleeps, HRV, stress/Body Battery, body composition, user
+  metrics) and Activity API summaries to core records; every returned record carries the `Garmin`
+  attribution text in `AttributedRecord.attribution`. Stress-level values are parsed but not stored
+  because core `MetricType` has no stress score yet; Body Battery is stored. `parsePush(request,
+userId)` verifies and returns attributed records; `parseWebhook` returns the generic event.
+  Garmin does not sign pushes, so verification checks the `garmin-client-id` header and a secret
+  `token` query parameter on the registered callback URL, failing closed if no `webhookToken` is
+  configured. `fetchSince` uses the
+  Enterprise ping/pull endpoints; all portal-approval-dependent paths and query names live in
+  `endpoints.ts` for the operator to confirm on approval.
+- `strava/`: Strava API v3 adapter behind `operator_opt_in`. Server-side OAuth code exchange with
+  rotating refresh tokens and `POST /oauth/revoke` (Basic auth), activity list and detail mapping to
+  `Workout` records, the single push subscription API with the `hub.challenge` handshake and
+  `hub.verify_token` check, and `X-RateLimit-*` / `X-ReadRateLimit-*` header parsing returned as
+  `rateLimit` on each fetch. `STRAVA_METADATA` (and the adapter's `metadata`) states the source
+  policy: display only, `aiUse: 'forbidden'`, `externalAgents: false`, `maxRetentionDays: 7`,
+  availability `operator_opt_in`. The `fetchSince` cursor is Unix epoch seconds, with a one-hour
+  overlap before it to catch late uploads. Strava push events are not signed; the subscription
+  handshake verifies the token and an optional `subscriptionId` filters events.

@@ -1,10 +1,12 @@
 import { policyFor, type SourcePolicy } from '@fuelstride/core';
 
 import { ConnectorError } from './errors.js';
+import { createGarminAdapter, GARMIN_ENV_KEYS } from './garmin/index.js';
 import { createGoogleHealthAdapter, GOOGLE_HEALTH_ENV_KEYS } from './googleHealth/index.js';
 import type { HttpClient, HttpClientOptions } from './http.js';
 import { createOuraAdapter, OURA_ENV_KEYS } from './oura/index.js';
 import { createPolarAdapter, POLAR_ENV_KEYS } from './polar/index.js';
+import { createStravaAdapter, STRAVA_ENV_KEYS } from './strava/index.js';
 import type { ProviderAdapter, ProviderId } from './types.js';
 import { createWhoopAdapter, WHOOP_ENV_KEYS } from './whoop/index.js';
 import { createWithingsAdapter, WITHINGS_ENV_KEYS } from './withings/index.js';
@@ -25,6 +27,14 @@ export interface ProviderAdapterConfig extends HttpClientOptions {
   verificationToken?: string;
   /** Signing key returned when the Polar webhook was created. */
   webhookSecret?: string;
+  /** Secret callback token for Garmin push notifications. */
+  webhookToken?: string;
+  /** Strava `hub.verify_token` expected on the webhook handshake. */
+  verifyToken?: string;
+  /** Optional Strava push subscription id filter. */
+  subscriptionId?: number | string;
+  /** Page size for Strava activity list requests. */
+  perPage?: number;
 }
 
 export interface ProviderRegistration {
@@ -65,6 +75,18 @@ export const PROVIDER_REGISTRATIONS: readonly ProviderRegistration[] = [
     displayName: 'Google Health',
     envKeys: GOOGLE_HEALTH_ENV_KEYS,
     createAdapter: (config) => createGoogleHealthAdapter(config),
+  },
+  {
+    id: 'garmin',
+    displayName: 'Garmin',
+    envKeys: GARMIN_ENV_KEYS,
+    createAdapter: (config) => createGarminAdapter(config),
+  },
+  {
+    id: 'strava',
+    displayName: 'Strava',
+    envKeys: STRAVA_ENV_KEYS,
+    createAdapter: (config) => createStravaAdapter(config),
   },
 ];
 
