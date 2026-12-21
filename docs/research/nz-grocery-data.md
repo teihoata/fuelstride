@@ -53,6 +53,10 @@
 - **Search deep links**:
   - Woolworths: `https://www.woolworths.co.nz/shop/searchproducts?search=milk` [READ; site down].
   - Foodstuffs: `https://www.paknsave.co.nz/shop/search?pg=1&q=milk` and the same path on newworld.co.nz [LIVE: curl gets a 403 challenge; browsers pass].
+  - FreshChoice: `https://www.freshchoice.co.nz/search/SearchForm/?Search=milk` and SuperValue: `https://www.supervalue.co.nz/search/SearchForm/?Search=milk` [LIVE 21/12/2026: both sites use a GET form to `/search/SearchForm/` with field `Search`].
+  - Costco NZ: `https://www.costco.co.nz/search/?text=milk` [LIVE 21/12/2026: site search URL and 200 response].
+  - The Warehouse: `https://www.thewarehouse.co.nz/search?q=milk` [READ: indexed search-result URL; curl gets a 403 Cloudflare challenge].
+  - Four Square: no public product search page on foursquare.co.nz [LIVE 21/12/2026].
   - Product pages: `woolworths.co.nz/shop/productdetails?stockcode={sku}` [READ].
 - **No public "add to trolley" link or shared-list import** for any chain [READ]. Adding to trolley needs the logged-in browser session.
 - **Realistic options**: an in-app webview or browser extension that runs in the user's own session and adds items on their behalf, or simply a list of deep links item by item.
@@ -82,6 +86,7 @@
   - Woolworths has Everyday Rewards / club prices (`isClubPrice`), currently offline.
   - New World has Clubcard "Club Deals" alongside "Super Saver" and "Everyday Low Price" (https://newworld.co.nz/promotions/3-ways-to-save).
   - PAK'nSAVE has no loyalty prices.
+  - Four Square has Club+ [LIVE 21/12/2026: home page promotes scanning a Club+ card]; FreshChoice and SuperValue use Everyday Rewards [LIVE 21/12/2026: FreshChoice has an Everyday Rewards page and offline notice]; The Warehouse has Club member prices [LIVE 21/12/2026]; Costco NZ is membership-only [LIVE 21/12/2026].
   - Store two prices per item and track whether the user is a member.
 - **Multi-buys**: Foodstuffs puts these in `promotions[]` with a quantity threshold; Woolworths tags them as multi-buy products [READ].
 - **Weekly specials cycle**:
