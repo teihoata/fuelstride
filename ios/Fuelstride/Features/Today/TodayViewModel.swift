@@ -1,0 +1,245 @@
+import Foundation
+import FuelstrideKit
+import Observation
+
+/// Drives the Today screen: cache-first streams from every area, the combined screen state,
+/// and marking today's planned workout done or skipped.
+@MainActor
+@Observable
+final class TodayViewModel {
+    var state: TodayScreenState
+    private(set) var actionError: String?
+    private(set) var actionNotice: String?
+    private(set) var updatingWorkoutId: String?
+
+    let service: (any TodayServicing)?
+    let now: () -> Date
+    var hasLoaded = false
+    var activeStreams = 0
+    var dailyState: Loadable<DailyResponse>?
+    var planState: Loadable<TrainingPlan>?
+    var workoutsState: Loadable<WorkoutListResponse>?
+    var proposalsState: Loadable<ProposalListResponse>?
+    var targetsState: Loadable<NutritionTargetsResponse>?
+    var mealPlanState: Loadable<MealPlan>?
+    var profileState: Loadable<MeResponse>?
+    var connectionsState: Loadable<ConnectionListResponse>?
+    var recipes: [String: Recipe] = [:]
+    var statusOverrides: [String: PlannedWorkoutStatus] = [:]
+
+    init(service: any TodayServicing, now: @escaping () -> Date = { Date() }) {
+        self.service = service
+        self.now = now
+        self.state = .loading
+    }
+
+    init(previewState: TodayScreenState) {
+        self.service = nil
+        self.now = { Date(timeIntervalSince1970: 1_797_719_600) }
+        self.state = previewState
+        self.hasLoaded = true
+    }
+
+    func loadIfNeeded() async {
+        guard !hasLoaded, service != nil else { return }
+        hasLoaded = true
+        await reload()
+    }
+
+    func reload() async {
+        guard let service else { return }
+        state = .loading
+        actionError = nil
+        actionNotice = nil
+        updatingWorkoutId = nil
+        dailyState = nil
+        planState = nil
+        workoutsState = nil
+        proposalsState = nil
+        targetsState = nil
+        mealPlanState = nil
+        profileState = nil
+        connectionsState = nil
+        recipes = [:]
+        statusOverrides = [:]
+        activeStreams = 8
+        let today = TrainingFormat.todayLocalDate(now: now())
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                let stream = service.daily(from: today, to: today)
+                await self.consumeDaily(stream)
+            }
+            group.addTask {
+                await self.consumePlan(service.activePlan())
+            }
+            group.addTask {
+                let query = WorkoutListQuery(from: today, to: today)
+                await self.consumeWorkouts(service.workouts(query: query))
+            }
+            group.addTask {
+                await self.consumeProposals(service.pendingProposals())
+            }
+            group.addTask {
+                let stream = service.nutritionTargets(from: today, to: today)
+                await self.consumeTargets(stream)
+            }
+            group.addTask {
+                await self.consumeMealPlan(service.currentMealPlan())
+            }
+            group.addTask {
+                await self.consumeProfile(service.profile())
+            }
+            group.addTask {
+                await self.consumeConnections(service.connections())
+            }
+        }
+        await loadRecipes(service: service, today: today)
+        recomputeState()
+    }
+
+    func markDone() async {
+        await updateTodayWorkout(status: .done)
+    }
+
+    func skip() async {
+        await updateTodayWorkout(status: .skipped)
+    }
+}
+
+extension TodayViewModel {
+    private func updateTodayWorkout(status: PlannedWorkoutStatus) async {
+        guard let service,
+              case .content(let plan, _) = planState,
+              let planned = todayPlannedWorkout(in: plan)
+        else {
+            return
+        }
+        actionError = nil
+        actionNotice = nil
+        updatingWorkoutId = planned.id
+        recomputeState()
+        let body = UpdatePlannedWorkoutBody(status: status)
+        let result = await service.updatePlannedWorkout(
+            planId: plan.id,
+            workoutId: planned.id,
+            body: body
+        )
+        updatingWorkoutId = nil
+        switch result {
+        case .success:
+            statusOverrides[planned.id] = status
+        case .offline:
+            statusOverrides[planned.id] = status
+            actionNotice = "Saved. This update will sync when you're back online."
+        case .failure(let error):
+            actionError = "Could not update the workout: \(error.message)"
+        }
+        recomputeState()
+    }
+}
+
+extension TodayViewModel {
+    private func consumeDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            dailyState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumePlan(_ stream: AsyncStream<Loadable<TrainingPlan>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            planState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeWorkouts(_ stream: AsyncStream<Loadable<WorkoutListResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            workoutsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeProposals(_ stream: AsyncStream<Loadable<ProposalListResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            proposalsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeTargets(_ stream: AsyncStream<Loadable<NutritionTargetsResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            targetsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeMealPlan(_ stream: AsyncStream<Loadable<MealPlan>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            mealPlanState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeProfile(_ stream: AsyncStream<Loadable<MeResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            profileState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeConnections(_ stream: AsyncStream<Loadable<ConnectionListResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            connectionsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func loadRecipes(service: any TodayServicing, today: String) async {
+        guard case .content(let mealPlan, _) = mealPlanState,
+              let day = mealPlan.days.first(where: { $0.date == today })
+        else {
+            return
+        }
+        let ids = Set(day.meals.map(\.recipeId)).filter { recipes[$0] == nil }
+        guard !ids.isEmpty else { return }
+        await withTaskGroup(of: Void.self) { group in
+            for id in ids {
+                group.addTask {
+                    for await update in service.recipe(id: id) {
+                        if case .loading = update { continue }
+                        await self.applyRecipe(id: id, update: update)
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyRecipe(id: String, update: Loadable<Recipe>) {
+        if case .content(let recipe, _) = update {
+            recipes[id] = recipe
+            recomputeState()
+        }
+    }
+
+    private func finishStream() {
+        activeStreams = max(0, activeStreams - 1)
+        recomputeState()
+    }
+}

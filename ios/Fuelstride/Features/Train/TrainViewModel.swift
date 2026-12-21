@@ -1,0 +1,50 @@
+import Foundation
+import FuelstrideKit
+import Observation
+
+/// Drives the Train root screen: active plan calendar, week strip, completed workouts,
+/// trends and any pending training proposal.
+@MainActor
+@Observable
+final class TrainViewModel {
+    var state: TrainScreenState
+
+    let service: (any TrainServicing)?
+    let now: () -> Date
+    var hasLoaded = false
+    var activeStreams = 0
+    var selectedDate = ""
+    var planState: Loadable<TrainingPlan>?
+    var workoutsState: Loadable<WorkoutListResponse>?
+    var insightsState: Loadable<TrainingInsightsResponse>?
+    var proposalsState: Loadable<ProposalListResponse>?
+    var dailyState: Loadable<DailyResponse>?
+    var statusOverrides: [String: PlannedWorkoutStatus] = [:]
+
+    init(service: any TrainServicing, now: @escaping () -> Date = { Date() }) {
+        self.service = service
+        self.now = now
+        self.state = .loading
+        self.selectedDate = TrainingFormat.todayLocalDate(now: now())
+    }
+
+    init(previewState: TrainScreenState) {
+        self.service = nil
+        self.now = { Date(timeIntervalSince1970: 1_797_719_600) }
+        self.state = previewState
+        self.selectedDate = "2026-12-21"
+        self.hasLoaded = true
+    }
+
+    func loadIfNeeded() async {
+        guard !hasLoaded, service != nil else { return }
+        hasLoaded = true
+        await reload()
+    }
+
+    func selectDay(_ id: String) {
+        guard id != selectedDate else { return }
+        selectedDate = id
+        recomputeState()
+    }
+}
