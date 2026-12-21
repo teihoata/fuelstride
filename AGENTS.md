@@ -75,6 +75,12 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
 - Starting your reviewer with `opencode mini`: the prompt must follow `--prompt` (for example
   `opencode mini --agent plan --model <model> --prompt "<prompt>"`). Passed as a bare argument it
   fails with "Unexpected positional argument".
+- The OpenCode reviewer does not end its terminal when it has finished, and a reviewer whose
+  screen is unchanged for 5 minutes is stopped as frozen and does not count as a round. Wait in
+  short steps (`hc wait <name> --timeout 240`, then `hc read <name> --lines 400`); as soon as its
+  findings are on screen, read them, end it with `hc kill <name>` and record the round.
+- Codex is not signed in on this machine. Do not fall back to it for a review; retry the
+  OpenCode reviewer instead.
 - If `main` moved, rebase onto it and resolve conflicts in your own files. Never force-push `main`.
 - If a check fails for a reason outside your scope, say so in your summary rather than patching
   another task's code.
