@@ -4,12 +4,15 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Hono } from 'hono';
 import { pino, type Logger } from 'pino';
 
-import { createApp } from '../src/app.js';
+import type { AiClient } from '@fuelstride/ai';
+
+import { createAppRuntime } from '../src/app.js';
 import { loadConfig, type Config, type RateLimits } from '../src/config.js';
 import { MIGRATIONS_FOLDER, type Database } from '../src/db/client.js';
 import { schema } from '../src/db/schema.js';
 import type { EmailMessage, EmailSender } from '../src/email.js';
 import type { AppEnv } from '../src/http/app-env.js';
+import type { AppDeps } from '../src/http/deps.js';
 import { FixedWindowRateLimiter } from '../src/http/rateLimit.js';
 
 export const TEST_LOCAL_DATE = '2026-12-21T00:00:00.000Z';
@@ -25,7 +28,7 @@ export const BASE_TEST_ENV: NodeJS.ProcessEnv = {
 };
 
 const TRUNCATE_SQL =
-  'TRUNCATE TABLE jobs, refresh_tokens, otp_codes, consents, goals, profiles, users CASCADE';
+  'TRUNCATE TABLE recipes, meal_plans, proposals, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users CASCADE';
 
 interface PooledDatabase {
   client: PGlite;
@@ -114,10 +117,12 @@ export interface HarnessOptions {
   clock?: MutableClock;
   rateLimits?: Partial<RateLimits>;
   trustProxy?: boolean;
+  aiClient?: AiClient | null;
 }
 
 export interface TestHarness {
   app: Hono<AppEnv>;
+  deps: AppDeps;
   db: Database;
   client: PGlite;
   config: Config;
@@ -139,7 +144,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
   const email = new RecordingEmailSender();
   const clock = options.clock ?? new MutableClock();
   const limiter = new FixedWindowRateLimiter(clock.now);
-  const app = createApp({
+  const runtime = createAppRuntime({
     config,
     logger,
     db,
@@ -148,7 +153,10 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
     rateLimits: options.rateLimits,
     trustProxy: options.trustProxy ?? true,
     limiter,
+    aiClient: options.aiClient,
   });
+  const app = runtime.app;
+  const deps = runtime.deps;
 
   let released = false;
   const close = (): Promise<void> => {
@@ -166,6 +174,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
 
   return {
     app,
+    deps,
     db,
     client,
     config,
