@@ -28,7 +28,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T15 Workout file import
 - [x] T16 AI plan generators
 - [x] T17 AI coach agent
-- [ ] T18 Ingest and data routes
+- [x] T18 Ingest and data routes
 - [ ] T19 Provider connections API
 - [ ] T20 Training plan API
 - [x] T21 Nutrition and meals API
