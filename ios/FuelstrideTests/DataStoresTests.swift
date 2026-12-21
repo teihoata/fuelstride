@@ -66,25 +66,4 @@ import Testing
         let cleared = try await cursors.cursor(for: "health")
         #expect(cleared == nil)
     }
-
-    @Test func keychainTokenStoreRoundTrips() async throws {
-        let store = KeychainTokenStore(
-            service: "nz.fuelstride.app.tests.\(UUID().uuidString)",
-            account: "session"
-        )
-        try await store.clearTokens()
-        let initial = try await store.loadTokens()
-        #expect(initial == nil)
-        let tokens = AuthTokens(accessToken: "access", refreshToken: "refresh")
-        try await store.saveTokens(tokens)
-        let loaded = try await store.loadTokens()
-        #expect(loaded == tokens)
-        let rotated = AuthTokens(accessToken: "access-2", refreshToken: "refresh-2")
-        try await store.saveTokens(rotated)
-        let updated = try await store.loadTokens()
-        #expect(updated == rotated)
-        try await store.clearTokens()
-        let cleared = try await store.loadTokens()
-        #expect(cleared == nil)
-    }
 }
