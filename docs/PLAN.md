@@ -58,8 +58,8 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] I04 iOS onboarding flow
 - [ ] I05 iOS Today and Train
 - [x] I06 iOS Fuel screens
-- [ ] I07 iOS Shop screens
-- [ ] I08 iOS Coach chat
+- [x] I07 iOS Shop screens
+- [x] I08 iOS Coach chat
 - [ ] I09 iOS Settings screens
 - [ ] I10 iOS release readiness
 
