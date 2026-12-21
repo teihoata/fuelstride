@@ -8,6 +8,8 @@ let package = Package(
     name: "FuelstrideKit",
     platforms: [
         .iOS(.v17),
+        // Swift Testing and Observation view models run against the macOS host in CI.
+        .macOS(.v14),
     ],
     products: [
         .library(name: "FuelstrideKit", targets: ["FuelstrideKit"]),
