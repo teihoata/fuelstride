@@ -1,5 +1,6 @@
 export * from './errors.js';
 export * from './fixture.js';
+export * from './googleHealth/index.js';
 export * from './hmac.js';
 export * from './http.js';
 export * from './ids.js';
@@ -8,3 +9,4 @@ export * from './oura/index.js';
 export * from './parse.js';
 export * from './registry.js';
 export * from './types.js';
+export * from './withings/index.js';

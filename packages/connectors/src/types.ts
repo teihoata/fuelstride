@@ -14,12 +14,14 @@ export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export interface OAuthTokens {
   accessToken: string;
-  /** Oura rotates this on every refresh; always replace the stored value. */
+  /** Oura and Withings rotate this on every refresh; always replace the stored value. */
   refreshToken?: string;
   tokenType: string;
   /** ISO 8601 UTC timestamp; absent when the provider does not say. */
   expiresAt?: string;
   scope?: string;
+  /** Provider-side user id when the provider returns one (Withings `userid`). */
+  providerUserId?: string;
 }
 
 /**

@@ -1,13 +1,27 @@
 import { policyFor, type SourcePolicy } from '@fuelstride/core';
 
 import { ConnectorError } from './errors.js';
-import { createOuraAdapter, OURA_ENV_KEYS, type OuraAdapterConfig } from './oura/index.js';
+import { createGoogleHealthAdapter, GOOGLE_HEALTH_ENV_KEYS } from './googleHealth/index.js';
+import type { HttpClient, HttpClientOptions } from './http.js';
+import { createOuraAdapter, OURA_ENV_KEYS } from './oura/index.js';
 import type { ProviderAdapter, ProviderId } from './types.js';
+import { createWithingsAdapter, WITHINGS_ENV_KEYS } from './withings/index.js';
 
 export type EnvRecord = Readonly<Record<string, string | undefined>>;
 
 /** Configuration common to provider adapter factories. */
-export type ProviderAdapterConfig = OuraAdapterConfig;
+export interface ProviderAdapterConfig extends HttpClientOptions {
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+  /** Reuse a configured client (for example one backed by the fixture harness). */
+  http?: HttpClient;
+  userAgent?: string;
+  initialLookbackDays?: number;
+  maxPages?: number;
+  /** Verification token for webhook subscription handshakes (Oura). */
+  verificationToken?: string;
+}
 
 export interface ProviderRegistration {
   readonly id: ProviderId;
@@ -23,6 +37,18 @@ export const PROVIDER_REGISTRATIONS: readonly ProviderRegistration[] = [
     displayName: 'Oura',
     envKeys: OURA_ENV_KEYS,
     createAdapter: (config) => createOuraAdapter(config),
+  },
+  {
+    id: 'withings',
+    displayName: 'Withings',
+    envKeys: WITHINGS_ENV_KEYS,
+    createAdapter: (config) => createWithingsAdapter(config),
+  },
+  {
+    id: 'google_health',
+    displayName: 'Google Health',
+    envKeys: GOOGLE_HEALTH_ENV_KEYS,
+    createAdapter: (config) => createGoogleHealthAdapter(config),
   },
 ];
 
