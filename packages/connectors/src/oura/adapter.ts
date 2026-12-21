@@ -443,6 +443,7 @@ export function createOuraAdapter(config: OuraAdapterConfig): ProviderAdapter {
         OuraWorkoutSchema,
         maxPages,
       );
+      // Oura's v2 docs and OpenAPI schema spell this path `/vO2_max` (capital O2).
       const vo2MaxItems = await fetchCollection(
         http,
         headers,

@@ -62,7 +62,7 @@
   - Scopes: `daily heartrate workout session spo2 personal tag email`.
   - Requests need a non-empty `User-Agent` header.
 - **Data:**
-  - Endpoints: `/v2/usercollection/{sleep, daily_sleep, daily_readiness, daily_activity, heartrate, workout, vo2_max, daily_resilience, daily_spo2}`.
+  - Endpoints: `/v2/usercollection/{sleep, daily_sleep, daily_readiness, daily_activity, heartrate, workout, vO2_max, daily_resilience, daily_spo2}` (the VO2 max path is case-sensitive: `vO2_max`).
   - Webhooks are managed at `/v2/webhook/subscription` (challenge handshake with a verification token **[unverified detail]**) and arrive about 30 seconds after the app syncs.
 - **Rate limits:** Historically 5,000 requests per 5 minutes. The current spec describes separate per-token and per-app limits without numbers.
 - **Fields:** Readiness and sleep scores, sleep stages, average HRV, lowest HR, temperature deviation.
