@@ -114,3 +114,18 @@ that WHOOP does not provide in the same payload. The WHOOP adapter parses and va
 but deliberately does not emit a sample into `skin_temp_delta_c`, so an absolute temperature is
 never misreported as a delta. When core gains an absolute skin-temperature metric (and the mobile
 models and fixtures are updated with it), the recovery mapping can emit that value directly.
+
+## D-17 Android glass uses Haze 1.7.2 on compile SDK 36 (21/12/2026)
+
+Haze 2.x and 1.7.3 publish Android artifacts that require compile SDK 37; the plan pins compile SDK
+36, so `:design` uses Haze 1.7.2, the latest release that builds against 36. `GlassSurface` enables
+blur on Android 12+ (API 31+) where Haze 1.x leaves it off by default, and falls back to opaque
+`surfaceContainerHigh` below Android 12, without a backdrop, or when
+`WindowManager.isCrossWindowBlurEnabled` is false (Android 16's Reduce blur effects and
+manufacturer equivalents).
+
+## D-18 Android icons are Material Symbols vector paths (21/12/2026)
+
+`material-icons-extended` is frozen at 1.7.8 and carries Material Icons rather than Material
+Symbols. `FuelstrideSymbols` maps the icons the app uses from Material Symbols Rounded 24dp SVG
+paths (Apache 2.0), keeping the mapping in one file without shipping a variable font.

@@ -1,0 +1,459 @@
+package nz.fuelstride.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface as M3Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+/**
+ * An opaque content card using the `lg` radius and 16dp padding. No shadows.
+ */
+@Composable
+public fun Card(
+    modifier: Modifier = Modifier,
+    tonalLevel: SurfaceLevel = SurfaceLevel.Low,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        tonalLevel = tonalLevel,
+        modifier = modifier,
+        shape = FuelstrideTokens.cardShape,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(LocalSpacing.current.cardPadding),
+            content = content
+        )
+    }
+}
+
+/**
+ * A grouped card of [ListRow]s. The group clips its children to the card radius so only the first
+ * and last rows carry the rounded corners.
+ */
+@Composable
+public fun ListGroup(
+    modifier: Modifier = Modifier,
+    tonalLevel: SurfaceLevel = SurfaceLevel.Low,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        tonalLevel = tonalLevel,
+        modifier = modifier.fillMaxWidth(),
+        shape = FuelstrideTokens.cardShape
+    ) {
+        Column(content = content)
+    }
+}
+
+/**
+ * One row inside a [ListGroup], at least 56dp tall with a 48dp minimum touch target.
+ */
+@Suppress("LongParameterList")
+@Composable
+public fun ListRow(
+    headline: String,
+    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+    leadingSymbol: ImageVector? = null,
+    trailingSymbol: ImageVector? = null,
+    trailingDescription: String? = null,
+    trailingText: String? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true
+) {
+    val rowModifier = if (onClick != null) {
+        modifier.clickable(
+            enabled = enabled,
+            role = SemanticsRole.Button,
+            onClick = onClick
+        )
+    } else {
+        modifier.semantics(mergeDescendants = true) {}
+    }
+    Row(
+        modifier = rowModifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (leadingSymbol != null) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(symbol = leadingSymbol, contentDescription = null, size = 22.dp, tintRole = Role.Primary)
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = headline, role = TextRole.BodyLarge, colorRole = Role.OnSurface)
+            if (supportingText != null) {
+                Text(
+                    text = supportingText,
+                    role = TextRole.BodySmall,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
+        }
+        if (trailingText != null) {
+            Text(
+                text = trailingText,
+                role = TextRole.LabelLarge,
+                colorRole = Role.OnSurfaceVariant,
+                tabularNumbers = true
+            )
+        }
+        if (trailingSymbol != null) {
+            Icon(
+                symbol = trailingSymbol,
+                contentDescription = trailingDescription,
+                tintRole = Role.OnSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * A themed Material 3 modal bottom sheet with a title header and close button.
+ */
+@Suppress("LongMethod")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+public fun Sheet(
+    visible: Boolean,
+    onDismissRequest: () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (!visible) return
+    val colorScheme = MaterialTheme.colorScheme
+    val sheetShape = RoundedCornerShape(
+        topStart = GeneratedTokens.Shape.lg.dp,
+        topEnd = GeneratedTokens.Shape.lg.dp
+    )
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        shape = sheetShape,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = colorScheme.onSurface,
+        dragHandle = null
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            GlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = sheetShape,
+                glassState = LocalGlassState.current
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 32.dp, height = 4.dp)
+                            .background(colorScheme.onSurfaceVariant, FuelstrideTokens.fullShape)
+                            .align(Alignment.CenterHorizontally)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = title,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { heading() },
+                            role = TextRole.TitleLarge,
+                            colorRole = Role.OnSurface
+                        )
+                        IconButton(
+                            symbol = FuelstrideSymbols.Close,
+                            contentDescription = "Close sheet",
+                            onClick = onDismissRequest
+                        )
+                    }
+                }
+            }
+            Surface(
+                tonalLevel = SurfaceLevel.Low,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RectangleShape
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 12.dp, bottom = 24.dp)
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * An inline tonal banner for a notice or prompt, with an optional action.
+ */
+@Composable
+public fun Banner(
+    title: String,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    symbol: ImageVector = FuelstrideSymbols.Info,
+    role: Role = Role.PrimaryContainer,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    M3Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = FuelstrideTokens.fieldShape,
+        color = colorScheme.colorFor(role),
+        contentColor = colorScheme.colorFor(role.onRole()),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    symbol = symbol,
+                    contentDescription = null,
+                    tintRole = role.onRole()
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        role = TextRole.TitleSmall,
+                        colorRole = role.onRole()
+                    )
+                    if (message != null) {
+                        Text(
+                            text = message,
+                            modifier = Modifier.padding(top = 2.dp),
+                            role = TextRole.BodySmall,
+                            colorRole = role.onRole()
+                        )
+                    }
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                Button(
+                    text = actionLabel,
+                    onClick = onAction,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 4.dp),
+                    style = ButtonStyle.Text,
+                    role = role.onRole()
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A glass toast for transient feedback. Opaque `surfaceContainerHigh` when glass is unavailable.
+ */
+@Composable
+public fun Toast(
+    message: String,
+    modifier: Modifier = Modifier,
+    symbol: ImageVector = FuelstrideSymbols.Info,
+    glassState: GlassState? = LocalGlassState.current
+) {
+    GlassSurface(
+        modifier = modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+        },
+        shape = FuelstrideTokens.fullShape,
+        glassState = glassState
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                symbol = symbol,
+                contentDescription = null,
+                size = 20.dp,
+                tintRole = Role.OnSurfaceVariant
+            )
+            Text(text = message, role = TextRole.BodyMedium, colorRole = Role.OnSurface)
+        }
+    }
+}
+
+/**
+ * The shared empty state: a symbol, a title, an optional explanation and an optional action.
+ */
+@Composable
+public fun EmptyState(
+    title: String,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    symbol: ImageVector = FuelstrideSymbols.Inbox,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .background(colorScheme.surfaceContainerHigh, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                symbol = symbol,
+                contentDescription = null,
+                size = 32.dp,
+                tintRole = Role.Primary
+            )
+        }
+        Text(
+            text = title,
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .semantics { heading() },
+            role = TextRole.TitleLarge,
+            colorRole = Role.OnSurface,
+            textAlign = TextAlign.Center
+        )
+        if (message != null) {
+            Text(
+                text = message,
+                modifier = Modifier.padding(top = 8.dp),
+                role = TextRole.BodyMedium,
+                colorRole = Role.OnSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Button(
+                text = actionLabel,
+                onClick = onAction,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        }
+    }
+}
+
+/**
+ * The shared error state with a retry action.
+ */
+@Composable
+public fun ErrorState(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    retryLabel: String = "Try again",
+    onRetry: (() -> Unit)? = null
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .background(colorScheme.errorContainer, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                symbol = FuelstrideSymbols.Error,
+                contentDescription = null,
+                size = 32.dp,
+                tintRole = Role.OnErrorContainer
+            )
+        }
+        Text(
+            text = title,
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .semantics { heading() },
+            role = TextRole.TitleLarge,
+            colorRole = Role.OnSurface,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = message,
+            modifier = Modifier.padding(top = 8.dp),
+            role = TextRole.BodyMedium,
+            colorRole = Role.OnSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (onRetry != null) {
+            Button(
+                text = retryLabel,
+                onClick = onRetry,
+                modifier = Modifier.padding(top = 16.dp),
+                style = ButtonStyle.Tonal
+            )
+        }
+    }
+}
