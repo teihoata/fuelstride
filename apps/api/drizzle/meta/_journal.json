@@ -43,6 +43,13 @@
       "when": 1797894179215,
       "tag": "0005_unique_skrulls",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797895030492,
+      "tag": "0006_access_tokens",
+      "breakpoints": true
     }
   ]
 }

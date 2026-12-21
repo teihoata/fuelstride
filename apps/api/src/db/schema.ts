@@ -10,6 +10,7 @@ import {
   SPORTS,
   TRAINING_PLAN_STATUSES,
   WORKOUT_INTENSITIES,
+  type AccessTokenScope,
   type DietaryPrefs,
   type ErrorCode,
   type Ingredient,
@@ -142,6 +143,26 @@ export const refreshTokens = pgTable(
     uniqueIndex('refresh_tokens_token_hash_idx').on(table.tokenHash),
     index('refresh_tokens_family_idx').on(table.familyId),
     index('refresh_tokens_user_idx').on(table.userId),
+  ],
+);
+
+export const accessTokens = pgTable(
+  'access_tokens',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** SHA-256 hash of the secret shown once at creation; the secret is never stored. */
+    tokenHash: text('token_hash').notNull(),
+    scopes: jsonb('scopes').$type<AccessTokenScope[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    uniqueIndex('access_tokens_token_hash_idx').on(table.tokenHash),
+    index('access_tokens_user_id_idx').on(table.userId),
   ],
 );
 
@@ -562,6 +583,7 @@ export const schema = {
   consents,
   otpCodes,
   refreshTokens,
+  accessTokens,
   jobs,
   recipes,
   trainingPlans,
@@ -586,6 +608,7 @@ export type GoalRow = typeof goals.$inferSelect;
 export type ConsentRow = typeof consents.$inferSelect;
 export type OtpCodeRow = typeof otpCodes.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
+export type AccessTokenRow = typeof accessTokens.$inferSelect;
 export type JobRow = typeof jobs.$inferSelect;
 export type RecipeRow = typeof recipes.$inferSelect;
 export type TrainingPlanRow = typeof trainingPlans.$inferSelect;

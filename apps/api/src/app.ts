@@ -20,9 +20,11 @@ import {
 } from './http/middleware.js';
 import { FixedWindowRateLimiter } from './http/rateLimit.js';
 import { createActivePlanReader } from './jobs/meals/activePlan.js';
+import { registerAccessTokenRoutes } from './routes/accessTokens.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerDailyRoutes } from './routes/daily.js';
+import { registerExportRoutes } from './routes/export.js';
 import { registerGoalRoutes } from './routes/goals.js';
 import { registerGroceryRoutes } from './routes/grocery.js';
 import { registerImportRoutes } from './routes/imports.js';
@@ -129,6 +131,8 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
 
   registerAuthRoutes(app, deps);
   registerAccountRoutes(app, deps, guard);
+  registerExportRoutes(app, deps, guard);
+  registerAccessTokenRoutes(app, deps, guard);
   registerGoalRoutes(app, deps, guard);
   registerIngestRoutes(app, deps, guard);
   registerImportRoutes(app, deps, guard);

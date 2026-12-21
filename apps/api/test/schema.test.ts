@@ -7,6 +7,7 @@ describe('database schema', () => {
   it('declares every table with its foreign keys and indexes', () => {
     const tableConfigs = Object.values(schema).map((table) => getTableConfig(table));
     expect(tableConfigs.map((config) => config.name).sort()).toEqual([
+      'access_tokens',
       'consents',
       'goals',
       'grocery_items',
@@ -66,6 +67,13 @@ describe('database schema', () => {
     const refreshTokens = getTableConfig(schema.refreshTokens);
     expect(refreshTokens.foreignKeys).toHaveLength(1);
     expect(refreshTokens.indexes).toHaveLength(3);
+
+    const accessTokens = getTableConfig(schema.accessTokens);
+    expect(accessTokens.foreignKeys).toHaveLength(1);
+    expect(
+      accessTokens.indexes.find((index) => index.config.name === 'access_tokens_token_hash_idx')
+        ?.config.unique,
+    ).toBe(true);
 
     const users = getTableConfig(schema.users);
     expect(users.columns.map((column) => column.name)).toEqual(['id', 'email', 'created_at']);
