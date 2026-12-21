@@ -1,0 +1,291 @@
+# Fuelstride architecture
+
+Fuelstride is an iOS and Android app that gathers a person's training and health data from the
+sources they already use, and gives it to AI agents that build and adjust a training plan, a meal
+plan and a grocery list for a stated goal. Groceries are modelled for New Zealand supermarkets.
+
+This document is the contract every task builds against. If code and this document disagree, fix
+one of them in the same pull request. Research behind the decisions is in `docs/research/`, and the
+decisions themselves are in `docs/DECISIONS.md`.
+
+## 1. System overview
+
+```
+ Apple Health ──▶ ios/      (Swift, SwiftUI)  ─┐                  ┌─ Claude (coach, plans, receipts)
+                                               │  HTTPS /v1       │
+ Health Connect ▶ android/  (Kotlin, Compose) ─┼───────────▶ ┌────┴─────────────┐  OAuth + webhooks
+                                               │ ◀─────────  │     apps/api     │ ◀──────────────── Oura, WHOOP, Polar,
+ FIT / GPX / TCX files ────────────────────────┘ SSE (coach) │ Hono + Postgres  │                   Withings, Google Health,
+                                                             └────┬─────────────┘                   Garmin, Strava
+                                                                  │ /mcp (per-user token)
+                                                                  ▼
+                                                         the user's own AI agents
+```
+
+- **The phone's health store is the primary source.** Apple Health and Health Connect already
+  receive data from Garmin Connect, Strava, Oura, WHOOP, Polar, Withings, Suunto and COROS. Reading
+  there needs no partner approval and is governed by the platform's terms, not each vendor's API
+  terms.
+- **Cloud connectors are optional enrichment** for data the health stores do not carry (HRV status,
+  readiness, strain, Body Battery, full sleep staging). Each one is gated by a source policy (§5).
+- **File import** (FIT, GPX, TCX) covers everything else, including bulk Garmin exports.
+- **The API owns secrets and AI calls.** Provider client secrets and the Anthropic key never reach
+  the phone.
+
+## 2. Repository layout
+
+Two fully native apps and a TypeScript server (decision D-01). The apps share no code with each
+other or the server; they share a **contract** (`contracts/`) and **design tokens** (`design/`).
+
+```
+android/           Kotlin, Jetpack Compose, Material 3. Gradle (Kotlin DSL, version catalog).
+  app/             Application, navigation, DI container, feature packages.
+  core/            Models, API client, auth, local store, sync engine, Health Connect reader.
+  design/          Theme and components (docs/DESIGN_LANGUAGE.md).
+ios/               Swift 6, SwiftUI. XcodeGen (`project.yml`); no checked-in .xcodeproj.
+  FuelstrideKit/   Swift package: models, API client, auth, sync engine, formatting, design tokens.
+                   Pure Swift and Foundation, so it builds and tests on Linux as well as macOS.
+  Fuelstride/      App target: SwiftUI screens, HealthKit reader, Keychain, SwiftData stores.
+apps/api/          Hono 5 on Node 22. Drizzle 0.45 + Postgres. Vitest 5, PGlite in tests.
+packages/
+  core/            @fuelstride/core. Zod schemas, API contracts, pure domain logic. No I/O.
+  connectors/      @fuelstride/connectors. Cloud provider adapters and file import. Server only.
+  ai/              @fuelstride/ai. Claude integration: coach, plan generators, receipt reader.
+contracts/         Generated from core: `openapi.json` and `fixtures/*.json` (golden payloads).
+design/            Token source and the generator that emits Kotlin and Swift.
+docs/              Architecture, decisions, design language, plan, research, runbook, privacy.
+.github/workflows/ server.yml, android.yml, ios.yml
+```
+
+Server dependency direction, enforced by ESLint `no-restricted-imports`:
+`core` ← `connectors`, `ai` ← `api`. `core` imports only `zod`.
+
+**The contract.** `npm run contracts` writes `contracts/openapi.json` (OpenAPI 3.1, from the Zod
+schemas) and one golden JSON file per API payload into `contracts/fixtures/`. The server tests
+validate every fixture against its schema. The Android and iOS test suites decode every fixture
+into their own hand-written models and fail on an unknown or missing field. CI fails if the
+generated files are stale. A change to an API shape therefore lands in core, the fixtures, and both
+apps' models, or it does not pass.
+
+Stack:
+
+| Area | Choice |
+| --- | --- |
+| Android | Kotlin 2.x, Jetpack Compose with Material 3 (current stable BOM), Navigation Compose, ViewModel + StateFlow, Ktor client + kotlinx.serialization, Room, DataStore, WorkManager, Health Connect (`androidx.health.connect:connect-client`), Haze for backdrop blur. minSdk 28, target and compile SDK 36. Tests: JUnit, Turbine, Ktor MockEngine, Robolectric, Roborazzi screenshots. |
+| iOS | Swift 6 (strict concurrency), SwiftUI, Observation, HealthKit, SwiftData, URLSession, BackgroundTasks. iOS 17 minimum; Liquid Glass on iOS 26+. Swift Testing. No third-party dependencies unless a task justifies one in `docs/DECISIONS.md`. |
+| API | hono 5, @hono/node-server 2, drizzle-orm 0.45.4, drizzle-kit 0.31, pg 8, @electric-sql/pglite (tests), zod 4, pino |
+| AI | @anthropic-ai/sdk 1.x, @modelcontextprotocol/sdk 1.x |
+| Server tooling | Node 22, npm workspaces, typescript ~6.0, eslint 10 flat config with typescript-eslint, prettier, vitest 5 |
+
+Library versions newer than a model's training data are normal here. Look the current stable
+version up (Google Maven, Maven Central, npm, Apple documentation) instead of guessing.
+
+## 3. Domain model
+
+All schemas live in `packages/core/src/schemas/` as Zod schemas with inferred types. Conventions:
+
+- IDs are UUID v7 strings. Timestamps are ISO 8601 UTC strings (`…Z`). A calendar day is a
+  `LocalDate` string `YYYY-MM-DD` in the user's time zone.
+- Stored units are SI and metric: metres, seconds, kilograms, kilojoules, watts, beats per minute,
+  milliseconds (HRV), grams, millilitres. Money is integer NZ cents, GST inclusive.
+- Display defaults: metric, kJ (kcal as an option), `dd/mm/yyyy`, time zone `Pacific/Auckland`,
+  locale `en-NZ`.
+
+### 3.1 Identity and intent
+
+- `User { id, email, createdAt }`
+- `Profile { userId, displayName?, birthYear?, sex?: 'female'|'male'|'unspecified', heightCm?, weightKg?, timeZone, locale, energyUnit: 'kJ'|'kcal', dietary: DietaryPrefs, householdSize, weeklyGroceryBudgetCents? }`
+- `DietaryPrefs { pattern: 'omnivore'|'vegetarian'|'vegan'|'pescatarian', allergens: Allergen[], dislikes: string[], cookingSkill: 'basic'|'confident'|'advanced', maxWeeknightMinutes }`
+- `Goal { id, userId, kind: 'event'|'weight'|'performance'|'general_fitness'|'strength', title, sport?, targetDate?, targetValue?, availability: { daysPerWeek, minutesPerDay: number[7] }, constraints: string[], status: 'active'|'achieved'|'archived' }`
+- `Consent { userId, aiProcessing: boolean, aiSources: SourceId[], grantedAt }`. No data reaches a
+  model unless `aiProcessing` is true, and only from sources listed in `aiSources`.
+
+### 3.2 Health and training data
+
+- `SourceId`: `apple_health | health_connect | strava | garmin | oura | whoop | polar | withings | google_health | file_import | manual`
+- `Sport`: `run | trail_run | ride | virtual_ride | swim | open_water_swim | walk | hike | row | strength | yoga | pilates | hiit | ski | paddle | team_sport | other`
+- `Workout { id, userId, source, sourceRecordId, originApp?, originDevice?, sport, startTime, endTime, durationS, movingS?, distanceM?, elevationGainM?, energyKJ?, avgHr?, maxHr?, avgPowerW?, normPowerW?, avgCadence?, hrZoneSeconds?: number[5], rpe?: 1..10, load?, notes? }`
+- `MetricType`: `steps | active_energy_kj | resting_energy_kj | resting_hr | hrv_rmssd_ms | hrv_sdnn_ms | vo2max | weight_kg | body_fat_pct | respiratory_rate | spo2_pct | readiness_score | recovery_score | strain_score | body_battery | sleep_score | skin_temp_delta_c`
+- `MetricSample { id, userId, source, sourceRecordId, type: MetricType, value, startTime, endTime }`
+- `SleepSession { id, userId, source, sourceRecordId, startTime, endTime, stagesS: { awake, light, deep, rem }?, efficiencyPct? }`
+- `DailySummary { date, sleepS?, restingHr?, hrvMs?, steps?, activeEnergyKJ?, weightKg?, load, readiness?: Readiness }` is **derived**, never stored by clients.
+
+Dedupe rule: `(userId, source, sourceRecordId)` is unique. The same workout from two sources is
+merged for display and analytics by `packages/core/src/training/dedupe.ts`: same sport family, start
+times within 120 s and durations within 10%. Priority when fields conflict: device-native cloud
+source, then file import, then health store, then Strava.
+
+### 3.3 Plans
+
+- `TrainingPlan { id, userId, goalId, status: 'proposed'|'active'|'archived', startDate, weeks: PlanWeek[], rationale, generatedBy: { model, at } }`
+- `PlanWeek { index, focus, plannedLoad, days: PlannedWorkout[] }`
+- `PlannedWorkout { id, date, sport, title, purpose, durationMin, intensity: 'recovery'|'easy'|'steady'|'tempo'|'threshold'|'vo2'|'strength', steps: WorkoutStep[], status: 'planned'|'done'|'skipped'|'moved', completedWorkoutId? }`
+- `NutritionTargets { date, dayType: 'rest'|'easy'|'hard'|'long', energyKJ, proteinG, carbsG, fatG, fibreG, fluidMl }`
+- `Recipe { id, title, servings, timeMin, ingredients: Ingredient[], steps: string[], perServing: Nutrition, tags: string[], origin: 'ai'|'library'|'user' }`
+- `Ingredient { name, quantity, unit: 'g'|'ml'|'each'|'tsp'|'tbsp'|'cup', grams, category: Aisle, foodId? }`
+- `MealPlan { id, userId, weekStart, status: 'proposed'|'active'|'archived', days: { date, meals: { slot: 'breakfast'|'lunch'|'dinner'|'snack', recipeId, servings }[] }[] }`
+- `Proposal { id, userId, kind: 'training_plan'|'meal_plan'|'grocery_list'|'plan_adjustment', payload, summary, status: 'pending'|'accepted'|'rejected', createdBy: 'coach'|'generator' }`.
+  **Agents never change a user's active plan directly.** They create proposals; the user accepts.
+
+### 3.4 Groceries (New Zealand)
+
+- `Retailer`: `woolworths_nz | new_world | paknsave | four_square | freshchoice | supervalue | the_warehouse | costco_nz | other`
+- `Aisle`: `produce | bakery | meat_seafood | dairy_eggs | chilled | frozen | pantry | drinks | health | household | other`
+- `GroceryList { id, userId, mealPlanId?, title, retailer?, items: GroceryItem[] }`
+- `GroceryItem { id, name, quantity, unit, grams?, aisle, checked, fromRecipeIds: string[], estimate?: PriceEstimate }`
+- `PantryItem { id, userId, name, quantity, unit, expiresOn? }`
+- `PriceObservation { id, userId?, name, brand?, barcode?, retailer, storeName?, packSize, packUnit, priceCents, unitPriceCents, unitPriceBasis: 'kg'|'100g'|'l'|'100ml'|'each', memberPriceCents?, multiBuy?: { quantity, totalCents }, isSpecial, validFrom?, validTo?, observedAt, origin: 'receipt'|'manual'|'stats_nz'|'feed' }`
+- `PriceEstimate { cents, basis: 'own_price'|'national_average'|'feed'|'none', observedAt?, retailer? }`
+
+There is **no scraping**. NZ supermarkets offer no data access and sit behind bot protection
+(`docs/research/nz-grocery-data.md`). Prices come from, in priority order: the user's own price book
+(receipts they scan and prices they enter), a licensed feed if the operator configures one
+(`PriceFeed` interface, off by default), then Stats NZ national average prices as a labelled
+estimate. Hand-off to a retailer is a search deep link per item, plus share and copy. Every estimate
+shows its basis and age.
+
+## 4. API (`apps/api`)
+
+REST over JSON under `/v1`. Request and response schemas for every route are exported from
+`packages/core/src/api/`. The server validates with them; the apps follow them through
+`contracts/` (§2).
+Errors use one shape: `{ error: { code, message, details? } }` with codes from `ErrorCode` in core.
+
+| Area | Routes |
+| --- | --- |
+| Auth | `POST /v1/auth/otp/request`, `POST /v1/auth/otp/verify`, `POST /v1/auth/refresh`, `POST /v1/auth/logout` |
+| Account | `GET/PATCH /v1/me`, `GET/PUT /v1/me/consent`, `GET /v1/me/export`, `DELETE /v1/me` |
+| Goals | `GET/POST /v1/goals`, `PATCH/DELETE /v1/goals/:id` |
+| Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
+| Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training` |
+| Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
+| Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `PATCH /v1/plans/:id/workouts/:workoutId` |
+| Nutrition | `GET /v1/nutrition/targets?from&to`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
+| Grocery | `GET/POST /v1/grocery-lists`, `GET/PATCH /v1/grocery-lists/:id`, `PATCH /v1/grocery-lists/:id/items/:itemId`, `GET /v1/grocery-lists/:id/estimate`, `GET/POST /v1/pantry`, `PATCH/DELETE /v1/pantry/:id`, `POST /v1/prices`, `POST /v1/receipts`, `GET /v1/retailers` |
+| Coach | `GET/POST /v1/coach/threads`, `GET /v1/coach/threads/:id`, `POST /v1/coach/threads/:id/messages` (SSE), `GET /v1/proposals`, `POST /v1/proposals/:id/accept`, `POST /v1/proposals/:id/reject` |
+| Agents | `GET/POST /v1/access-tokens`, `DELETE /v1/access-tokens/:id`, `POST /mcp` |
+| System | `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json`, `GET /v1/jobs/:id` |
+
+- **Auth**: passwordless email one-time code. Access token is a 15-minute JWT (HS256); the refresh
+  token is opaque, rotated on every use, stored hashed, and reuse revokes the whole family.
+- **Jobs**: long work (plan generation, provider sync, receipt reading, purges) runs from a `jobs`
+  table claimed with `FOR UPDATE SKIP LOCKED`. Generation routes return `202 { jobId }`.
+- **Storage**: Postgres. Provider tokens are encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`).
+  Migrations are generated by drizzle-kit and committed.
+- **Operational**: `pino` JSON logs with a request id and no personal data, per-user and per-IP rate
+  limits, strict CORS, body size limits, graceful shutdown, config validated by Zod at boot. A
+  missing optional key (Anthropic, a provider, email) disables that feature with one startup warning
+  and a `503 feature_unavailable` on its routes; it never crashes the server.
+
+## 5. Source policies
+
+`packages/core/src/policy/sources.ts` holds one `SourcePolicy` per `SourceId`. It is enforced in the
+API data layer, not left to callers.
+
+```ts
+type SourcePolicy = {
+  aiUse: 'allowed' | 'consent_required' | 'forbidden';
+  externalAgents: boolean;        // may be served over /mcp or in exports to third parties
+  maxRetentionDays: number | null; // null means keep until the user deletes
+  attribution: string | null;     // text that must be shown next to the data
+  availability: 'on' | 'operator_opt_in';
+};
+```
+
+| Source | AI use | External agents | Retention | Notes |
+| --- | --- | --- | --- | --- |
+| apple_health, health_connect, file_import, manual | consent_required | yes | none | Primary path |
+| oura, whoop, polar, withings | consent_required | yes | none | Self-serve OAuth |
+| google_health | consent_required | yes | none | Restricted scopes; operator opt-in until Google review passes |
+| garmin | consent_required | no | none | Operator opt-in; needs Garmin programme approval; "Garmin" attribution required |
+| strava | **forbidden** | **no** | **7 days** | Strava API Policy §5.3, §5.16, §6.2. Display only; purged by a daily job |
+
+Every query used to build AI context or MCP responses goes through
+`selectForAi(userId)` / `selectForExternalAgents(userId)` in `apps/api/src/data/policy.ts`, which
+filter by policy and consent. Tests must prove a Strava-sourced record never appears in either.
+
+## 6. AI layer (`packages/ai`)
+
+Runs on the Claude API through `@anthropic-ai/sdk`. The API hosts the loop itself (Messages API with
+the SDK tool runner) so that health data stays in Fuelstride's database and is sent to the model
+only per request (decision D-07).
+
+- **Model**: `claude-opus-5-5` by default, overridable with `FUELSTRIDE_AI_MODEL`. Adaptive thinking
+  (the default; never send `budget_tokens`, sampling parameters or forced `tool_choice`). Effort is
+  set explicitly through `output_config.effort`.
+- **Coach** (`coach/`): a streaming, multi-turn agent using `client.beta.messages.toolRunner` with
+  `betaZodTool` tools. Read tools: `get_profile_and_goal`, `get_training_summary`, `list_workouts`,
+  `get_recovery_trend`, `get_active_plan`, `get_nutrition_targets`, `get_meal_plan`,
+  `get_grocery_list`, `get_pantry`. Write tools only create proposals:
+  `propose_plan_adjustment`, `propose_meal_swap`, `propose_grocery_change`. The system prompt and
+  tool list are stable so the prefix caches; per-user context arrives through tools.
+- **Generators** (`generators/`): `generateTrainingPlan`, `generateMealPlan`, `readReceipt` (image
+  to `PriceObservation[]`). Each is one structured-output call: `client.messages.parse` with
+  `output_config.format = zodOutputFormat(schema)`, streamed when the output is long.
+- **Guardrails**: every generated plan is checked by deterministic validators in core before it
+  becomes a proposal (`validateTrainingPlan`: weekly load ramp, rest days, availability;
+  `validateMealPlan`: energy floor, allergens, protein range). A failed check is fed back for one
+  repair attempt, then surfaced as an error. The coach is not a clinician: it says so, and it
+  redirects injury, illness, eating-disorder and under-18 questions to a professional.
+- **Failure handling**: check `stop_reason` before reading content (`refusal`, `max_tokens`),
+  typed SDK errors mapped to `ErrorCode`, no hand-written retry loops (the SDK retries).
+- **Ports**: `packages/ai` never touches the database. It receives a `CoachDataPort` interface that
+  the API implements on top of `selectForAi`.
+- **External agents**: `/mcp` is a Streamable HTTP MCP server (`@modelcontextprotocol/sdk`)
+  authenticated by a personal access token with scopes (`read:training`, `read:recovery`,
+  `read:nutrition`, `read:grocery`). It exposes the same read tools, filtered by
+  `selectForExternalAgents`.
+
+## 7. The apps (`android/`, `ios/`)
+
+Both apps have the same screens, flows, copy and behaviour, each built with its platform's own
+toolkit. Shared structure:
+
+| Layer | Android | iOS |
+| --- | --- | --- |
+| Models (mirror `contracts/`) | `core/model` (kotlinx.serialization) | `FuelstrideKit/Models` (Codable) |
+| API client | `core/network` (Ktor) | `FuelstrideKit/API` (URLSession) |
+| Session | tokens in DataStore encrypted with a Keystore key | tokens in Keychain (behind a `TokenStore` protocol in the Kit) |
+| Local store | Room: cached responses, outbox, sync cursors | SwiftData in the app target, behind Kit protocols |
+| Health reader | `core/health` (Health Connect, changes tokens) | `Fuelstride/Health` (HealthKit, anchored queries, background delivery) |
+| Sync | `core/sync` + WorkManager | `FuelstrideKit/Sync` + BGTaskScheduler |
+| Presentation | ViewModel + `StateFlow<UiState>` | `@Observable` view models |
+| UI | Compose screens in `app/feature/<name>` | SwiftUI views in `Fuelstride/Features/<Name>` |
+| Design | `:design` module | `FuelstrideKit/Design` tokens + `Fuelstride/Design` views |
+
+- **Screens**: onboarding (welcome, sign-in, goal, connect sources, AI consent), five tabs (Today,
+  Train, Fuel, Shop, Coach), and Settings (account, connections, privacy and data, agents,
+  appearance). `docs/PLAN.md` lists what each shows.
+- **One state shape per screen**: `Loading | Content(data, isStale) | Empty | Error(kind)`. Every
+  screen handles all four plus offline, and works with a screen reader, largest text and reduced
+  motion.
+- **Health sync**: the reader pulls workouts, samples and sleep changed since the stored cursor,
+  maps them to the normalised model (§3.2; unit tests on fixtures of real platform records), writes
+  them to the outbox, and the uploader posts batches of at most 500 records to `/v1/ingest/batch`
+  with an idempotency key. It runs when the app comes to the foreground and from the platform's
+  background scheduler. Deletions in the health store are propagated.
+- **Offline**: reads come from the local cache with a stale marker; writes (ticking a grocery item,
+  completing a workout) apply optimistically and queue in the outbox.
+- **No business rules in the apps.** Training load, readiness, nutrition targets and price
+  estimates are computed by the server. The apps format and display.
+- **Formatting** is centralised per app: metric units, kJ by default, `dd/mm/yyyy`, NZ dollars.
+
+## 8. Quality bar
+
+- One command per part, all run by CI on every pull request and on `main`:
+  `npm run verify` (server: format, lint, types, tests, build, contracts and design tokens up to
+  date), `./gradlew check assembleDebug` in `android/` (lint, unit tests, screenshot tests, build),
+  and on macOS `swift test` for the Kit plus `xcodebuild test` for the app. A red `main` is fixed
+  before anything else merges.
+- TypeScript: `strict` and `noUncheckedIndexedAccess`; no `any`, `@ts-ignore`, or non-null
+  assertions outside tests; every external input parsed with Zod at the boundary.
+- Kotlin: explicit API mode in `core` and `design`, warnings as errors, detekt and ktlint, no `!!`.
+- Swift: Swift 6 language mode with complete concurrency checking, warnings as errors, SwiftLint, no
+  force unwraps or `try!` outside tests.
+- Tests: pure logic in `core` has unit tests with a 90% line coverage threshold. The API has
+  integration tests per route against PGlite. Provider adapters are tested against recorded
+  fixtures. Each app has unit tests for models (contract fixtures), mapping, sync and view models,
+  and a rendered test per screen state (Roborazzi screenshots on Android, previews plus view-model
+  tests on iOS).
+- No placeholder screens, mock data in shipped paths, or TODOs without an issue. Features that need
+  an operator key are switched off cleanly, not faked.

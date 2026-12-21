@@ -1,0 +1,85 @@
+# Decisions
+
+Short records of the choices that shape Fuelstride. Add a new entry when a task makes a choice the
+next person would otherwise have to rediscover. Dates are dd/mm/yyyy.
+
+## D-01 Two native apps, not a cross-platform framework (21/12/2026)
+
+The brief asks for native styling that crosses Material You with Apple's Liquid Glass. Both are
+first-class only in their own toolkits: `glassEffect` in SwiftUI on iOS 26, and dynamic colour with
+Material 3 in Jetpack Compose. HealthKit and Health Connect are also first-party there, with no
+bridge library to lag behind (the React Native Health Connect library was a major version behind
+Expo at the time). Expo SDK 58 was evaluated first and dropped after the owner's experience of it
+being slow. Kotlin Multiplatform was considered for shared logic and rejected: it needs a Mac to
+link the iOS framework, and its build is harder for parallel contributors to keep green.
+
+Cost: client logic exists twice. It is kept thin (D-06, and "no business rules in the apps") and
+held together by the generated contract and shared design tokens.
+
+## D-02 TypeScript server in npm workspaces (21/12/2026)
+
+Matches the owner's other projects, runs and tests on any machine with Node, and shares Zod schemas
+between the API, the connectors and the AI layer.
+
+## D-03 The phone's health store is the primary data path (21/12/2026)
+
+Apple Health and Health Connect already hold what Garmin Connect, Strava, Oura, WHOOP, Polar,
+Withings, Suunto and COROS write. Reading there needs no partner approval. Cloud connectors add
+only what the stores lack. See `docs/research/fitness-provider-apis.md`.
+
+## D-04 Source policies are enforced in code (21/12/2026)
+
+Strava's API Policy (effective 01/06/2026) forbids using Strava API data in any AI application,
+forbids serving it through an MCP server, and caps caching at 7 days. Garmin's programme forbids
+sharing with services Garmin has not approved. So each source carries a policy, and every AI or
+external-agent read goes through a policy filter with tests. Strava data fetched through Strava's
+API is display only. The same activity read from the phone's health store is governed by the
+platform's terms and the user's consent instead.
+
+## D-05 No supermarket scraping (21/12/2026)
+
+No NZ supermarket offers product or price data, their sites are behind Akamai and Cloudflare bot
+protection, their terms forbid copying content, and Woolworths NZ online was offline from
+08/12/2026 after a security incident. Fuelstride uses the user's own price book (scanned receipts
+and entered prices), Stats NZ national averages as labelled estimates, and a `PriceFeed` interface
+for a licensed feed. Hand-off is a search deep link per item. See
+`docs/research/nz-grocery-data.md`.
+
+## D-06 Contract by generated OpenAPI and golden fixtures (21/12/2026)
+
+The apps hand-write their models and prove them against `contracts/fixtures/*.json`, generated
+from the server's Zod schemas. Generated client code was rejected: it reads poorly in Kotlin and
+Swift and hides the model from the people maintaining each app.
+
+## D-07 Claude through the Messages API, loop hosted by Fuelstride (21/12/2026)
+
+The coach and generators call the Claude API directly with `@anthropic-ai/sdk` (tool runner and
+structured outputs) rather than Claude Managed Agents. Managed Agents keeps session history on
+Anthropic's side until deleted; health data is sensitive, so Fuelstride keeps conversation state in
+its own database and sends only what each request needs. The default model is `claude-opus-5-5`,
+set by `FUELSTRIDE_AI_MODEL`.
+
+## D-08 Agents propose, people accept (21/12/2026)
+
+No agent, internal or external, changes an active plan, meal plan or list. They create a
+`Proposal`; the user accepts or rejects it. Generated plans pass deterministic validators first.
+
+## D-09 Passwordless email sign-in (21/12/2026)
+
+One-time codes by email, short-lived JWT access tokens and rotating refresh tokens. No passwords
+to store or leak. Sign in with Apple and Google can be added later without a schema change.
+
+## D-10 Postgres only (21/12/2026)
+
+Jobs run from a Postgres table with `FOR UPDATE SKIP LOCKED`. No Redis or queue service, so a
+self-hosted deployment is two containers.
+
+## D-11 New Zealand defaults (21/12/2026)
+
+Metric units, kilojoules, `dd/mm/yyyy`, `Pacific/Auckland`, `en-NZ`, NZ dollars including GST.
+Nutrition targets follow the Nutrient Reference Values for Australia and New Zealand; food
+composition comes from the New Zealand FOODfiles data, used unaltered and attributed.
+
+## D-12 Name and licence (21/12/2026)
+
+Fuelstride: fuel (meals) and stride (training). MIT licence.

@@ -1,0 +1,32 @@
+# General
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Android
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+android/.kotlin/
+*.keystore
+*.jks
+
+# iOS
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/build/
+ios/DerivedData/
+ios/FuelstrideKit/.build/
+ios/FuelstrideKit/.swiftpm/
+xcuserdata/
