@@ -1,8 +1,23 @@
 {
   "items": [
-    "woolworths_nz",
-    "paknsave",
-    "new_world"
+    {
+      "id": "woolworths_nz",
+      "displayName": "Woolworths NZ",
+      "hasMemberPricing": true,
+      "searchUrlTemplate": "https://www.woolworths.co.nz/shop/searchproducts?search={query}"
+    },
+    {
+      "id": "paknsave",
+      "displayName": "PAK'nSAVE",
+      "hasMemberPricing": false,
+      "searchUrlTemplate": "https://www.paknsave.co.nz/shop/search?pg=1&q={query}"
+    },
+    {
+      "id": "new_world",
+      "displayName": "New World",
+      "hasMemberPricing": true,
+      "searchUrlTemplate": "https://www.newworld.co.nz/shop/search?pg=1&q={query}"
+    }
   ],
   "nextCursor": null
 }

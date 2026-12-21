@@ -25,7 +25,7 @@ import Testing
         let result = await offlineRepository.updateItem(
             listId: listId,
             itemId: itemId,
-            body: GroceryItemUpdateBody(checked: true)
+            body: GroceryItemUpdateBody(version: 1, checked: true)
         )
         #expect(result.isOffline)
         let queued = try await outbox.items()
@@ -71,7 +71,7 @@ import Testing
         let result = await repository.updateItem(
             listId: "list-1",
             itemId: "item-1",
-            body: GroceryItemUpdateBody(checked: true, quantity: .nan)
+            body: GroceryItemUpdateBody(version: 1, checked: true, quantity: .nan)
         )
         #expect(result.error?.code == .internalError)
         let queued = try await outbox.items()

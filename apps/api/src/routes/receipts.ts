@@ -50,10 +50,7 @@ function isCanonicalBase64(value: string): boolean {
   return true;
 }
 
-function matchesMediaType(
-  bytes: Buffer,
-  mediaType: ReceiptScanBody['mediaType'],
-): boolean {
+function matchesMediaType(bytes: Buffer, mediaType: ReceiptScanBody['mediaType']): boolean {
   switch (mediaType) {
     case 'image/jpeg':
       return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -110,10 +107,7 @@ function decodeImage(body: ReceiptScanBody): Buffer {
  * injected AI client, returns the lines for confirmation, and deletes the image row whatever
  * happens so images are never kept after reading.
  */
-export function createReceiptJobHandler(
-  db: Database,
-  aiClient: AiClient | null,
-): JobHandler {
+export function createReceiptJobHandler(db: Database, aiClient: AiClient | null): JobHandler {
   return defineJobHandler(ReceiptReadJobPayloadSchema, async (payload, context) => {
     const rows = await db
       .select()
@@ -141,8 +135,7 @@ export function createReceiptJobHandler(
         { now: context.now },
       );
       if (!result.ok) {
-        const details =
-          result.reason === 'guardrail_violations' ? result.violations : undefined;
+        const details = result.reason === 'guardrail_violations' ? result.violations : undefined;
         throw new ApiError(result.code, result.message, details);
       }
       return {
@@ -166,45 +159,39 @@ export function registerReceiptRoutes(
   app.post(
     '/v1/receipts',
     guard,
-    defineRoute<undefined, undefined, ReceiptScanBody>(
-      'scan-receipt',
-      async ({ c, body }) => {
-        const user = sessionUser(c);
-        decodeImage(body);
-        if (aiClient === null) {
-          throw new ApiError(
-            'feature_unavailable',
-            'Receipt reading is not available until the AI service is configured.',
-          );
-        }
-        const at = now();
-        const receiptId = uuidv7(at.getTime());
-        await db.insert(receiptScans).values({
-          id: receiptId,
-          userId: user.id,
-          jobId: null,
-          mediaType: body.mediaType,
-          imageBase64: body.imageBase64,
-          retailer: body.retailer ?? null,
-          storeName: body.storeName ?? null,
-          createdAt: at,
-        });
-        const jobId = await enqueueJob(
-          db,
-          {
-            kind: RECEIPT_JOB_KIND,
-            payload: { receiptId },
-            userId: user.id,
-            maxAttempts: 1,
-          },
-          at,
+    defineRoute<undefined, undefined, ReceiptScanBody>('scan-receipt', async ({ c, body }) => {
+      const user = sessionUser(c);
+      decodeImage(body);
+      if (aiClient === null) {
+        throw new ApiError(
+          'feature_unavailable',
+          'Receipt reading is not available until the AI service is configured.',
         );
-        await db
-          .update(receiptScans)
-          .set({ jobId })
-          .where(eq(receiptScans.id, receiptId));
-        return { status: 202, body: { jobId } };
-      },
-    ),
+      }
+      const at = now();
+      const receiptId = uuidv7(at.getTime());
+      await db.insert(receiptScans).values({
+        id: receiptId,
+        userId: user.id,
+        jobId: null,
+        mediaType: body.mediaType,
+        imageBase64: body.imageBase64,
+        retailer: body.retailer ?? null,
+        storeName: body.storeName ?? null,
+        createdAt: at,
+      });
+      const jobId = await enqueueJob(
+        db,
+        {
+          kind: RECEIPT_JOB_KIND,
+          payload: { receiptId },
+          userId: user.id,
+          maxAttempts: 1,
+        },
+        at,
+      );
+      await db.update(receiptScans).set({ jobId }).where(eq(receiptScans.id, receiptId));
+      return { status: 202, body: { jobId } };
+    }),
   );
 }

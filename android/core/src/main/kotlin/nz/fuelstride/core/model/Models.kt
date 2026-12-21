@@ -272,6 +272,7 @@ public data class GroceryItem(
     public val aisle: Aisle,
     public val checked: Boolean,
     public val fromRecipeIds: List<String>,
+    public val version: Int,
     public val estimate: PriceEstimate? = null
 )
 

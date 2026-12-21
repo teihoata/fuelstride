@@ -13,9 +13,7 @@ import {
 } from '../src/routes/receipts.js';
 import { apiRequest, createHarness, readJson, signUp } from './harness.js';
 
-const PNG_BASE64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString(
-  'base64',
-);
+const PNG_BASE64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64');
 
 interface ErrorBody {
   error: { code: string; message: string; details?: unknown };
@@ -111,10 +109,7 @@ describe('receipts API', () => {
 
       // The staged image row is gone and no job payload holds the image any more.
       expect(await harness.db.select().from(receiptScans)).toHaveLength(0);
-      const jobRows = await harness.db
-        .select()
-        .from(jobs)
-        .where(eq(jobs.id, accepted.jobId));
+      const jobRows = await harness.db.select().from(jobs).where(eq(jobs.id, accepted.jobId));
       expect(jobRows[0]?.payload).toEqual({ receiptId: scansBefore[0]?.id });
       expect(JSON.stringify(jobRows[0]?.payload)).not.toContain(PNG_BASE64);
 
@@ -172,7 +167,7 @@ describe('receipts API', () => {
         { token: user.accessToken },
       );
       const estimate = await readJson<{
-        items: Array<{ estimate: { cents: number; basis: string } }>;
+        items: { estimate: { cents: number; basis: string } }[];
       }>(estimateResponse);
       expect(estimate.items[0]?.estimate).toMatchObject({ cents: 549, basis: 'own_price' });
     } finally {

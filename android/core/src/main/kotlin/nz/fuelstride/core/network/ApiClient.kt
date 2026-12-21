@@ -147,6 +147,7 @@ import nz.fuelstride.core.model.RejectProposalBody
 import nz.fuelstride.core.model.RejectProposalRequest
 import nz.fuelstride.core.model.RequestOtpBody
 import nz.fuelstride.core.model.RequestOtpRequest
+import nz.fuelstride.core.model.Retailer
 import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageBody
@@ -521,11 +522,18 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         serializer = GroceryItem.serializer()
     )
 
-    public suspend fun getGroceryEstimate(request: GetGroceryEstimateRequest): ApiResult<GroceryListEstimateResponse> =
-        getSession(
-            path("v1", "grocery-lists", request.params.id, "estimate"),
-            GroceryListEstimateResponse.serializer()
+    public suspend fun getGroceryEstimate(request: GetGroceryEstimateRequest): ApiResult<GroceryListEstimateResponse> {
+        val query = listOfNotNull(
+            request.query.retailer?.let { "retailer" to wire(Retailer.serializer(), it) }
         )
+        return send(
+            method = HttpMethod.Get,
+            path = path("v1", "grocery-lists", request.params.id, "estimate"),
+            query = query,
+            auth = AuthMode.SESSION,
+            serializer = GroceryListEstimateResponse.serializer()
+        )
+    }
 
     public suspend fun listPantry(request: ListPantryRequest): ApiResult<PantryListResponse> = send(
         method = HttpMethod.Get,

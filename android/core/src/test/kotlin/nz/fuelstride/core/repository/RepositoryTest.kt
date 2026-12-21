@@ -390,7 +390,7 @@ class RepositoryTest {
             val itemId = list.items.first().id
             val request = UpdateGroceryItemRequest(
                 params = GroceryItemParams(id = listId, itemId = itemId),
-                body = GroceryItemUpdateBody(checked = true)
+                body = GroceryItemUpdateBody(version = list.items.first().version, checked = true)
             )
             val result = repository.updateItem(request)
             assertEquals(ApiResult.Offline, result)
@@ -404,7 +404,7 @@ class RepositoryTest {
             assertEquals("/v1/grocery-lists/$listId/items/$itemId", entry.path)
             assertJsonEquivalent(
                 "Outbox body",
-                """{"checked":true}""",
+                """{"checked":true,"version":1}""",
                 FuelstrideJson.parseToJsonElement(requireNotNull(entry.body))
             )
 

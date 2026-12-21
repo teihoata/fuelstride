@@ -17,10 +17,7 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-import {
-  UNIT_PRICE_BASES,
-  type UnitPriceBasis,
-} from '@fuelstride/core';
+import { UNIT_PRICE_BASES, type UnitPriceBasis } from '@fuelstride/core';
 
 import { uuidv7 } from '../src/crypto.js';
 import { createPostgresDatabase, type Database } from '../src/db/client.js';
@@ -205,12 +202,7 @@ export function parseStatsNzPricesCsv(text: string): NationalAveragePriceInput[]
   ]);
   const basisIndex = columnIndex(header, ['unit_price_basis', 'unit price basis', 'basis']);
   const unitsIndex = columnIndex(header, ['units', 'unit']);
-  const dateIndex = columnIndex(header, [
-    'observed_at',
-    'observed at',
-    'date',
-    'period',
-  ]);
+  const dateIndex = columnIndex(header, ['observed_at', 'observed at', 'date', 'period']);
   if (nameIndex === -1) {
     throw new Error('CSV must have a name or Series Title column');
   }
@@ -322,7 +314,7 @@ async function main(): Promise<void> {
     await database.migrate();
     const imported = await importNationalAveragePrices(database.db, prices);
     console.log(
-      `Imported ${String(imported)} Stats NZ national average prices from ${file} (${UNIT_PRICE_BASES.length} unit price bases supported).`,
+      `Imported ${String(imported)} Stats NZ national average prices from ${file} (${String(UNIT_PRICE_BASES.length)} unit price bases supported).`,
     );
   } finally {
     await database.close();

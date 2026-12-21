@@ -15,11 +15,7 @@ import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { uuidv7 } from '../src/crypto.js';
-import {
-  groceryItems,
-  nationalAveragePrices,
-  priceObservations,
-} from '../src/db/schema.js';
+import { groceryItems, nationalAveragePrices, priceObservations } from '../src/db/schema.js';
 import {
   importNationalAveragePrices,
   parseStatsNzPricesCsv,
@@ -93,7 +89,7 @@ interface GroceryListBody {
   mealPlanId?: string;
   title: string;
   retailer?: string;
-  items: Array<{
+  items: {
     id: string;
     name: string;
     quantity: number;
@@ -104,30 +100,30 @@ interface GroceryListBody {
     fromRecipeIds: string[];
     version: number;
     estimate?: { cents: number; basis: string; observedAt?: string; retailer?: string };
-  }>;
+  }[];
 }
 
 interface EstimateBody {
   listId: string;
   totalCents: number;
-  items: Array<{
+  items: {
     itemId: string;
     estimate: { cents: number; basis: string; observedAt?: string; retailer?: string };
     ageDays?: number;
-  }>;
-  retailers: Array<{
+  }[];
+  retailers: {
     retailer: string;
     totalCents: number;
     pricedCount: number;
     estimatedCount: number;
     noPriceCount: number;
     counts: { ownPrice: number; feed: number; nationalAverage: number; none: number };
-    items: Array<{
+    items: {
       itemId: string;
       estimate: { cents: number; basis: string; observedAt?: string; retailer?: string };
       ageDays?: number;
-    }>;
-  }>;
+    }[];
+  }[];
 }
 
 async function createListFromMealPlan(
@@ -536,9 +532,7 @@ describe('grocery and prices API', () => {
 
       const listed = await apiRequest(harness.app, '/v1/pantry', { token: user.accessToken });
       expect(listed.status).toBe(200);
-      const page = await readJson<{ items: Array<{ id: string }>; nextCursor: string | null }>(
-        listed,
-      );
+      const page = await readJson<{ items: { id: string }[]; nextCursor: string | null }>(listed);
       expect(page.items.map((entry) => entry.id)).toEqual([item.id]);
 
       const updated = await apiRequest(harness.app, `/v1/pantry/${item.id}`, {
@@ -575,12 +569,12 @@ describe('grocery and prices API', () => {
       });
       expect(retailers.status).toBe(200);
       const retailerBody = await readJson<{
-        items: Array<{
+        items: {
           id: string;
           displayName: string;
           hasMemberPricing: boolean;
           searchUrlTemplate: string | null;
-        }>;
+        }[];
         nextCursor: string | null;
       }>(retailers);
       expect(RetailerListResponseSchema.safeParse(retailerBody).success).toBe(true);
@@ -588,19 +582,16 @@ describe('grocery and prices API', () => {
       expect(retailerBody.items.find((entry) => entry.id === 'woolworths_nz')).toMatchObject({
         displayName: 'Woolworths NZ',
         hasMemberPricing: true,
-        searchUrlTemplate:
-          'https://www.woolworths.co.nz/shop/searchproducts?search={query}',
+        searchUrlTemplate: 'https://www.woolworths.co.nz/shop/searchproducts?search={query}',
       });
       expect(retailerBody.items.find((entry) => entry.id === 'four_square')).toMatchObject({
         searchUrlTemplate: null,
       });
-      const nextPage = await apiRequest(
-        harness.app,
-        '/v1/retailers?limit=2&cursor=woolworths_nz',
-        { token: user.accessToken },
-      );
+      const nextPage = await apiRequest(harness.app, '/v1/retailers?limit=2&cursor=woolworths_nz', {
+        token: user.accessToken,
+      });
       const nextBody = await readJson<{
-        items: Array<{ id: string }>;
+        items: { id: string }[];
         nextCursor: string | null;
       }>(nextPage);
       expect(nextBody.items.map((entry) => entry.id)).toEqual(['new_world', 'paknsave']);
@@ -624,7 +615,9 @@ describe('grocery and prices API', () => {
       const ownRows = await harness.db
         .select()
         .from(priceObservations)
-        .where(and(eq(priceObservations.userId, user.userId), eq(priceObservations.name, 'Rolled oats')));
+        .where(
+          and(eq(priceObservations.userId, user.userId), eq(priceObservations.name, 'Rolled oats')),
+        );
       expect(ownRows).toHaveLength(1);
       const otherEstimateResponse = await apiRequest(harness.app, '/v1/grocery-lists', {
         method: 'POST',

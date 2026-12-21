@@ -110,11 +110,14 @@ export function registerGroceryRoutes(
       const hasMore = rows.length > limit;
       const pageRows = rows.slice(0, limit);
       const ids = pageRows.map((row) => row.id);
-      const itemRows = ids.length === 0 ? [] : await db
-        .select()
-        .from(groceryItems)
-        .where(inArray(groceryItems.listId, ids))
-        .orderBy(asc(groceryItems.position), asc(groceryItems.id));
+      const itemRows =
+        ids.length === 0
+          ? []
+          : await db
+              .select()
+              .from(groceryItems)
+              .where(inArray(groceryItems.listId, ids))
+              .orderBy(asc(groceryItems.position), asc(groceryItems.id));
       const itemsByList = new Map<string, GroceryItemRow[]>();
       for (const item of itemRows) {
         const items = itemsByList.get(item.listId) ?? [];
@@ -304,9 +307,7 @@ export function registerGroceryRoutes(
         const observations = await db
           .select()
           .from(priceObservations)
-          .where(
-            or(eq(priceObservations.userId, user.id), isNull(priceObservations.userId)),
-          );
+          .where(or(eq(priceObservations.userId, user.id), isNull(priceObservations.userId)));
         const averages = await db.select().from(nationalAveragePrices);
         const estimateItems = items.map((item) => ({
           id: item.id,

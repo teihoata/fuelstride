@@ -19,7 +19,7 @@ export function registerRetailerRoutes(
   app.get(
     '/v1/retailers',
     guard,
-    defineRoute<undefined, RetailerListQuery>('list-retailers', async ({ query }) => {
+    defineRoute<undefined, RetailerListQuery>('list-retailers', ({ query }) => {
       const limit = query.limit ?? DEFAULT_PAGE_SIZE;
       let start = 0;
       if (query.cursor !== undefined) {

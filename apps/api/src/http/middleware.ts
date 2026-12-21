@@ -116,7 +116,9 @@ export function requestBodyLimit(maxSize: number): MiddlewareHandler<AppEnv> {
       c.json(errorResponseBody('payload_too_large', 'Request body is too large'), 413),
   });
   return (c, next) =>
-    c.req.method === 'POST' && c.req.path === '/v1/receipts' ? receipts(c, next) : standard(c, next);
+    c.req.method === 'POST' && c.req.path === '/v1/receipts'
+      ? receipts(c, next)
+      : standard(c, next);
 }
 
 function applyRateLimitHeaders(c: Context<AppEnv>, decision: RateLimitDecision): void {

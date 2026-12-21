@@ -1,5 +1,16 @@
 import Foundation
 
+public struct RetailerInfo: Codable, Equatable, Sendable {
+    public let id: Retailer
+    public let displayName: String
+    public let hasMemberPricing: Bool
+    public let searchUrlTemplate: String?
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case id, displayName, hasMemberPricing, searchUrlTemplate
+    }
+}
+
 public struct PriceEstimate: Codable, Equatable, Sendable {
     public let cents: Int
     public let basis: PriceEstimateBasis
@@ -20,10 +31,11 @@ public struct GroceryItem: Codable, Equatable, Sendable {
     public let aisle: Aisle
     public let checked: Bool
     public let fromRecipeIds: [String]
+    public let version: Int
     public let estimate: PriceEstimate?
 
     enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
-        case id, name, quantity, unit, grams, aisle, checked, fromRecipeIds, estimate
+        case id, name, quantity, unit, grams, aisle, checked, fromRecipeIds, version, estimate
     }
 }
 

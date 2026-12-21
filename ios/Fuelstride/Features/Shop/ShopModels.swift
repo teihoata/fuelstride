@@ -87,7 +87,7 @@ struct ShopItem: Identifiable, Equatable, Sendable {
     let aisle: Aisle
     let estimate: ShopPriceEstimate?
     var checked: Bool
-
+    var version: Int = 1
 }
 
 /// A grocery list in the shape the Shop screens use.

@@ -117,6 +117,7 @@ final class ShopListViewModel {
         let newChecked = !item.checked
         var updatedItem = item
         updatedItem.checked = newChecked
+        updatedItem.version = item.version + 1
         list.replace(updatedItem)
         state = .content(list, isStale: stale)
         busyItemIDs.insert(itemID)
@@ -128,7 +129,7 @@ final class ShopListViewModel {
         let result = await service.updateItem(
             listId: list.id,
             itemId: itemID,
-            body: GroceryItemUpdateBody(checked: newChecked)
+            body: GroceryItemUpdateBody(version: item.version, checked: newChecked)
         )
         switch result {
         case .success(let serverItem):

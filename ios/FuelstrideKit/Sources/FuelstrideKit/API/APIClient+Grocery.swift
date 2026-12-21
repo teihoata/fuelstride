@@ -34,8 +34,15 @@ extension APIClient {
         )
     }
 
-    public func getGroceryEstimate(listId: String) async -> APIResult<GroceryListEstimateResponse> {
-        await perform(.get, path: "/v1/grocery-lists/\(listId)/estimate")
+    public func getGroceryEstimate(
+        listId: String,
+        retailer: Retailer? = nil
+    ) async -> APIResult<GroceryListEstimateResponse> {
+        await perform(
+            .get,
+            path: "/v1/grocery-lists/\(listId)/estimate",
+            queryItems: queryItems(GroceryListEstimateQuery(retailer: retailer))
+        )
     }
 
     public func listPantry(

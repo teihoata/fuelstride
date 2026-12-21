@@ -188,7 +188,7 @@ import Testing
                 id: "pending-1",
                 method: "PATCH",
                 path: "/v1/grocery-lists/\(ShopPreviewData.listID)/items/\(ShopPreviewData.oatsID)",
-                body: try? JSONEncoder().encode(GroceryItemUpdateBody(checked: true))
+                body: try? JSONEncoder().encode(GroceryItemUpdateBody(version: 1, checked: true))
             )
         ]
         stub.listSummaryStates = [.content(ShopPreviewData.lists, isStale: true)]
