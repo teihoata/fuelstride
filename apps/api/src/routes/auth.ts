@@ -80,6 +80,22 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
       const expiresAt = new Date(at.getTime() + config.otp.ttlSeconds * 1000);
       const codeHash = hashOtpCode(email, code, config.jwtSecret);
 
+      const minutes = Math.max(1, Math.round(config.otp.ttlSeconds / 60));
+      try {
+        await sender.send({
+          to: email,
+          subject: 'Your Fuelstride sign-in code',
+          text: `Your Fuelstride sign-in code is ${code}. It expires in ${String(minutes)} minutes.`,
+        });
+      } catch (error) {
+        logger.error({ errorName: errorName(error) }, 'failed to send sign-in email');
+        throw new ApiError(
+          'upstream_error',
+          'Could not send the sign-in email. Try again shortly.',
+        );
+      }
+      // Only replace the previous active code once the new email has been handed to the sender, so a
+      // provider outage never consumes a code the person already received.
       await db.transaction(async (tx) => {
         await tx
           .update(otpCodes)
@@ -95,21 +111,6 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
           createdAt: at,
         });
       });
-
-      const minutes = Math.max(1, Math.round(config.otp.ttlSeconds / 60));
-      try {
-        await sender.send({
-          to: email,
-          subject: 'Your Fuelstride sign-in code',
-          text: `Your Fuelstride sign-in code is ${code}. It expires in ${String(minutes)} minutes.`,
-        });
-      } catch (error) {
-        logger.error({ errorName: errorName(error) }, 'failed to send sign-in email');
-        throw new ApiError(
-          'upstream_error',
-          'Could not send the sign-in email. Try again shortly.',
-        );
-      }
       return { status: 202, body: { ok: true } };
     }),
   );
@@ -195,21 +196,25 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
         const existing = rows[0];
         if (existing === undefined) return null;
         if (existing.revokedAt !== null) return null;
-        if (existing.rotatedAt !== null) {
+        if (existing.rotatedAt === null) {
+          if (existing.expiresAt.getTime() <= at.getTime()) return null;
           await tx
             .update(refreshTokens)
-            .set({ revokedAt: at })
-            .where(
-              and(eq(refreshTokens.familyId, existing.familyId), isNull(refreshTokens.revokedAt)),
-            );
-          return null;
+            .set({ rotatedAt: at })
+            .where(eq(refreshTokens.id, existing.id));
+        } else {
+          const withinGrace =
+            at.getTime() - existing.rotatedAt.getTime() <= config.tokens.reuseGraceSeconds * 1000;
+          if (!withinGrace) {
+            await tx
+              .update(refreshTokens)
+              .set({ revokedAt: at })
+              .where(
+                and(eq(refreshTokens.familyId, existing.familyId), isNull(refreshTokens.revokedAt)),
+              );
+            return null;
+          }
         }
-        if (existing.expiresAt.getTime() <= at.getTime()) return null;
-
-        await tx
-          .update(refreshTokens)
-          .set({ rotatedAt: at })
-          .where(eq(refreshTokens.id, existing.id));
         const nextToken = generateOpaqueToken();
         await tx.insert(refreshTokens).values({
           id: uuidv7(at.getTime()),

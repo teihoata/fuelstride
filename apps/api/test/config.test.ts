@@ -24,7 +24,7 @@ describe('loadConfig', () => {
       rateLimits: { windowMs: 60_000, ipMax: 300, userMax: 120, authMax: 15 },
       trustProxy: false,
       otp: { ttlSeconds: 600, maxAttempts: 5 },
-      tokens: { accessTtlSeconds: 900, refreshTtlDays: 30 },
+      tokens: { accessTtlSeconds: 900, refreshTtlDays: 30, reuseGraceSeconds: 30 },
     });
     expect(config.tokenEncryptionKey).toHaveLength(32);
     expect(config.email).toEqual({ provider: 'log' });
@@ -54,6 +54,7 @@ describe('loadConfig', () => {
       OTP_MAX_ATTEMPTS: '2',
       ACCESS_TOKEN_TTL_SECONDS: '60',
       REFRESH_TOKEN_TTL_DAYS: '7',
+      REFRESH_REUSE_GRACE_SECONDS: '45',
       ANTHROPIC_API_KEY: 'test-anthropic-key',
       OURA_CLIENT_ID: 'oura-id',
       OURA_CLIENT_SECRET: 'oura-secret',
@@ -77,7 +78,11 @@ describe('loadConfig', () => {
     expect(config.rateLimits).toEqual({ windowMs: 1000, ipMax: 10, userMax: 5, authMax: 3 });
     expect(config.trustProxy).toBe(true);
     expect(config.otp).toEqual({ ttlSeconds: 120, maxAttempts: 2 });
-    expect(config.tokens).toEqual({ accessTtlSeconds: 60, refreshTtlDays: 7 });
+    expect(config.tokens).toEqual({
+      accessTtlSeconds: 60,
+      refreshTtlDays: 7,
+      reuseGraceSeconds: 45,
+    });
     expect(config.anthropicApiKey).toBe('test-anthropic-key');
     expect(config.providers.oura).toEqual({ clientId: 'oura-id', clientSecret: 'oura-secret' });
     expect(config.providers.google_health).toEqual({

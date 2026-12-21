@@ -145,6 +145,48 @@ describe('auth routes', () => {
       }
     });
 
+    it('keeps the previous code valid when sending a new code fails', async () => {
+      const messages: string[] = [];
+      let failNext = false;
+      const sender = {
+        send: (message: { to: string; subject: string; text: string }) => {
+          if (failNext) return Promise.reject(new Error('email service down'));
+          messages.push(message.text);
+          return Promise.resolve();
+        },
+      };
+      const other = await createHarness({ emailSender: sender });
+      try {
+        const first = await apiRequest(other.app, '/v1/auth/otp/request', {
+          method: 'POST',
+          body: { email: 'alex.tane@example.test' },
+        });
+        expect(first.status).toBe(202);
+        const firstCode = /(\d{6})/.exec(messages[0] ?? '')?.[1] ?? '';
+        expect(firstCode).toMatch(/^\d{6}$/);
+
+        failNext = true;
+        const failed = await apiRequest(other.app, '/v1/auth/otp/request', {
+          method: 'POST',
+          body: { email: 'alex.tane@example.test' },
+        });
+        expect(failed.status).toBe(502);
+        const active = await other.db
+          .select()
+          .from(otpCodes)
+          .where(and(eq(otpCodes.email, 'alex.tane@example.test'), isNull(otpCodes.consumedAt)));
+        expect(active).toHaveLength(1);
+
+        const verify = await apiRequest(other.app, '/v1/auth/otp/verify', {
+          method: 'POST',
+          body: { email: 'alex.tane@example.test', code: firstCode },
+        });
+        expect(verify.status).toBe(200);
+      } finally {
+        await other.close();
+      }
+    });
+
     it('returns 502 upstream_error when the email sender fails', async () => {
       const other = await createHarness({
         emailSender: {
@@ -317,6 +359,7 @@ describe('auth routes', () => {
       });
       const tokens = await readJson<TokenBody>(rotated);
 
+      harness.clock.advance(31_000);
       const reuse = await apiRequest(harness.app, '/v1/auth/refresh', {
         method: 'POST',
         body: { refreshToken: user.refreshToken },
@@ -330,6 +373,41 @@ describe('auth routes', () => {
       expect(next.status).toBe(401);
       const rows = await harness.db.select().from(refreshTokens);
       expect(rows.every((row) => row.revokedAt !== null)).toBe(true);
+    });
+
+    it('allows a just-rotated token to be retried within the grace window without revoking the family', async () => {
+      const user = await signUp(harness);
+      harness.clock.advance(1000);
+      const first = await apiRequest(harness.app, '/v1/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken: user.refreshToken },
+      });
+      expect(first.status).toBe(200);
+      const firstTokens = await readJson<TokenBody>(first);
+
+      harness.clock.advance(5000);
+      const retry = await apiRequest(harness.app, '/v1/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken: user.refreshToken },
+      });
+      expect(retry.status).toBe(200);
+      const retryTokens = await readJson<TokenBody>(retry);
+      expect(retryTokens.refreshToken).not.toBe(firstTokens.refreshToken);
+
+      const next = await apiRequest(harness.app, '/v1/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken: firstTokens.refreshToken },
+      });
+      expect(next.status).toBe(200);
+      const rows = await harness.db.select().from(refreshTokens);
+      expect(rows.every((row) => row.revokedAt === null)).toBe(true);
+
+      harness.clock.advance(60_000);
+      const tooLate = await apiRequest(harness.app, '/v1/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken: user.refreshToken },
+      });
+      expect(tooLate.status).toBe(401);
     });
 
     it('rejects an unknown, expired or revoked refresh token', async () => {

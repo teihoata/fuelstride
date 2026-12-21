@@ -66,6 +66,7 @@ const EnvSchema = z.object({
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().nonnegative().default(30),
 });
 
 function isValidEncryptionKey(value: string): boolean {
@@ -131,7 +132,7 @@ export interface Config {
   rateLimits: RateLimits;
   trustProxy: boolean;
   otp: { ttlSeconds: number; maxAttempts: number };
-  tokens: { accessTtlSeconds: number; refreshTtlDays: number };
+  tokens: { accessTtlSeconds: number; refreshTtlDays: number; reuseGraceSeconds: number };
   /** One line per optional feature that is switched off, logged once at startup. */
   warnings: string[];
 }
@@ -233,6 +234,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tokens: {
       accessTtlSeconds: data.ACCESS_TOKEN_TTL_SECONDS,
       refreshTtlDays: data.REFRESH_TOKEN_TTL_DAYS,
+      reuseGraceSeconds: data.REFRESH_REUSE_GRACE_SECONDS,
     },
     warnings,
   };

@@ -148,10 +148,16 @@ export interface RouteDefinition {
 
 const NONE: RouteRequest = {};
 
-const SESSION_ERRORS: readonly ErrorCode[] = ['unauthorized', 'internal_error'];
-const READ_ERRORS: readonly ErrorCode[] = ['validation_error', 'unauthorized', 'internal_error'];
+const SESSION_ERRORS: readonly ErrorCode[] = ['rate_limited', 'unauthorized', 'internal_error'];
+const READ_ERRORS: readonly ErrorCode[] = [
+  'validation_error',
+  'rate_limited',
+  'unauthorized',
+  'internal_error',
+];
 const WRITE_ERRORS: readonly ErrorCode[] = [
   'validation_error',
+  'rate_limited',
   'unauthorized',
   'not_found',
   'internal_error',
@@ -257,7 +263,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'The updated user and profile',
       schema: MeResponseSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'get-consent',
@@ -281,7 +287,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'The updated AI processing consent',
       schema: ConsentSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'export-account',
@@ -327,7 +333,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { body: GoalCreateBodySchema },
     response: { status: 201, description: 'The created goal', schema: GoalSchema },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'update-goal',
@@ -347,7 +353,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: GoalParamsSchema },
     response: { status: 204, description: 'Goal deleted' },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
 
   // Ingest
@@ -363,7 +369,13 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'Counts of records stored by idempotent upsert',
       schema: IngestBatchResponseSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'payload_too_large', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'payload_too_large',
+      'internal_error',
+    ],
   },
   {
     name: 'import-file',
@@ -375,6 +387,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     response: { status: 202, description: 'File import queued', schema: JobAcceptedResponseSchema },
     errors: [
       'validation_error',
+      'rate_limited',
       'unauthorized',
       'payload_too_large',
       'unsupported_media_type',
@@ -460,7 +473,13 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'Provider authorization URL and state',
       schema: ConnectionStartResponseSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'feature_unavailable', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'feature_unavailable',
+      'internal_error',
+    ],
   },
   {
     name: 'connection-callback',
@@ -472,6 +491,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     response: { status: 200, description: 'The connected provider', schema: ConnectionSchema },
     errors: [
       'validation_error',
+      'rate_limited',
       'unauthorized',
       'upstream_error',
       'feature_unavailable',
@@ -486,7 +506,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: ProviderParamsSchema },
     response: { status: 204, description: 'Provider connection removed' },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'provider-webhook',
@@ -498,6 +518,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     response: { status: 200, description: 'Webhook accepted', schema: OkResponseSchema },
     errors: [
       'validation_error',
+      'rate_limited',
       'unauthorized',
       'unsupported_media_type',
       'feature_unavailable',
@@ -528,7 +549,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: NONE,
     response: { status: 200, description: 'The active training plan', schema: TrainingPlanSchema },
-    errors: ['unauthorized', 'not_found', 'internal_error'],
+    errors: ['rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'get-training-plan',
@@ -552,7 +573,14 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'The updated planned workout',
       schema: PlannedWorkoutSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'conflict', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'not_found',
+      'conflict',
+      'internal_error',
+    ],
   },
 
   // Nutrition
@@ -592,7 +620,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: NONE,
     response: { status: 200, description: 'The active meal plan', schema: MealPlanSchema },
-    errors: ['unauthorized', 'not_found', 'internal_error'],
+    errors: ['rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'update-meal-plan',
@@ -648,7 +676,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { body: GroceryListCreateBodySchema },
     response: { status: 201, description: 'The created grocery list', schema: GroceryListSchema },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'get-grocery-list',
@@ -720,7 +748,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { body: PantryItemCreateBodySchema },
     response: { status: 201, description: 'The created pantry item', schema: PantryItemSchema },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'update-pantry-item',
@@ -740,7 +768,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: IdParamsSchema },
     response: { status: 204, description: 'Pantry item deleted' },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'create-price',
@@ -754,7 +782,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'The stored price observation',
       schema: PriceObservationSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'scan-receipt',
@@ -816,7 +844,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { body: CoachThreadCreateBodySchema },
     response: { status: 201, description: 'The created coach thread', schema: CoachThreadSchema },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'get-coach-thread',
@@ -870,7 +898,14 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: ProposalParamsSchema },
     response: { status: 200, description: 'The accepted proposal', schema: ProposalSchema },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'conflict', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'not_found',
+      'conflict',
+      'internal_error',
+    ],
   },
   {
     name: 'reject-proposal',
@@ -880,7 +915,14 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: ProposalParamsSchema, body: RejectProposalBodySchema },
     response: { status: 200, description: 'The rejected proposal', schema: ProposalSchema },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'conflict', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'not_found',
+      'conflict',
+      'internal_error',
+    ],
   },
 
   // Agents
@@ -910,7 +952,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'The new token and its one-time secret',
       schema: AccessTokenCreateResponseSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'internal_error'],
   },
   {
     name: 'delete-access-token',
@@ -920,7 +962,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: AccessTokenParamsSchema },
     response: { status: 204, description: 'Access token revoked' },
-    errors: ['validation_error', 'unauthorized', 'not_found', 'internal_error'],
+    errors: ['validation_error', 'rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'mcp',
@@ -946,7 +988,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'none',
     request: NONE,
     response: { status: 200, description: 'Process is alive', schema: HealthResponseSchema },
-    errors: ['internal_error'],
+    errors: ['rate_limited', 'internal_error'],
   },
   {
     name: 'readyz',
@@ -960,7 +1002,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'Process and its dependencies are ready',
       schema: ReadyResponseSchema,
     },
-    errors: ['internal_error'],
+    errors: ['rate_limited', 'internal_error'],
   },
   {
     name: 'openapi',
@@ -974,7 +1016,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'This OpenAPI 3.1 document',
       schema: OpenApiDocumentSchema,
     },
-    errors: ['internal_error'],
+    errors: ['rate_limited', 'internal_error'],
   },
   {
     name: 'get-job',

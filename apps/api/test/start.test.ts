@@ -231,7 +231,7 @@ function createHarnessConfigStub(): Config {
     rateLimits: { windowMs: 1000, ipMax: 10, userMax: 10, authMax: 10 },
     trustProxy: false,
     otp: { ttlSeconds: 600, maxAttempts: 5 },
-    tokens: { accessTtlSeconds: 900, refreshTtlDays: 30 },
+    tokens: { accessTtlSeconds: 900, refreshTtlDays: 30, reuseGraceSeconds: 30 },
     warnings: [],
   };
 }

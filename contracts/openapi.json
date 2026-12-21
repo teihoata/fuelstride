@@ -64,6 +64,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -182,6 +192,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -230,6 +250,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -313,6 +343,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -374,6 +414,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -748,6 +798,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -815,6 +875,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -891,6 +961,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -1095,6 +1175,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -1175,6 +1265,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -1242,6 +1342,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -1376,6 +1486,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -1465,6 +1585,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -1535,6 +1665,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -1646,6 +1786,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -1714,6 +1864,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -1801,6 +1961,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -1861,6 +2031,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -1954,6 +2134,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2030,6 +2220,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2098,6 +2298,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -2194,6 +2404,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2264,6 +2484,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -2380,6 +2610,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2466,6 +2706,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2514,6 +2764,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -2588,6 +2848,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2638,6 +2908,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -2700,6 +2980,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2739,6 +3029,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -2793,6 +3093,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -2839,6 +3149,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -2961,6 +3281,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -3131,6 +3461,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -3209,6 +3549,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -3263,6 +3613,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -3311,6 +3671,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -3394,6 +3764,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -3462,6 +3842,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -3549,6 +3939,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -3609,6 +4009,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -3789,6 +4199,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -3869,6 +4289,16 @@
           },
           "409": {
             "description": "Error: conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -3965,6 +4395,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -4023,6 +4463,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -4155,6 +4605,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -4235,6 +4695,16 @@
           },
           "409": {
             "description": "Error: conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -4427,6 +4897,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -4532,6 +5012,16 @@
               }
             }
           },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error: internal_error",
             "content": {
@@ -4582,6 +5072,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -4669,6 +5169,16 @@
           },
           "415": {
             "description": "Error: unsupported_media_type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -4768,6 +5278,16 @@
           },
           "401": {
             "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -4923,6 +5443,16 @@
           },
           "404": {
             "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
             "content": {
               "application/json": {
                 "schema": {
