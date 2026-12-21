@@ -50,7 +50,7 @@ struct GlassSurfaceSample: View {
             }
             GlassSurface(shape: .md) {
                 HStack(spacing: GeneratedTokens.Spacing.sm) {
-                    Icon(.sparkles, accessibilityLabel: "Sparkles", size: 18, colorRole: .onSurface)
+                    Icon(.star, accessibilityLabel: "Favourite", size: 18, colorRole: .onSurface)
                     Text("Glass chrome", role: .titleMedium, colorRole: .onSurface)
                 }
                 .padding(GeneratedTokens.Spacing.cardPadding)
