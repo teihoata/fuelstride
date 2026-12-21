@@ -3,7 +3,6 @@ import XCTest
 /// Walks each main tab and Settings against the stubbed API and captures store screenshots.
 @MainActor
 final class MainFlowsUITests: FuelstrideUITestCase {
-    // swiftlint:disable:next function_body_length
     func testTodayAndSettingsFlow() {
         let app = launchApp()
 
@@ -81,7 +80,6 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("11b-planned-workout", app: app)
     }
 
-    // swiftlint:disable:next function_body_length
     func testFuelFlow() {
         let app = launchApp()
         tapTab("Fuel", app: app)

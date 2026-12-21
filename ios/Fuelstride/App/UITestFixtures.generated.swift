@@ -3,7 +3,7 @@
 #if DEBUG
 import Foundation
 
-// swiftlint:disable line_length file_length
+// swiftlint:disable line_length
 enum UITestFixtures {
     static let responses: [String: String] = [
         "accept-proposal.response.json": "{\n  \"id\": \"01936c8e-1c2a-7000-8000-000000000014\",\n  \"userId\": \"01936c8e-1c2a-7000-8000-000000000001\",\n  \"kind\": \"training_plan\",\n  \"payload\": {\n    \"id\": \"01936c8e-1c2a-7000-8000-000000000006\",\n    \"userId\": \"01936c8e-1c2a-7000-8000-000000000001\",\n    \"goalId\": \"01936c8e-1c2a-7000-8000-000000000002\",\n    \"status\": \"active\",\n    \"startDate\": \"2026-12-21\",\n    \"weeks\": [\n      {\n        \"index\": 1,\n        \"focus\": \"Base building\",\n        \"plannedLoad\": 320,\n        \"days\": [\n          {\n            \"id\": \"01936c8e-1c2a-7000-8000-000000000007\",\n            \"date\": \"2026-12-22\",\n            \"sport\": \"run\",\n            \"title\": \"Threshold intervals\",\n            \"purpose\": \"Build lactate threshold\",\n            \"durationMin\": 50,\n            \"intensity\": \"threshold\",\n            \"steps\": [\n              {\n                \"description\": \"Threshold intervals\",\n                \"durationMin\": 8,\n                \"distanceM\": 1600,\n                \"target\": \"4:20-4:30 /km\",\n                \"repeats\": 4\n              }\n            ],\n            \"status\": \"planned\"\n          }\n        ]\n      }\n    ],\n    \"rationale\": \"A progressive four-week build with a cutback every fourth week.\",\n    \"generatedBy\": {\n      \"model\": \"claude-opus-5-5\",\n      \"at\": \"2026-12-20T09:00:00Z\"\n    }\n  },\n  \"summary\": \"A four-week threshold block with a cutback week.\",\n  \"status\": \"accepted\",\n  \"createdBy\": \"coach\"\n}",
@@ -66,5 +66,5 @@ enum UITestFixtures {
         "verify-otp.response.json": "{\n  \"accessToken\": \"access-token-example\",\n  \"refreshToken\": \"refresh-token-example\",\n  \"user\": {\n    \"id\": \"01936c8e-1c2a-7000-8000-000000000001\",\n    \"email\": \"alex.tane@example.test\",\n    \"createdAt\": \"2026-12-01T08:00:00Z\"\n  }\n}"
     ]
 }
-// swiftlint:enable line_length file_length
+// swiftlint:enable line_length
 #endif

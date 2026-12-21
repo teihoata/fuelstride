@@ -3,7 +3,6 @@ import XCTest
 /// Walks the whole onboarding flow against the stubbed API.
 @MainActor
 final class OnboardingFlowUITests: FuelstrideUITestCase {
-    // swiftlint:disable:next function_body_length
     func testOnboardingFlowReachesToday() {
         let app = launchApp(onboarding: true)
 

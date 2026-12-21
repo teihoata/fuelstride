@@ -218,7 +218,7 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
         }
     }
 
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
+    // swiftlint:disable:next cyclomatic_complexity
     private func dynamicResponse(method: String, path: String) -> (Int, Data) {
         if path.hasPrefix("/v1/grocery-lists/") {
             return groceryListResponse(method: method, path: path)

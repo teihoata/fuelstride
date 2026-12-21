@@ -10,7 +10,6 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         "FUELSTRIDE_UI_TEST_REDUCE_TRANSPARENCY": "1"
     ]
 
-    // swiftlint:disable:next function_body_length
     func testLargestTextAndReducedEffectsAcrossTabs() {
         let app = launchApp(extraEnvironment: accessibilityEnvironment)
 
@@ -43,7 +42,6 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         capture("35-largest-text-settings", app: app)
     }
 
-    // swiftlint:disable:next function_body_length
     func testVoiceOverLabelsOnKeyControls() {
         let app = launchApp()
 

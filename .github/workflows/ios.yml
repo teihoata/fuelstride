@@ -120,7 +120,7 @@ jobs:
             -project Fuelstride.xcodeproj \
             -scheme Fuelstride \
             -destination "platform=iOS Simulator,id=$IPAD_ID" \
-            -only-testing:FuelstrideUITests/iPadLayoutUITests \
+            -only-testing:FuelstrideUITests/PadLayoutUITests \
             -resultBundlePath build/iPadTests.xcresult \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \

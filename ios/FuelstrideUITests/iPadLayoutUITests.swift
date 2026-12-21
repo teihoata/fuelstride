@@ -2,7 +2,7 @@ import XCTest
 
 /// Checks the main screens and Settings fit on an iPad in portrait and landscape.
 @MainActor
-final class iPadLayoutUITests: FuelstrideUITestCase {
+final class PadLayoutUITests: FuelstrideUITestCase {
     func testMainScreensOnIPad() {
         let app = launchApp()
 
