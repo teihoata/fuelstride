@@ -98,3 +98,10 @@ computes palettes at run time. Schemes use Material's Tonal Spot variant at stan
 `@material/material-color-utilities` 0.3.0: 0.4.0 is the latest release, but its published ESM has
 extensionless internal imports and fails under Node 22. Data colours are fixed across seeds and
 carry a light and a dark tone, tested for 3:1 contrast on every surface role in every scheme.
+
+## D-15 Body composition mass metrics (21/12/2026)
+
+Withings scales report fat mass, muscle mass and bone mass in kilograms alongside weight and body
+fat percentage. `MetricType` gains `body_fat_mass_kg`, `muscle_mass_kg` and `bone_mass_kg` so the
+Withings adapter can map them as their own samples rather than misreporting them as weight. Oura,
+Google Health and the phone health stores do not emit these types yet.ypes)

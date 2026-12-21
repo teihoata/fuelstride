@@ -105,7 +105,7 @@ All schemas live in `packages/core/src/schemas/` as Zod schemas with inferred ty
 - `SourceId`: `apple_health | health_connect | strava | garmin | oura | whoop | polar | withings | google_health | file_import | manual`
 - `Sport`: `run | trail_run | ride | virtual_ride | swim | open_water_swim | walk | hike | row | strength | yoga | pilates | hiit | ski | paddle | team_sport | other`
 - `Workout { id, userId, source, sourceRecordId, originApp?, originDevice?, sport, startTime, endTime, durationS, movingS?, distanceM?, elevationGainM?, energyKJ?, avgHr?, maxHr?, avgPowerW?, normPowerW?, avgCadence?, hrZoneSeconds?: number[5], rpe?: 1..10, load?, notes? }`
-- `MetricType`: `steps | active_energy_kj | resting_energy_kj | resting_hr | heart_rate_bpm | hrv_rmssd_ms | hrv_sdnn_ms | vo2max | weight_kg | body_fat_pct | respiratory_rate | spo2_pct | readiness_score | recovery_score | strain_score | body_battery | sleep_score | skin_temp_delta_c`
+- `MetricType`: `steps | active_energy_kj | resting_energy_kj | resting_hr | heart_rate_bpm | hrv_rmssd_ms | hrv_sdnn_ms | vo2max | weight_kg | body_fat_pct | body_fat_mass_kg | muscle_mass_kg | bone_mass_kg | respiratory_rate | spo2_pct | readiness_score | recovery_score | strain_score | body_battery | sleep_score | skin_temp_delta_c`
 - `MetricSample { id, userId, source, sourceRecordId, type: MetricType, value, startTime, endTime }`
 - `SleepSession { id, userId, source, sourceRecordId, startTime, endTime, stagesS: { awake, light, deep, rem }?, efficiencyPct? }`
 - `DailySummary { date, sleepS?, restingHr?, hrvMs?, steps?, activeEnergyKJ?, weightKg?, load, readiness?: Readiness }` is **derived**, never stored by clients.
