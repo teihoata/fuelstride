@@ -1,10 +1,19 @@
 import Foundation
 import FuelstrideKit
 
+/// What happened when a health sync run was requested.
+enum HealthSyncOutcome: Equatable, Sendable {
+    case completed
+    case alreadySyncing
+    case skipped
+    case failed
+}
+
 /// Connects the HealthKit source, sync engine, app stores and session, and
 /// drives foreground sync, background delivery and the app refresh task.
 @MainActor
 enum HealthSyncService {
+    static let lastSyncKey = "fuelstride.health.lastSyncAt"
     private static let source = HealthKitSyncSource()
     private static let api = APIClient(
         baseURL: APIConfiguration.baseURL(in: .main),
@@ -12,6 +21,12 @@ enum HealthSyncService {
     )
     private static var backgroundDeliveryStarted = false
     private static var isSyncing = false
+
+    /// The time of the most recent successful Apple Health sync.
+    static var lastSyncDate: Date? {
+        let stored = UserDefaults.standard.double(forKey: lastSyncKey)
+        return stored > 0 ? Date(timeIntervalSince1970: stored) : nil
+    }
 
     /// Registers the background refresh handler. Call once from app launch.
     static func registerBackgroundTasks() {
@@ -22,14 +37,16 @@ enum HealthSyncService {
     }
 
     /// Starts HealthKit background delivery once, then runs a foreground sync.
-    static func syncNow() async {
-        await syncOnce(startDelivery: true)
+    @discardableResult
+    static func syncNow() async -> HealthSyncOutcome {
+        let outcome = await syncOnce(startDelivery: true)
         HealthBackgroundScheduler.schedule()
+        return outcome
     }
 
     /// Runs one sync from a background delivery callback or app refresh task.
     static func runBackgroundSync() async {
-        await syncOnce(startDelivery: false)
+        _ = await syncOnce(startDelivery: false)
         HealthBackgroundScheduler.schedule()
     }
 
@@ -38,12 +55,12 @@ enum HealthSyncService {
         let userId: String
     }
 
-    private static func syncOnce(startDelivery: Bool) async {
-        guard !isSyncing else { return }
+    private static func syncOnce(startDelivery: Bool) async -> HealthSyncOutcome {
+        guard !isSyncing else { return .alreadySyncing }
         isSyncing = true
         defer { isSyncing = false }
         guard let context = await makeContext() else {
-            return
+            return .skipped
         }
         if startDelivery, !backgroundDeliveryStarted {
             do {
@@ -55,7 +72,12 @@ enum HealthSyncService {
                 backgroundDeliveryStarted = false
             }
         }
-        _ = await context.engine.sync(userId: context.userId)
+        let result = await context.engine.sync(userId: context.userId)
+        if result.sourceError == nil, result.error == nil, !result.stoppedOffline {
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastSyncKey)
+            return .completed
+        }
+        return .failed
     }
 
     private static func makeContext() async -> Context? {
