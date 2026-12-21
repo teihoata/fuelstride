@@ -61,9 +61,10 @@ class PriceBookViewModel(private val gateway: ShopGateway) : ViewModel() {
                             message = "No retailers are available right now."
                         )
                     } else {
+                        val retailers = items.map { it.id }
                         mutableState.value = PriceBookState.Content(
-                            retailers = items,
-                            form = PriceFormState(retailer = items.first())
+                            retailers = retailers,
+                            form = PriceFormState(retailer = retailers.first())
                         )
                     }
                 }

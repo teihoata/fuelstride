@@ -6,7 +6,6 @@ import kotlinx.coroutines.test.runTest
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.PriceObservationCreateBody
 import nz.fuelstride.core.model.Retailer
-import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.UnitPriceBasis
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -51,7 +50,7 @@ class PriceBookViewModelTest {
         assertEquals("Down", api.message)
 
         gateway.retailersResult = ApiResult.Success(
-            RetailerListResponse(listOf(Retailer.NEW_WORLD, Retailer.WOOLWORTHS_NZ), null)
+            retailerList(Retailer.NEW_WORLD, Retailer.WOOLWORTHS_NZ)
         )
         viewModel.retry()
         advanceUntilIdle()
@@ -61,7 +60,7 @@ class PriceBookViewModelTest {
     @Test
     fun showsErrorWhenNoRetailersAreAvailable() = runTest(mainRule.dispatcher) {
         val gateway = FakeShopGateway()
-        gateway.retailersResult = ApiResult.Success(RetailerListResponse(emptyList(), null))
+        gateway.retailersResult = ApiResult.Success(retailerList())
         val viewModel = PriceBookViewModel(gateway)
         advanceUntilIdle()
         val error = viewModel.state.value as PriceBookState.Error

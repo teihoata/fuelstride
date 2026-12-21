@@ -32,15 +32,11 @@ class FakeShopGateway : ShopGateway {
     val outboxFlow = MutableStateFlow<List<OutboxEntry>>(emptyList())
 
     var retailersResult: ApiResult<RetailerListResponse> = ApiResult.Success(
-        RetailerListResponse(
-            items = listOf(Retailer.PAKNSAVE, Retailer.WOOLWORTHS_NZ, Retailer.NEW_WORLD),
-            nextCursor = null
-        )
+        retailerList(Retailer.PAKNSAVE, Retailer.WOOLWORTHS_NZ, Retailer.NEW_WORLD)
     )
 
-    var setItemCheckedHandler: suspend (String, String, Boolean) -> ApiResult<GroceryItem> = { _, _, _ ->
-        error("setItemChecked not configured")
-    }
+    var setItemCheckedHandler: suspend (String, String, Boolean, Int) -> ApiResult<GroceryItem> =
+        { _, _, _, _ -> error("setItemChecked not configured") }
     var updateRetailerHandler: suspend (String, Retailer) -> ApiResult<GroceryList> = { _, _ ->
         error("updateRetailer not configured")
     }
@@ -75,8 +71,12 @@ class FakeShopGateway : ShopGateway {
 
     override fun outbox(): Flow<List<OutboxEntry>> = outboxFlow
 
-    override suspend fun setItemChecked(listId: String, itemId: String, checked: Boolean): ApiResult<GroceryItem> =
-        setItemCheckedHandler(listId, itemId, checked)
+    override suspend fun setItemChecked(
+        listId: String,
+        itemId: String,
+        checked: Boolean,
+        version: Int
+    ): ApiResult<GroceryItem> = setItemCheckedHandler(listId, itemId, checked, version)
 
     override suspend fun updateRetailer(listId: String, retailer: Retailer): ApiResult<GroceryList> =
         updateRetailerHandler(listId, retailer)

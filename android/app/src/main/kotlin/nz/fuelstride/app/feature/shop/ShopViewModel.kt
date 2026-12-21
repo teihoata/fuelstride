@@ -75,7 +75,7 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
         viewModelScope.launch {
             when (val result = gateway.retailers()) {
                 is ApiResult.Success -> {
-                    availableRetailers = result.data.items
+                    availableRetailers = result.data.items.map { it.id }
                     render()
                 }
 
@@ -185,7 +185,7 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
         latestList = latestList?.replaceItem(item.id, item.copy(checked = checked))
         render()
         viewModelScope.launch {
-            when (val result = gateway.setItemChecked(listId, item.id, checked)) {
+            when (val result = gateway.setItemChecked(listId, item.id, checked, item.version)) {
                 is ApiResult.Success -> {
                     latestList = latestList?.replaceItem(result.data.id, result.data)
                     localOffline = false

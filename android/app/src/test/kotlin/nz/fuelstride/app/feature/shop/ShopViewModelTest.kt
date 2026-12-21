@@ -58,7 +58,7 @@ class ShopViewModelTest {
 
         gateway.loadList()
         gateway.retailersResult = ApiResult.Success(
-            nz.fuelstride.core.model.RetailerListResponse(listOf(Retailer.PAKNSAVE), null)
+            retailerList(Retailer.PAKNSAVE)
         )
         viewModel.retry()
         advanceUntilIdle()
@@ -110,7 +110,7 @@ class ShopViewModelTest {
         val gateway = FakeShopGateway()
         gateway.loadList()
         var queuedEntry: nz.fuelstride.core.local.OutboxEntry? = null
-        gateway.setItemCheckedHandler = { _, _, checked ->
+        gateway.setItemCheckedHandler = { _, _, checked, _ ->
             val entry = itemOutboxEntry(checked = checked)
             queuedEntry = entry
             gateway.outboxFlow.value = listOf(entry)
@@ -137,7 +137,7 @@ class ShopViewModelTest {
     fun offlineEditMergesWithFreshServerListUntilOutboxDrains() = runTest(mainRule.dispatcher) {
         val gateway = FakeShopGateway()
         gateway.loadList()
-        gateway.setItemCheckedHandler = { _, _, checked ->
+        gateway.setItemCheckedHandler = { _, _, checked, _ ->
             gateway.outboxFlow.value = listOf(itemOutboxEntry(checked = checked))
             ApiResult.Offline
         }
@@ -170,7 +170,7 @@ class ShopViewModelTest {
     fun onlineTickOffKeepsTheServerResultAndNoticesErrors() = runTest(mainRule.dispatcher) {
         val gateway = FakeShopGateway()
         gateway.loadList()
-        gateway.setItemCheckedHandler = { _, _, checked ->
+        gateway.setItemCheckedHandler = { _, _, checked, _ ->
             ApiResult.Success(sampleItem(checked = checked))
         }
         val viewModel = ShopViewModel(gateway)
@@ -181,7 +181,7 @@ class ShopViewModelTest {
         assertEquals(0, viewModel.content().pendingSyncCount)
         assertFalse(viewModel.content().isStale)
 
-        gateway.setItemCheckedHandler = { _, _, _ ->
+        gateway.setItemCheckedHandler = { _, _, _, _ ->
             ApiResult.Error(ErrorCode.VALIDATION_ERROR, "That item is locked")
         }
         viewModel.toggleItem(viewModel.content().list.items.single())
@@ -229,7 +229,7 @@ class ShopViewModelTest {
             pantryBody = body
             ApiResult.Success(samplePantryItem(name = body.name, quantity = body.quantity, unit = body.unit))
         }
-        gateway.setItemCheckedHandler = { _, _, checked -> ApiResult.Success(sampleItem(checked = checked)) }
+        gateway.setItemCheckedHandler = { _, _, checked, _ -> ApiResult.Success(sampleItem(checked = checked)) }
         val viewModel = ShopViewModel(gateway)
         advanceUntilIdle()
         viewModel.alreadyHaveIt(viewModel.content().list.items.single())
@@ -245,7 +245,7 @@ class ShopViewModelTest {
         val gateway = FakeShopGateway()
         gateway.loadList()
         gateway.createPantryHandler = { ApiResult.Offline }
-        gateway.setItemCheckedHandler = { _, _, checked ->
+        gateway.setItemCheckedHandler = { _, _, checked, _ ->
             gateway.outboxFlow.value = listOf(
                 pantryOutboxEntry(),
                 itemOutboxEntry(checked = checked, id = "outbox-item", createdAt = 4L)
@@ -265,7 +265,7 @@ class ShopViewModelTest {
     fun syncNowDrainsOutboxAndRefreshes() = runTest(mainRule.dispatcher) {
         val gateway = FakeShopGateway()
         gateway.loadList()
-        gateway.setItemCheckedHandler = { _, _, checked ->
+        gateway.setItemCheckedHandler = { _, _, checked, _ ->
             gateway.outboxFlow.value = listOf(itemOutboxEntry(checked = checked))
             ApiResult.Offline
         }

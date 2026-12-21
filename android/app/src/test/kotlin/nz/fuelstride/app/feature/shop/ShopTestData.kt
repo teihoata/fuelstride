@@ -19,6 +19,8 @@ import nz.fuelstride.core.model.PriceObservation
 import nz.fuelstride.core.model.PriceOrigin
 import nz.fuelstride.core.model.QuantityUnit
 import nz.fuelstride.core.model.Retailer
+import nz.fuelstride.core.model.RetailerInfo
+import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.UnitPriceBasis
 
 const val LIST_ID: String = "01936c8e-1c2a-7000-8000-000000000010"
@@ -52,6 +54,7 @@ fun sampleItem(
     aisle = aisle,
     checked = checked,
     fromRecipeIds = listOf("01936c8e-1c2a-7000-8000-000000000008"),
+    version = 1,
     estimate = estimate
 )
 
@@ -78,7 +81,20 @@ fun sampleEstimateResponse(
     totalCents = totalCents,
     items = items.map { item ->
         GroceryListItemEstimate(itemId = item.id, estimate = item.estimate ?: sampleEstimate())
-    }
+    },
+    retailers = emptyList()
+)
+
+fun retailerList(vararg retailers: Retailer): RetailerListResponse = RetailerListResponse(
+    items = retailers.map { retailer ->
+        RetailerInfo(
+            id = retailer,
+            displayName = retailer.name,
+            hasMemberPricing = false,
+            searchUrlTemplate = null
+        )
+    },
+    nextCursor = null
 )
 
 fun samplePantryItem(
@@ -142,7 +158,7 @@ fun itemOutboxEntry(
     path = "/v1/grocery-lists/$listId/items/$itemId",
     body = FuelstrideJson.encodeToString(
         GroceryItemUpdateBody.serializer(),
-        GroceryItemUpdateBody(checked = checked, quantity = quantity)
+        GroceryItemUpdateBody(version = 1, checked = checked, quantity = quantity)
     ),
     idempotencyKey = null,
     createdAt = createdAt,

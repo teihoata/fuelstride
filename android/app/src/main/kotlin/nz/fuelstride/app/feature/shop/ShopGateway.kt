@@ -56,7 +56,7 @@ interface ShopGateway {
 
     fun outbox(): Flow<List<OutboxEntry>>
 
-    suspend fun setItemChecked(listId: String, itemId: String, checked: Boolean): ApiResult<GroceryItem>
+    suspend fun setItemChecked(listId: String, itemId: String, checked: Boolean, version: Int): ApiResult<GroceryItem>
 
     suspend fun updateRetailer(listId: String, retailer: Retailer): ApiResult<GroceryList>
 
@@ -95,13 +95,17 @@ class CoreShopGateway(
 
     override fun outbox(): Flow<List<OutboxEntry>> = outboxStore.observePending()
 
-    override suspend fun setItemChecked(listId: String, itemId: String, checked: Boolean): ApiResult<GroceryItem> =
-        grocery.updateItem(
-            UpdateGroceryItemRequest(
-                params = GroceryItemParams(id = listId, itemId = itemId),
-                body = GroceryItemUpdateBody(checked = checked)
-            )
+    override suspend fun setItemChecked(
+        listId: String,
+        itemId: String,
+        checked: Boolean,
+        version: Int
+    ): ApiResult<GroceryItem> = grocery.updateItem(
+        UpdateGroceryItemRequest(
+            params = GroceryItemParams(id = listId, itemId = itemId),
+            body = GroceryItemUpdateBody(version = version, checked = checked)
         )
+    )
 
     override suspend fun updateRetailer(listId: String, retailer: Retailer): ApiResult<GroceryList> =
         grocery.updateList(
