@@ -8,6 +8,7 @@ struct AboutYouStepView: View {
     let canGoBack: Bool
     let onBack: () -> Void
     let onCompleted: () -> Void
+    let onSignInAgain: () -> Void
 
     private var sexOptions: [Sex?] {
         [nil] + Sex.allCases.map { Optional($0) }
@@ -52,9 +53,11 @@ struct AboutYouStepView: View {
                     OnboardingFieldError(message: message)
                 }
             }
-            if let message = model.errorMessage {
-                Banner("Couldn't save your details", message: message, kind: .error)
-            }
+            OnboardingErrorBanner(
+                "Couldn't save your details",
+                error: model.error,
+                onSignInAgain: onSignInAgain
+            )
             Button("Continue", variant: .filled, fillsWidth: true) {
                 Task { @MainActor in
                     if await model.submit() {

@@ -8,6 +8,7 @@ struct AIConsentStepView: View {
     let canGoBack: Bool
     let onBack: () -> Void
     let onCompleted: () -> Void
+    let onSignInAgain: () -> Void
 
     var body: some View {
         OnboardingStepScaffold(
@@ -54,9 +55,11 @@ struct AIConsentStepView: View {
             if let message = model.validationMessage {
                 OnboardingFieldError(message: message)
             }
-            if let error = model.errorMessage {
-                Banner("Couldn't save your choice", message: error, kind: .error)
-            }
+            OnboardingErrorBanner(
+                "Couldn't save your choice",
+                error: model.error,
+                onSignInAgain: onSignInAgain
+            )
             Button("Turn on AI features", variant: .filled, fillsWidth: true) {
                 Task { @MainActor in
                     if await model.allowAI() {

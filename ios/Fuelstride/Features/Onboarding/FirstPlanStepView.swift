@@ -6,6 +6,7 @@ import SwiftUI
 struct FirstPlanStepView: View {
     let model: FirstPlanViewModel
     let onFinish: () -> Void
+    let onSignInAgain: () -> Void
 
     var body: some View {
         OnboardingStepScaffold(
@@ -59,9 +60,11 @@ struct FirstPlanStepView: View {
                 )
             }
         }
-        if let error = model.errorMessage {
-            Banner("Couldn't start your plan", message: error, kind: .error)
-        }
+        OnboardingErrorBanner(
+            "Couldn't start your plan",
+            error: model.error,
+            onSignInAgain: onSignInAgain
+        )
         Button("Generate my plan", variant: .filled, fillsWidth: true) {
             Task { @MainActor in _ = await model.generate() }
         }

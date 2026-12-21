@@ -6,7 +6,7 @@ import Testing
 @Suite struct FirstSyncViewModelTests {
     private func summary() -> FirstSyncSummary {
         FirstSyncSummary(
-            healthPermission: .allowed,
+            healthPermission: .requested,
             connectedProviders: [.oura],
             aiProcessing: true
         )
@@ -20,7 +20,7 @@ import Testing
         let runner = StubFirstSyncRunner(result: .success(summary()), updates: updates)
         let progress = OnboardingProgress(
             currentStep: .firstSync,
-            healthPermission: .allowed,
+            healthPermission: .requested,
             connectedProviders: [.oura],
             aiConsent: AIConsentDraft(selectedSources: [.appleHealth], decision: .allowed)
         )
@@ -35,7 +35,7 @@ import Testing
         #expect(model.progress == nil)
         let contexts = await runner.contexts
         #expect(contexts.first == FirstSyncContext(
-            healthPermission: .allowed,
+            healthPermission: .requested,
             connectedProviders: [.oura],
             aiProcessing: true
         ))

@@ -50,7 +50,7 @@ import Testing
             goal: GoalDraft(kind: .event, title: "Half", sport: .run, usesTargetDate: true, targetDate: "2027-04-18"),
             goalId: "goal-1",
             goalTitle: "Auckland Half Marathon",
-            healthPermission: .allowed,
+            healthPermission: .requested,
             availableProviders: [.oura, .strava],
             connectedProviders: [.oura],
             importedFileNames: ["ride.fit"],
@@ -86,7 +86,7 @@ import Testing
         for sex in Sex.allCases {
             #expect(!OnboardingLabels.sex(sex).isEmpty)
         }
-        for status in [HealthPermissionStatus.notAsked, .allowed, .declined, .unavailable] {
+        for status in [HealthPermissionStatus.notAsked, .requested, .declined, .unavailable] {
             #expect(!status.label.isEmpty)
         }
     }
@@ -108,12 +108,12 @@ import Testing
 
     @Test func firstSyncSummaryLinesReadPlainly() {
         let summary = FirstSyncSummary(
-            healthPermission: .allowed,
+            healthPermission: .requested,
             connectedProviders: [],
             aiProcessing: false
         )
         #expect(summary.lines == [
-            "Apple Health: Permission set",
+            "Apple Health: Permission asked",
             "Connected services: None",
             "AI features: Off"
         ])

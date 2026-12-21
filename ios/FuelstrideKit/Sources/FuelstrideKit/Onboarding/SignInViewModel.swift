@@ -186,6 +186,18 @@ public final class SignInViewModel {
         }
     }
 
+    /// Resets the form for signing in again after the session expired.
+    public func beginAgain() {
+        guard !isLoading else { return }
+        phase = .email
+        code = ""
+        isSignedIn = false
+        error = nil
+        codeError = nil
+        statusMessage = nil
+        persistDraft()
+    }
+
     /// Goes back to the email field to enter a different address.
     public func editEmail() {
         guard !isLoading else { return }

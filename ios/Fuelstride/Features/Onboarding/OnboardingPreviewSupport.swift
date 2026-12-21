@@ -26,6 +26,8 @@ struct OnboardingPreviewAuthService: OnboardingAuthService {
     func hasSession() async -> Bool {
         false
     }
+
+    func clearSession() async {}
 }
 
 struct OnboardingPreviewAccountService: OnboardingAccountService {
@@ -80,7 +82,7 @@ struct OnboardingPreviewConnectionsService: OnboardingConnectionsService {
 
 struct OnboardingPreviewHealthSource: HealthSource {
     func requestAuthorization() async throws -> HealthPermissionStatus {
-        .allowed
+        .requested
     }
 }
 
@@ -155,7 +157,7 @@ enum OnboardingPreviewFactory {
     }
 
     static func connectSources() -> ConnectSourcesViewModel {
-        let progress = OnboardingProgress(currentStep: .connectSources, healthPermission: .allowed)
+        let progress = OnboardingProgress(currentStep: .connectSources, healthPermission: .requested)
         return ConnectSourcesViewModel(
             connections: OnboardingPreviewConnectionsService(),
             health: OnboardingPreviewHealthSource(),
@@ -182,7 +184,7 @@ enum OnboardingPreviewFactory {
     static func firstSync() -> FirstSyncViewModel {
         let progress = OnboardingProgress(
             currentStep: .firstSync,
-            healthPermission: .allowed,
+            healthPermission: .requested,
             connectedProviders: [.oura],
             aiConsent: AIConsentDraft(selectedSources: [.appleHealth, .oura], decision: .allowed)
         )

@@ -8,6 +8,7 @@ struct GoalStepView: View {
     let canGoBack: Bool
     let onBack: () -> Void
     let onCompleted: () -> Void
+    let onSignInAgain: () -> Void
 
     private var sportOptions: [Sport?] {
         [nil] + Sport.allCases.map { Optional($0) }
@@ -70,9 +71,11 @@ struct GoalStepView: View {
                     OnboardingFieldError(message: message)
                 }
             }
-            if let message = model.errorMessage {
-                Banner("Couldn't save your goal", message: message, kind: .error)
-            }
+            OnboardingErrorBanner(
+                "Couldn't save your goal",
+                error: model.error,
+                onSignInAgain: onSignInAgain
+            )
             Button("Continue", variant: .filled, fillsWidth: true) {
                 Task { @MainActor in
                     if await model.submit() {

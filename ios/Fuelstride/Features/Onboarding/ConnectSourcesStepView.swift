@@ -9,6 +9,7 @@ struct ConnectSourcesStepView: View {
     let canGoBack: Bool
     let onBack: () -> Void
     let onContinue: () -> Void
+    let onSignInAgain: () -> Void
 
     @Environment(\.openURL) private var openURL
     @State private var isShowingFileImporter = false
@@ -79,10 +80,11 @@ struct ConnectSourcesStepView: View {
                 Task { @MainActor in await model.requestHealthAccess() }
             }
             .disabled(model.isRequestingHealth)
-        case .allowed:
+        case .requested:
             Banner(
-                "Apple Health permission set",
-                message: "Fuelstride will read the data you allowed.",
+                "Apple Health permission asked",
+                message: "You chose what Fuelstride can read in Apple Health. "
+                    + "You can change this in the Health app.",
                 kind: .success
             )
         case .declined:
@@ -107,9 +109,11 @@ struct ConnectSourcesStepView: View {
             if let message = model.actionMessage {
                 Banner("Finish connecting in your browser", message: message, kind: .info)
             }
-            if let error = model.actionError {
-                Banner("Couldn't start that connection", message: error.message, kind: .error)
-            }
+            OnboardingErrorBanner(
+                "Couldn't start that connection",
+                error: model.actionError,
+                onSignInAgain: onSignInAgain
+            )
         }
     }
 
@@ -151,14 +155,15 @@ struct ConnectSourcesStepView: View {
                 Task { @MainActor in await model.loadConnections() }
             }
         case .error(let error):
-            Banner(
+            OnboardingErrorBanner(
                 "Couldn't load services",
-                message: error.message,
-                kind: .error,
-                actionTitle: "Try again"
-            ) {
-                Task { @MainActor in await model.loadConnections() }
-            }
+                error: error,
+                retryTitle: "Try again",
+                onRetry: {
+                    Task { @MainActor in await model.loadConnections() }
+                },
+                onSignInAgain: onSignInAgain
+            )
         }
     }
 
@@ -215,9 +220,11 @@ struct ConnectSourcesStepView: View {
             if let message = model.importMessage {
                 Banner("File received", message: message, kind: .success)
             }
-            if let error = model.importError {
-                Banner("Couldn't import the file", message: error.message, kind: .error)
-            }
+            OnboardingErrorBanner(
+                "Couldn't import the file",
+                error: model.importError,
+                onSignInAgain: onSignInAgain
+            )
             if !model.importedFileNames.isEmpty {
                 OnboardingFieldNote("Imported: \(model.importedFileNames.joined(separator: ", "))")
             }

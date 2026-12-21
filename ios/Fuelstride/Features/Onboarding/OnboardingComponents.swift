@@ -135,6 +135,52 @@ struct OnboardingPointRow: View {
     }
 }
 
+/// A banner for a step failure, with a Sign in again recovery when the session expired.
+struct OnboardingErrorBanner: View {
+    private let title: String
+    private let error: OnboardingError?
+    private let retryTitle: String?
+    private let onRetry: (() -> Void)?
+    private let onSignInAgain: () -> Void
+
+    init(
+        _ title: String,
+        error: OnboardingError?,
+        retryTitle: String? = nil,
+        onRetry: (() -> Void)? = nil,
+        onSignInAgain: @escaping () -> Void = {}
+    ) {
+        self.title = title
+        self.error = error
+        self.retryTitle = retryTitle
+        self.onRetry = onRetry
+        self.onSignInAgain = onSignInAgain
+    }
+
+    @ViewBuilder
+    var body: some View {
+        if let error {
+            if case .api(.unauthorized) = error {
+                Banner(
+                    "Your session has expired",
+                    message: "Sign in again to keep going.",
+                    kind: .error,
+                    actionTitle: "Sign in again",
+                    action: onSignInAgain
+                )
+            } else {
+                Banner(
+                    title,
+                    message: error.message,
+                    kind: .error,
+                    actionTitle: retryTitle,
+                    action: onRetry
+                )
+            }
+        }
+    }
+}
+
 /// A full-width primary action with an optional loading state underneath.
 struct OnboardingPrimaryButton: View {
     let title: String

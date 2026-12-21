@@ -34,6 +34,7 @@ actor StubAuthService: OnboardingAuthService {
     var delayNanoseconds: UInt64
     private(set) var requestEmails: [String] = []
     private(set) var verifyCalls: [(email: String, code: String)] = []
+    private(set) var clearSessionCalls = 0
 
     init(
         requestResult: APIResult<OkResponse> = .failure(stubAPIError()),
@@ -61,6 +62,11 @@ actor StubAuthService: OnboardingAuthService {
 
     func hasSession() async -> Bool {
         hasSessionResult
+    }
+
+    func clearSession() async {
+        clearSessionCalls += 1
+        hasSessionResult = false
     }
 
     func set(requestResult: APIResult<OkResponse>? = nil, verifyResult: APIResult<VerifyOtpResponse>? = nil) {
@@ -251,7 +257,7 @@ actor StubHealthSource: HealthSource {
     var delayNanoseconds: UInt64
     private(set) var calls = 0
 
-    init(status: HealthPermissionStatus = .allowed, shouldThrow: Bool = false, delayNanoseconds: UInt64 = 0) {
+    init(status: HealthPermissionStatus = .requested, shouldThrow: Bool = false, delayNanoseconds: UInt64 = 0) {
         self.status = status
         self.shouldThrow = shouldThrow
         self.delayNanoseconds = delayNanoseconds

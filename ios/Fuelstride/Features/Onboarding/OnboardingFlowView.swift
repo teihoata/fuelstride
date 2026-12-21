@@ -24,38 +24,52 @@ struct OnboardingFlowView: View {
                     model: model.aboutYou,
                     canGoBack: model.canGoBack,
                     onBack: { model.goBack() },
-                    onCompleted: { model.refreshFromStore() }
+                    onCompleted: { model.refreshFromStore() },
+                    onSignInAgain: signInAgain
                 )
             case .goal:
                 GoalStepView(
                     model: model.goal,
                     canGoBack: model.canGoBack,
                     onBack: { model.goBack() },
-                    onCompleted: { model.refreshFromStore() }
+                    onCompleted: { model.refreshFromStore() },
+                    onSignInAgain: signInAgain
                 )
             case .connectSources:
                 ConnectSourcesStepView(
                     model: model.connectSources,
                     canGoBack: model.canGoBack,
                     onBack: { model.goBack() },
-                    onContinue: { model.refreshFromStore() }
+                    onContinue: { model.refreshFromStore() },
+                    onSignInAgain: signInAgain
                 )
             case .aiConsent:
                 AIConsentStepView(
                     model: model.aiConsent,
                     canGoBack: model.canGoBack,
                     onBack: { model.goBack() },
-                    onCompleted: { model.refreshFromStore() }
+                    onCompleted: { model.refreshFromStore() },
+                    onSignInAgain: signInAgain
                 )
             case .firstSync:
-                FirstSyncStepView(model: model.firstSync) {
-                    model.refreshFromStore()
-                }
+                FirstSyncStepView(
+                    model: model.firstSync,
+                    onCompleted: { model.refreshFromStore() },
+                    onSignInAgain: signInAgain
+                )
             case .firstPlan:
-                FirstPlanStepView(model: model.firstPlan) {
-                    model.finish()
-                }
+                FirstPlanStepView(
+                    model: model.firstPlan,
+                    onFinish: { model.finish() },
+                    onSignInAgain: signInAgain
+                )
             }
+        }
+    }
+
+    private var signInAgain: () -> Void {
+        {
+            Task { @MainActor in await model.signInAgain() }
         }
     }
 }

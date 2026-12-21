@@ -6,6 +6,7 @@ import SwiftUI
 struct FirstSyncStepView: View {
     let model: FirstSyncViewModel
     let onCompleted: () -> Void
+    let onSignInAgain: () -> Void
 
     var body: some View {
         OnboardingStepScaffold(
@@ -78,7 +79,11 @@ struct FirstSyncStepView: View {
 
     @ViewBuilder
     private func failureContent(_ error: OnboardingError) -> some View {
-        Banner("Couldn't finish the first sync", message: error.message, kind: .error)
+        OnboardingErrorBanner(
+            "Couldn't finish the first sync",
+            error: error,
+            onSignInAgain: onSignInAgain
+        )
         Button("Try again", variant: .filled, fillsWidth: true) {
             Task { @MainActor in await model.start() }
         }

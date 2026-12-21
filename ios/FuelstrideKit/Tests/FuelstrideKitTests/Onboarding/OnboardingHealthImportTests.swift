@@ -20,14 +20,14 @@ import Testing
         return (model, progressStore)
     }
 
-    @Test func healthPermissionAllowedIsSaved() async throws {
-        let health = StubHealthSource(status: .allowed)
+    @Test func healthPermissionRequestedIsSaved() async throws {
+        let health = StubHealthSource(status: .requested)
         let (model, store) = makeModel(health: health)
         #expect(model.healthStatus == .notAsked)
         await model.requestHealthAccess()
-        #expect(model.healthStatus == .allowed)
+        #expect(model.healthStatus == .requested)
         #expect(model.healthError == nil)
-        #expect(store.load()?.healthPermission == .allowed)
+        #expect(store.load()?.healthPermission == .requested)
         #expect(await health.calls == 1)
     }
 
@@ -56,7 +56,7 @@ import Testing
     }
 
     @Test func healthRequestShowsLoadingUntilTheProtocolReturns() async {
-        let health = StubHealthSource(status: .allowed, delayNanoseconds: 80_000_000)
+        let health = StubHealthSource(status: .requested, delayNanoseconds: 80_000_000)
         let (model, _) = makeModel(health: health)
         let task = Task { await model.requestHealthAccess() }
         try? await Task.sleep(nanoseconds: 20_000_000)
@@ -67,7 +67,7 @@ import Testing
         await task.value
         #expect(await health.calls == 1)
         #expect(!model.isRequestingHealth)
-        #expect(model.healthStatus == .allowed)
+        #expect(model.healthStatus == .requested)
     }
 
     @Test func importFormatAcceptsOnlyFitGpxAndTcx() {

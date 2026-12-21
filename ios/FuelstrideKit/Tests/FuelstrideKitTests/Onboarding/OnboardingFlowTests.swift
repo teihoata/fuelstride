@@ -124,6 +124,37 @@ final class FinishRecorder {
         #expect(flow.progress.signedInEmail == "alex.tane@example.test")
     }
 
+    @Test func signInAgainClearsTheExpiredSessionAndReturnsToSignIn() async throws {
+        let progress = OnboardingProgress(
+            currentStep: .goal,
+            signInEmail: "alex.tane@example.test",
+            signedInEmail: "alex.tane@example.test"
+        )
+        let store = InMemoryOnboardingProgressStore(progress: progress)
+        let auth = StubAuthService(hasSessionResult: true)
+        let flow = makeFlow(store: store, auth: auth)
+        #expect(flow.currentStep == .goal)
+
+        await flow.signInAgain()
+        #expect(await auth.clearSessionCalls == 1)
+        #expect(flow.currentStep == .signIn)
+        let saved = try #require(store.load())
+        #expect(saved.currentStep == .signIn)
+        #expect(saved.signedInEmail == nil)
+        #expect(!saved.signInCodeRequested)
+
+        await flow.start()
+        #expect(flow.currentStep == .signIn)
+        let response = try onboardingFixture("verify-otp.response.json", as: VerifyOtpResponse.self)
+        await auth.set(verifyResult: .success(response))
+        flow.signIn.email = "alex.tane@example.test"
+        flow.signIn.code = "123456"
+        #expect(await flow.signIn.verifyCode())
+        flow.refreshFromStore()
+        #expect(flow.currentStep == .aboutYou)
+        #expect(store.load()?.signedInEmail == "alex.tane@example.test")
+    }
+
     @Test func finishNeedsAPlanOutcomeThenClearsProgress() throws {
         let recorder = FinishRecorder()
         let progress = OnboardingProgress(

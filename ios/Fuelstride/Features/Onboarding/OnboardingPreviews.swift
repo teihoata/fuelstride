@@ -32,7 +32,7 @@ struct AboutYouScreenPreview: View {
 
     var body: some View {
         OnboardingPreviewHost(mode) {
-            AboutYouStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {})
+            AboutYouStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {}, onSignInAgain: {})
         }
     }
 }
@@ -44,7 +44,7 @@ struct GoalScreenPreview: View {
 
     var body: some View {
         OnboardingPreviewHost(mode) {
-            GoalStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {})
+            GoalStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {}, onSignInAgain: {})
         }
     }
 }
@@ -56,7 +56,7 @@ struct ConnectSourcesScreenPreview: View {
 
     var body: some View {
         OnboardingPreviewHost(mode) {
-            ConnectSourcesStepView(model: model, canGoBack: true, onBack: {}, onContinue: {})
+            ConnectSourcesStepView(model: model, canGoBack: true, onBack: {}, onContinue: {}, onSignInAgain: {})
         }
     }
 }
@@ -68,7 +68,7 @@ struct AIConsentScreenPreview: View {
 
     var body: some View {
         OnboardingPreviewHost(mode) {
-            AIConsentStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {})
+            AIConsentStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {}, onSignInAgain: {})
         }
     }
 }
@@ -80,7 +80,7 @@ struct FirstSyncScreenPreview: View {
 
     var body: some View {
         OnboardingPreviewHost(mode) {
-            FirstSyncStepView(model: model) {}
+            FirstSyncStepView(model: model, onCompleted: {}, onSignInAgain: {})
         }
     }
 }
@@ -92,7 +92,7 @@ struct FirstPlanScreenPreview: View {
 
     var body: some View {
         OnboardingPreviewHost(mode) {
-            FirstPlanStepView(model: model) {}
+            FirstPlanStepView(model: model, onFinish: {}, onSignInAgain: {})
         }
     }
 }

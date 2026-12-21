@@ -37,7 +37,7 @@ actor ProgressLog {
         let runner = OnboardingSetupCheckRunner(account: account, connections: connections)
         let log = ProgressLog()
         let context = FirstSyncContext(
-            healthPermission: .allowed,
+            healthPermission: .requested,
             connectedProviders: [.oura],
             aiProcessing: true
         )
@@ -49,7 +49,7 @@ actor ProgressLog {
             Issue.record("Expected a successful setup check")
             return
         }
-        #expect(summary.healthPermission == .allowed)
+        #expect(summary.healthPermission == .requested)
         #expect(summary.connectedProviders == [.oura])
         #expect(summary.aiProcessing)
         let updates = await log.values()
@@ -110,7 +110,7 @@ actor ProgressLog {
         )
         let connectionsResult = await connectionsRunner.run(
             context: FirstSyncContext(
-                healthPermission: .allowed,
+                healthPermission: .requested,
                 connectedProviders: [],
                 aiProcessing: true
             )
@@ -128,7 +128,7 @@ actor ProgressLog {
         )
         let consentResult = await consentRunner.run(
             context: FirstSyncContext(
-                healthPermission: .allowed,
+                healthPermission: .requested,
                 connectedProviders: [],
                 aiProcessing: true
             )

@@ -5,6 +5,7 @@ public protocol OnboardingAuthService: Sendable {
     func requestOtp(email: String) async -> APIResult<OkResponse>
     func verifyOtp(email: String, code: String) async -> APIResult<VerifyOtpResponse>
     func hasSession() async -> Bool
+    func clearSession() async
 }
 
 /// The account endpoints onboarding uses.

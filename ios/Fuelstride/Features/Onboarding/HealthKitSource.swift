@@ -10,11 +10,12 @@ final class HealthKitSource: HealthSource, @unchecked Sendable {
         guard HKHealthStore.isHealthDataAvailable() else {
             return .unavailable
         }
+        // HealthKit reports only that the request completed, not whether read access was granted.
         try await store.requestAuthorization(
             toShare: Set<HKSampleType>(),
             read: Self.readTypes
         )
-        return .allowed
+        return .requested
     }
 
     private static var readTypes: Set<HKObjectType> {

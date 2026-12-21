@@ -3,7 +3,7 @@ import Foundation
 /// The permission state for the phone's health store.
 public enum HealthPermissionStatus: String, Codable, Equatable, Sendable {
     case notAsked
-    case allowed
+    case requested
     case declined
     case unavailable
 
@@ -11,7 +11,7 @@ public enum HealthPermissionStatus: String, Codable, Equatable, Sendable {
     public var label: String {
         switch self {
         case .notAsked: "Not asked"
-        case .allowed: "Permission set"
+        case .requested: "Permission asked"
         case .declined: "Not connected"
         case .unavailable: "Not available"
         }

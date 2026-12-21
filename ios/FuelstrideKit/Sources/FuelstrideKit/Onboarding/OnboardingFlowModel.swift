@@ -121,6 +121,17 @@ public final class OnboardingFlowModel {
         }
     }
 
+    /// Clears an expired session and returns to Sign in so the person can recover.
+    public func signInAgain() async {
+        await auth.clearSession()
+        updateProgress { progress in
+            progress.signedInEmail = nil
+            progress.signInCodeRequested = false
+            progress.currentStep = .signIn
+        }
+        signIn.beginAgain()
+    }
+
     /// Picks up the step and progress a step view model saved.
     public func refreshFromStore() {
         guard let saved = store.load() else { return }
