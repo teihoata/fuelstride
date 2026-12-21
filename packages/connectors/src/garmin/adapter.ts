@@ -56,8 +56,8 @@ export interface GarminAdapterConfig extends HttpClientOptions {
   redirectUri: string;
   /**
    * Secret token placed in the callback URL registered in the Garmin portal
-   * (`?token=...`). Garmin does not sign push notifications, so the operator
-   * must configure a secret callback URL.
+   * (`?token=...`). Garmin does not sign push notifications and its client id
+   * is public, so webhook verification fails closed unless this is set.
    */
   webhookToken?: string;
   /** Reuse a configured client (for example one backed by the fixture harness). */
@@ -238,12 +238,13 @@ export function createGarminAdapter(config: GarminAdapterConfig): GarminAdapter 
 
   function verifyGarminWebhook(request: WebhookRequest): boolean {
     if (request.method.toUpperCase() !== 'POST') return false;
+    // Garmin does not sign push notifications and its client id is public, so
+    // the secret callback token is the credential. Fail closed without it.
+    const webhookToken = config.webhookToken;
+    if (webhookToken === undefined || webhookToken.length === 0) return false;
+    if (!safeStringEqual(webhookToken, request.query?.token)) return false;
     const clientId = getHeader(request.headers, 'garmin-client-id');
-    if (!safeStringEqual(config.clientId, clientId)) return false;
-    if (config.webhookToken !== undefined && config.webhookToken.length > 0) {
-      if (!safeStringEqual(config.webhookToken, request.query?.token)) return false;
-    }
-    return true;
+    return safeStringEqual(config.clientId, clientId);
   }
 
   function parseVerifiedPayload(request: WebhookRequest): GarminPushPayload {

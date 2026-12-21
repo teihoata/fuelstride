@@ -27,6 +27,7 @@ export {
 } from './rateLimit.js';
 export {
   StravaActivitySchema,
+  StravaSubscriptionResponseSchema,
   StravaSubscriptionSchema,
   StravaTokenResponseSchema,
   StravaWebhookEventSchema,

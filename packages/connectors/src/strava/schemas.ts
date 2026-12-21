@@ -52,3 +52,9 @@ export const StravaSubscriptionSchema = z.object({
   id: z.number().int().positive(),
 });
 export type StravaSubscription = z.infer<typeof StravaSubscriptionSchema>;
+
+/** Viewing the single subscription returns an array; older responses may be one object. */
+export const StravaSubscriptionResponseSchema = z.union([
+  StravaSubscriptionSchema,
+  z.array(StravaSubscriptionSchema),
+]);

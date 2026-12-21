@@ -645,9 +645,11 @@ describe('Garmin webhooks', () => {
     expect(adapter.verifyWebhook?.(signedRequest({ query: {} }))).toBe(false);
     expect(adapter.verifyWebhook?.(signedRequest({ query: { token: 'wrong' } }))).toBe(false);
     const noTokenConfig = createGarminAdapter({ ...BASE_CONFIG, webhookToken: undefined });
-    expect(noTokenConfig.verifyWebhook?.(signedRequest({ query: {} }))).toBe(true);
+    expect(noTokenConfig.verifyWebhook?.(signedRequest({ query: {} }))).toBe(false);
+    expect(noTokenConfig.verifyWebhook?.(signedRequest())).toBe(false);
     const blankTokenConfig = createGarminAdapter({ ...BASE_CONFIG, webhookToken: '' });
-    expect(blankTokenConfig.verifyWebhook?.(signedRequest({ query: {} }))).toBe(true);
+    expect(blankTokenConfig.verifyWebhook?.(signedRequest({ query: {} }))).toBe(false);
+    expect(blankTokenConfig.verifyWebhook?.(signedRequest())).toBe(false);
   });
 
   it('parses a push payload into a webhook event', () => {

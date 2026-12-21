@@ -32,6 +32,7 @@ import { mapStravaActivity } from './mapping.js';
 import { parseStravaRateLimit, type StravaRateLimit } from './rateLimit.js';
 import {
   StravaActivitySchema,
+  StravaSubscriptionResponseSchema,
   StravaSubscriptionSchema,
   StravaTokenResponseSchema,
   StravaWebhookEventSchema,
@@ -343,11 +344,15 @@ export function createStravaAdapter(config: StravaAdapterConfig): StravaAdapter 
         query: { client_id: config.clientId, client_secret: config.clientSecret },
       });
       const parsed = parseProviderPayload(
-        StravaSubscriptionSchema,
+        StravaSubscriptionResponseSchema,
         response.body,
         'Strava push subscription',
         'strava',
       );
+      if (Array.isArray(parsed)) {
+        const first = parsed[0];
+        return first === undefined ? null : { id: first.id };
+      }
       return { id: parsed.id };
     } catch (error) {
       if (
@@ -394,6 +399,7 @@ export function createStravaAdapter(config: StravaAdapterConfig): StravaAdapter 
         {
           grant_type: 'authorization_code',
           code: params.code,
+          redirect_uri: params.redirectUri ?? config.redirectUri,
           client_id: config.clientId,
           client_secret: config.clientSecret,
         },

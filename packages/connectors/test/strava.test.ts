@@ -139,6 +139,7 @@ describe('Strava adapter configuration and authorization', () => {
     const body = new URLSearchParams(harness.requests[0]?.body ?? '');
     expect(body.get('grant_type')).toBe('authorization_code');
     expect(body.get('code')).toBe('code-1');
+    expect(body.get('redirect_uri')).toBe('https://api.example.test/connections/strava/callback');
     expect(body.get('client_id')).toBe('12345');
     expect(body.get('client_secret')).toBe('strava-secret');
     expect(harness.requests[0]?.headers['user-agent']).toBe('Fuelstride/0.0');
@@ -156,13 +157,18 @@ describe('Strava adapter configuration and authorization', () => {
       },
     ]);
     const adapter = createStravaAdapter({ ...BASE_CONFIG, fetch: harness.fetch });
-    const tokens = await adapter.exchangeCode({ code: 'code-2' });
+    const tokens = await adapter.exchangeCode({
+      code: 'code-2',
+      redirectUri: 'https://api.example.test/custom-callback',
+    });
     expect(tokens).toEqual({
       accessToken: 'access-2',
       refreshToken: 'refresh-2',
       tokenType: 'Bearer',
       expiresAt: '2026-12-21T08:30:00.000Z',
     });
+    const body = new URLSearchParams(harness.requests[0]?.body ?? '');
+    expect(body.get('redirect_uri')).toBe('https://api.example.test/custom-callback');
   });
 
   it('maps token rejections to typed errors and rejects bad payloads', async () => {
@@ -813,7 +819,15 @@ describe('Strava webhook subscription management', () => {
     const harness = new FixtureHarness([
       {
         url: `${STRAVA_PUSH_SUBSCRIPTIONS_ENDPOINT}?client_id=12345&client_secret=strava-secret`,
-        response: { body: { id: 120475 } },
+        response: { body: [{ id: 120475, callback_url: 'https://api.example.test/hook' }] },
+      },
+      {
+        url: `${STRAVA_PUSH_SUBSCRIPTIONS_ENDPOINT}?client_id=12345&client_secret=strava-secret`,
+        response: { body: [] },
+      },
+      {
+        url: `${STRAVA_PUSH_SUBSCRIPTIONS_ENDPOINT}?client_id=12345&client_secret=strava-secret`,
+        response: { body: { id: 120476 } },
       },
       {
         url: `${STRAVA_PUSH_SUBSCRIPTIONS_ENDPOINT}?client_id=12345&client_secret=strava-secret`,
@@ -828,9 +842,11 @@ describe('Strava webhook subscription management', () => {
     const adapter = createStravaAdapter({ ...BASE_CONFIG, fetch: harness.fetch });
     expect(await adapter.getWebhookSubscription()).toEqual({ id: 120475 });
     expect(await adapter.getWebhookSubscription()).toBeNull();
+    expect(await adapter.getWebhookSubscription()).toEqual({ id: 120476 });
+    expect(await adapter.getWebhookSubscription()).toBeNull();
     await adapter.deleteWebhookSubscription(120475);
-    expect(harness.requests[2]?.method).toBe('DELETE');
-    expect(harness.requests[2]?.url).toContain('/push_subscriptions/120475');
+    expect(harness.requests[4]?.method).toBe('DELETE');
+    expect(harness.requests[4]?.url).toContain('/push_subscriptions/120475');
     harness.assertAllConsumed();
   });
 
