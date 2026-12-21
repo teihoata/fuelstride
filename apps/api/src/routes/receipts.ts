@@ -23,15 +23,7 @@ export const RECEIPT_JOB_KIND = 'receipt_reading';
 export const ReceiptReadJobPayloadSchema = z.strictObject({ receiptId: Uuid });
 export type ReceiptReadJobPayload = z.infer<typeof ReceiptReadJobPayloadSchema>;
 
-function isBase64CharCode(code: number): boolean {
-  return (
-    (code >= 0x41 && code <= 0x5a) ||
-    (code >= 0x61 && code <= 0x7a) ||
-    (code >= 0x30 && code <= 0x39) ||
-    code === 0x2b ||
-    code === 0x2f
-  );
-}
+const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 /** Validate canonical base64 without a backtracking regex on multi-megabyte strings. */
 function isCanonicalBase64(value: string): boolean {
@@ -39,33 +31,20 @@ function isCanonicalBase64(value: string): boolean {
   let padding = 0;
   if (value.endsWith('==')) padding = 2;
   else if (value.endsWith('=')) padding = 1;
-  const bodyLength = value.length - padding;
-  if (bodyLength === 0) return false;
-  for (let index = 0; index < bodyLength; index += 1) {
-    if (!isBase64CharCode(value.charCodeAt(index))) return false;
+  const body = value.slice(0, value.length - padding);
+  if (body.length === 0) return false;
+  for (const char of body) {
+    if (!BASE64_CHARS.includes(char)) return false;
   }
-  for (let index = bodyLength; index < value.length; index += 1) {
-    if (value.charCodeAt(index) !== 0x3d) return false;
-  }
-  return true;
+  return value.slice(body.length) === '='.repeat(padding);
 }
 
 function matchesMediaType(bytes: Buffer, mediaType: ReceiptScanBody['mediaType']): boolean {
   switch (mediaType) {
     case 'image/jpeg':
-      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      return bytes.length >= 3 && bytes.subarray(0, 3).toString('hex') === 'ffd8ff';
     case 'image/png':
-      return (
-        bytes.length >= 8 &&
-        bytes[0] === 0x89 &&
-        bytes[1] === 0x50 &&
-        bytes[2] === 0x4e &&
-        bytes[3] === 0x47 &&
-        bytes[4] === 0x0d &&
-        bytes[5] === 0x0a &&
-        bytes[6] === 0x1a &&
-        bytes[7] === 0x0a
-      );
+      return bytes.length >= 8 && bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
     case 'image/webp':
       return (
         bytes.length >= 12 &&
@@ -170,27 +149,33 @@ export function registerReceiptRoutes(
       }
       const at = now();
       const receiptId = uuidv7(at.getTime());
-      await db.insert(receiptScans).values({
-        id: receiptId,
-        userId: user.id,
-        jobId: null,
-        mediaType: body.mediaType,
-        imageBase64: body.imageBase64,
-        retailer: body.retailer ?? null,
-        storeName: body.storeName ?? null,
-        createdAt: at,
-      });
-      const jobId = await enqueueJob(
-        db,
-        {
-          kind: RECEIPT_JOB_KIND,
-          payload: { receiptId },
+      let jobId: string;
+      try {
+        await db.insert(receiptScans).values({
+          id: receiptId,
           userId: user.id,
-          maxAttempts: 1,
-        },
-        at,
-      );
-      await db.update(receiptScans).set({ jobId }).where(eq(receiptScans.id, receiptId));
+          jobId: null,
+          mediaType: body.mediaType,
+          imageBase64: body.imageBase64,
+          retailer: body.retailer ?? null,
+          storeName: body.storeName ?? null,
+          createdAt: at,
+        });
+        jobId = await enqueueJob(
+          db,
+          {
+            kind: RECEIPT_JOB_KIND,
+            payload: { receiptId },
+            userId: user.id,
+            maxAttempts: 1,
+          },
+          at,
+        );
+        await db.update(receiptScans).set({ jobId }).where(eq(receiptScans.id, receiptId));
+      } catch (error) {
+        await db.delete(receiptScans).where(eq(receiptScans.id, receiptId));
+        throw error;
+      }
       return { status: 202, body: { jobId } };
     }),
   );

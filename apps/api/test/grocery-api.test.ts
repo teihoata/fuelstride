@@ -225,12 +225,32 @@ describe('grocery and prices API', () => {
       const updated = await apiRequest(harness.app, `/v1/grocery-lists/${list.id}`, {
         method: 'PATCH',
         token: user.accessToken,
-        body: { title: 'Updated week', retailer: 'new_world' },
+        body: { title: 'Updated week' },
       });
       expect(updated.status).toBe(200);
       await expect(readJson<GroceryListBody>(updated)).resolves.toMatchObject({
         title: 'Updated week',
+        retailer: 'paknsave',
+      });
+      const retailerOnly = await apiRequest(harness.app, `/v1/grocery-lists/${list.id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { retailer: 'new_world' },
+      });
+      expect(retailerOnly.status).toBe(200);
+      await expect(readJson<GroceryListBody>(retailerOnly)).resolves.toMatchObject({
+        title: 'Updated week',
         retailer: 'new_world',
+      });
+      const mealPlanIdOnly = await apiRequest(harness.app, '/v1/grocery-lists', {
+        method: 'POST',
+        token: user.accessToken,
+        body: { title: 'Linked only', mealPlanId: MEAL_PLAN_ID },
+      });
+      expect(mealPlanIdOnly.status).toBe(201);
+      await expect(readJson<GroceryListBody>(mealPlanIdOnly)).resolves.toMatchObject({
+        mealPlanId: MEAL_PLAN_ID,
+        items: [],
       });
 
       const withPantry = await apiRequest(harness.app, '/v1/pantry', {
@@ -239,8 +259,9 @@ describe('grocery and prices API', () => {
         body: { name: 'Rolled oats', quantity: 10000, unit: 'g' },
       });
       expect(withPantry.status).toBe(201);
-      const stillThere = await createListFromMealPlan(harness, user, 'No pantry subtraction');
-      expect(stillThere.items.find((item) => item.name === 'Rolled oats')?.quantity).toBe(300);
+      const subtracted = await createListFromMealPlan(harness, user, 'After pantry update');
+      expect(subtracted.items.map((item) => item.name)).toEqual(['Banana', 'Milk']);
+      expect(subtracted.items.find((item) => item.name === 'Rolled oats')).toBeUndefined();
 
       const page = await apiRequest(harness.app, '/v1/grocery-lists?limit=1', {
         token: user.accessToken,
@@ -512,6 +533,23 @@ describe('grocery and prices API', () => {
         { token: user.accessToken },
       );
       expect(badRetailer.status).toBe(400);
+
+      await harness.db.insert(nationalAveragePrices).values({
+        id: uuidv7(),
+        name: 'Dragon fruit',
+        unitPriceCents: 999,
+        unitPriceBasis: 'each',
+        observedAt: null,
+        updatedAt: harness.clock.now(),
+      });
+      const undated = await apiRequest(harness.app, `/v1/grocery-lists/${list.id}/estimate`, {
+        token: user.accessToken,
+      });
+      const undatedBody = await readJson<EstimateBody>(undated);
+      expect(undatedBody.items[3]).toMatchObject({
+        estimate: { cents: 999, basis: 'national_average' },
+      });
+      expect(undatedBody.items[3]?.ageDays).toBeUndefined();
     } finally {
       await harness.close();
     }
@@ -529,20 +567,50 @@ describe('grocery and prices API', () => {
       expect(created.status).toBe(201);
       const item = await readJson<{ id: string; name: string; quantity: number }>(created);
       expect(PantryItemSchema.safeParse(item).success).toBe(true);
+      harness.clock.advance(10);
+      const second = await apiRequest(harness.app, '/v1/pantry', {
+        method: 'POST',
+        token: user.accessToken,
+        body: { name: 'Chia seeds', quantity: 250, unit: 'g' },
+      });
+      expect(second.status).toBe(201);
 
-      const listed = await apiRequest(harness.app, '/v1/pantry', { token: user.accessToken });
+      const listed = await apiRequest(harness.app, '/v1/pantry?limit=1', {
+        token: user.accessToken,
+      });
       expect(listed.status).toBe(200);
       const page = await readJson<{ items: { id: string }[]; nextCursor: string | null }>(listed);
       expect(page.items.map((entry) => entry.id)).toEqual([item.id]);
+      expect(page.nextCursor).toBe(item.id);
+      const pantryNextPage = await apiRequest(
+        harness.app,
+        `/v1/pantry?cursor=${page.nextCursor ?? ''}`,
+        { token: user.accessToken },
+      );
+      expect(pantryNextPage.status).toBe(200);
+      const pantryNextBody = await readJson<{
+        items: { id: string }[];
+        nextCursor: string | null;
+      }>(pantryNextPage);
+      expect(pantryNextBody.items).toHaveLength(1);
+      expect(pantryNextBody.nextCursor).toBeNull();
+      const badCursor = await apiRequest(harness.app, '/v1/pantry?cursor=nope', {
+        token: user.accessToken,
+      });
+      expect(badCursor.status).toBe(400);
 
       const updated = await apiRequest(harness.app, `/v1/pantry/${item.id}`, {
         method: 'PATCH',
         token: user.accessToken,
-        body: { quantity: 500, unit: 'g' },
+        body: { name: 'Oats', quantity: 500, unit: 'g', expiresOn: '2027-04-01' },
       });
       expect(updated.status).toBe(200);
-      await expect(readJson<{ quantity: number }>(updated)).resolves.toMatchObject({
+      await expect(
+        readJson<{ name: string; quantity: number; expiresOn: string }>(updated),
+      ).resolves.toMatchObject({
+        name: 'Oats',
         quantity: 500,
+        expiresOn: '2027-04-01',
       });
 
       const other = await signUp(harness, 'other@example.test');
@@ -619,6 +687,29 @@ describe('grocery and prices API', () => {
           and(eq(priceObservations.userId, user.userId), eq(priceObservations.name, 'Rolled oats')),
         );
       expect(ownRows).toHaveLength(1);
+      const full = await apiRequest(harness.app, '/v1/prices', {
+        method: 'POST',
+        token: user.accessToken,
+        body: {
+          ...PRICE_BODY,
+          barcode: '9400000000012',
+          memberPriceCents: 499,
+          multiBuy: { quantity: 2, totalCents: 980 },
+          isSpecial: true,
+          validFrom: '2026-12-16',
+          validTo: '2026-12-22',
+          origin: 'receipt',
+          observedAt: '2026-12-20T03:15:00Z',
+        },
+      });
+      expect(full.status).toBe(201);
+      await expect(readJson<Record<string, unknown>>(full)).resolves.toMatchObject({
+        barcode: '9400000000012',
+        memberPriceCents: 499,
+        multiBuy: { quantity: 2, totalCents: 980 },
+        origin: 'receipt',
+        observedAt: '2026-12-20T03:15:00.000Z',
+      });
       const otherEstimateResponse = await apiRequest(harness.app, '/v1/grocery-lists', {
         method: 'POST',
         token: other.accessToken,

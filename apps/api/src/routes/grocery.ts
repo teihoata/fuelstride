@@ -21,6 +21,7 @@ import {
   groceryItems,
   groceryLists,
   nationalAveragePrices,
+  pantryItems,
   priceObservations,
   profiles,
   type GroceryItemRow,
@@ -31,7 +32,7 @@ import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
 import { sessionUser } from '../http/session.js';
-import { toGroceryItem, toGroceryList, toPriceObservation } from './mappers.js';
+import { toGroceryItem, toGroceryList, toPantryItem, toPriceObservation } from './mappers.js';
 
 export type GroceryListCreateBody = z.infer<typeof GroceryListCreateBodySchema>;
 export type GroceryListUpdateBody = z.infer<typeof GroceryListUpdateBodySchema>;
@@ -153,7 +154,11 @@ export function registerGroceryRoutes(
             ]);
           }
           try {
-            drafts = buildGroceryList(body.mealPlan, body.recipes, []);
+            const pantryRows = await db
+              .select()
+              .from(pantryItems)
+              .where(eq(pantryItems.userId, user.id));
+            drafts = buildGroceryList(body.mealPlan, body.recipes, pantryRows.map(toPantryItem));
           } catch (error) {
             throw new ApiError(
               'validation_error',

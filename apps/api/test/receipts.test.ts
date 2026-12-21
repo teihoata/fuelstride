@@ -206,6 +206,46 @@ describe('receipts API', () => {
         });
         expect(badBase64.status).toBe(400);
 
+        const emptyBase64 = await apiRequest(enabled.app, '/v1/receipts', {
+          method: 'POST',
+          token: enabledUser.accessToken,
+          body: { imageBase64: '====', mediaType: 'image/png' },
+        });
+        expect(emptyBase64.status).toBe(400);
+
+        const small = await apiRequest(enabled.app, '/v1/receipts', {
+          method: 'POST',
+          token: enabledUser.accessToken,
+          body: { imageBase64: 'AAA=', mediaType: 'image/png' },
+        });
+        expect(small.status).toBe(415);
+
+        const jpeg = await apiRequest(enabled.app, '/v1/receipts', {
+          method: 'POST',
+          token: enabledUser.accessToken,
+          body: {
+            imageBase64: '/9j/',
+            mediaType: 'image/jpeg',
+            retailer: 'paknsave',
+            storeName: 'PAK Test',
+          },
+        });
+        expect(jpeg.status).toBe(202);
+        const scans = await enabled.db.select().from(receiptScans);
+        expect(scans.some((scan) => scan.storeName === 'PAK Test')).toBe(true);
+
+        const webp = Buffer.concat([
+          Buffer.from('RIFF', 'ascii'),
+          Buffer.alloc(4),
+          Buffer.from('WEBP', 'ascii'),
+        ]);
+        const webpResponse = await apiRequest(enabled.app, '/v1/receipts', {
+          method: 'POST',
+          token: enabledUser.accessToken,
+          body: { imageBase64: webp.toString('base64'), mediaType: 'image/webp' },
+        });
+        expect(webpResponse.status).toBe(202);
+
         const huge = Buffer.alloc(RECEIPT_MAX_IMAGE_BYTES + 1);
         huge.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
         const tooLarge = await apiRequest(enabled.app, '/v1/receipts', {
@@ -227,6 +267,147 @@ describe('receipts API', () => {
       }
     } finally {
       await harness.close();
+    }
+  });
+
+  it('uses upload context, fails closed without AI, reports guardrail violations and cleans up', async () => {
+    const fakeAi = createFakeAiClient();
+    const harness = await createHarness({ aiClient: fakeAi });
+    try {
+      const user = await signUp(harness);
+      fakeAi.push({
+        type: 'output',
+        output: {
+          lines: [
+            {
+              name: 'Banana',
+              packSize: 1,
+              packUnit: 'each',
+              priceCents: 150,
+              isSpecial: false,
+            },
+          ],
+        },
+      });
+      const response = await apiRequest(harness.app, '/v1/receipts', {
+        method: 'POST',
+        token: user.accessToken,
+        body: {
+          imageBase64: PNG_BASE64,
+          mediaType: 'image/png',
+          retailer: 'paknsave',
+          storeName: 'PAK Test',
+        },
+      });
+      const accepted = await readJson<{ jobId: string }>(response);
+      const runner = new JobRunner({
+        db: harness.db,
+        logger: harness.logger,
+        handlers: createJobHandlers({
+          [RECEIPT_JOB_KIND]: createReceiptJobHandler(harness.db, fakeAi),
+        }),
+        now: harness.clock.now,
+      });
+      expect((await runner.processNext())?.status).toBe('succeeded');
+      const jobResponse = await apiRequest(harness.app, `/v1/jobs/${accepted.jobId}`, {
+        token: user.accessToken,
+      });
+      const job = await readJson<JobBody>(jobResponse);
+      expect(job.result?.lines?.[0]).toMatchObject({
+        retailer: 'paknsave',
+        storeName: 'PAK Test',
+      });
+
+      const missingHandler = createReceiptJobHandler(harness.db, fakeAi);
+      await expect(
+        missingHandler(
+          { receiptId: uuidv7() },
+          { jobId: uuidv7(), attempt: 1, now: harness.clock.now() },
+        ),
+      ).rejects.toThrow('Receipt upload not found.');
+
+      // A staged scan left to a handler without an AI client fails and deletes the image.
+      const queued = await apiRequest(harness.app, '/v1/receipts', {
+        method: 'POST',
+        token: user.accessToken,
+        body: { imageBase64: PNG_BASE64, mediaType: 'image/png' },
+      });
+      expect(queued.status).toBe(202);
+      const nullRunner = new JobRunner({
+        db: harness.db,
+        logger: harness.logger,
+        handlers: createJobHandlers({
+          [RECEIPT_JOB_KIND]: createReceiptJobHandler(harness.db, null),
+        }),
+        now: harness.clock.now,
+      });
+      const failedNull = await nullRunner.processNext();
+      expect(failedNull).toMatchObject({
+        status: 'failed',
+        error: { code: 'feature_unavailable' },
+      });
+
+      fakeAi.push(
+        {
+          type: 'output',
+          output: {
+            lines: [
+              {
+                name: 'Banana',
+                packSize: 1,
+                packUnit: 'stone',
+                priceCents: 150,
+                isSpecial: false,
+              },
+            ],
+          },
+        },
+        {
+          type: 'output',
+          output: {
+            lines: [
+              {
+                name: 'Banana',
+                packSize: 1,
+                packUnit: 'stone',
+                priceCents: 150,
+                isSpecial: false,
+              },
+            ],
+          },
+        },
+      );
+      const third = await apiRequest(harness.app, '/v1/receipts', {
+        method: 'POST',
+        token: user.accessToken,
+        body: { imageBase64: PNG_BASE64, mediaType: 'image/png' },
+      });
+      expect(third.status).toBe(202);
+      const failedGuardrail = await runner.processNext();
+      expect(failedGuardrail).toMatchObject({
+        status: 'failed',
+        error: { code: 'validation_error' },
+      });
+      expect(await harness.db.select().from(receiptScans)).toHaveLength(0);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it('deletes the staged image when enqueueing the job fails', async () => {
+    const harness = await createHarness({ aiClient: createFakeAiClient() });
+    try {
+      const user = await signUp(harness);
+      await harness.client.exec('DROP TABLE jobs');
+      const response = await apiRequest(harness.app, '/v1/receipts', {
+        method: 'POST',
+        token: user.accessToken,
+        body: { imageBase64: PNG_BASE64, mediaType: 'image/png' },
+      });
+      expect(response.status).toBe(500);
+      expect(await harness.db.select().from(receiptScans)).toHaveLength(0);
+    } finally {
+      await harness.destroy();
     }
   });
 
