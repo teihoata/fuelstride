@@ -8,7 +8,7 @@ public struct HealthSyncEngine: Sendable {
     public static let maxBatchRecords = 500
     public static let defaultCursorKey = "health.apple_health.cursor"
 
-    let source: any HealthSource
+    let source: any HealthSyncSource
     let outbox: any OutboxStore
     let cursorStore: any CursorStore
     let api: APIClient
@@ -17,7 +17,7 @@ public struct HealthSyncEngine: Sendable {
     let sleeper: @Sendable (Double) async -> Void
 
     public init(
-        source: any HealthSource,
+        source: any HealthSyncSource,
         outbox: any OutboxStore,
         cursorStore: any CursorStore,
         api: APIClient,

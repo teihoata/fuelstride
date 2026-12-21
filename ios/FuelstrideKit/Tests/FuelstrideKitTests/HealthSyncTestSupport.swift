@@ -9,13 +9,17 @@ let syncUserID = "01936c8e-1c2a-7000-8000-000000000001"
 let syncBaseDate = Date(timeIntervalSince1970: 1_797_765_600)
 let successReply = StubReply.ok(json: #"{"workouts":1,"samples":1,"sleep":1}"#)
 
-actor FakeHealthSource: HealthSource {
+actor FakeHealthSource: HealthSyncSource {
     private var batches: [Result<HealthChangeBatch, HealthSourceError>]
     private var cursors: [String?] = []
     private var state: HealthAuthorizationState = .authorized
 
     init(_ batches: [Result<HealthChangeBatch, HealthSourceError>]) {
         self.batches = batches
+    }
+
+    func requestAuthorization() async throws -> HealthPermissionStatus {
+        .requested
     }
 
     func authorizationState() async -> HealthAuthorizationState {

@@ -5,7 +5,7 @@ import FuelstrideKit
 /// drives foreground sync, background delivery and the app refresh task.
 @MainActor
 enum HealthSyncService {
-    private static let source = HealthKitSource()
+    private static let source = HealthKitSyncSource()
     private static let api = APIClient(
         baseURL: APIConfiguration.baseURL(in: .main),
         tokenStore: KeychainTokenStore()

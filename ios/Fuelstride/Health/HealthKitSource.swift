@@ -4,12 +4,24 @@ import FuelstrideKit
 
 /// Reads Apple Health with anchored object queries whose anchors travel in the
 /// sync cursor, so deletions and new samples are delivered incrementally.
-actor HealthKitSource: HealthSource {
+actor HealthKitSyncSource: HealthSyncSource {
     let healthStore: HKHealthStore
     private var observers: [HKObserverQuery] = []
 
     init(healthStore: HKHealthStore = HKHealthStore()) {
         self.healthStore = healthStore
+    }
+
+    func requestAuthorization() async throws -> HealthPermissionStatus {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            return .unavailable
+        }
+        do {
+            try await requestReadAuthorization()
+            return .requested
+        } catch {
+            return .declined
+        }
     }
 
     func authorizationState() async -> HealthAuthorizationState {

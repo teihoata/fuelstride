@@ -15,16 +15,16 @@ public enum HealthSourceError: Error, Equatable, Sendable {
     case queryFailed(String)
 }
 
-/// A source of health records, implemented by HealthKit in the app and by
-/// fakes in tests.
+/// A health source that supplies incremental sync batches, extending the
+/// `HealthSource` permission boundary used by onboarding.
 ///
 /// `cursor` is an opaque value persisted by the sync engine. A source returns
 /// only records and deletions that changed after that cursor, together with
 /// the cursor to use on the next read.
-public protocol HealthSource: Sendable {
+public protocol HealthSyncSource: HealthSource {
     func authorizationState() async -> HealthAuthorizationState
-    func requestReadAuthorization() async throws
     func fetchChanges(cursor: String?) async throws -> HealthChangeBatch
+    func requestReadAuthorization() async throws
 }
 
 /// One incremental read from a health source.

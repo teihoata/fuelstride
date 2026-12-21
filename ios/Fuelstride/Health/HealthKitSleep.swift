@@ -117,7 +117,7 @@ private struct SleepRebuild {
 
 private typealias SleepContinuation = CheckedContinuation<[HealthKitSleepSample], Error>
 
-extension HealthKitSource {
+extension HealthKitSyncSource {
     func fetchSleepChanges(
         anchor: String?,
         contexts: [String: HealthKitSleepContext]
