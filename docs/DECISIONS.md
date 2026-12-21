@@ -83,3 +83,9 @@ composition comes from the New Zealand FOODfiles data, used unaltered and attrib
 ## D-12 Name and licence (21/12/2026)
 
 Fuelstride: fuel (meals) and stride (training). MIT licence.
+
+## D-13 Heart rate samples are a metric type (21/12/2026)
+
+Oura's heart rate endpoint returns time-series beats-per-minute samples that are not a workout or a
+resting value. `MetricType` gains `heart_rate_bpm` so provider adapters can map them without
+misreporting them as `resting_hr`.
