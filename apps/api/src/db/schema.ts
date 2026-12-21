@@ -329,11 +329,7 @@ export const sleepSessions = pgTable(
     ),
     index('sleep_sessions_user_start_time_idx').on(table.userId, table.startTime),
     index('sleep_sessions_user_end_time_idx').on(table.userId, table.endTime),
-    index('sleep_sessions_user_source_end_time_idx').on(
-      table.userId,
-      table.source,
-      table.endTime,
-    ),
+    index('sleep_sessions_user_source_end_time_idx').on(table.userId, table.source, table.endTime),
   ],
 );
 

@@ -73,16 +73,14 @@ describe('database schema', () => {
 
     const samples = getTableConfig(schema.metricSamples);
     expect(
-      samples.indexes.find(
-        (index) => index.config.name === 'metric_samples_user_source_record_idx',
-      )?.config.unique,
+      samples.indexes.find((index) => index.config.name === 'metric_samples_user_source_record_idx')
+        ?.config.unique,
     ).toBe(true);
 
     const sleep = getTableConfig(schema.sleepSessions);
     expect(
-      sleep.indexes.find(
-        (index) => index.config.name === 'sleep_sessions_user_source_record_idx',
-      )?.config.unique,
+      sleep.indexes.find((index) => index.config.name === 'sleep_sessions_user_source_record_idx')
+        ?.config.unique,
     ).toBe(true);
     expect(sleep.indexes.map((index) => index.config.name)).toContain(
       'sleep_sessions_user_end_time_idx',
