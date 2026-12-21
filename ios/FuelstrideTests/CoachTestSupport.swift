@@ -8,6 +8,7 @@ final class FakeCoachService: CoachServicing {
     var consentStates: [Loadable<Consent>] = []
     var threadStates: [Loadable<CoachThreadListResponse>] = []
     var selectedThreadStates: [Loadable<CoachThreadDetail>] = []
+    var selectedThreadResponses: [[Loadable<CoachThreadDetail>]] = []
     var proposalStates: [Loadable<ProposalListResponse>] = []
     var createThreadResult: APIResult<CoachThread> = .offline
     var acceptResult: APIResult<Proposal> = .offline
@@ -15,6 +16,7 @@ final class FakeCoachService: CoachServicing {
     var streamScripts: [() -> AsyncThrowingStream<CoachStreamEvent, Error>] = []
 
     var threadsCallCount = 0
+    var threadCallCount = 0
     var createThreadCallCount = 0
     var streamCallCount = 0
     var sentMessages: [(threadId: String, content: String)] = []
@@ -27,7 +29,11 @@ final class FakeCoachService: CoachServicing {
     }
 
     func thread(id: String) -> AsyncStream<Loadable<CoachThreadDetail>> {
-        loadableStream(selectedThreadStates)
+        threadCallCount += 1
+        if !selectedThreadResponses.isEmpty {
+            return loadableStream(selectedThreadResponses.removeFirst())
+        }
+        return loadableStream(selectedThreadStates)
     }
 
     func pendingProposals() -> AsyncStream<Loadable<ProposalListResponse>> {

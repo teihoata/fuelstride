@@ -111,6 +111,56 @@ import Testing
         #expect(model.screen == .error(.offline))
     }
 
+    @Test func staleDeadThreadDoesNotBlockFreshEmptyList() async throws {
+        let service = FakeCoachService()
+        let deadThread = try makeThread(id: "dead-thread")
+        service.consentStates = [.content(try makeConsent(), isStale: false)]
+        service.threadStates = [
+            .content(try makeThreadPage([deadThread]), isStale: true),
+            .empty
+        ]
+        service.selectedThreadStates = [.error(.api(APIError(
+            code: .notFound,
+            message: "Thread not found"
+        )))]
+        service.proposalStates = [.empty]
+        let model = makeModel(service: service)
+
+        await model.start()
+
+        #expect(model.screen == .empty)
+        #expect(model.messages.isEmpty)
+        #expect(model.threadId == nil)
+    }
+
+    @Test func staleDeadThreadIsReplacedByFreshThread() async throws {
+        let service = FakeCoachService()
+        let deadThread = try makeThread(id: "dead-thread")
+        let freshThread = try makeThread(id: "fresh-thread")
+        service.consentStates = [.content(try makeConsent(), isStale: false)]
+        service.threadStates = [
+            .content(try makeThreadPage([deadThread]), isStale: true),
+            .content(try makeThreadPage([freshThread]), isStale: false)
+        ]
+        service.selectedThreadResponses = [
+            [.error(.api(APIError(code: .notFound, message: "Thread not found")))],
+            [.content(
+                try makeThreadDetail(id: "fresh-thread", messages: [
+                    TestMessage(id: "m1", role: .assistant, content: "Fresh reply")
+                ]),
+                isStale: false
+            )]
+        ]
+        service.proposalStates = [.empty]
+        let model = makeModel(service: service)
+
+        await model.start()
+
+        #expect(model.screen == .content)
+        #expect(model.threadId == "fresh-thread")
+        #expect(model.messages.first?.text == "Fresh reply")
+    }
+
     @Test func staleCachedConversationIsMarkedOffline() async throws {
         let service = FakeCoachService()
         let thread = try makeThread()

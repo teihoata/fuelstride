@@ -8,78 +8,127 @@ enum CoachStreamOutcome {
     case failed(String)
 }
 
+enum CoachStreamFailure {
+    case gated
+    case failed(String)
+    case reconnect(String)
+}
+
 extension CoachViewModel {
-    func streamReply(threadId: String, content: String, assistantID: String) async {
-        var reconnects = 0
-        while true {
-            isReconnecting = false
-            if Task.isCancelled {
-                failDraft(assistantID, message: "The reply was interrupted. Try again.")
+    func streamReply(
+        threadId: String,
+        content: String,
+        assistantID: String,
+        baselineIDs: Set<String>
+    ) async {
+        isReconnecting = false
+        do {
+            let outcome = try await consumeStream(
+                threadId: threadId,
+                content: content,
+                assistantID: assistantID
+            )
+            switch outcome {
+            case .completed, .gated:
                 finishSend()
-                return
-            }
-            do {
-                let outcome = try await consumeStream(
+            case .failed(let message):
+                failDraft(assistantID, message: message)
+                finishSend()
+            case .endedEarly:
+                await recoverAfterStreamDrop(
                     threadId: threadId,
-                    content: content,
-                    assistantID: assistantID
+                    assistantID: assistantID,
+                    baselineIDs: baselineIDs,
+                    fallbackMessage: "The coach stopped replying. Try again."
                 )
-                switch outcome {
-                case .completed, .gated:
-                    finishSend()
-                    return
-                case .failed(let message):
-                    failDraft(assistantID, message: message)
-                    finishSend()
-                    return
-                case .endedEarly:
-                    if canReconnect(after: reconnects) {
-                        reconnects += 1
-                        await prepareReconnect(assistantID)
-                        continue
-                    }
-                    failDraft(assistantID, message: "The coach stopped replying. Try again.")
-                    finishSend()
-                    return
-                }
-            } catch {
-                if handleStreamFailure(error, reconnects: reconnects, assistantID: assistantID) {
-                    reconnects += 1
-                    await prepareReconnect(assistantID)
-                    continue
-                }
                 finishSend()
-                return
+            }
+        } catch {
+            switch classifyStreamFailure(error) {
+            case .gated:
+                finishSend()
+            case .failed(let message):
+                failDraft(assistantID, message: message)
+                finishSend()
+            case .reconnect(let message):
+                await recoverAfterStreamDrop(
+                    threadId: threadId,
+                    assistantID: assistantID,
+                    baselineIDs: baselineIDs,
+                    fallbackMessage: message
+                )
+                finishSend()
             }
         }
     }
 
-    func handleStreamFailure(_ error: Error, reconnects: Int, assistantID: String) -> Bool {
+    func classifyStreamFailure(_ error: Error) -> CoachStreamFailure {
         if error is CancellationError {
-            failDraft(assistantID, message: "The reply was interrupted. Try again.")
-            return false
+            return .failed("The reply was interrupted. Try again.")
         }
         if error is OfflineError {
-            if canReconnect(after: reconnects) { return true }
-            failDraft(assistantID, message: "You're offline. Reconnect and try again.")
-            return false
+            return .reconnect("You're offline. Reconnect and try again.")
         }
         if let apiError = error as? APIError {
-            if applyGate(apiError) { return false }
-            if shouldReconnect(apiError), canReconnect(after: reconnects) { return true }
+            if applyGate(apiError) { return .gated }
+            if shouldReconnect(apiError) {
+                return .reconnect("The coach couldn't reply. Try again.")
+            }
             let message = apiError.message.isEmpty
                 ? "The coach couldn't reply. Try again."
                 : apiError.message
-            failDraft(assistantID, message: message)
-            return false
+            return .failed(message)
         }
-        if canReconnect(after: reconnects) { return true }
-        failDraft(assistantID, message: "The coach couldn't reply. Try again.")
-        return false
+        return .reconnect("The coach couldn't reply. Try again.")
     }
 
-    func canReconnect(after reconnects: Int) -> Bool {
-        reconnects < maxReconnects && !Task.isCancelled
+    /// Reconnects by refreshing the thread to see whether the server stored the
+    /// completed turn, instead of posting the user's message a second time.
+    func recoverAfterStreamDrop(
+        threadId: String,
+        assistantID: String,
+        baselineIDs: Set<String>,
+        fallbackMessage: String
+    ) async {
+        var attempts = 0
+        while attempts < maxReconnects && !Task.isCancelled {
+            attempts += 1
+            isReconnecting = true
+            await sleep(reconnectDelay)
+            if Task.isCancelled { break }
+            if let detail = await freshThreadDetail(id: threadId) {
+                if hasNewAssistantMessage(in: detail, baselineIDs: baselineIDs) {
+                    await adoptServerThread(detail)
+                    draftBaselines[assistantID] = nil
+                    isReconnecting = false
+                    return
+                }
+                break
+            }
+        }
+        isReconnecting = false
+        failDraft(assistantID, message: fallbackMessage)
+    }
+
+    func freshThreadDetail(id: String) async -> CoachThreadDetail? {
+        let state = await lastState(service.thread(id: id))
+        guard case .content(let detail, let isStale) = state, !isStale else { return nil }
+        return detail
+    }
+
+    func hasNewAssistantMessage(
+        in detail: CoachThreadDetail,
+        baselineIDs: Set<String>
+    ) -> Bool {
+        detail.messages.contains { message in
+            message.role == .assistant && !baselineIDs.contains(message.id)
+        }
+    }
+
+    func adoptServerThread(_ detail: CoachThreadDetail) async {
+        isStale = false
+        messages = detail.messages.map { CoachMessageItem(message: $0) }
+        await loadPendingProposals()
     }
 
     func consumeStream(
@@ -152,19 +201,8 @@ extension CoachViewModel {
         messages[index].proposals.append(CoachProposalItem(proposal: proposal))
     }
 
-    func prepareReconnect(_ assistantID: String) async {
-        isReconnecting = true
-        if let index = messages.firstIndex(where: { $0.id == assistantID }) {
-            messages[index].text = ""
-            messages[index].toolActivities = []
-            messages[index].errorMessage = nil
-            messages[index].canRetry = false
-            messages[index].isStreaming = true
-        }
-        await sleep(reconnectDelay)
-    }
-
     func finishDraft(_ assistantID: String) {
+        draftBaselines[assistantID] = nil
         guard let index = messages.firstIndex(where: { $0.id == assistantID }) else { return }
         messages[index].isStreaming = false
         messages[index].errorMessage = nil
