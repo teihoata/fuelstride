@@ -86,7 +86,7 @@ import Testing
         #expect(content.averagePowerText == "245 W")
         #expect(content.normalisedPowerText == "252 W")
         #expect(content.cadenceText == "176 spm")
-        #expect(content.energyText == "2600 kJ")
+        #expect(content.energyText == "2,600 kJ")
         #expect(content.elevationText == "85 m")
         #expect(content.loadText == "85")
         #expect(content.zoneSeconds == [600, 1200, 900, 300, 0])

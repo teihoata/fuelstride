@@ -37,7 +37,7 @@ private enum TrainDetailPreviewData {
         averagePowerText: "245 W",
         normalisedPowerText: "252 W",
         cadenceText: "176 spm",
-        energyText: "2600 kJ",
+        energyText: "2,600 kJ",
         elevationText: "85 m",
         loadText: "85",
         zoneSeconds: [600, 1200, 900, 300, 0],

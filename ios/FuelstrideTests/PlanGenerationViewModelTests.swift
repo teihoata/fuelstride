@@ -31,10 +31,13 @@ final class PlanStateRecorder: @unchecked Sendable {
         .success(try TestFixtures.decode(JobAcceptedResponse.self, from: "{\"jobId\": \"job-1\"}"))
     }
 
-    private func modelWithGoal(_ service: FakeTrainService) async throws -> PlanGenerationViewModel {
+    private func modelWithGoal(
+        _ service: FakeTrainService,
+        maxPollAttempts: Int = 5
+    ) async throws -> PlanGenerationViewModel {
         let goals = try TestTrainFixtures.goals()
         service.goalsStream = TestFixtures.stream([.loading, .content(goals, isStale: false)])
-        let model = PlanGenerationViewModel(service: service, maxPollAttempts: 5) {}
+        let model = PlanGenerationViewModel(service: service, maxPollAttempts: maxPollAttempts) {}
         await model.loadIfNeeded()
         return model
     }
@@ -208,7 +211,7 @@ final class PlanStateRecorder: @unchecked Sendable {
             .success(try TestTrainFixtures.job(status: "running")),
             .success(try TestTrainFixtures.job(status: "running"))
         ]
-        let model = try await modelWithGoal(service)
+        let model = try await modelWithGoal(service, maxPollAttempts: 2)
         await model.generate()
         guard case .error(.api(let error)) = model.state else {
             Issue.record("Expected error state")
