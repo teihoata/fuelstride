@@ -85,7 +85,7 @@ fun FuelstrideApp(navController: NavHostController = rememberNavController()) {
         ) {
             todayGraph()
             trainGraph()
-            fuelGraph()
+            fuelGraph(navController)
             shopGraph()
             coachGraph()
             onboardingGraph(onFinished = navController::finishOnboarding)
