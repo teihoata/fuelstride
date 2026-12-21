@@ -1,0 +1,41 @@
+[
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/measure",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "measuregrps": [],
+          "more": 0
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/v2/measure",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "activities": [],
+          "more": false
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/v2/sleep",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "series": [],
+          "more": false
+        }
+      }
+    }
+  }
+]
