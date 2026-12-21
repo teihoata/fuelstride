@@ -1,0 +1,118 @@
+name: Fuelstride
+
+options:
+  bundleIdPrefix: nz.fuelstride
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  defaultConfig: Debug
+
+configs:
+  Debug: debug
+  Release: release
+
+packages:
+  FuelstrideKit:
+    path: FuelstrideKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+
+targets:
+  Fuelstride:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Fuelstride
+    configFiles:
+      Debug: Config/Debug.xcconfig
+      Release: Config/Release.xcconfig
+    dependencies:
+      - package: FuelstrideKit
+        products:
+          - FuelstrideKit
+          - FuelstrideDesign
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: Fuelstride
+        UILaunchScreen: {}
+        APIBaseURL: $(API_BASE_URL)
+        ITSAppUsesNonExemptEncryption: false
+        NSHealthShareUsageDescription: >-
+          Fuelstride reads your workouts, sleep, heart rate and recovery from
+          Apple Health to build your training plan.
+        NSHealthUpdateUsageDescription: >-
+          Fuelstride saves the workouts you complete to Apple Health.
+        CFBundleURLTypes:
+          - CFBundleURLName: nz.fuelstride.app
+            CFBundleURLSchemes:
+              - fuelstride
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: Support/Fuelstride.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    attributes:
+      SystemCapabilities:
+        com.apple.HealthKit:
+          enabled: 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.fuelstride.app
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+
+  FuelstrideTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FuelstrideTests
+    dependencies:
+      - target: Fuelstride
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.fuelstride.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Fuelstride.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Fuelstride
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  Fuelstride:
+    build:
+      targets:
+        Fuelstride: all
+        FuelstrideTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FuelstrideTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
