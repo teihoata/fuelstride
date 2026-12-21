@@ -134,7 +134,7 @@ export async function selectForAi(
   options: PolicySelectOptions = {},
 ): Promise<HealthDataSet> {
   const consent = await loadConsent(db, userId);
-  if (consent === null || !consent.aiProcessing) return emptyHealthDataSet();
+  if (!consent?.aiProcessing) return emptyHealthDataSet();
   const allowed = SOURCE_IDS.filter((source) => canUseForAi(source, consent));
   if (allowed.length === 0) return emptyHealthDataSet();
   const data = await selectDataset(db, userId, allowed, options);
@@ -152,7 +152,7 @@ export async function selectForExternalAgents(
   options: PolicySelectOptions = {},
 ): Promise<HealthDataSet> {
   const consent = await loadConsent(db, userId);
-  if (consent === null || !consent.aiProcessing) return emptyHealthDataSet();
+  if (!consent?.aiProcessing) return emptyHealthDataSet();
   const allowed = SOURCE_IDS.filter(
     (source) => canServeExternalAgents(source) && canUseForAi(source, consent),
   );

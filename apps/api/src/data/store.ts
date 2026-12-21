@@ -117,7 +117,7 @@ export async function loadHealthData(
   query: HealthDataQuery = {},
 ): Promise<HealthDataSet> {
   const allowedSources = query.sources;
-  if (allowedSources !== undefined && allowedSources.length === 0) {
+  if (allowedSources?.length === 0) {
     return emptyHealthDataSet();
   }
 

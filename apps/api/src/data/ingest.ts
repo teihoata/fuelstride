@@ -30,8 +30,8 @@ function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (typeof value !== 'object' || value === null) return value;
   const result: Record<string, unknown> = {};
-  for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-    const child = (value as Record<string, unknown>)[key];
+  const entries = Object.entries(value).sort(([a], [b]) => a.localeCompare(b));
+  for (const [key, child] of entries) {
     if (child !== undefined) result[key] = canonical(child);
   }
   return result;
