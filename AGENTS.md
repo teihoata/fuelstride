@@ -72,6 +72,9 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
 
 - A task's pull request merges by itself once its checks pass. Do not merge, and do not start
   other agents (your own reviewer is fine).
+- Starting your reviewer with `opencode mini`: the prompt must follow `--prompt` (for example
+  `opencode mini --agent plan --model <model> --prompt "<prompt>"`). Passed as a bare argument it
+  fails with "Unexpected positional argument".
 - If `main` moved, rebase onto it and resolve conflicts in your own files. Never force-push `main`.
 - If a check fails for a reason outside your scope, say so in your summary rather than patching
   another task's code.

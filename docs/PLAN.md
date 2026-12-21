@@ -9,9 +9,9 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 ## Progress
 
 ### Foundations
-- [ ] T01 Server workspace scaffold
-- [ ] T02 Android app scaffold
-- [ ] T03 iOS app scaffold
+- [x] T01 Server workspace scaffold
+- [x] T02 Android app scaffold
+- [x] T03 iOS app scaffold
 - [ ] T04 Core domain schemas
 - [ ] T05 API contracts and fixtures
 - [ ] T06 Design token generator
