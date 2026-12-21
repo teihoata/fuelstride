@@ -13,6 +13,8 @@ import nz.fuelstride.app.feature.onboarding.OnboardingProgressRepository
 import nz.fuelstride.app.feature.onboarding.OutboxFirstSyncRunner
 import nz.fuelstride.app.feature.onboarding.SharedPreferencesOnboardingProgressStore
 import nz.fuelstride.app.feature.onboarding.UnavailableHealthConnectPermissionReader
+import nz.fuelstride.app.feature.settings.CoreSettingsGateway
+import nz.fuelstride.app.feature.settings.SettingsGateway
 import nz.fuelstride.app.feature.shop.CoreShopGateway
 import nz.fuelstride.app.feature.shop.ShopGateway
 import nz.fuelstride.app.feature.today.CoreTodayDataSource
@@ -46,6 +48,7 @@ interface AppDependencies {
     val shopGateway: ShopGateway
     val coachService: CoachServicing
     val onboardingDependencies: OnboardingDependencies
+    val settingsGateway: SettingsGateway
 }
 
 /**
@@ -133,6 +136,18 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
             ),
             healthReader = UnavailableHealthConnectPermissionReader(),
             syncRunner = OutboxFirstSyncRunner(outbox, outboxReplayer)
+        )
+    }
+
+    override val settingsGateway: SettingsGateway by lazy {
+        CoreSettingsGateway(
+            api = apiClient,
+            account = accountRepository,
+            connections = connectionsRepository,
+            healthReader = healthConnectReader,
+            healthSync = healthSyncEngine,
+            session = session,
+            apiBaseUrl = apiBaseUrl
         )
     }
 }

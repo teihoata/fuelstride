@@ -348,10 +348,8 @@ private fun AboutRoute(navController: NavHostController) {
 @Composable
 internal fun rememberSettingsGateway(): SettingsGateway {
     val context = LocalContext.current
-    return remember(context) {
-        val application = context.applicationContext as FuelstrideApplication
-        application.container.settingsGateway()
-    }
+    val application = context.applicationContext as FuelstrideApplication
+    return remember(application) { application.container.settingsGateway }
 }
 
 @Composable

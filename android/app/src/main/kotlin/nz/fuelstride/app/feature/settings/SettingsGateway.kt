@@ -1,7 +1,6 @@
 package nz.fuelstride.app.feature.settings
 
 import kotlinx.coroutines.flow.Flow
-import nz.fuelstride.app.AppContainer
 import nz.fuelstride.core.health.HealthConnectAvailability
 import nz.fuelstride.core.health.HealthConnectPermissions
 import nz.fuelstride.core.health.HealthConnectReader
@@ -37,11 +36,11 @@ import nz.fuelstride.core.session.SessionManager
 import nz.fuelstride.core.sync.HealthSyncEngine
 import nz.fuelstride.core.sync.HealthSyncResult
 
-internal data class HealthStoreStatus(val availability: HealthConnectAvailability, val granted: Boolean)
+data class HealthStoreStatus(val availability: HealthConnectAvailability, val granted: Boolean)
 
 /** The data and device operations the Settings screens need, behind an interface for tests. */
 @Suppress("TooManyFunctions")
-internal interface SettingsGateway {
+interface SettingsGateway {
     fun me(): Flow<Loadable<MeResponse>>
 
     fun consent(): Flow<Loadable<Consent>>
@@ -156,17 +155,6 @@ internal class CoreSettingsGateway(
     override suspend fun revokeAccessToken(id: String): ApiResult<Unit> =
         api.deleteAccessToken(DeleteAccessTokenRequest(AccessTokenParams(id)))
 }
-
-@Suppress("TooManyFunctions")
-internal fun AppContainer.settingsGateway(): SettingsGateway = CoreSettingsGateway(
-    api = apiClient,
-    account = accountRepository,
-    connections = connectionsRepository,
-    healthReader = healthConnectReader,
-    healthSync = healthSyncEngine,
-    session = session,
-    apiBaseUrl = apiBaseUrl
-)
 
 internal fun accessTokenScopesOrdered(scopes: Set<AccessTokenScope>): List<AccessTokenScope> =
     AccessTokenScope.entries.filter { it in scopes }

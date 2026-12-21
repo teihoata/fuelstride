@@ -12,6 +12,8 @@ import nz.fuelstride.app.feature.onboarding.FakeOnboardingGateway
 import nz.fuelstride.app.feature.onboarding.FakeSyncRunner
 import nz.fuelstride.app.feature.onboarding.OnboardingDependencies
 import nz.fuelstride.app.feature.onboarding.testRepository
+import nz.fuelstride.app.feature.settings.FakeSettingsGateway
+import nz.fuelstride.app.feature.settings.SettingsGateway
 import nz.fuelstride.app.feature.shop.FakeShopGateway
 import nz.fuelstride.app.feature.shop.ShopGateway
 import nz.fuelstride.app.feature.today.FakeTodayDataSource
@@ -24,6 +26,7 @@ internal val FixedClock: Clock =
     Clock.fixed(Instant.parse("2026-12-20T20:00:00Z"), ZoneId.of("Pacific/Auckland"))
 
 /** In-memory dependencies for tests that render the whole app or its navigation graph. */
+@Suppress("LongParameterList")
 internal class FakeAppDependencies(
     override val clock: Clock = FixedClock,
     override val todayDataSource: TodayDataSource = FakeTodayDataSource(),
@@ -31,7 +34,8 @@ internal class FakeAppDependencies(
     override val fuelRepository: FuelRepository = FakeFuelRepository(),
     override val shopGateway: ShopGateway = FakeShopGateway(),
     override val coachService: CoachServicing = FakeCoachService(),
-    override val onboardingDependencies: OnboardingDependencies = fakeOnboardingDependencies()
+    override val onboardingDependencies: OnboardingDependencies = fakeOnboardingDependencies(),
+    override val settingsGateway: SettingsGateway = FakeSettingsGateway()
 ) : AppDependencies
 
 internal fun fakeOnboardingDependencies(): OnboardingDependencies {
