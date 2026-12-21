@@ -36,6 +36,17 @@ import Testing
         #expect(!syncModel.isSyncingHealth)
     }
 
+    @Test func healthSyncAlreadyRunningShowsInfoInsteadOfError() async {
+        let health = FakeSettingsHealth()
+        health.syncResult = .inProgress
+        let model = makeModel(service: fakeSettingsService(), health: health)
+        await model.syncHealthNow()
+        #expect(model.actionError == nil)
+        #expect(model.notice?.kind == .info)
+        #expect(model.notice?.title == "Apple Health sync is already running")
+        #expect(!model.isSyncingHealth)
+    }
+
     @Test func healthSyncFailureSetsError() async {
         let health = FakeSettingsHealth()
         health.syncResult = .failure(.message("Allow Apple Health access first."))

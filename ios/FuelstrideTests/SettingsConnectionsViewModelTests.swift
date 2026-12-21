@@ -107,6 +107,14 @@ import Testing
         #expect(model.actionError != nil)
         #expect(model.pendingAuthorization == nil)
 
+        service.startConnectionResult = .success(
+            try SettingsFixtures.makeConnectionStart(url: "fuelstride://connections/callback")
+        )
+        let nonWeb = await model.beginConnect(provider: .oura)
+        #expect(nonWeb == nil)
+        #expect(model.actionError != nil)
+        #expect(model.pendingAuthorization == nil)
+
         service.startConnectionResult = .failure(APIError(code: .featureUnavailable, message: "Off"))
         let failed = await model.beginConnect(provider: .oura)
         #expect(failed == nil)

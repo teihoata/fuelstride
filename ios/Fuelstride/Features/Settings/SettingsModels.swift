@@ -200,6 +200,7 @@ struct SettingsHealthInfo: Equatable, Sendable {
 /// The result of a Settings-initiated health sync.
 enum SettingsHealthSyncResult: Equatable, Sendable {
     case success(Date?)
+    case inProgress
     case failure(SettingsError)
 }
 

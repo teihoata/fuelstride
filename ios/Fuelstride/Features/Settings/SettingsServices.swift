@@ -73,12 +73,15 @@ struct SettingsLiveHealthService: SettingsHealthService {
             return .failure(.message("Allow Apple Health access first."))
         }
         let before = await lastSync()
-        await HealthSyncService.syncNow()
-        let after = await lastSync()
-        if let after, before.map({ after > $0 }) ?? true {
-            return .success(after)
+        switch await HealthSyncService.syncNow() {
+        case .completed:
+            let after = await lastSync()
+            return .success(after ?? before)
+        case .alreadySyncing:
+            return .inProgress
+        case .skipped, .failed:
+            return .failure(.message("Couldn't sync Apple Health right now. Check your connection and try again."))
         }
-        return .failure(.message("Couldn't sync Apple Health right now. Check your connection and try again."))
     }
 }
 

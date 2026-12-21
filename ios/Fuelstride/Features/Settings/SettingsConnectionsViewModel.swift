@@ -78,7 +78,8 @@ final class SettingsConnectionsViewModel {
         switch result {
         case .success(let response):
             guard let url = URL(string: response.authorizationUrl),
-                  url.scheme != nil,
+                  let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https",
                   url.host() != nil
             else {
                 actionError = .message("The connection link was invalid. Try again.")
@@ -207,6 +208,12 @@ final class SettingsConnectionsViewModel {
             let latest = date ?? health.lastSyncAt
             health = SettingsHealthInfo(authorization: health.authorization, lastSyncAt: latest)
             notice = SettingsNotice(kind: .success, title: "Apple Health synced")
+        case .inProgress:
+            notice = SettingsNotice(
+                kind: .info,
+                title: "Apple Health sync is already running",
+                message: "The last sync time will update when it finishes."
+            )
         case .failure(let error):
             actionError = error
         }
