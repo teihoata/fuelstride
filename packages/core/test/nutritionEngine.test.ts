@@ -561,6 +561,15 @@ describe('nutrition targets', () => {
     expect(result.dayType).toBe('rest');
     expect(result.energyKJ).toBe(5000);
     expect(energyFloorKj(small, DATE)).toBe(5000);
+    const verySmall = profile({
+      sex: 'female',
+      birthYear: 1966,
+      heightCm: 140,
+      weightKg: 35,
+    });
+    const maintenance = nutritionTargets(verySmall, goal(), day());
+    expect(maintenance.dayType).toBe('rest');
+    expect(maintenance.energyKJ).toBe(5000);
   });
 
   it('never drops below resting energy when resting energy is the higher floor', () => {
@@ -991,6 +1000,10 @@ describe('validateMealPlan', () => {
     { allergen: 'sulphites' as const, ingredient: 'Dried apricots with sulphites', found: true },
     { allergen: 'fish' as const, ingredient: 'Tuna', found: true },
     { allergen: 'egg' as const, ingredient: 'Mayonnaise', found: true },
+    { allergen: 'milk' as const, ingredient: 'Buttermilk', found: true },
+    { allergen: 'milk' as const, ingredient: 'Chocolate milkshake', found: true },
+    { allergen: 'soybeans' as const, ingredient: 'Soybeans, cooked', found: true },
+    { allergen: 'soybeans' as const, ingredient: 'Soymilk', found: true },
     { allergen: 'milk' as const, ingredient: 'Coconut milk', found: false },
     { allergen: 'milk' as const, ingredient: 'Peanut butter', found: false },
     { allergen: 'milk' as const, ingredient: 'Butter beans', found: false },

@@ -33,9 +33,9 @@ goal and the day's planned or completed workouts.
   weekly rate: at most 1% of body weight per week (capped at 1 kg/week) for
   loss, and 0.5 kg/week for gain (ACSM 2016; ISSN _Diets and Body Composition_,
   2017). Energy in one kilogram of fat mass is taken as 7700 kcal
-  (32.2 MJ/day). A deficit never takes daily energy below the energy floor:
-  the greater of resting energy and a conservative absolute floor (5.0 MJ
-  women, 6.3 MJ men, average when sex is unspecified).
+  (32.2 MJ/day). Every target (maintenance, deficit or surplus) is held at or
+  above the energy floor: the greater of resting energy and a conservative
+  absolute floor (5.0 MJ women, 6.3 MJ men, average when sex is unspecified).
 - **Nutrient Reference Values for Australia and New Zealand** - NHMRC and the
   New Zealand Ministry of Health (2006, updated 2017),
   https://www.eatforhealth.gov.au/node/20.

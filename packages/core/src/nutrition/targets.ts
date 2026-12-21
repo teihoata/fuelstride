@@ -141,9 +141,10 @@ export function energyFloorKj(profile: Profile, date: string): number {
  *
  * Energy before the goal adjustment is resting energy (Mifflin-St Jeor) plus
  * non-exercise activity plus training energy. A weight goal adds a deficit or
- * surplus limited to a safe weekly rate (see `MAX_WEIGHT_LOSS_*`), and a
- * deficit never takes energy below the energy floor (resting energy or the
- * sex-specific absolute floor). Protein is periodised by day type and goal;
+ * surplus limited to a safe weekly rate (see `MAX_WEIGHT_LOSS_*`), and every
+ * target - maintenance, deficit or surplus - is held at or above the energy
+ * floor (resting energy or the sex-specific absolute floor). Protein is
+ * periodised by day type and goal;
  * fat is 22–30% of energy; carbohydrate fills the remaining energy. Fibre and
  * fluid follow the NRVs plus training fluid.
  */
@@ -157,10 +158,8 @@ export function nutritionTargets(
   const expenditure = dailyEnergy(profile, day);
   const adjustmentKJ = weightAdjustmentKj(goal, day.date, metrics.weightKg);
   let rawEnergyKJ = expenditure.totalKJ + adjustmentKJ;
-  if (adjustmentKJ < 0) {
-    const floorKJ = Math.max(expenditure.restingKJ, ENERGY_FLOOR_KJ[metrics.sex]);
-    rawEnergyKJ = Math.max(rawEnergyKJ, floorKJ);
-  }
+  const floorKJ = Math.max(expenditure.restingKJ, ENERGY_FLOOR_KJ[metrics.sex]);
+  rawEnergyKJ = Math.max(rawEnergyKJ, floorKJ);
   const energyKJ = Math.max(0, Math.round(requireNonNegativeNumber(rawEnergyKJ, 'energyKJ')));
   const energyKcal = kjToKcal(energyKJ);
 
