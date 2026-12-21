@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 
 import { createAppRuntime } from './app.js';
 import { loadConfig, type Config } from './config.js';
+import { createDataJobHandlers, scheduleDailyPurge } from './data/jobs.js';
 import { createPostgresDatabase, type PostgresDatabaseHandle } from './db/client.js';
 import { errorName } from './errors.js';
 import { JobRunner, type JobHandler, type JobHandlers } from './jobs/runner.js';
@@ -55,6 +56,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
   const app = runtime.app;
   const handlers: JobHandlers = new Map<string, JobHandler>([
     ...createMealJobHandlers(runtime.deps),
+    ...createDataJobHandlers(database.db),
     ...(options.handlers ?? []),
   ]);
   const runner = new JobRunner({
@@ -64,6 +66,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
     pollIntervalMs: options.pollIntervalMs,
     backoffBaseMs: options.backoffBaseMs,
   });
+  const stopDailyPurge = scheduleDailyPurge({ db: database.db, logger });
 
   const port = options.port ?? config.port;
   const hostname = options.hostname ?? config.host;
@@ -89,6 +92,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
         }
       });
       await runner.stop();
+      stopDailyPurge();
       await database.close();
       logger.info('Fuelstride API stopped');
     })();
