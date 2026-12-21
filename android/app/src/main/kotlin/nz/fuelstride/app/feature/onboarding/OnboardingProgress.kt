@@ -130,7 +130,7 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
     private fun readSources(): Set<SourceId> {
         val raw = preferences.getString(KEY_AI_SOURCES, "") ?: ""
         return raw.split(',').mapNotNull { name ->
-            SourceId.entries.firstOrNull { it.name == name }
+            SourceId.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
         }.toSet()
     }
 

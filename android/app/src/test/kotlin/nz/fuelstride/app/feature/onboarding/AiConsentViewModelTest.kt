@@ -21,7 +21,9 @@ class AiConsentViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val gateway = FakeOnboardingGateway()
-    private val (repository, store) = testRepository()
+    private val testRepo = testRepository()
+    private val repository: OnboardingProgressRepository = testRepo.first
+    private val store: FakeProgressStore = testRepo.second
 
     private fun viewModel(onNext: () -> Unit = {}): AiConsentViewModel =
         AiConsentViewModel(gateway, repository, onNext)

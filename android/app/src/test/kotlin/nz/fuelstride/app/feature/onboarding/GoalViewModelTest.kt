@@ -23,7 +23,9 @@ class GoalViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val gateway = FakeOnboardingGateway()
-    private val (repository, store) = testRepository()
+    private val testRepo = testRepository()
+    private val repository: OnboardingProgressRepository = testRepo.first
+    private val store: FakeProgressStore = testRepo.second
     private val today = LocalDate.parse("2026-12-21")
 
     private fun viewModel(onNext: () -> Unit = {}): GoalViewModel =

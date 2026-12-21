@@ -130,7 +130,7 @@ class AboutYouViewModel(
         } else {
             val height = heightText.toDoubleOrNull()
             if (height == null || height !in MIN_HEIGHT_CM..MAX_HEIGHT_CM) {
-                "Enter a height in centimetres between $MIN_HEIGHT_CM and $MAX_HEIGHT_CM."
+                "Enter a height in centimetres between 80 and 250."
             } else {
                 null
             }
@@ -141,7 +141,7 @@ class AboutYouViewModel(
         } else {
             val weight = weightText.toDoubleOrNull()
             if (weight == null || weight !in MIN_WEIGHT_KG..MAX_WEIGHT_KG) {
-                "Enter a weight in kilograms between $MIN_WEIGHT_KG and $MAX_WEIGHT_KG."
+                "Enter a weight in kilograms between 25 and 400."
             } else {
                 null
             }
