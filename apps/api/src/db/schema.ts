@@ -1,4 +1,16 @@
-import { SPORTS, type DietaryPrefs, type ErrorCode, type SourceId } from '@fuelstride/core';
+import {
+  SPORTS,
+  type DietaryPrefs,
+  type ErrorCode,
+  type Ingredient,
+  type MealPlan,
+  type Nutrition,
+  type ProposalCreator,
+  type ProposalKind,
+  type ProposalStatus,
+  type RecipeOrigin,
+  type SourceId,
+} from '@fuelstride/core';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -146,6 +158,73 @@ export const jobs = pgTable(
   (table) => [index('jobs_status_run_at_idx').on(table.status, table.runAt)],
 );
 
+export const recipes = pgTable('recipes', {
+  id: uuid('id').primaryKey(),
+  title: text('title').notNull(),
+  servings: integer('servings').notNull(),
+  timeMin: doublePrecision('time_min').notNull(),
+  ingredients: jsonb('ingredients').$type<Ingredient[]>().notNull(),
+  steps: jsonb('steps').$type<string[]>().notNull(),
+  perServing: jsonb('per_serving').$type<Nutrition>().notNull(),
+  tags: jsonb('tags').$type<string[]>().notNull(),
+  origin: text('origin', { enum: ['ai', 'library', 'user'] })
+    .$type<RecipeOrigin>()
+    .notNull()
+    .default('library'),
+  ...timestampColumns,
+});
+
+export const mealPlans = pgTable(
+  'meal_plans',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    weekStart: date('week_start', { mode: 'string' }).notNull(),
+    status: text('status', { enum: ['proposed', 'active', 'archived'] })
+      .notNull()
+      .default('proposed'),
+    days: jsonb('days').$type<MealPlan['days']>().notNull(),
+    ...timestampColumns,
+  },
+  (table) => [
+    index('meal_plans_user_status_idx').on(table.userId, table.status),
+    uniqueIndex('meal_plans_one_active_per_user_idx')
+      .on(table.userId)
+      .where(sql`status = 'active'`),
+  ],
+);
+
+export const proposals = pgTable(
+  'proposals',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', {
+      enum: ['training_plan', 'meal_plan', 'grocery_list', 'plan_adjustment'],
+    })
+      .$type<ProposalKind>()
+      .notNull(),
+    payload: jsonb('payload').$type<unknown>().notNull(),
+    summary: text('summary').notNull(),
+    status: text('status', { enum: ['pending', 'accepted', 'rejected'] })
+      .$type<ProposalStatus>()
+      .notNull()
+      .default('pending'),
+    createdBy: text('created_by', { enum: ['coach', 'generator'] })
+      .$type<ProposalCreator>()
+      .notNull(),
+    ...timestampColumns,
+  },
+  (table) => [
+    index('proposals_user_kind_status_idx').on(table.userId, table.kind, table.status),
+    index('proposals_user_created_idx').on(table.userId, table.createdAt),
+  ],
+);
+
 export const schema = {
   users,
   profiles,
@@ -154,6 +233,9 @@ export const schema = {
   otpCodes,
   refreshTokens,
   jobs,
+  recipes,
+  mealPlans,
+  proposals,
 };
 
 export type UserRow = typeof users.$inferSelect;
@@ -163,3 +245,6 @@ export type ConsentRow = typeof consents.$inferSelect;
 export type OtpCodeRow = typeof otpCodes.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
 export type JobRow = typeof jobs.$inferSelect;
+export type RecipeRow = typeof recipes.$inferSelect;
+export type MealPlanRow = typeof mealPlans.$inferSelect;
+export type ProposalRow = typeof proposals.$inferSelect;

@@ -1,11 +1,13 @@
 import { serve, type ServerType } from '@hono/node-server';
 import type { Logger } from 'pino';
 
-import { createApp } from './app.js';
+import { createAppRuntime } from './app.js';
 import { loadConfig, type Config } from './config.js';
 import { createPostgresDatabase, type PostgresDatabaseHandle } from './db/client.js';
 import { errorName } from './errors.js';
-import { createJobHandlers, JobRunner, type JobHandlers } from './jobs/runner.js';
+import { JobRunner, type JobHandler, type JobHandlers } from './jobs/runner.js';
+import { createMealJobHandlers } from './jobs/meals/index.js';
+import { seedRecipeLibrary } from './jobs/meals/seed.js';
 import { createLogger } from './logger.js';
 
 export interface StartServerOptions {
@@ -42,17 +44,23 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
   const database = options.database ?? createPostgresDatabase(config.databaseUrl);
   try {
     await database.migrate();
+    await seedRecipeLibrary(database.db);
   } catch (error) {
     await database.close();
     logger.error({ errorName: errorName(error) }, 'database migration failed');
     throw error;
   }
 
-  const app = createApp({ config, logger, db: database.db });
+  const runtime = createAppRuntime({ config, logger, db: database.db });
+  const app = runtime.app;
+  const handlers: JobHandlers = new Map<string, JobHandler>([
+    ...createMealJobHandlers(runtime.deps),
+    ...(options.handlers ?? []),
+  ]);
   const runner = new JobRunner({
     db: database.db,
     logger,
-    handlers: options.handlers ?? createJobHandlers({}),
+    handlers,
     pollIntervalMs: options.pollIntervalMs,
     backoffBaseMs: options.backoffBaseMs,
   });
