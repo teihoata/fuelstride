@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface as M3Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role as SemanticsRole
@@ -150,6 +151,7 @@ public fun ListRow(
 /**
  * A themed Material 3 modal bottom sheet with a title header and close button.
  */
+@Suppress("LongMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun Sheet(
@@ -161,45 +163,72 @@ public fun Sheet(
 ) {
     if (!visible) return
     val colorScheme = MaterialTheme.colorScheme
+    val sheetShape = RoundedCornerShape(
+        topStart = GeneratedTokens.Shape.lg.dp,
+        topEnd = GeneratedTokens.Shape.lg.dp
+    )
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        shape = RoundedCornerShape(
-            topStart = GeneratedTokens.Shape.lg.dp,
-            topEnd = GeneratedTokens.Shape.lg.dp
-        ),
-        containerColor = colorScheme.surfaceContainerLow,
+        shape = sheetShape,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = colorScheme.onSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = null
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.fillMaxWidth()) {
+            GlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = sheetShape,
+                glassState = LocalGlassState.current
             ) {
-                Text(
-                    text = title,
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                    role = TextRole.TitleLarge,
-                    colorRole = Role.OnSurface
-                )
-                IconButton(
-                    symbol = FuelstrideSymbols.Close,
-                    contentDescription = "Close sheet",
-                    onClick = onDismissRequest
-                )
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 32.dp, height = 4.dp)
+                            .background(colorScheme.onSurfaceVariant, FuelstrideTokens.fullShape)
+                            .align(Alignment.CenterHorizontally)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = title,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { heading() },
+                            role = TextRole.TitleLarge,
+                            colorRole = Role.OnSurface
+                        )
+                        IconButton(
+                            symbol = FuelstrideSymbols.Close,
+                            contentDescription = "Close sheet",
+                            onClick = onDismissRequest
+                        )
+                    }
+                }
             }
-            Divider(modifier = Modifier.padding(bottom = 12.dp))
-            content()
+            Surface(
+                tonalLevel = SurfaceLevel.Low,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RectangleShape
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 12.dp, bottom = 24.dp)
+                ) {
+                    content()
+                }
+            }
         }
     }
 }

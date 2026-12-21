@@ -51,7 +51,12 @@ public fun Screen(
             ) {
                 content()
             }
-            Box(modifier = Modifier.fillMaxSize(), content = chrome)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                content = chrome
+            )
         }
     }
 }
