@@ -13,20 +13,20 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T02 Android app scaffold
 - [x] T03 iOS app scaffold
 - [x] T04 Core domain schemas
-- [ ] T05 API contracts and fixtures
+- [x] T05 API contracts and fixtures
 - [x] T06 Design token generator
 
 ### Server
 - [ ] T07 API foundation
 - [x] T08 Training analytics engine
 - [x] T09 Nutrition engine
-- [ ] T10 Grocery engine
+- [x] T10 Grocery engine
 - [x] T11 Provider adapter framework
 - [x] T12 WHOOP and Polar adapters
 - [x] T13 Withings and Google Health
 - [x] T14 Garmin and Strava adapters
 - [x] T15 Workout file import
-- [ ] T16 AI plan generators
+- [x] T16 AI plan generators
 - [ ] T17 AI coach agent
 - [ ] T18 Ingest and data routes
 - [ ] T19 Provider connections API
@@ -40,7 +40,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] T27 API journey test
 
 ### Android
-- [ ] A01 Android design system
+- [x] A01 Android design system
 - [ ] A02 Android data layer
 - [ ] A03 Android Health Connect sync
 - [ ] A04 Android onboarding flow
@@ -52,7 +52,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] A10 Android release readiness
 
 ### iOS
-- [ ] I01 iOS design system
+- [x] I01 iOS design system
 - [ ] I02 iOS data layer
 - [ ] I03 iOS HealthKit sync
 - [ ] I04 iOS onboarding flow
