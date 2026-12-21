@@ -41,7 +41,11 @@ export const POLAR_AUTHORIZE_ENDPOINT = 'https://flow.polar.com/oauth2/authoriza
 export const POLAR_TOKEN_ENDPOINT = 'https://polarremote.com/v2/oauth2/token';
 export const POLAR_API_BASE = 'https://www.polaraccesslink.com';
 export const POLAR_SCOPES = ['accesslink.read_all'] as const;
-export const POLAR_ENV_KEYS = ['POLAR_CLIENT_ID', 'POLAR_CLIENT_SECRET'] as const;
+export const POLAR_ENV_KEYS = [
+  'POLAR_CLIENT_ID',
+  'POLAR_CLIENT_SECRET',
+  'POLAR_WEBHOOK_SECRET',
+] as const;
 
 const DEFAULT_USER_AGENT = 'Fuelstride/0.0';
 const DEFAULT_INITIAL_LOOKBACK_DAYS = 28;
