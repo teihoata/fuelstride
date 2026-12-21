@@ -1,0 +1,189 @@
+package nz.fuelstride.app.feature.shop
+
+import java.net.URLEncoder
+import java.time.DateTimeException
+import java.time.Instant
+import java.time.ZoneId
+import nz.fuelstride.core.formatDate
+import nz.fuelstride.core.formatMoney
+import nz.fuelstride.core.model.Aisle
+import nz.fuelstride.core.model.GroceryItem
+import nz.fuelstride.core.model.GroceryList
+import nz.fuelstride.core.model.GroceryListEstimateResponse
+import nz.fuelstride.core.model.PriceEstimate
+import nz.fuelstride.core.model.PriceEstimateBasis
+import nz.fuelstride.core.model.QuantityUnit
+import nz.fuelstride.core.model.Retailer
+import nz.fuelstride.core.model.UnitPriceBasis
+
+private val Auckland: ZoneId = ZoneId.of("Pacific/Auckland")
+private val Whitespace: Regex = Regex("\\s+")
+
+/** Display name for each retailer, matching the server's retailer table. */
+fun retailerDisplayName(retailer: Retailer): String = when (retailer) {
+    Retailer.WOOLWORTHS_NZ -> "Woolworths NZ"
+    Retailer.NEW_WORLD -> "New World"
+    Retailer.PAKNSAVE -> "PAK'nSAVE"
+    Retailer.FOUR_SQUARE -> "Four Square"
+    Retailer.FRESHCHOICE -> "FreshChoice"
+    Retailer.SUPERVALUE -> "SuperValue"
+    Retailer.THE_WAREHOUSE -> "The Warehouse"
+    Retailer.COSTCO_NZ -> "Costco NZ"
+    Retailer.OTHER -> "Other"
+}
+
+private fun searchTemplate(retailer: Retailer): String? = when (retailer) {
+    Retailer.WOOLWORTHS_NZ -> "https://www.woolworths.co.nz/shop/searchproducts?search={query}"
+    Retailer.NEW_WORLD -> "https://www.newworld.co.nz/shop/search?pg=1&q={query}"
+    Retailer.PAKNSAVE -> "https://www.paknsave.co.nz/shop/search?pg=1&q={query}"
+    Retailer.FRESHCHOICE -> "https://www.freshchoice.co.nz/search/SearchForm/?Search={query}"
+    Retailer.SUPERVALUE -> "https://www.supervalue.co.nz/search/SearchForm/?Search={query}"
+    Retailer.THE_WAREHOUSE -> "https://www.thewarehouse.co.nz/search?q={query}"
+    Retailer.COSTCO_NZ -> "https://www.costco.co.nz/search/?text={query}"
+    Retailer.FOUR_SQUARE, Retailer.OTHER -> null
+}
+
+/**
+ * The browser search link for one item at one retailer, or null when that retailer has no public
+ * product search page. Mirrors `packages/core/src/grocery/retailers.ts`.
+ */
+fun searchUrl(retailer: Retailer?, itemName: String): String? {
+    if (retailer == null) return null
+    val template = searchTemplate(retailer) ?: return null
+    val query = itemName.trim().replace(Whitespace, " ")
+    if (query.isEmpty()) return null
+    val encoded = URLEncoder.encode(query, Charsets.UTF_8.name()).replace("+", "%20")
+    return template.replace("{query}", encoded)
+}
+
+/** Human label for a grocery aisle. */
+fun aisleLabel(aisle: Aisle): String = when (aisle) {
+    Aisle.PRODUCE -> "Produce"
+    Aisle.BAKERY -> "Bakery"
+    Aisle.MEAT_SEAFOOD -> "Meat & seafood"
+    Aisle.DAIRY_EGGS -> "Dairy & eggs"
+    Aisle.CHILLED -> "Chilled"
+    Aisle.FROZEN -> "Frozen"
+    Aisle.PANTRY -> "Pantry"
+    Aisle.DRINKS -> "Drinks"
+    Aisle.HEALTH -> "Health"
+    Aisle.HOUSEHOLD -> "Household"
+    Aisle.OTHER -> "Other"
+}
+
+/** Aisle order and grouping for a list, omitting aisles with no items. */
+fun groupByAisle(items: List<GroceryItem>): List<Pair<Aisle, List<GroceryItem>>> = Aisle.entries.mapNotNull { aisle ->
+    val inAisle = items.filter { it.aisle == aisle }
+    if (inAisle.isEmpty()) null else aisle to inAisle
+}
+
+/** Unit label for a grocery or pantry quantity. */
+fun unitLabel(unit: QuantityUnit): String = when (unit) {
+    QuantityUnit.G -> "g"
+    QuantityUnit.ML -> "ml"
+    QuantityUnit.EACH -> "each"
+    QuantityUnit.TSP -> "tsp"
+    QuantityUnit.TBSP -> "tbsp"
+    QuantityUnit.CUP -> "cup"
+}
+
+/** Formats a quantity without a trailing `.0`, for example `500 g` or `1.5 kg`. */
+fun formatQuantity(quantity: Double, unit: QuantityUnit): String {
+    val number = java.math.BigDecimal.valueOf(quantity).stripTrailingZeros().toPlainString()
+    return "$number ${unitLabel(unit)}"
+}
+
+/** Formats a contract `observedAt` timestamp as `dd/MM/yyyy` in Pacific/Auckland. */
+fun formatObservedDate(observedAt: String?): String? {
+    if (observedAt == null) return null
+    return try {
+        val date = Instant.parse(observedAt).atZone(Auckland).toLocalDate().toString()
+        formatDate(date)
+    } catch (e: DateTimeException) {
+        null
+    }
+}
+
+/** Wording for a price estimate's basis and age, for example `from your prices, 12/12/2026`. */
+fun estimateBasisLabel(estimate: PriceEstimate): String {
+    val basis = when (estimate.basis) {
+        PriceEstimateBasis.OWN_PRICE -> "from your prices"
+        PriceEstimateBasis.NATIONAL_AVERAGE -> "national average estimate"
+        PriceEstimateBasis.FEED -> "from the retailer feed"
+        PriceEstimateBasis.NONE -> return "no price yet"
+    }
+    val date = formatObservedDate(estimate.observedAt) ?: return basis
+    return "$basis, $date"
+}
+
+private fun shortBasisName(basis: PriceEstimateBasis): String = when (basis) {
+    PriceEstimateBasis.OWN_PRICE -> "your prices"
+    PriceEstimateBasis.NATIONAL_AVERAGE -> "national average"
+    PriceEstimateBasis.FEED -> "the retailer feed"
+    PriceEstimateBasis.NONE -> "no price"
+}
+
+/** Wording for the list total's basis and age across its item estimates. */
+fun estimateTotalLabel(estimates: List<PriceEstimate>): String {
+    val priced = estimates.filter { it.basis != PriceEstimateBasis.NONE }
+    if (priced.isEmpty()) return "no price yet"
+    val bases = priced.map { it.basis }.distinct()
+    val latestDate = priced.mapNotNull { it.observedAt }
+        .mapNotNull { observed ->
+            try {
+                Instant.parse(observed)
+            } catch (e: DateTimeException) {
+                null
+            }
+        }
+        .maxOrNull()
+        ?.atZone(Auckland)
+        ?.toLocalDate()
+        ?.toString()
+        ?.let { formatDate(it) }
+    val basisText = if (bases.size == 1) {
+        when (bases.first()) {
+            PriceEstimateBasis.OWN_PRICE -> "from your prices"
+            PriceEstimateBasis.NATIONAL_AVERAGE -> "national average estimate"
+            PriceEstimateBasis.FEED -> "from the retailer feed"
+            PriceEstimateBasis.NONE -> "no price yet"
+        }
+    } else {
+        val names = bases.map { shortBasisName(it) }.joinToString(" and ")
+        "mixed estimate: $names"
+    }
+    return if (latestDate == null) basisText else "$basisText, $latestDate"
+}
+
+/** Label for a unit price basis. */
+fun unitPriceBasisLabel(basis: UnitPriceBasis): String = when (basis) {
+    UnitPriceBasis.KG -> "kg"
+    UnitPriceBasis.HUNDRED_G -> "100 g"
+    UnitPriceBasis.L -> "L"
+    UnitPriceBasis.HUNDRED_ML -> "100 mL"
+    UnitPriceBasis.EACH -> "each"
+}
+
+/** Plain-text version of the list for sharing, copying and pasting. */
+fun shareListText(list: GroceryList, estimate: GroceryListEstimateResponse?): String {
+    val lines = mutableListOf<String>()
+    val retailer = list.retailer
+    lines += if (retailer == null) {
+        list.title
+    } else {
+        "${list.title} — ${retailerDisplayName(retailer)}"
+    }
+    if (estimate != null) {
+        val label = estimateTotalLabel(estimate.items.map { it.estimate })
+        lines += "Estimated total: ${formatMoney(estimate.totalCents)} ($label)"
+    }
+    groupByAisle(list.items).forEach { (aisle, items) ->
+        lines += ""
+        lines += aisleLabel(aisle)
+        items.forEach { item ->
+            val mark = if (item.checked) "[x]" else "[ ]"
+            lines += "$mark ${item.name} — ${formatQuantity(item.quantity, item.unit)}"
+        }
+    }
+    return lines.joinToString("\n")
+}
