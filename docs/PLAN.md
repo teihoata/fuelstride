@@ -30,7 +30,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T17 AI coach agent
 - [x] T18 Ingest and data routes
 - [ ] T19 Provider connections API
-- [ ] T20 Training plan API
+- [x] T20 Training plan API
 - [x] T21 Nutrition and meals API
 - [ ] T22 Grocery and prices API
 - [ ] T23 Coach chat API
