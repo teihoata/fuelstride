@@ -77,14 +77,13 @@ class FirstPlanViewModel(
     }
 
     private companion object {
-        fun stateFrom(progress: OnboardingProgress, local: FirstPlanLocalState): FirstPlanUiState =
-            FirstPlanUiState(
-                goalTitle = progress.goalTitle.takeIf { progress.goalId != null },
-                hasGoal = progress.goalId != null,
-                aiConsentOn = progress.aiConsentOn == true,
-                isGenerating = local.isGenerating,
-                started = local.started,
-                errorMessage = local.errorMessage
-            )
+        fun stateFrom(progress: OnboardingProgress, local: FirstPlanLocalState): FirstPlanUiState = FirstPlanUiState(
+            goalTitle = progress.goalTitle.takeIf { progress.goalId != null },
+            hasGoal = progress.goalId != null,
+            aiConsentOn = progress.aiConsentOn == true,
+            isGenerating = local.isGenerating,
+            started = local.started,
+            errorMessage = local.errorMessage
+        )
     }
 }
