@@ -109,6 +109,8 @@ import {
   PantryListResponseSchema,
   PriceObservationCreateBodySchema,
   ReceiptScanBodySchema,
+  RetailerEstimateSchema,
+  RetailerInfoSchema,
   RetailerListResponseSchema,
 } from './grocery.js';
 import {
@@ -208,6 +210,8 @@ export const API_SCHEMAS = {
   GroceryListUpdateBody: GroceryListUpdateBodySchema,
   GroceryItemUpdateBody: GroceryItemUpdateBodySchema,
   GroceryListEstimateResponse: GroceryListEstimateResponseSchema,
+  RetailerEstimate: RetailerEstimateSchema,
+  RetailerInfo: RetailerInfoSchema,
   GroceryListsResponse: GroceryListsResponseSchema,
   PantryItemCreateBody: PantryItemCreateBodySchema,
   PantryItemUpdateBody: PantryItemUpdateBodySchema,

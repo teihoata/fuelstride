@@ -2,9 +2,13 @@ import type {
   Consent,
   DietaryPrefs,
   Goal,
+  GroceryItem,
+  GroceryList,
   Job,
   MealPlan,
+  PantryItem,
   PlannedWorkout,
+  PriceObservation,
   Profile,
   Proposal,
   Recipe,
@@ -15,9 +19,13 @@ import type {
 import type {
   ConsentRow,
   GoalRow,
+  GroceryItemRow,
+  GroceryListRow,
   JobRow,
   MealPlanRow,
+  PantryItemRow,
   PlannedWorkoutRow,
+  PriceObservationRow,
   ProfileRow,
   ProposalRow,
   RecipeRow,
@@ -181,4 +189,68 @@ export function toProposal(row: ProposalRow): Proposal {
     status: row.status,
     createdBy: row.createdBy,
   };
+}
+
+export function toGroceryItem(row: GroceryItemRow): GroceryItem {
+  const item: GroceryItem = {
+    id: row.id,
+    name: row.name,
+    quantity: row.quantity,
+    unit: row.unit,
+    aisle: row.aisle,
+    checked: row.checked,
+    fromRecipeIds: row.fromRecipeIds,
+    version: row.version,
+  };
+  if (row.grams !== null) item.grams = row.grams;
+  return item;
+}
+
+export function toGroceryList(row: GroceryListRow, items: readonly GroceryItemRow[]): GroceryList {
+  const list: GroceryList = {
+    id: row.id,
+    userId: row.userId,
+    title: row.title,
+    items: items.map(toGroceryItem),
+  };
+  if (row.mealPlanId !== null) list.mealPlanId = row.mealPlanId;
+  if (row.retailer !== null) list.retailer = row.retailer;
+  return list;
+}
+
+export function toPantryItem(row: PantryItemRow): PantryItem {
+  const item: PantryItem = {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    quantity: row.quantity,
+    unit: row.unit,
+  };
+  if (row.expiresOn !== null) item.expiresOn = row.expiresOn;
+  return item;
+}
+
+export function toPriceObservation(row: PriceObservationRow): PriceObservation {
+  const observation: PriceObservation = {
+    id: row.id,
+    name: row.name,
+    retailer: row.retailer,
+    packSize: row.packSize,
+    packUnit: row.packUnit,
+    priceCents: row.priceCents,
+    unitPriceCents: row.unitPriceCents,
+    unitPriceBasis: row.unitPriceBasis,
+    isSpecial: row.isSpecial,
+    observedAt: row.observedAt.toISOString(),
+    origin: row.origin,
+  };
+  if (row.userId !== null) observation.userId = row.userId;
+  if (row.brand !== null) observation.brand = row.brand;
+  if (row.barcode !== null) observation.barcode = row.barcode;
+  if (row.storeName !== null) observation.storeName = row.storeName;
+  if (row.memberPriceCents !== null) observation.memberPriceCents = row.memberPriceCents;
+  if (row.multiBuy !== null) observation.multiBuy = row.multiBuy;
+  if (row.validFrom !== null) observation.validFrom = row.validFrom;
+  if (row.validTo !== null) observation.validTo = row.validTo;
+  return observation;
 }

@@ -98,6 +98,7 @@ describe('GroceryItemSchema', () => {
       aisle: 'dairy_eggs',
       checked: true,
       fromRecipeIds: [],
+      version: 1,
     });
   });
 

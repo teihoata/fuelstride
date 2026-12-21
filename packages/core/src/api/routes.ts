@@ -75,6 +75,7 @@ import {
   GroceryItemParamsSchema,
   GroceryItemUpdateBodySchema,
   GroceryListCreateBodySchema,
+  GroceryListEstimateQuerySchema,
   GroceryListEstimateResponseSchema,
   GroceryListParamsSchema,
   GroceryListQuerySchema,
@@ -720,7 +721,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     method: 'GET',
     path: '/v1/grocery-lists/:id/estimate',
     auth: 'session',
-    request: { params: GroceryListParamsSchema },
+    request: { params: GroceryListParamsSchema, query: GroceryListEstimateQuerySchema },
     response: {
       status: 200,
       description: 'Price estimates and total for the list',

@@ -11,6 +11,7 @@ import { createMealJobHandlers } from './jobs/meals/index.js';
 import { createPlanJobHandlers } from './jobs/plans/index.js';
 import { seedRecipeLibrary } from './jobs/meals/seed.js';
 import { createLogger } from './logger.js';
+import { createReceiptJobHandler, RECEIPT_JOB_KIND } from './routes/receipts.js';
 
 export interface StartServerOptions {
   config?: Config;
@@ -59,6 +60,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
     ...createMealJobHandlers(runtime.deps),
     ...createPlanJobHandlers(runtime.deps),
     ...createDataJobHandlers(database.db),
+    [RECEIPT_JOB_KIND, createReceiptJobHandler(database.db, runtime.deps.aiClient)],
     ...(options.handlers ?? []),
   ]);
   const runner = new JobRunner({

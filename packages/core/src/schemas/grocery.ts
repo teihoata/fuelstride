@@ -70,6 +70,8 @@ export const GroceryItemSchema = z.strictObject({
   aisle: AisleSchema,
   checked: z.boolean(),
   fromRecipeIds: z.array(Uuid),
+  /** Incremented on every item update so offline tick-offs can detect conflicts. */
+  version: z.int().min(1),
   estimate: PriceEstimateSchema.optional(),
 });
 export type GroceryItem = z.infer<typeof GroceryItemSchema>;

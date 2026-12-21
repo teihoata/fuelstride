@@ -24,14 +24,19 @@ import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerDailyRoutes } from './routes/daily.js';
 import { registerGoalRoutes } from './routes/goals.js';
+import { registerGroceryRoutes } from './routes/grocery.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerIngestRoutes } from './routes/ingest.js';
 import { registerInsightRoutes } from './routes/insights.js';
 import { registerMealPlanRoutes } from './routes/mealPlans.js';
 import { registerNutritionRoutes } from './routes/nutrition.js';
+import { registerPantryRoutes } from './routes/pantry.js';
 import { registerPlanRoutes } from './routes/plans.js';
+import { registerPriceRoutes } from './routes/prices.js';
 import { registerProposalRoutes } from './routes/proposals.js';
+import { registerReceiptRoutes } from './routes/receipts.js';
 import { registerRecipeRoutes } from './routes/recipes.js';
+import { registerRetailerRoutes } from './routes/retailers.js';
 import { registerSystemRoutes } from './routes/system.js';
 import { registerWorkoutRoutes } from './routes/workouts.js';
 
@@ -133,8 +138,13 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerNutritionRoutes(app, deps, guard);
   registerMealPlanRoutes(app, deps, guard);
   registerRecipeRoutes(app, deps, guard);
+  registerGroceryRoutes(app, deps, guard);
+  registerPantryRoutes(app, deps, guard);
   registerPlanRoutes(app, deps, guard);
+  registerPriceRoutes(app, deps, guard);
   registerProposalRoutes(app, deps, guard);
+  registerReceiptRoutes(app, deps, guard);
+  registerRetailerRoutes(app, deps, guard);
   registerSystemRoutes(app, deps, guard);
 
   return { app, deps };

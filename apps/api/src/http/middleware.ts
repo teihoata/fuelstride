@@ -101,12 +101,22 @@ export function strictCors(allowedOrigins: readonly string[]): MiddlewareHandler
   };
 }
 
+/** Base64 receipt JSON needs room above the 8 MB decoded image limit. */
+const RECEIPT_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
+
 export function requestBodyLimit(maxSize: number): MiddlewareHandler<AppEnv> {
-  return bodyLimit({
+  const standard = bodyLimit({
     maxSize,
     onError: (c) =>
       c.json(errorResponseBody('payload_too_large', 'Request body is too large'), 413),
   });
+  const receipts = bodyLimit({
+    maxSize: Math.max(maxSize, RECEIPT_BODY_LIMIT_BYTES),
+    onError: (c) =>
+      c.json(errorResponseBody('payload_too_large', 'Request body is too large'), 413),
+  });
+  return (c, next) =>
+    c.req.method === 'POST' && c.req.path === '/v1/receipts' ? receipts(c, next) : standard(c, next);
 }
 
 function applyRateLimitHeaders(c: Context<AppEnv>, decision: RateLimitDecision): void {
