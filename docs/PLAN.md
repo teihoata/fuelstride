@@ -45,8 +45,8 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] A03 Android Health Connect sync
 - [x] A04 Android onboarding flow
 - [ ] A05 Android Today and Train
-- [ ] A06 Android Fuel screens
-- [ ] A07 Android Shop screens
+- [x] A06 Android Fuel screens
+- [x] A07 Android Shop screens
 - [x] A08 Android Coach chat
 - [ ] A09 Android Settings screens
 - [ ] A10 Android release readiness
