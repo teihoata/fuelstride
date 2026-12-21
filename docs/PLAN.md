@@ -67,6 +67,12 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] R01 Docs and privacy pack
 - [ ] R02 Release 0.1.0
 
+Found during the build:
+
+- [x] F01 Fix ZoneBar zero zone crash (the zone bar crashed when a zone had zero seconds)
+- [x] F02 Fix flaky app shell screenshot (the shell test rendered a live load)
+- [ ] F03 Android glass app shell (the shell still used the stock navigation bar; A10 waits for it)
+
 ## Screen specifications
 
 Both apps build these screens with the same content, order and copy. Every screen has loading,
