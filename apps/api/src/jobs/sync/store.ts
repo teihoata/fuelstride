@@ -109,16 +109,12 @@ export async function listConnectionsForUser(
 export async function findConnectionsForWebhook(
   db: Database,
   provider: ProviderId,
-  providerUserId: string | undefined,
+  providerUserId: string,
 ): Promise<ConnectionRow[]> {
-  const filters = [eq(connections.provider, provider)];
-  if (providerUserId !== undefined) {
-    filters.push(eq(connections.providerUserId, providerUserId));
-  }
   return db
     .select()
     .from(connections)
-    .where(and(...filters));
+    .where(and(eq(connections.provider, provider), eq(connections.providerUserId, providerUserId)));
 }
 
 export function loadConnectionTokens(row: ConnectionRow, key: Buffer): OAuthTokens {

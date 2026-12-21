@@ -74,7 +74,17 @@ export function refreshConnectionTokensWithLock(
       if (row === undefined) return { kind: 'missing' };
       if (row.status === 'needs_reauth') return { kind: 'needs_reauth', row };
 
-      const current = loadConnectionTokens(row, key);
+      let current: OAuthTokens;
+      try {
+        current = loadConnectionTokens(row, key);
+      } catch {
+        const updated = await tx
+          .update(connections)
+          .set({ status: 'needs_reauth', updatedAt: now })
+          .where(eq(connections.id, row.id))
+          .returning();
+        return { kind: 'needs_reauth', row: updated[0] ?? row };
+      }
       if (options.force !== true && !tokenNeedsRefresh(current, now)) {
         return { kind: 'ready', row, tokens: current };
       }

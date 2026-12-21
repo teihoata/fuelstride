@@ -1284,6 +1284,16 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Error: upstream_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         },
         "parameters": [

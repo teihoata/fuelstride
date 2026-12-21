@@ -37,7 +37,7 @@ function parseWebhookBody(rawBody: string): Record<string, unknown> {
 }
 
 export function registerWebhookRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
-  const { db, now, adapters } = deps;
+  const { db, now, adapters, logger } = deps;
 
   app.post('/v1/webhooks/:provider', async (c) => {
     const route = routeDefinition('provider-webhook');
@@ -61,7 +61,6 @@ export function registerWebhookRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
       throw new ApiError('feature_unavailable', 'This provider does not support webhooks.');
     }
     const rawBody = await c.req.text();
-    parseWebhookBody(rawBody);
     const query: Record<string, string | undefined> = {};
     for (const [key, value] of new URL(c.req.url).searchParams) {
       query[key] = value;
@@ -81,6 +80,7 @@ export function registerWebhookRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
     if (!verified) {
       throw new ApiError('unauthorized', 'Invalid webhook signature.');
     }
+    parseWebhookBody(rawBody);
     let event;
     try {
       event = adapter.parseWebhook(request);
@@ -91,18 +91,25 @@ export function registerWebhookRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
       throw error;
     }
     if (event.kind === 'data_change') {
-      const connections = await findConnectionsForWebhook(db, provider, event.providerUserId);
-      const at = now();
-      for (const connection of connections) {
-        await enqueueJob(
-          db,
-          {
-            kind: SYNC_CONNECTION_JOB,
-            payload: { connectionId: connection.id },
-            userId: connection.userId,
-          },
-          at,
+      if (event.providerUserId === undefined) {
+        logger.warn(
+          { provider },
+          'verified webhook omitted the provider user id; no sync was enqueued',
         );
+      } else {
+        const connections = await findConnectionsForWebhook(db, provider, event.providerUserId);
+        const at = now();
+        for (const connection of connections) {
+          await enqueueJob(
+            db,
+            {
+              kind: SYNC_CONNECTION_JOB,
+              payload: { connectionId: connection.id },
+              userId: connection.userId,
+            },
+            at,
+          );
+        }
       }
     }
     const checked = checkResponse(route, { status: 200, body: { ok: true } });

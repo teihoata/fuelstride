@@ -546,7 +546,7 @@ describe('provider connections API', () => {
       headers: { 'x-oura-signature': 'sig-good' },
     });
     expect(noUserIdWebhook.status).toBe(200);
-    expect(await harness.db.select().from(jobs)).toHaveLength(3);
+    expect(await harness.db.select().from(jobs)).toHaveLength(2);
 
     await ingestBatch(harness.db, {
       userId: user.userId,
@@ -648,6 +648,71 @@ describe('provider connections API', () => {
     expect(first.status).toBe('synced');
     expect(second.status).toBe('synced');
     expect(fake.refreshCalls).toHaveLength(1);
+  });
+
+  it('routes webhooks only to the matching provider user', async () => {
+    const otherUser = await signUp(harness, 'sam.tane@example.test');
+    const first = await saveConnection(harness.db, {
+      userId: user.userId,
+      provider: 'oura',
+      tokens: {
+        accessToken: 'first-token',
+        providerUserId: 'oura-user-1',
+        tokenType: 'Bearer',
+        expiresAt: futureIso(),
+      },
+      key: harness.config.tokenEncryptionKey,
+      now: harness.clock.now(),
+    });
+    await saveConnection(harness.db, {
+      userId: otherUser.userId,
+      provider: 'oura',
+      tokens: {
+        accessToken: 'second-token',
+        providerUserId: 'oura-user-2',
+        tokenType: 'Bearer',
+        expiresAt: futureIso(),
+      },
+      key: harness.config.tokenEncryptionKey,
+      now: harness.clock.now(),
+    });
+
+    const response = await apiRequest(harness.app, '/v1/webhooks/oura', {
+      method: 'POST',
+      rawBody: JSON.stringify({ user_id: 'oura-user-1' }),
+      headers: { 'x-oura-signature': 'sig-good' },
+    });
+    expect(response.status).toBe(200);
+    const queued = await harness.db.select().from(jobs);
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({
+      userId: user.userId,
+      payload: { connectionId: first.id },
+    });
+
+    const noIdentity = await apiRequest(harness.app, '/v1/webhooks/oura', {
+      method: 'POST',
+      rawBody: JSON.stringify({}),
+      headers: { 'x-oura-signature': 'sig-good' },
+    });
+    expect(noIdentity.status).toBe(200);
+    expect(await harness.db.select().from(jobs)).toHaveLength(1);
+  });
+
+  it('marks a connection needs_reauth when stored tokens cannot be decrypted', async () => {
+    await connectOura(harness, user);
+    await harness.db
+      .update(connections)
+      .set({ tokenKeyId: 'rotated-key-id' })
+      .where(eq(connections.userId, user.userId));
+    const runner = makeRunner(harness);
+    const finished = await runner.processNext();
+    expect(finished?.status).toBe('succeeded');
+    expect(finished?.result).toEqual({ status: 'needs_reauth' });
+    const row = (await harness.db.select().from(connections))[0];
+    expect(row?.status).toBe('needs_reauth');
+    expect(fake.fetchCalls).toHaveLength(0);
+    expect(fake.refreshCalls).toHaveLength(0);
   });
 
   it('marks a connection needs_reauth when token refresh fails', async () => {
@@ -888,11 +953,19 @@ describe('provider connections API', () => {
       method: 'POST',
       rawBody: '{not json',
     });
-    expect(invalidJson.status).toBe(400);
+    expect(invalidJson.status).toBe(401);
+
+    const signedInvalidJson = await apiRequest(harness.app, '/v1/webhooks/oura', {
+      method: 'POST',
+      rawBody: '{not json',
+      headers: { 'x-oura-signature': 'sig-good' },
+    });
+    expect(signedInvalidJson.status).toBe(400);
 
     const arrayBody = await apiRequest(harness.app, '/v1/webhooks/oura', {
       method: 'POST',
       rawBody: '[]',
+      headers: { 'x-oura-signature': 'sig-good' },
     });
     expect(arrayBody.status).toBe(400);
 
