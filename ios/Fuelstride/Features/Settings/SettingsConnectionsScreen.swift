@@ -1,0 +1,290 @@
+import FuelstrideDesign
+import FuelstrideKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The Connections screen: Apple Health, cloud providers and file import.
+@MainActor
+struct SettingsConnectionsScreen: View {
+    @State private var model: SettingsConnectionsViewModel
+    @State private var isShowingFileImporter = false
+    private let authenticator: any SettingsWebAuthenticating
+
+    init(
+        model: SettingsConnectionsViewModel,
+        authenticator: any SettingsWebAuthenticating = SettingsWebAuthenticator()
+    ) {
+        _model = State(initialValue: model)
+        self.authenticator = authenticator
+    }
+
+    var body: some View {
+        Group {
+            switch model.state {
+            case .loading:
+                SettingsLoadingSection(title: "Connections")
+            case .error(let error):
+                SettingsErrorState(title: "Couldn't load your connections", error: error) {
+                    Task { await model.load() }
+                }
+            case .empty:
+                connectionsScreen(connections: [], isStale: false)
+            case .content(let connections, let isStale):
+                connectionsScreen(connections: connections, isStale: isStale)
+            }
+        }
+        .navigationTitle("Connections")
+        .task { await model.loadIfNeeded() }
+        .fileImporter(
+            isPresented: $isShowingFileImporter,
+            allowedContentTypes: [.data]
+        ) { result in
+            handleFileImport(result)
+        }
+    }
+
+    private func connectionsScreen(connections: [Connection], isStale: Bool) -> some View {
+        Screen {
+            if isStale {
+                Banner(
+                    "Showing saved connections",
+                    message: "Connect to the internet to refresh them.",
+                    kind: .warning
+                )
+            }
+            if let notice = model.notice {
+                SettingsNoticeBanner(notice: notice) {
+                    model.dismissNotice()
+                }
+            }
+            if let error = model.actionError {
+                Banner(
+                    "Couldn't finish that",
+                    message: error.message,
+                    kind: .error,
+                    actionTitle: "Dismiss",
+                    action: { model.dismissActionError() }
+                )
+            }
+            healthCard
+            cloudSection(connections: connections)
+            fileImportCard
+        }
+    }
+
+    private var healthCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                HStack(spacing: GeneratedTokens.Spacing.sm) {
+                    Icon(.heart, size: 20, colorRole: .primary)
+                    Text("Apple Health", role: .titleMedium)
+                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                    Text(model.health.statusTitle, role: .labelLarge, colorRole: statusRole)
+                }
+                Text(model.health.statusMessage, role: .bodyMedium, colorRole: .onSurfaceVariant)
+                if model.health.authorization == .authorized {
+                    Text(model.health.lastSyncText, role: .bodySmall, colorRole: .onSurfaceVariant)
+                }
+                healthAction
+                if model.isRequestingHealth {
+                    SettingsProgressRow(message: "Asking Apple Health")
+                }
+                if model.isSyncingHealth {
+                    SettingsProgressRow(message: "Syncing Apple Health")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var healthAction: some View {
+        switch model.health.authorization {
+        case .authorized:
+            Button("Sync now", variant: .tonal, fillsWidth: true) {
+                Task { await model.syncHealthNow() }
+            }
+            .disabled(model.isSyncingHealth)
+        case .notDetermined, .denied:
+            Button("Allow Apple Health access", variant: .filled, fillsWidth: true) {
+                Task { await model.requestHealthAccess() }
+            }
+            .disabled(model.isRequestingHealth)
+        case .unavailable:
+            EmptyView()
+        }
+    }
+
+    private var statusRole: ColorRole {
+        if model.health.authorization == .authorized {
+            return .primary
+        }
+        if model.health.authorization == .denied {
+            return .error
+        }
+        return .onSurfaceVariant
+    }
+
+    private func cloudSection(connections: [Connection]) -> some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+            Text("Connected services", role: .titleMedium)
+                .accessibilityAddTraits(.isHeader)
+            if connections.isEmpty {
+                Card {
+                    Text(
+                        "No other services are available right now. You can still import a file below.",
+                        role: .bodyMedium,
+                        colorRole: .onSurfaceVariant
+                    )
+                }
+            } else {
+                ForEach(connections, id: \.provider) { connection in
+                    connectionCard(connection)
+                }
+            }
+            if model.isCompletingConnection {
+                SettingsProgressRow(message: "Finishing connection")
+            }
+        }
+    }
+
+    private func connectionCard(_ connection: Connection) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                HStack(spacing: GeneratedTokens.Spacing.sm) {
+                    Text(SettingsLabels.sourceName(connection.provider), role: .titleSmall)
+                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                    Text(
+                        connectionStatusText(connection),
+                        role: .labelLarge,
+                        colorRole: connectionStatusRole(connection)
+                    )
+                    .accessibilityLabel(statusAccessibility(connection))
+                }
+                Text(SettingsLabels.policyNote(connection.provider), role: .bodySmall, colorRole: .onSurfaceVariant)
+                if let attribution = connection.attribution {
+                    Text(attribution, role: .bodySmall, colorRole: .onSurfaceVariant)
+                }
+                if connection.status == .connected, let synced = connection.lastSyncedAt,
+                   let text = SettingsFormat.dateTime(synced) {
+                    Text("Last synced \(text)", role: .bodySmall, colorRole: .onSurfaceVariant)
+                }
+                if connection.status == .error {
+                    Text("Needs attention. Try connecting again.", role: .bodySmall, colorRole: .error)
+                }
+                connectionAction(connection)
+                if model.isConnecting == connection.provider {
+                    SettingsProgressRow(message: "Opening your browser")
+                }
+                if model.isDisconnecting == connection.provider {
+                    SettingsProgressRow(message: "Disconnecting")
+                }
+            }
+        }
+    }
+
+    private func connectionStatusText(_ connection: Connection) -> String {
+        switch connection.status {
+        case .connected: "Connected"
+        case .error: "Needs attention"
+        case .disconnected: "Not connected"
+        }
+    }
+
+    private func connectionStatusRole(_ connection: Connection) -> ColorRole {
+        switch connection.status {
+        case .connected: .primary
+        case .error: .error
+        case .disconnected: .onSurfaceVariant
+        }
+    }
+
+    private func statusAccessibility(_ connection: Connection) -> String {
+        "\(SettingsLabels.sourceName(connection.provider)) is \(connectionStatusText(connection))"
+    }
+
+    @ViewBuilder
+    private func connectionAction(_ connection: Connection) -> some View {
+        if connection.status == .connected {
+            Button("Disconnect", variant: .outlined, fillsWidth: true) {
+                Task { await model.disconnect(provider: connection.provider) }
+            }
+            .disabled(isBusy)
+        } else {
+            Button("Connect", variant: .filled, fillsWidth: true) {
+                connect(connection.provider)
+            }
+            .disabled(isBusy)
+        }
+    }
+
+    private var isBusy: Bool {
+        model.isConnecting != nil || model.isDisconnecting != nil || model.isCompletingConnection
+    }
+
+    private var fileImportCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text("Import a file", role: .titleMedium)
+                Text(
+                    "Already have a FIT, GPX or TCX export? Choose it and we'll add your workouts.",
+                    role: .bodyMedium,
+                    colorRole: .onSurfaceVariant
+                )
+                Button("Choose file", variant: .tonal, fillsWidth: true) {
+                    isShowingFileImporter = true
+                }
+                .disabled(model.isImporting)
+                if model.isImporting {
+                    SettingsProgressRow(message: "Uploading your file")
+                }
+                if let message = model.importMessage {
+                    Banner("File received", message: message, kind: .success)
+                }
+                if let error = model.importError {
+                    Banner(
+                        "Couldn't import the file",
+                        message: error.message,
+                        kind: .error,
+                        actionTitle: "Dismiss",
+                        action: { model.dismissImportError() }
+                    )
+                }
+            }
+        }
+    }
+
+    private func connect(_ provider: SourceId) {
+        Task {
+            guard let request = await model.beginConnect(provider: provider) else { return }
+            let callback = await authenticator.authenticate(
+                url: request.authorizationURL,
+                callbackScheme: SettingsCallbackParser.scheme
+            )
+            if let callback {
+                await model.handleCallback(callback)
+            } else {
+                model.connectionCancelled()
+            }
+        }
+    }
+
+    private func handleFileImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessing {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+            guard let data = try? Data(contentsOf: url) else {
+                model.fileReadFailed()
+                return
+            }
+            let filename = url.lastPathComponent
+            Task { await model.importFile(filename: filename, data: data) }
+        case .failure:
+            model.fileReadFailed()
+        }
+    }
+}

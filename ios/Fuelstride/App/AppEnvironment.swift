@@ -1,4 +1,5 @@
 import Foundation
+import FuelstrideKit
 import Observation
 
 /// The dependencies the app shares with every feature.
@@ -27,5 +28,12 @@ final class AppEnvironment {
     func completeOnboarding() {
         hasCompletedOnboarding = true
         defaults.set(true, forKey: Self.onboardingKey)
+    }
+
+    /// Signs out: the next launch starts from a fresh sign-in with no saved onboarding progress.
+    func signOut() {
+        hasCompletedOnboarding = false
+        defaults.set(false, forKey: Self.onboardingKey)
+        UserDefaultsOnboardingProgressStore(defaults: defaults).clear()
     }
 }
