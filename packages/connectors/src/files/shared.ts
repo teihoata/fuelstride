@@ -251,6 +251,22 @@ export function hrZoneSeconds(
   return sawInterval ? totals.map((value) => round(value, 1)) : undefined;
 }
 
+/** Sums per-segment zone arrays without bridging gaps between segments. */
+export function sumHrZoneSeconds(
+  parts: readonly (readonly number[] | undefined)[],
+): number[] | undefined {
+  const defined = parts.filter((part): part is readonly number[] => part !== undefined);
+  if (defined.length === 0) {
+    return undefined;
+  }
+  return [0, 1, 2, 3, 4].map((index) =>
+    round(
+      defined.reduce((sum, part) => sum + (part[index] ?? 0), 0),
+      1,
+    ),
+  );
+}
+
 export function buildWorkouts(drafts: readonly WorkoutDraft[], context: ParseContext): Workout[] {
   if (drafts.length === 0) {
     throw new FileImportError('malformed_file', 'The file contains no workout activity.');

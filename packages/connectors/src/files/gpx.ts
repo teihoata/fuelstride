@@ -9,6 +9,7 @@ import {
   pathDistanceMetres,
   positiveNumber,
   roundedMean,
+  sumHrZoneSeconds,
   timestampMs,
   type ParseContext,
   type WorkoutDraft,
@@ -60,12 +61,13 @@ function parsePoint(node: unknown): GpxPoint {
 }
 
 function buildDraft(
-  pointNodes: readonly unknown[],
+  segmentPointNodes: readonly (readonly unknown[])[],
   sportToken: string | undefined,
   originApp: string | undefined,
   context: ParseContext,
 ): WorkoutDraft {
-  const points = pointNodes.map(parsePoint);
+  const segments = segmentPointNodes.map((nodes) => nodes.map(parsePoint));
+  const points = segments.flat();
   for (let index = 1; index < points.length; index += 1) {
     const previous = points[index - 1];
     const current = points[index];
@@ -87,21 +89,29 @@ function buildDraft(
   const powers = points
     .map((point) => point.power)
     .filter((value): value is number => value !== undefined);
-  const distanceM = pathDistanceMetres(points);
+  const distanceM = segments.reduce((sum, segment) => sum + pathDistanceMetres(segment), 0);
+  const elevationGains = segments
+    .map((segment) => elevationGainMetres(segment.map((point) => point.elevationM)))
+    .filter((value): value is number => value !== undefined);
   return {
     originApp,
     sport: mapSportToken(sportToken),
     startMs: first.timeMs,
     endMs: last.timeMs,
     distanceM: distanceM > 0 ? distanceM : undefined,
-    elevationGainM: elevationGainMetres(points.map((point) => point.elevationM)),
+    elevationGainM:
+      elevationGains.length > 0 ? elevationGains.reduce((sum, value) => sum + value, 0) : undefined,
     avgHr: roundedMean(heartRates),
     maxHr: maxValue(heartRates),
     avgPowerW: roundedMean(powers),
     avgCadence: roundedMean(cadences),
-    hrZoneSeconds: hrZoneSeconds(
-      points.map((point) => ({ timeMs: point.timeMs, heartRate: point.heartRate })),
-      context.hrZoneThresholdsBpm,
+    hrZoneSeconds: sumHrZoneSeconds(
+      segments.map((segment) =>
+        hrZoneSeconds(
+          segment.map((point) => ({ timeMs: point.timeMs, heartRate: point.heartRate })),
+          context.hrZoneThresholdsBpm,
+        ),
+      ),
     ),
   };
 }
@@ -109,25 +119,33 @@ function buildDraft(
 export function parseGpxRoot(root: unknown, context: ParseContext): WorkoutDraft[] {
   const creator = xmlAttr(root, 'creator');
   const metadataType = xmlText(xmlChild(xmlChild(root, 'metadata'), 'type'));
-  const tracks: { points: unknown[]; typeToken: string | undefined }[] = [];
+  const tracks: { segments: unknown[][]; typeToken: string | undefined }[] = [];
   for (const track of xmlChildren(root, 'trk')) {
-    const points = xmlChildren(track, 'trkseg').flatMap((segment) => xmlChildren(segment, 'trkpt'));
-    if (points.length > 0) {
-      tracks.push({ points, typeToken: xmlText(xmlChild(track, 'type')) ?? metadataType });
+    const segments = xmlChildren(track, 'trkseg')
+      .map((segment) => xmlChildren(segment, 'trkpt'))
+      .filter((points) => points.length > 0);
+    if (segments.length > 0) {
+      tracks.push({
+        segments,
+        typeToken: xmlText(xmlChild(track, 'type')) ?? metadataType,
+      });
     }
   }
   if (tracks.length === 0) {
     for (const route of xmlChildren(root, 'rte')) {
       const points = xmlChildren(route, 'rtept');
       if (points.length > 0) {
-        tracks.push({ points, typeToken: xmlText(xmlChild(route, 'type')) ?? metadataType });
+        tracks.push({
+          segments: [points],
+          typeToken: xmlText(xmlChild(route, 'type')) ?? metadataType,
+        });
       }
     }
   }
   if (tracks.length === 0) {
     throw new FileImportError('malformed_file', 'The GPX file contains no track or route points.');
   }
-  return tracks.map((track) => buildDraft(track.points, track.typeToken, creator, context));
+  return tracks.map((track) => buildDraft(track.segments, track.typeToken, creator, context));
 }
 
 export function parseGpx(content: Uint8Array, input: Omit<ImportWorkoutFileInput, 'content'>) {

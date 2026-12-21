@@ -109,6 +109,43 @@ describe('GPX import', () => {
     expect(workout.hrZoneSeconds).toEqual([10, 0, 0, 0, 0]);
   });
 
+  it('does not bridge distance, elevation or zone time between track segments', () => {
+    const content = utf8(`<gpx version="1.1" creator="Segments Writer">
+        <trk>
+          <trkseg>
+            <trkpt lat="0" lon="0"><ele>10</ele><time>2026-12-20T06:00:00Z</time>
+              <extensions><hr>140</hr></extensions>
+            </trkpt>
+            <trkpt lat="0" lon="0.001"><ele>15</ele><time>2026-12-20T06:00:30Z</time>
+              <extensions><hr>150</hr></extensions>
+            </trkpt>
+          </trkseg>
+          <trkseg>
+            <trkpt lat="0" lon="0.5"><ele>100</ele><time>2026-12-20T06:10:00Z</time>
+              <extensions><hr>160</hr></extensions>
+            </trkpt>
+            <trkpt lat="0" lon="0.501"><ele>120</ele><time>2026-12-20T06:10:30Z</time>
+              <extensions><hr>160</hr></extensions>
+            </trkpt>
+          </trkseg>
+        </trk>
+      </gpx>`);
+    const result = importWorkoutFile({
+      userId: USER_ID,
+      content,
+      hrZoneThresholdsBpm: ZONES,
+    });
+    const workout = WorkoutSchema.parse(result.workouts[0]);
+    expect(workout.startTime).toBe('2026-12-20T06:00:00.000Z');
+    expect(workout.endTime).toBe('2026-12-20T06:10:30.000Z');
+    expect(workout.durationS).toBe(630);
+    expect(workout.distanceM).toBeCloseTo(222.4, 0);
+    expect(workout.elevationGainM).toBe(25);
+    expect(workout.avgHr).toBe(153);
+    expect(workout.maxHr).toBe(160);
+    expect(workout.hrZoneSeconds).toEqual([30, 0, 30, 0, 0]);
+  });
+
   it('rejects malformed and out-of-order tracks with a typed error', () => {
     const cases = [
       `<gpx><trk>`,

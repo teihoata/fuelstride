@@ -190,6 +190,77 @@ describe('TCX import', () => {
     expect(workout.avgCadence).toBe(93);
   });
 
+  it('does not bridge distance, elevation or zone time between laps or tracks', () => {
+    const content = utf8(`<TrainingCenterDatabase>
+        <Activities>
+          <Activity Sport="Running">
+            <Id>2026-12-20T06:00:00Z</Id>
+            <Lap StartTime="2026-12-20T06:00:00Z">
+              <TotalTimeSeconds>30</TotalTimeSeconds>
+              <Track>
+                <Trackpoint>
+                  <Time>2026-12-20T06:00:00Z</Time>
+                  <Position>
+                    <LatitudeDegrees>0</LatitudeDegrees>
+                    <LongitudeDegrees>0</LongitudeDegrees>
+                  </Position>
+                  <AltitudeMeters>10</AltitudeMeters>
+                  <HeartRateBpm><Value>140</Value></HeartRateBpm>
+                </Trackpoint>
+                <Trackpoint>
+                  <Time>2026-12-20T06:00:30Z</Time>
+                  <Position>
+                    <LatitudeDegrees>0</LatitudeDegrees>
+                    <LongitudeDegrees>0.001</LongitudeDegrees>
+                  </Position>
+                  <AltitudeMeters>15</AltitudeMeters>
+                  <HeartRateBpm><Value>150</Value></HeartRateBpm>
+                </Trackpoint>
+              </Track>
+            </Lap>
+            <Lap StartTime="2026-12-20T06:10:00Z">
+              <TotalTimeSeconds>30</TotalTimeSeconds>
+              <Track>
+                <Trackpoint>
+                  <Time>2026-12-20T06:10:00Z</Time>
+                  <Position>
+                    <LatitudeDegrees>0</LatitudeDegrees>
+                    <LongitudeDegrees>0.5</LongitudeDegrees>
+                  </Position>
+                  <AltitudeMeters>100</AltitudeMeters>
+                  <HeartRateBpm><Value>160</Value></HeartRateBpm>
+                </Trackpoint>
+                <Trackpoint>
+                  <Time>2026-12-20T06:10:30Z</Time>
+                  <Position>
+                    <LatitudeDegrees>0</LatitudeDegrees>
+                    <LongitudeDegrees>0.501</LongitudeDegrees>
+                  </Position>
+                  <AltitudeMeters>120</AltitudeMeters>
+                  <HeartRateBpm><Value>160</Value></HeartRateBpm>
+                </Trackpoint>
+              </Track>
+            </Lap>
+          </Activity>
+        </Activities>
+      </TrainingCenterDatabase>`);
+    const result = importWorkoutFile({
+      userId: USER_ID,
+      content,
+      hrZoneThresholdsBpm: ZONES,
+    });
+    const workout = WorkoutSchema.parse(result.workouts[0]);
+    expect(workout.startTime).toBe('2026-12-20T06:00:00.000Z');
+    expect(workout.endTime).toBe('2026-12-20T06:10:30.000Z');
+    expect(workout.durationS).toBe(630);
+    expect(workout.movingS).toBe(60);
+    expect(workout.distanceM).toBeCloseTo(222.4, 0);
+    expect(workout.elevationGainM).toBe(25);
+    expect(workout.avgHr).toBe(153);
+    expect(workout.maxHr).toBe(160);
+    expect(workout.hrZoneSeconds).toEqual([30, 0, 30, 0, 0]);
+  });
+
   it('rejects malformed TCX content with a typed error', () => {
     const cases = [
       `<TrainingCenterDatabase><Activities></Activities></TrainingCenterDatabase>`,

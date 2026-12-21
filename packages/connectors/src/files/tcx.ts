@@ -10,6 +10,7 @@ import {
   pathDistanceMetres,
   positiveNumber,
   roundedMean,
+  sumHrZoneSeconds,
   timestampMs,
   weightedMean,
   type GeoPoint,
@@ -69,11 +70,12 @@ function lapValue(lap: unknown, childName: string): number | undefined {
 }
 
 function buildActivityDraft(
-  trackpointNodes: readonly unknown[],
+  trackPointGroups: readonly (readonly unknown[])[],
   activity: unknown,
   context: ParseContext,
 ): WorkoutDraft {
-  const trackpoints = trackpointNodes.map(parseTrackpoint);
+  const tracks = trackPointGroups.map((nodes) => nodes.map(parseTrackpoint));
+  const trackpoints = tracks.flat();
   for (let index = 1; index < trackpoints.length; index += 1) {
     const previous = trackpoints[index - 1];
     const current = trackpoints[index];
@@ -119,14 +121,14 @@ function buildActivityDraft(
   const pointDistances = trackpoints
     .map((point) => point.distanceM)
     .filter((value): value is number => value !== undefined);
-  const positionedPoints = trackpoints
-    .map((point) => point.position)
-    .filter((value): value is GeoPoint => value !== undefined);
+  const positionedTrackDistance = tracks.reduce((sum, track) => {
+    const positions = track
+      .map((point) => point.position)
+      .filter((value): value is GeoPoint => value !== undefined);
+    return sum + pathDistanceMetres(positions);
+  }, 0);
   const measuredDistance =
-    lapDistance > 0
-      ? lapDistance
-      : (maxValue(pointDistances) ??
-        (positionedPoints.length > 1 ? pathDistanceMetres(positionedPoints) : 0));
+    lapDistance > 0 ? lapDistance : (maxValue(pointDistances) ?? positionedTrackDistance);
 
   const lapHeartRateEntries = laps
     .map((lap) => {
@@ -172,6 +174,9 @@ function buildActivityDraft(
   const powers = trackpoints
     .map((point) => point.powerW)
     .filter((value): value is number => value !== undefined);
+  const elevationGains = tracks
+    .map((track) => elevationGainMetres(track.map((point) => point.elevationM)))
+    .filter((value): value is number => value !== undefined);
 
   return {
     sport: mapSportToken(xmlAttr(activity, 'Sport')),
@@ -179,15 +184,20 @@ function buildActivityDraft(
     endMs,
     movingS: lapDurationS !== undefined && lapDurationS > 0 ? lapDurationS : undefined,
     distanceM: measuredDistance > 0 ? measuredDistance : undefined,
-    elevationGainM: elevationGainMetres(trackpoints.map((point) => point.elevationM)),
+    elevationGainM:
+      elevationGains.length > 0 ? elevationGains.reduce((sum, value) => sum + value, 0) : undefined,
     energyKJ: calories > 0 ? Math.round(calories * 4.184) : undefined,
     avgHr,
     maxHr,
     avgPowerW: roundedMean(powers),
     avgCadence,
-    hrZoneSeconds: hrZoneSeconds(
-      trackpoints.map((point) => ({ timeMs: point.timeMs, heartRate: point.heartRate })),
-      context.hrZoneThresholdsBpm,
+    hrZoneSeconds: sumHrZoneSeconds(
+      tracks.map((track) =>
+        hrZoneSeconds(
+          track.map((point) => ({ timeMs: point.timeMs, heartRate: point.heartRate })),
+          context.hrZoneThresholdsBpm,
+        ),
+      ),
     ),
   };
 }
@@ -198,10 +208,10 @@ export function parseTcxRoot(root: unknown, context: ParseContext): WorkoutDraft
     throw new FileImportError('malformed_file', 'The TCX file contains no activity.');
   }
   return activities.map((activity) => {
-    const pointNodes = xmlChildren(activity, 'Lap').flatMap((lap) =>
-      xmlChildren(lap, 'Track').flatMap((track) => xmlChildren(track, 'Trackpoint')),
-    );
-    return buildActivityDraft(pointNodes, activity, context);
+    const trackPointGroups = xmlChildren(activity, 'Lap')
+      .flatMap((lap) => xmlChildren(lap, 'Track').map((track) => xmlChildren(track, 'Trackpoint')))
+      .filter((points) => points.length > 0);
+    return buildActivityDraft(trackPointGroups, activity, context);
   });
 }
 

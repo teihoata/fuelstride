@@ -10,6 +10,7 @@ import {
   positiveNumber,
   nonNegativeNumber,
   roundedMean,
+  sumHrZoneSeconds,
   timestampMs,
   weightedMean,
 } from '../../src/files/shared.js';
@@ -130,5 +131,9 @@ describe('shared file import helpers', () => {
         thresholds,
       ),
     ).toEqual([10, 10, 10, 10, 0]);
+    expect(sumHrZoneSeconds([undefined, undefined])).toBeUndefined();
+    expect(sumHrZoneSeconds([[10, 0, 0, 0, 0], undefined, [0, 0.5, 2.5, 0, 0]])).toEqual([
+      10, 0.5, 2.5, 0, 0,
+    ]);
   });
 });
