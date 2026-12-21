@@ -108,7 +108,16 @@ private struct ErrorCodeCase: Sendable {
         }
     }
 
-    @Test func refreshIsSingleFlightAcrossConcurrentRequests() async throws {
+    private struct RefreshScenario {
+        let client: APIClient
+        let transport: StubTransport
+        let store: GatedTokenStore
+        let initialResponseGate: AsyncGate
+        let refreshResponseGate: AsyncGate
+        let callerCount: Int
+    }
+
+    private func makeRefreshScenario() throws -> RefreshScenario {
         let meData = try FixtureLoader.data(named: "get-me.response.json")
         let callerCount = 24
         let initialResponseGate = AsyncGate()
@@ -132,33 +141,44 @@ private struct ErrorCodeCase: Sendable {
             tokens: AuthTokens(accessToken: "old-access", refreshToken: "refresh-1")
         )
         let client = APIClient(baseURL: baseURL, transport: transport, tokenStore: store)
+        return RefreshScenario(
+            client: client,
+            transport: transport,
+            store: store,
+            initialResponseGate: initialResponseGate,
+            refreshResponseGate: refreshResponseGate,
+            callerCount: callerCount
+        )
+    }
 
+    @Test func refreshIsSingleFlightAcrossConcurrentRequests() async throws {
+        let scenario = try makeRefreshScenario()
         let results = await withTaskGroup(of: APIResult<MeResponse>.self) { group in
-            for _ in 0..<callerCount {
-                group.addTask { await client.getMe() }
+            for _ in 0..<scenario.callerCount {
+                group.addTask { await scenario.client.getMe() }
             }
             // Hold every first request until all callers have sent the old token.
             await waitForCondition {
-                transport.requests.filter {
+                scenario.transport.requests.filter {
                     $0.url?.path == "/v1/me"
                         && $0.value(forHTTPHeaderField: "Authorization") == "Bearer old-access"
-                }.count == callerCount
+                }.count == scenario.callerCount
             }
-            store.closeGate()
-            initialResponseGate.open()
+            scenario.store.closeGate()
+            scenario.initialResponseGate.open()
             // The unfixed coordinator suspends every caller at this token load before
             // recording a refresh task; the fixed one records the task first.
             await waitForCondition {
-                if store.gatedLoadCount == callerCount {
+                if scenario.store.gatedLoadCount == scenario.callerCount {
                     return true
                 }
-                return await client.authCoordinator.isRefreshing
+                return await scenario.client.authCoordinator.isRefreshing
             }
-            store.openGate()
+            scenario.store.openGate()
             await waitForCondition {
-                transport.requests.contains { $0.url?.path == "/v1/auth/refresh" }
+                scenario.transport.requests.contains { $0.url?.path == "/v1/auth/refresh" }
             }
-            refreshResponseGate.open()
+            scenario.refreshResponseGate.open()
             var results: [APIResult<MeResponse>] = []
             for await result in group {
                 results.append(result)
@@ -166,9 +186,11 @@ private struct ErrorCodeCase: Sendable {
             return results
         }
 
-        #expect(results.count == callerCount)
+        #expect(results.count == scenario.callerCount)
         #expect(results.allSatisfy { $0.value != nil })
-        let refreshRequests = transport.requests.filter { $0.url?.path == "/v1/auth/refresh" }
+        let refreshRequests = scenario.transport.requests.filter {
+            $0.url?.path == "/v1/auth/refresh"
+        }
         #expect(refreshRequests.count == 1)
         let firstRefresh = try #require(refreshRequests.first)
         let body = try StrictJSONDecoder().decode(
@@ -176,7 +198,7 @@ private struct ErrorCodeCase: Sendable {
             from: try requireBody(firstRefresh)
         )
         #expect(body.refreshToken == "refresh-1")
-        let saved = try #require(try await store.loadTokens())
+        let saved = try #require(try await scenario.store.loadTokens())
         #expect(saved.accessToken == "new-access")
         #expect(saved.refreshToken == "refresh-2")
     }
