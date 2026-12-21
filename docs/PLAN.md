@@ -14,7 +14,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T03 iOS app scaffold
 - [x] T04 Core domain schemas
 - [ ] T05 API contracts and fixtures
-- [ ] T06 Design token generator
+- [x] T06 Design token generator
 
 ### Server
 - [ ] T07 API foundation
@@ -22,10 +22,10 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T09 Nutrition engine
 - [ ] T10 Grocery engine
 - [x] T11 Provider adapter framework
-- [ ] T12 WHOOP and Polar adapters
-- [ ] T13 Withings and Google Health
-- [ ] T14 Garmin and Strava adapters
-- [ ] T15 Workout file import
+- [x] T12 WHOOP and Polar adapters
+- [x] T13 Withings and Google Health
+- [x] T14 Garmin and Strava adapters
+- [x] T15 Workout file import
 - [ ] T16 AI plan generators
 - [ ] T17 AI coach agent
 - [ ] T18 Ingest and data routes
