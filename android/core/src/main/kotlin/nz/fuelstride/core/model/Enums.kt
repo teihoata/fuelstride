@@ -654,18 +654,6 @@ public enum class AccessTokenScope {
 }
 
 @Serializable
-public enum class IngestRecordKind {
-    @SerialName("workout")
-    WORKOUT,
-
-    @SerialName("sample")
-    SAMPLE,
-
-    @SerialName("sleep")
-    SLEEP
-}
-
-@Serializable
 public enum class ReceiptMediaType {
     @SerialName("image/jpeg")
     JPEG,
