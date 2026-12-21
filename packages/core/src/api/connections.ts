@@ -29,7 +29,7 @@ export const ConnectionStartResponseSchema = z.strictObject({
 });
 
 export const ConnectionCallbackQuerySchema = z
-  .strictObject({
+  .looseObject({
     code: NonEmptyString.optional(),
     state: NonEmptyString,
     error: NonEmptyString.optional(),

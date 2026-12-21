@@ -259,6 +259,13 @@ describe('API connection schemas', () => {
     rejects(ConnectionStartResponseSchema, { authorizationUrl: 'not a url', state: 'x' });
     accepts(ConnectionCallbackQuerySchema, { code: 'code', state: 'state' });
     accepts(ConnectionCallbackQuerySchema, { error: 'access_denied', state: 'state' });
+    accepts(ConnectionCallbackQuerySchema, {
+      code: 'code',
+      state: 'state',
+      scope: 'sleep readiness',
+      authuser: '0',
+      session_state: 'opaque',
+    });
     rejects(ConnectionCallbackQuerySchema, { state: 'state' });
     accepts(WebhookBodySchema, { event: 'sleep.updated', value: 1 });
   });
