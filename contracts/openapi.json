@@ -902,7 +902,7 @@
             "content": {
               "text/event-stream": {
                 "schema": {
-                  "$ref": "#/components/schemas/CoachStreamEvent"
+                  "$ref": "#/components/schemas/CoachStreamEvents"
                 }
               }
             }

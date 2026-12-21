@@ -87,7 +87,6 @@ import {
   RetailerListResponseSchema,
 } from './grocery.js';
 import {
-  CoachStreamEventSchema,
   CoachStreamEventsSchema,
   CoachThreadCreateBodySchema,
   CoachThreadDetailSchema,
@@ -134,8 +133,6 @@ export interface RouteResponse {
   readonly description: string;
   readonly schema?: z.ZodType;
   readonly contentType?: string;
-  /** For an event stream, the schema of one event inside the response body. */
-  readonly itemSchema?: z.ZodType;
 }
 
 export interface RouteDefinition {
@@ -841,7 +838,6 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'Server-Sent Events stream of coach reply events',
       contentType: 'text/event-stream',
       schema: CoachStreamEventsSchema,
-      itemSchema: CoachStreamEventSchema,
     },
     errors: [...AI_ERRORS, 'not_found', 'upstream_error'],
   },

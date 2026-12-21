@@ -7,7 +7,7 @@ Everything in this folder except this README is generated from `packages/core/sr
 | --- | --- |
 | `openapi.json` | OpenAPI 3.1 for every route in `docs/ARCHITECTURE.md` §4, built from the route table and Zod's JSON Schema output (`docs/DECISIONS.md` D-06). |
 | `fixtures/<route-name>.request.json` | A valid request for one route, shaped `{ params?, query?, body? }` with only the parts that route accepts. |
-| `fixtures/<route-name>.response.json` | A valid response body for one route. For `POST /v1/coach/threads/:id/messages` it is an ordered array of Server-Sent Event payloads, each matching the `CoachStreamEvent` union. |
+| `fixtures/<route-name>.response.json` | A valid response body for one route. For `POST /v1/coach/threads/:id/messages` it is the ordered array described by `CoachStreamEvents`: one `CoachStreamEvent` payload per Server-Sent Event (`text_delta`, `tool_activity`, `proposal`, `done`, `error`). |
 | `fixtures/index.json` | Lists every fixture with its route, method, path, kind and the name of the schema it validates against. |
 
 The source of truth is the typed route table in `packages/core/src/api/routes.ts`, the request and
@@ -25,7 +25,8 @@ The Android and iOS model tests mirror the contract in hand-written Kotlin and S
 2. For each entry, load `fixtures/<file>` and decode it into the model for `schema`, rejecting
    unknown and missing fields. The request fixture validates the app's request encoding (path
    params, query, body) and the response fixture validates its response decoding. For the coach
-   stream, decode every event in the response array against the discriminated `CoachStreamEvent`
+   stream, the `text/event-stream` response references `CoachStreamEvents`, an array of
+   `CoachStreamEvent` items; decode every event in the response fixture against the discriminated
    union (`text_delta`, `tool_activity`, `proposal`, `done`, `error`).
 3. Use `openapi.json` for route methods, paths, auth (`sessionAuth` bearer JWT or
    `accessTokenAuth` bearer personal access token), status codes, error codes and cursor paginated

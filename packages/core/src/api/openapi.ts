@@ -120,14 +120,10 @@ function operationFor(route: RouteDefinition): Record<string, unknown> {
   ];
   const success: Record<string, unknown> = { description: route.response.description };
   if (route.response.schema) {
-    let bodySchema: Record<string, unknown>;
-    if (route.response.contentType === 'text/event-stream' && route.response.itemSchema) {
-      bodySchema = schemaReference(route.response.itemSchema);
-    } else {
-      bodySchema = schemaReference(route.response.schema);
-    }
     success.content = {
-      [route.response.contentType ?? 'application/json']: { schema: bodySchema },
+      [route.response.contentType ?? 'application/json']: {
+        schema: schemaReference(route.response.schema),
+      },
     };
   }
   const operation: Record<string, unknown> = {

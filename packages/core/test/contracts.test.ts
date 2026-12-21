@@ -125,7 +125,7 @@ describe('API route table', () => {
       expect(route.errors.length).toBeGreaterThan(0);
       expect(new Set(route.errors).size).toBe(route.errors.length);
       for (const code of route.errors) expect(ERROR_CODES).toContain(code);
-      for (const schema of [route.request.body, route.response.schema, route.response.itemSchema]) {
+      for (const schema of [route.request.body, route.response.schema]) {
         if (schema) {
           expect(() => apiSchemaName(schema)).not.toThrow();
         }
@@ -258,15 +258,21 @@ describe('OpenAPI document', () => {
     expect(health.security).toEqual([]);
   });
 
-  it('uses the event union item schema for the coach stream', () => {
+  it('uses the coach stream array schema whose items are the event union', () => {
     const send = paths['/v1/coach/threads/{id}/messages']?.post as {
       responses: {
         '200': { content: Record<string, { schema: { $ref: string } }> };
       };
     };
     expect(send.responses['200'].content['text/event-stream']?.schema.$ref).toBe(
-      '#/components/schemas/CoachStreamEvent',
+      '#/components/schemas/CoachStreamEvents',
     );
+    const events = components.schemas.CoachStreamEvents as {
+      type: string;
+      items: { $ref: string };
+    };
+    expect(events.type).toBe('array');
+    expect(events.items.$ref).toBe('#/components/schemas/CoachStreamEvent');
     const event = components.schemas.CoachStreamEvent as Record<string, unknown>;
     expect(event.oneOf).toBeDefined();
   });
