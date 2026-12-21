@@ -129,3 +129,16 @@ manufacturer equivalents).
 `material-icons-extended` is frozen at 1.7.8 and carries Material Icons rather than Material
 Symbols. `FuelstrideSymbols` maps the icons the app uses from Material Symbols Rounded 24dp SVG
 paths (Apache 2.0), keeping the mapping in one file without shipping a variable font.
+
+## D-19 Sign-in secrets hashed at rest and Resend for sign-in email (21/12/2026)
+
+Email one-time codes are six digits, expire after 10 minutes and allow 5 attempts. Only an
+HMAC-SHA256 hash keyed by `JWT_SECRET` and bound to the email is stored, so a database dump cannot
+be brute-forced offline. Refresh tokens are 256-bit opaque random values stored as SHA-256 hashes,
+rotated on every use; a just-rotated token may be retried within a 30-second grace window so a
+concurrent mobile retry does not end the session, and presenting it after that revokes the whole
+family. Outbound email goes
+through an `EmailSender` port: `EMAIL_PROVIDER=log` writes a masked message for local development,
+and `EMAIL_PROVIDER=resend` sends through Resend's HTTP API with `RESEND_API_KEY` and `EMAIL_FROM`.
+In production email stays off with one startup warning and `503 feature_unavailable` on its routes
+until configured, like other optional features.

@@ -10,15 +10,23 @@
     "start": "node dist/server.js",
     "build": "tsc -b tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@fuelstride/core": "*",
     "@hono/node-server": "^2.1.13",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.4",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.16"
   }
 }
