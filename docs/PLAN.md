@@ -33,7 +33,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T20 Training plan API
 - [x] T21 Nutrition and meals API
 - [x] T22 Grocery and prices API
-- [ ] T23 Coach chat API
+- [x] T23 Coach chat API
 - [x] T24 MCP server and tokens
 - [x] T25 Server deploy and ops
 - [ ] T26 API authorisation audit
