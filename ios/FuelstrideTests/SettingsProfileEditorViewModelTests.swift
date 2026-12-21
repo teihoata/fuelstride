@@ -102,7 +102,7 @@ import Testing
         #expect(editor.savedResponse?.user == me.user)
     }
 
-    @Test func clearingAnExistingFieldStaysValidated() throws {
+    @Test func clearingAnExistingFieldStaysValidated() async throws {
         let service = fakeSettingsService()
         let editor = try makeEditor(service: service)
         editor.birthYear = ""

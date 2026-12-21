@@ -86,11 +86,11 @@ import Testing
     @Test func factoriesShareDependencies() {
         let service = fakeSettingsService()
         let model = makeModel(service: service)
-        #expect(model.makeAccountModel() is SettingsAccountViewModel)
-        #expect(model.makeConnectionsModel() is SettingsConnectionsViewModel)
-        #expect(model.makePrivacyModel() is SettingsPrivacyViewModel)
-        #expect(model.makeAgentsModel() is SettingsAgentsViewModel)
-        #expect(model.makeAppearanceModel() is SettingsAppearanceViewModel)
+        #expect(model.makeAccountModel().state == .loading)
+        #expect(model.makeConnectionsModel().state == .loading)
+        #expect(model.makePrivacyModel().state == .loading)
+        #expect(model.makeAgentsModel().state == .loading)
+        #expect(model.makeAppearanceModel().state == .loading)
         #expect(!model.aboutContent.versionText.isEmpty)
     }
 }
