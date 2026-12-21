@@ -7,6 +7,8 @@ export * from './ids.js';
 export * from './oauth.js';
 export * from './oura/index.js';
 export * from './parse.js';
+export * from './polar/index.js';
 export * from './registry.js';
 export * from './types.js';
+export * from './whoop/index.js';
 export * from './withings/index.js';

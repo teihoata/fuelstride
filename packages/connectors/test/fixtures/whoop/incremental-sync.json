@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "/v2/cycle?start=2026-12-20T00:00:00.000Z&end=2026-12-21T08:00:00.000Z&limit=25",
+    "response": {
+      "body": { "records": [], "next_token": null }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v2/recovery?start=2026-12-20T00:00:00.000Z&end=2026-12-21T08:00:00.000Z&limit=25",
+    "response": {
+      "body": { "records": [], "next_token": null }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v2/activity/sleep?start=2026-12-20T00:00:00.000Z&end=2026-12-21T08:00:00.000Z&limit=25",
+    "response": {
+      "body": { "records": [], "next_token": null }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v2/activity/workout?start=2026-12-20T00:00:00.000Z&end=2026-12-21T08:00:00.000Z&limit=25",
+    "response": {
+      "body": { "records": [], "next_token": null }
+    }
+  }
+]

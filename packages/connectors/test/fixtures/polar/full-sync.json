@@ -1,0 +1,147 @@
+[
+  {
+    "method": "GET",
+    "url": "/v3/exercises",
+    "response": {
+      "body": [
+        {
+          "id": "2AC312F",
+          "upload_time": "2026-12-20T07:00:00.000Z",
+          "polar_user": "https://www.polaraccesslink.com/v3/users/2278512",
+          "device": "Polar Grit X",
+          "start_time": "2026-12-20T06:00:00",
+          "start_time_utc_offset": 780,
+          "duration": "PT50M",
+          "calories": 350,
+          "distance": 10000,
+          "heart_rate": { "average": 139, "maximum": 171 },
+          "training_load": 88.5,
+          "sport": "RUNNING",
+          "detailed_sport_info": "RUNNING"
+        },
+        {
+          "id": "YOGA01",
+          "device": "  ",
+          "start_time": "2026-12-19T08:00:00",
+          "start_time_utc_offset": 0,
+          "duration": "PT45M30S",
+          "calories": null,
+          "distance": null,
+          "heart_rate": { "average": null, "maximum": null },
+          "training_load": null,
+          "sport": "OTHER",
+          "detailed_sport_info": "YOGA"
+        },
+        {
+          "id": "MYSTERY1",
+          "start_time": "2026-12-19T10:00:00",
+          "start_time_utc_offset": 0,
+          "duration": "PT15M",
+          "sport": "OTHER",
+          "detailed_sport_info": null
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/sleep",
+    "response": {
+      "body": {
+        "nights": [
+          {
+            "date": "2026-12-20",
+            "sleep_start_time": "2026-12-19T23:00:00+13:00",
+            "sleep_end_time": "2026-12-20T07:00:00+13:00",
+            "device_id": "1111AAAA",
+            "light_sleep": 12600,
+            "deep_sleep": 7200,
+            "rem_sleep": 7200,
+            "total_interruption_duration": 1800,
+            "sleep_score": 84,
+            "continuity": 4.2
+          },
+          {
+            "date": "2026-12-19",
+            "sleep_start_time": "2026-12-18T23:30:00+13:00",
+            "sleep_end_time": "2026-12-19T06:30:00+13:00",
+            "sleep_score": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/nightly-recharge",
+    "response": {
+      "body": {
+        "recharges": [
+          {
+            "date": "2026-12-20",
+            "heart_rate_avg": 58,
+            "beat_to_beat_avg": 816,
+            "heart_rate_variability_avg": 62,
+            "breathing_rate_avg": 14.2,
+            "nightly_recharge_status": 4,
+            "ans_charge": 1.5,
+            "ans_charge_status": 4
+          },
+          {
+            "date": "2026-12-19",
+            "heart_rate_avg": null,
+            "heart_rate_variability_avg": null,
+            "breathing_rate_avg": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/activities?from=2026-11-24&to=2026-12-21",
+    "response": {
+      "body": [
+        {
+          "start_time": "2026-12-20T00:00:00",
+          "end_time": "2026-12-20T23:59:59",
+          "active_duration": "PT1H20M",
+          "inactive_duration": "PT18H",
+          "daily_activity": 78.5,
+          "calories": 2300,
+          "active_calories": 420,
+          "steps": 8420,
+          "inactivity_alert_count": 1,
+          "distance_from_steps": 6100
+        },
+        {
+          "start_time": "2026-12-19T00:00:00",
+          "end_time": "2026-12-19T23:59:59",
+          "active_calories": null,
+          "steps": null
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/cardio-load",
+    "response": {
+      "body": [
+        {
+          "date": "2026-12-20",
+          "cardio_load_status": "PRODUCTIVE",
+          "cardio_load": 85.2,
+          "strain": 70.1,
+          "tolerance": 65,
+          "cardio_load_ratio": 1.08,
+          "cardio_load_level": { "very_low": 0.1, "low": 0.2, "medium": 0.3 }
+        },
+        {
+          "date": "2026-12-19",
+          "cardio_load_status": "LOAD_STATUS_NOT_AVAILABLE"
+        }
+      ]
+    }
+  }
+]
