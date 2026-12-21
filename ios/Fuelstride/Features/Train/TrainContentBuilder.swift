@@ -215,26 +215,19 @@ extension TrainViewModel {
             dailyDays = []
         }
         let volume = buildVolume(workouts: workouts)
+        let loadTrend = TrainingLoadTrend.fitnessFatigue(from: dailyDays)
         return TrainTrends(
             loadPoints: loadPoints,
-            fitnessPoints: ewmaPoints(days: dailyDays, timeConstantDays: 42),
-            fatiguePoints: ewmaPoints(days: dailyDays, timeConstantDays: 7),
+            fitnessPoints: loadTrend.fitness.map {
+                TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.value)
+            },
+            fatiguePoints: loadTrend.fatigue.map {
+                TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.value)
+            },
             volumePoints: volume.points,
             averageWeeklyLoadText: averageText,
             volumeUnit: volume.unit
         )
-    }
-
-    /// Rebuilds the documented 7-day (fatigue) and 42-day (fitness) EWMA from the
-    /// server-computed daily loads while the training insights contract carries weekly load only.
-    private func ewmaPoints(days: [DailySummary], timeConstantDays: Double) -> [TrendPoint] {
-        guard !days.isEmpty else { return [] }
-        let alpha = 1 - exp(-1 / timeConstantDays)
-        var value = 0.0
-        return days.map { day in
-            value += alpha * (day.load - value)
-            return TrendPoint(label: TrainingFormat.dateText(day.date), value: value)
-        }
     }
 
     private func buildVolume(workouts: [Workout]) -> (points: [TrendPoint], unit: String) {

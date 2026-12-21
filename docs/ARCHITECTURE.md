@@ -267,7 +267,9 @@ toolkit. Shared structure:
 - **Offline**: reads come from the local cache with a stale marker; writes (ticking a grocery item,
   completing a workout) apply optimistically and queue in the outbox.
 - **No business rules in the apps.** Training load, readiness, nutrition targets and price
-  estimates are computed by the server. The apps format and display.
+  estimates are computed by the server. The apps format and display. Until the training insights
+  route carries fitness and fatigue series, the iOS Train screen draws them from the
+  server-computed daily load in a display-only helper (D-20).
 - **Formatting** is centralised per app: metric units, kJ by default, `dd/mm/yyyy`, NZ dollars.
 
 ## 8. Quality bar

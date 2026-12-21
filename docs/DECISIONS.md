@@ -142,3 +142,13 @@ through an `EmailSender` port: `EMAIL_PROVIDER=log` writes a masked message for 
 and `EMAIL_PROVIDER=resend` sends through Resend's HTTP API with `RESEND_API_KEY` and `EMAIL_FROM`.
 In production email stays off with one startup warning and `503 feature_unavailable` on its routes
 until configured, like other optional features.
+
+## D-20 iOS fitness and fatigue trend from server daily load until insights carries it (21/12/2026)
+
+`GET /v1/insights/training` carries weekly load and planned load only (`TrainingInsightsResponse`),
+while the Train screen specification asks for a load, fitness and fatigue trend. Until the server
+contract adds acute (7-day) and chronic (42-day) series, the iOS app derives them for display from
+the server-computed `DailySummary.load` using the documented Banister EWMA formula, in the pure,
+unit-tested `TrainingLoadTrend` helper in `FuelstrideKit`. Nothing else reads it: no plan,
+readiness score or recommendation uses it, and it is replaced by the server series when the
+contract adds them.

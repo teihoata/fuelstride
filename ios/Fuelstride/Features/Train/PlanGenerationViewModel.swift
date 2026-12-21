@@ -71,10 +71,11 @@ final class PlanGenerationViewModel {
         guard let service, case .goal(let summary) = state else { return }
         actionError = nil
         state = .generating("Asking for a new plan…")
-        let result = await service.generateTrainingPlan(goalId: summary.id)
+        let goalId = summary.id
+        let result = await service.generateTrainingPlan(goalId: goalId)
         switch result {
         case .success(let accepted):
-            await pollJob(id: accepted.jobId, service: service)
+            await pollJob(id: accepted.jobId, service: service, goalId: goalId)
         case .offline:
             state = .error(.offline)
         case .failure(let error):
@@ -107,7 +108,7 @@ final class PlanGenerationViewModel {
         }
     }
 
-    private func pollJob(id: String, service: any TrainServicing) async {
+    private func pollJob(id: String, service: any TrainServicing, goalId: String) async {
         for attempt in 0..<maxPollAttempts {
             if attempt > 0 {
                 await pollDelay()
@@ -127,7 +128,7 @@ final class PlanGenerationViewModel {
                 case .running:
                     state = .generating("Building your plan…")
                 case .succeeded:
-                    await loadProposal(service: service)
+                    await loadProposal(service: service, goalId: goalId)
                     return
                 case .failed:
                     let message = job.error?.message ?? "The plan could not be generated."
@@ -142,23 +143,31 @@ final class PlanGenerationViewModel {
         )))
     }
 
-    private func loadProposal(service: any TrainServicing) async {
+    private func loadProposal(service: any TrainServicing, goalId: String) async {
         let query = ProposalListQuery(limit: 20, kind: .trainingPlan, status: .pending)
-        var proposal: Proposal?
+        var proposals: [Proposal] = []
         var streamError: LoadError?
         for await update in service.proposals(query: query) {
             switch update {
             case .loading:
                 break
             case .empty:
-                break
+                proposals = []
             case .error(let error):
                 streamError = error
             case .content(let page, _):
-                proposal = page.items.first { $0.status == .pending } ?? page.items.first
+                proposals = page.items.filter { $0.status == .pending }
             }
         }
-        if let proposal {
+        let matching = proposals.compactMap { proposal -> Proposal? in
+            guard let plan = try? StrictJSONDecoder().decode(TrainingPlan.self, from: proposal.payload),
+                  plan.goalId == goalId
+            else {
+                return nil
+            }
+            return proposal
+        }
+        if let proposal = matching.max(by: { $0.id < $1.id }) {
             applyProposal(proposal)
         } else if let streamError {
             state = .error(streamError)

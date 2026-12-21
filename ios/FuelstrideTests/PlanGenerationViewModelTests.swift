@@ -164,6 +164,44 @@ final class PlanStateRecorder: @unchecked Sendable {
         #expect(service.proposalQueries.last?.status == .pending)
     }
 
+    @Test func generationPicksNewestMatchingPendingProposal() async throws {
+        let service = FakeTrainService()
+        service.generateResult = try acceptedJob()
+        service.jobResponses = [.success(try TestTrainFixtures.job(status: "succeeded"))]
+        let payload = try planPayload()
+        let otherPayload = payload.replacingOccurrences(
+            of: "\"goalId\":\"goal-1\"",
+            with: "\"goalId\":\"goal-2\""
+        )
+        #expect(otherPayload != payload)
+        let older = try TestFixtures.proposal(
+            id: "01936c8e-1c2a-7000-8000-000000000001",
+            summary: "Older plan",
+            payload: payload
+        )
+        let otherGoal = try TestFixtures.proposal(
+            id: "01936c8e-1c2a-7000-8000-000000000099",
+            summary: "Other goal plan",
+            payload: otherPayload
+        )
+        let newer = try TestFixtures.proposal(
+            id: "01936c8e-1c2a-7000-8000-000000000050",
+            summary: "Matching plan",
+            payload: payload
+        )
+        service.proposalsStream = TestFixtures.stream([
+            .content(TestFixtures.proposalsPage([older, otherGoal, newer]), isStale: false)
+        ])
+        let model = try await modelWithGoal(service)
+        await model.generate()
+        guard case .review(let review) = model.state else {
+            Issue.record("Expected review state")
+            return
+        }
+        #expect(review.proposalId == "01936c8e-1c2a-7000-8000-000000000050")
+        #expect(review.summary == "Matching plan")
+    }
+
     @Test func generateOfflineShowsOfflineError() async throws {
         let service = FakeTrainService()
         service.generateResult = .offline
