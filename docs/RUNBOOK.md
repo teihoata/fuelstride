@@ -81,12 +81,14 @@ Back up the `.env` secrets (or keep them in a secret manager). In particular,
 
 ## First deploy
 
-### On a fresh host with Docker Compose
+### From the source tree with Docker Compose
 
-1. Get the repository on the server (or copy `docker-compose.yml` beside the `.env` file), then
-   create `.env` with fresh secrets:
+This path builds the image on the host and needs the repository on the server.
+
+1. Clone the repository and create `.env` with fresh secrets:
 
    ```sh
+   git clone https://github.com/teihoata/fuelstride.git /srv/fuelstride
    cd /srv/fuelstride
    {
      printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 16)"
@@ -127,12 +129,21 @@ Back up the `.env` secrets (or keep them in a secret manager). In particular,
 ### Deploying the published image on a server
 
 The workflow pushes `ghcr.io/<owner>/fuelstride:latest` and an immutable `:<commit-sha>` tag for
-every push to `main`.
+every push to `main` that touches the server or workflow paths. This path needs no source tree or
+Dockerfile on the server: only `docker-compose.yml` and `.env` beside each other.
 
-1. Create `.env` as above and add the image reference:
+1. Copy `docker-compose.yml` to `/srv/fuelstride`, create `.env` with fresh secrets as above, and
+   add the image reference:
 
    ```sh
-   echo 'API_IMAGE=ghcr.io/teihoata/fuelstride:latest' >> .env
+   cd /srv/fuelstride
+   {
+     printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 16)"
+     printf 'JWT_SECRET=%s\n' "$(openssl rand -base64 48)"
+     printf 'TOKEN_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)"
+     printf 'API_IMAGE=%s\n' 'ghcr.io/teihoata/fuelstride:latest'
+   } > .env
+   chmod 600 .env
    ```
 
 2. Log in to GitHub Container Registry if the package is private (a personal access token with
