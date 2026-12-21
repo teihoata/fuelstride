@@ -597,6 +597,18 @@ public enum class JobStatus {
 }
 
 @Serializable
+public enum class IngestRecordKind {
+    @SerialName("workout")
+    WORKOUT,
+
+    @SerialName("sample")
+    SAMPLE,
+
+    @SerialName("sleep")
+    SLEEP
+}
+
+@Serializable
 public enum class ImportFormat {
     @SerialName("fit")
     FIT,

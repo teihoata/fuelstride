@@ -156,10 +156,14 @@ public data class GoalUpdateBody(
 public data class GoalListResponse(public val items: List<Goal>, public val nextCursor: String?)
 
 @Serializable
+public data class IngestDeletion(public val kind: IngestRecordKind, public val sourceRecordId: String)
+
+@Serializable
 public data class IngestBatchBody(
     public val workouts: List<Workout>? = null,
     public val samples: List<MetricSample>? = null,
-    public val sleep: List<SleepSession>? = null
+    public val sleep: List<SleepSession>? = null,
+    public val deletions: List<IngestDeletion>? = null
 )
 
 @Serializable

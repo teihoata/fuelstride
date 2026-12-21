@@ -303,12 +303,16 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
 
     // Ingest
 
-    public suspend fun ingestBatch(request: IngestBatchRequest): ApiResult<IngestBatchResponse> = send(
+    public suspend fun ingestBatch(
+        request: IngestBatchRequest,
+        idempotencyKey: String? = null
+    ): ApiResult<IngestBatchResponse> = send(
         method = HttpMethod.Post,
         path = "/v1/ingest/batch",
         body = encode(IngestBatchBody.serializer(), request.body),
         auth = AuthMode.SESSION,
-        serializer = IngestBatchResponse.serializer()
+        serializer = IngestBatchResponse.serializer(),
+        extraHeaders = idempotencyKey?.let { listOf("Idempotency-Key" to it) }.orEmpty()
     )
 
     public suspend fun importFile(request: ImportFileRequest): ApiResult<JobAcceptedResponse> = send(
@@ -755,9 +759,12 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         serializer: KSerializer<R>,
         query: List<Pair<String, String>> = emptyList(),
         body: String? = null,
-        tokenOverride: String? = null
+        tokenOverride: String? = null,
+        extraHeaders: List<Pair<String, String>> = emptyList()
     ): ApiResult<R> {
-        val text = when (val result = execute(method, path, query, body, auth, tokenOverride)) {
+        val text = when (
+            val result = execute(method, path, query, body, auth, tokenOverride, extraHeaders)
+        ) {
             is ApiResult.Success -> result.data
             is ApiResult.Error -> return result
             is ApiResult.Offline -> return ApiResult.Offline
@@ -784,7 +791,8 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         query: List<Pair<String, String>>,
         body: String?,
         auth: AuthMode,
-        tokenOverride: String?
+        tokenOverride: String?,
+        extraHeaders: List<Pair<String, String>> = emptyList()
     ): ApiResult<String> {
         val token = when (auth) {
             AuthMode.SESSION -> session?.accessToken() ?: return unauthorized()
@@ -792,7 +800,7 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
             AuthMode.NONE -> null
         }
         return try {
-            var response = performRaw(method, path, query, body, auth, token)
+            var response = performRaw(method, path, query, body, auth, token, extraHeaders = extraHeaders)
             if (auth == AuthMode.SESSION && response.status == HttpStatusCode.Unauthorized) {
                 val failedBody = response.bodyAsText()
                 when (refreshSession(token)) {
@@ -802,7 +810,15 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
 
                     RefreshOutcome.Refreshed -> {
                         val refreshedToken = session?.accessToken() ?: return unauthorized()
-                        response = performRaw(method, path, query, body, auth, refreshedToken)
+                        response = performRaw(
+                            method,
+                            path,
+                            query,
+                            body,
+                            auth,
+                            refreshedToken,
+                            extraHeaders = extraHeaders
+                        )
                     }
                 }
             }
@@ -828,7 +844,8 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         body: String?,
         auth: AuthMode,
         token: String?,
-        streaming: Boolean = false
+        streaming: Boolean = false,
+        extraHeaders: List<Pair<String, String>> = emptyList()
     ): HttpResponse = httpClient.request {
         this.method = method
         url {
@@ -855,6 +872,7 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
             AuthMode.WEBHOOK ->
                 if (token != null) headers.append("X-Webhook-Signature", token)
         }
+        extraHeaders.forEach { (name, value) -> headers.append(name, value) }
     }
 
     private suspend fun refreshSession(failedAccessToken: String?): RefreshOutcome = refreshMutex.withLock {
