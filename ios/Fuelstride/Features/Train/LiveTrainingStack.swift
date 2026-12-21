@@ -8,7 +8,7 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
     let nutrition: NutritionRepository
     let account: AccountRepository
     let coach: CoachRepository
-    let connections: ConnectionsRepository
+    let connectionsRepository: ConnectionsRepository
 
     func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>> {
         training.daily(from: from, to: to)
@@ -55,7 +55,7 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
     }
 
     func connections() -> AsyncStream<Loadable<ConnectionListResponse>> {
-        connections.connections()
+        connectionsRepository.connections()
     }
 
     func workout(id: String) -> AsyncStream<Loadable<Workout>> {
@@ -89,7 +89,7 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
 
 /// Builds the app's API client, SwiftData stores and repositories once for Today and Train.
 @MainActor
-enum LiveTrainingStack {
+final class LiveTrainingStack {
     static let shared = LiveTrainingStack()
 
     let service: LiveTrainingService
@@ -108,7 +108,7 @@ enum LiveTrainingStack {
             nutrition: NutritionRepository(api: api, cache: cache),
             account: AccountRepository(api: api, cache: cache),
             coach: CoachRepository(api: api, cache: cache),
-            connections: ConnectionsRepository(api: api, cache: cache)
+            connectionsRepository: ConnectionsRepository(api: api, cache: cache)
         )
     }
 }
