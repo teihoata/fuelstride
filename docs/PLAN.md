@@ -48,7 +48,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] A06 Android Fuel screens
 - [x] A07 Android Shop screens
 - [x] A08 Android Coach chat
-- [ ] A09 Android Settings screens
+- [x] A09 Android Settings screens
 - [ ] A10 Android release readiness
 
 ### iOS
