@@ -297,14 +297,40 @@ export async function ingestBatch(
     }
 
     if (idempotencyKey !== undefined) {
-      await executor.insert(ingestIdempotencyKeys).values({
-        id: uuidv7(now.getTime()),
-        userId,
-        idempotencyKey,
-        requestHash,
-        response: counts,
-        createdAt: now,
-      });
+      const inserted = await executor
+        .insert(ingestIdempotencyKeys)
+        .values({
+          id: uuidv7(now.getTime()),
+          userId,
+          idempotencyKey,
+          requestHash,
+          response: counts,
+          createdAt: now,
+        })
+        .onConflictDoNothing({
+          target: [ingestIdempotencyKeys.userId, ingestIdempotencyKeys.idempotencyKey],
+        })
+        .returning({ id: ingestIdempotencyKeys.id });
+      if (inserted.length === 0) {
+        const winner = await executor
+          .select()
+          .from(ingestIdempotencyKeys)
+          .where(
+            and(
+              eq(ingestIdempotencyKeys.userId, userId),
+              eq(ingestIdempotencyKeys.idempotencyKey, idempotencyKey),
+            ),
+          )
+          .limit(1);
+        const existing = winner[0];
+        if (existing === undefined || existing.requestHash !== requestHash) {
+          throw new ApiError(
+            'validation_error',
+            'This Idempotency-Key was already used for a different batch.',
+          );
+        }
+        return existing.response;
+      }
     }
     return counts;
   });

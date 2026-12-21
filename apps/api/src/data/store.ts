@@ -133,7 +133,7 @@ export async function loadHealthData(
   if (query.start !== undefined) {
     workoutFilters.push(gte(workouts.startTime, query.start));
     sampleFilters.push(gte(metricSamples.startTime, query.start));
-    sleepFilters.push(gte(sleepSessions.startTime, query.start));
+    sleepFilters.push(gte(sleepSessions.endTime, query.start));
   }
   if (query.end !== undefined) {
     workoutFilters.push(lte(workouts.startTime, query.end));
