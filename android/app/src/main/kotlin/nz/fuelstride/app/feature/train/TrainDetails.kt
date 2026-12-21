@@ -242,12 +242,8 @@ internal fun WorkoutDetailScreen(workout: Workout, zone: ZoneId, onBack: () -> U
                             colorRole = Role.OnSurfaceVariant
                         )
                     } else {
-                        // ZoneBar weights every segment; a zero-length zone would crash the Row weight.
-                        val weights = List(ZONE_COUNT) { index ->
-                            zones.getOrElse(index) { 0.0 }.coerceAtLeast(MIN_VISIBLE_ZONE_SECONDS).toFloat()
-                        }
                         ZoneBar(
-                            zoneSeconds = weights,
+                            zoneSeconds = zones.map { it.toFloat() },
                             modifier = Modifier.padding(top = 12.dp),
                             label = "Heart rate zones"
                         )
@@ -275,6 +271,3 @@ private fun workoutDetailTitle(workout: Workout): String {
     val distance = workout.distanceM?.let { " · ${formatDistance(it)}" }.orEmpty()
     return "${sportLabel(workout.sport)}$distance"
 }
-
-private const val ZONE_COUNT: Int = 5
-private const val MIN_VISIBLE_ZONE_SECONDS: Double = 0.001

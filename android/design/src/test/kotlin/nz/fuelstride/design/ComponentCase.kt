@@ -387,6 +387,14 @@ internal val componentCases: List<ComponentCase> = listOf(
         content = { ZoneBar(zoneSeconds = listOf(300f, 900f, 600f, 240f, 60f)) }
     ),
     ComponentCase(
+        name = "zone-bar-empty",
+        semantics = hasContentDescription(
+            "Heart rate zones. Zone 1 25 percent, Zone 2 0 percent, Zone 3 50 percent, " +
+                "Zone 4 20 percent, Zone 5 5 percent."
+        ),
+        content = { ZoneBar(zoneSeconds = listOf(300f, 0f, 600f, 240f, 60f)) }
+    ),
+    ComponentCase(
         name = "macro-bar",
         semantics = hasContentDescription(
             "Macros. Protein 132 grams, carbohydrate 248 grams, fat 71 grams."

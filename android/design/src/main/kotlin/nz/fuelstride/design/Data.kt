@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -313,9 +314,11 @@ public fun TrendChart(
 @Composable
 public fun ZoneBar(zoneSeconds: List<Float>, modifier: Modifier = Modifier, label: String = "Heart rate zones") {
     val dark = LocalDarkTheme.current
-    val zones = List(5) { index -> max(zoneSeconds.getOrElse(index) { 0f }, 0f) }
+    val zones = List(5) { index ->
+        val seconds = zoneSeconds.getOrElse(index) { 0f }
+        if (seconds.isFinite() && seconds > 0f) seconds else 0f
+    }
     val total = zones.sum()
-    val weights = if (total > 0f) zones else List(5) { 1f }
     val colors = listOf(
         GeneratedTokens.HeartRateZones.zone1,
         GeneratedTokens.HeartRateZones.zone2,
@@ -338,21 +341,37 @@ public fun ZoneBar(zoneSeconds: List<Float>, modifier: Modifier = Modifier, labe
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = summary }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(16.dp)
-                .clip(FuelstrideTokens.fullShape),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            weights.forEachIndexed { index, weight ->
-                Box(
-                    modifier = Modifier
-                        .weight(weight)
-                        .fillMaxHeight()
-                        .background(colors[index])
-                )
+        if (total > 0f) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .clip(FuelstrideTokens.fullShape),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                zones.forEachIndexed { index, seconds ->
+                    if (seconds > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .weight(seconds)
+                                .fillMaxHeight()
+                                .background(colors[index])
+                                .testTag(ZONE_SEGMENT_TAG)
+                        )
+                    }
+                }
             }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHighest,
+                        FuelstrideTokens.fullShape
+                    )
+                    .testTag(ZONE_TRACK_TAG)
+            )
         }
         Row(
             modifier = Modifier
@@ -381,6 +400,9 @@ public fun ZoneBar(zoneSeconds: List<Float>, modifier: Modifier = Modifier, labe
         }
     }
 }
+
+private const val ZONE_SEGMENT_TAG: String = "zone-segment"
+private const val ZONE_TRACK_TAG: String = "zone-track"
 
 /**
  * A stacked protein, carbohydrate and fat bar using the fixed macro data colours, with a legend.
