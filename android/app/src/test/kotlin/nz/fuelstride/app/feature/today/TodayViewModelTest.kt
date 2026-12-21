@@ -1,0 +1,356 @@
+package nz.fuelstride.app.feature.today
+
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import nz.fuelstride.app.feature.train.MainDispatcherRule
+import nz.fuelstride.app.feature.train.SampleData
+import nz.fuelstride.core.model.ConnectionListResponse
+import nz.fuelstride.core.model.DailyResponse
+import nz.fuelstride.core.model.DailySummary
+import nz.fuelstride.core.model.ErrorCode
+import nz.fuelstride.core.model.MeResponse
+import nz.fuelstride.core.model.MealPlan
+import nz.fuelstride.core.model.MealPlanStatus
+import nz.fuelstride.core.model.NutritionTargetsResponse
+import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.ProposalListResponse
+import nz.fuelstride.core.model.Readiness
+import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.model.WorkoutListResponse
+import nz.fuelstride.core.network.ApiResult
+import nz.fuelstride.core.repository.LoadErrorKind
+import nz.fuelstride.core.repository.Loadable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+private fun <T> content(data: T, isStale: Boolean = false): Loadable.Content<T> = Loadable.Content(data, isStale)
+
+private class FakeTodayDataSource : TodayDataSource {
+    var meFlow: Flow<Loadable<MeResponse>> = flowOf(content(SampleData.me))
+    var dailyFlow: Flow<Loadable<DailyResponse>> = flowOf(content(SampleData.daily))
+    var planFlow: Flow<Loadable<TrainingPlan>> = flowOf(content(SampleData.plan))
+    var workoutsFlow: Flow<Loadable<WorkoutListResponse>> = flowOf(content(SampleData.workouts))
+    var targetsFlow: Flow<Loadable<NutritionTargetsResponse>> = flowOf(content(SampleData.targets))
+    var mealPlanFlow: Flow<Loadable<MealPlan>> = flowOf(content(SampleData.mealPlan))
+    var recipesFlow: Flow<Loadable<RecipeListResponse>> = flowOf(content(SampleData.recipes))
+    var proposalsFlow: Flow<Loadable<ProposalListResponse>> = flowOf(content(SampleData.proposals))
+    var connectionsFlow: Flow<Loadable<ConnectionListResponse>> = flowOf(content(SampleData.connections))
+
+    var updateResult: ApiResult<PlannedWorkout> =
+        ApiResult.Success(SampleData.plannedToday.copy(status = PlannedWorkoutStatus.DONE))
+    val updateRequests = mutableListOf<UpdatePlannedWorkoutRequest>()
+    var meCalls: Int = 0
+
+    override fun me(): Flow<Loadable<MeResponse>> {
+        meCalls += 1
+        return meFlow
+    }
+
+    override fun daily(date: String): Flow<Loadable<DailyResponse>> = dailyFlow
+
+    override fun activePlan(): Flow<Loadable<TrainingPlan>> = planFlow
+
+    override fun workouts(): Flow<Loadable<WorkoutListResponse>> = workoutsFlow
+
+    override fun targets(date: String): Flow<Loadable<NutritionTargetsResponse>> = targetsFlow
+
+    override fun currentMealPlan(): Flow<Loadable<MealPlan>> = mealPlanFlow
+
+    override fun recipes(): Flow<Loadable<RecipeListResponse>> = recipesFlow
+
+    override fun proposals(): Flow<Loadable<ProposalListResponse>> = proposalsFlow
+
+    override fun connections(): Flow<Loadable<ConnectionListResponse>> = connectionsFlow
+
+    override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> {
+        updateRequests += request
+        return updateResult
+    }
+
+    fun setAllLoading() {
+        meFlow = flowOf(Loadable.Loading)
+        dailyFlow = flowOf(Loadable.Loading)
+        planFlow = flowOf(Loadable.Loading)
+        workoutsFlow = flowOf(Loadable.Loading)
+        targetsFlow = flowOf(Loadable.Loading)
+        mealPlanFlow = flowOf(Loadable.Loading)
+        recipesFlow = flowOf(Loadable.Loading)
+        proposalsFlow = flowOf(Loadable.Loading)
+        connectionsFlow = flowOf(Loadable.Loading)
+    }
+
+    fun setAllOffline() {
+        meFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        dailyFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        planFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        workoutsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        targetsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        mealPlanFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        recipesFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        proposalsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        connectionsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+    }
+
+    fun setAllApiError() {
+        val error = Loadable.Error(LoadErrorKind.API, ErrorCode.INTERNAL_ERROR, "Server error")
+        meFlow = flowOf(Loadable.Loading, error)
+        dailyFlow = flowOf(Loadable.Loading, error)
+        planFlow = flowOf(Loadable.Loading, error)
+        workoutsFlow = flowOf(Loadable.Loading, error)
+        targetsFlow = flowOf(Loadable.Loading, error)
+        mealPlanFlow = flowOf(Loadable.Loading, error)
+        recipesFlow = flowOf(Loadable.Loading, error)
+        proposalsFlow = flowOf(Loadable.Loading, error)
+        connectionsFlow = flowOf(Loadable.Loading, error)
+    }
+
+    fun setAllEmptyContent() {
+        meFlow = flowOf(content(SampleData.me))
+        dailyFlow = flowOf(content(DailyResponse(SampleData.TODAY, SampleData.TODAY, emptyList())))
+        planFlow = flowOf(content(SampleData.plan.copy(weeks = emptyList())))
+        workoutsFlow = flowOf(content(WorkoutListResponse(emptyList(), null)))
+        targetsFlow = flowOf(
+            content(NutritionTargetsResponse(SampleData.TODAY, SampleData.TODAY, emptyList()))
+        )
+        mealPlanFlow = flowOf(
+            content(
+                MealPlan(
+                    id = "meal",
+                    userId = SampleData.USER_ID,
+                    weekStart = SampleData.TODAY,
+                    status = MealPlanStatus.ACTIVE,
+                    days = emptyList()
+                )
+            )
+        )
+        recipesFlow = flowOf(content(RecipeListResponse(emptyList(), null)))
+        proposalsFlow = flowOf(content(ProposalListResponse(emptyList(), null)))
+        connectionsFlow = flowOf(content(ConnectionListResponse(emptyList(), null)))
+    }
+}
+
+class TodayViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val today = LocalDate.of(2026, 12, 21)
+
+    private fun viewModel(data: FakeTodayDataSource, hour: Int = 9): TodayViewModel = TodayViewModel(
+        data = data,
+        today = { today },
+        hour = { hour }
+    )
+
+    @Test
+    fun loadingCoversEveryState() {
+        val data = FakeTodayDataSource().apply { setAllLoading() }
+        val vm = viewModel(data)
+        assertEquals(TodayUiState.Loading, vm.uiState.value)
+    }
+
+    @Test
+    fun offlineWithoutCacheIsOfflineError() {
+        val data = FakeTodayDataSource().apply { setAllOffline() }
+        val vm = viewModel(data)
+        val state = vm.uiState.value
+        assertTrue(state is TodayUiState.Error)
+        assertEquals(LoadErrorKind.OFFLINE, (state as TodayUiState.Error).kind)
+    }
+
+    @Test
+    fun apiErrorCarriesMessage() {
+        val data = FakeTodayDataSource().apply { setAllApiError() }
+        val vm = viewModel(data)
+        val state = vm.uiState.value as TodayUiState.Error
+        assertEquals(LoadErrorKind.API, state.kind)
+        assertEquals("Server error", state.message)
+    }
+
+    @Test
+    fun noDataIsEmpty() {
+        val data = FakeTodayDataSource().apply { setAllEmptyContent() }
+        val vm = viewModel(data)
+        assertEquals(TodayUiState.Empty, vm.uiState.value)
+    }
+
+    @Test
+    fun contentCombinesReadinessWorkoutFuelProposalsAndSync() {
+        val data = FakeTodayDataSource()
+        val vm = viewModel(data)
+        val state = vm.uiState.value as TodayUiState.Content
+        val content = state.data
+        assertEquals("Good morning, Alex Tane", content.greeting)
+        assertEquals(today, content.date)
+        val readiness = content.readiness as ReadinessUi.Ready
+        assertEquals(78, readiness.score)
+        assertEquals(listOf("HRV", "Resting heart rate", "Sleep", "Recent load"), readiness.drivers.map { it.label })
+        assertEquals(-5.0, readiness.drivers.last().contribution, 0.0)
+        val workout = content.workout
+        assertEquals(SampleData.plan.id, workout.planId)
+        assertEquals("Easy run", workout.planned?.title)
+        assertNull(workout.completed)
+        assertEquals(
+            listOf("Breakfast" to "Overnight oats with berries", "Snack" to "Overnight oats with berries"),
+            content.fuel.meals.map {
+                it.slot.let { slot -> slotLabel(slot) } to
+                    it.title
+            }
+        )
+        assertEquals(135.0, content.fuel.targets?.proteinG ?: 0.0, 0.0)
+        assertEquals(listOf(SampleData.proposal), content.waitingProposals)
+        assertEquals("Last synced 21/12/2026 10:00", content.lastSyncLabel)
+        assertEquals(false, state.isStale)
+    }
+
+    private fun slotLabel(slot: nz.fuelstride.core.model.MealSlot): String = when (slot) {
+        nz.fuelstride.core.model.MealSlot.BREAKFAST -> "Breakfast"
+        nz.fuelstride.core.model.MealSlot.SNACK -> "Snack"
+        else -> slot.name
+    }
+
+    @Test
+    fun staleContentIsMarked() {
+        val data = FakeTodayDataSource()
+        data.dailyFlow = flowOf(content(SampleData.daily, isStale = true))
+        val vm = viewModel(data)
+        val state = vm.uiState.value as TodayUiState.Content
+        assertTrue(state.isStale)
+    }
+
+    @Test
+    fun readinessMissingFieldsListsWhatIsNeeded() {
+        val data = FakeTodayDataSource()
+        val day = DailySummary(
+            date = SampleData.TODAY,
+            load = 20.0,
+            readiness = Readiness.InsufficientData
+        )
+        data.dailyFlow = flowOf(content(DailyResponse(SampleData.TODAY, SampleData.TODAY, listOf(day))))
+        val vm = viewModel(data)
+        val readiness = (vm.uiState.value as TodayUiState.Content).data.readiness as ReadinessUi.NotEnough
+        assertEquals(listOf("sleep", "HRV", "resting heart rate"), readiness.missing)
+        assertEquals(false, readiness.needsSevenDays)
+    }
+
+    @Test
+    fun readinessWithoutSevenDaysHasNoMissingFields() {
+        val data = FakeTodayDataSource()
+        val day = DailySummary(
+            date = SampleData.TODAY,
+            sleepS = 28800.0,
+            restingHr = 48.0,
+            hrvMs = 62.0,
+            load = 20.0,
+            readiness = Readiness.InsufficientData
+        )
+        data.dailyFlow = flowOf(content(DailyResponse(SampleData.TODAY, SampleData.TODAY, listOf(day))))
+        val vm = viewModel(data)
+        val readiness = (vm.uiState.value as TodayUiState.Content).data.readiness as ReadinessUi.NotEnough
+        assertTrue(readiness.missing.isEmpty())
+        assertTrue(readiness.needsSevenDays)
+    }
+
+    @Test
+    fun completedWorkoutMatchesDonePlannedWorkout() {
+        val data = FakeTodayDataSource()
+        val done = SampleData.plannedToday.copy(
+            status = PlannedWorkoutStatus.DONE,
+            completedWorkoutId = SampleData.workout.id
+        )
+        data.planFlow = flowOf(
+            content(
+                SampleData.plan.copy(
+                    weeks = SampleData.plan.weeks.map { week ->
+                        week.copy(days = week.days.map { if (it.id == done.id) done else it })
+                    }
+                )
+            )
+        )
+        val vm = viewModel(data)
+        val workout = (vm.uiState.value as TodayUiState.Content).data.workout
+        assertEquals(SampleData.workout.id, workout.completed?.id)
+    }
+
+    @Test
+    fun noPlannedWorkoutShowsCompletedToday() {
+        val data = FakeTodayDataSource()
+        data.planFlow = flowOf(content(SampleData.plan.copy(weeks = emptyList())))
+        val vm = viewModel(data)
+        val workout = (vm.uiState.value as TodayUiState.Content).data.workout
+        assertNull(workout.planned)
+        assertEquals(listOf(SampleData.workout.id), workout.completedToday.map { it.id })
+    }
+
+    @Test
+    fun markDoneSendsPatchAndUpdatesPlan() {
+        val data = FakeTodayDataSource()
+        val vm = viewModel(data)
+        vm.markDone(SampleData.plannedToday.id)
+        val request = data.updateRequests.single()
+        assertEquals(SampleData.plan.id, request.params.id)
+        assertEquals(SampleData.plannedToday.id, request.params.workoutId)
+        assertEquals(PlannedWorkoutStatus.DONE, request.body.status)
+        val content = (vm.uiState.value as TodayUiState.Content).data
+        assertEquals(PlannedWorkoutStatus.DONE, content.workout.planned?.status)
+        assertEquals("Workout marked done.", content.notice)
+    }
+
+    @Test
+    fun skipOfflineUpdatesPlanOptimistically() {
+        val data = FakeTodayDataSource()
+        data.updateResult = ApiResult.Offline
+        val vm = viewModel(data)
+        vm.skipWorkout(SampleData.plannedToday.id)
+        assertEquals(PlannedWorkoutStatus.SKIPPED, data.updateRequests.single().body.status)
+        val content = (vm.uiState.value as TodayUiState.Content).data
+        assertEquals(PlannedWorkoutStatus.SKIPPED, content.workout.planned?.status)
+        assertEquals("Saved offline. It will sync when you're back online.", content.notice)
+    }
+
+    @Test
+    fun failedUpdateLeavesPlanAndShowsError() {
+        val data = FakeTodayDataSource()
+        data.updateResult = ApiResult.Error(ErrorCode.UNAUTHORIZED, "Not signed in")
+        val vm = viewModel(data)
+        vm.markDone(SampleData.plannedToday.id)
+        val content = (vm.uiState.value as TodayUiState.Content).data
+        assertEquals(PlannedWorkoutStatus.PLANNED, content.workout.planned?.status)
+        assertEquals("Sign in to continue.", content.notice)
+        vm.dismissNotice()
+        assertNull((vm.uiState.value as TodayUiState.Content).data.notice)
+    }
+
+    @Test
+    fun refreshReloadsSources() {
+        val data = FakeTodayDataSource()
+        val vm = viewModel(data)
+        assertEquals(1, data.meCalls)
+        vm.refresh()
+        assertEquals(2, data.meCalls)
+        assertTrue(vm.uiState.value is TodayUiState.Content)
+    }
+
+    @Test
+    fun greetingChangesByHour() {
+        val data = FakeTodayDataSource()
+        assertEquals(
+            "Good afternoon, Alex Tane",
+            viewModel(data, hour = 14).let {
+                (it.uiState.value as TodayUiState.Content).data.greeting
+            }
+        )
+        assertEquals(
+            "Good evening, Alex Tane",
+            viewModel(data, hour = 20).let {
+                (it.uiState.value as TodayUiState.Content).data.greeting
+            }
+        )
+    }
+}

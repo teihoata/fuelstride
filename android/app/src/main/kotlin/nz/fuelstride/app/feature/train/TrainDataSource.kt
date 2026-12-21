@@ -1,0 +1,107 @@
+package nz.fuelstride.app.feature.train
+
+import kotlinx.coroutines.flow.Flow
+import nz.fuelstride.app.AppContainer
+import nz.fuelstride.core.model.GeneratePlanBody
+import nz.fuelstride.core.model.GenerateTrainingPlanRequest
+import nz.fuelstride.core.model.GetJobRequest
+import nz.fuelstride.core.model.GoalListQuery
+import nz.fuelstride.core.model.GoalListResponse
+import nz.fuelstride.core.model.GoalStatus
+import nz.fuelstride.core.model.IdParams
+import nz.fuelstride.core.model.Job
+import nz.fuelstride.core.model.JobAcceptedResponse
+import nz.fuelstride.core.model.ListProposalsRequest
+import nz.fuelstride.core.model.ListWorkoutsRequest
+import nz.fuelstride.core.model.Proposal
+import nz.fuelstride.core.model.ProposalKind
+import nz.fuelstride.core.model.ProposalListQuery
+import nz.fuelstride.core.model.ProposalListResponse
+import nz.fuelstride.core.model.ProposalStatus
+import nz.fuelstride.core.model.TrainingInsightsResponse
+import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.WorkoutListQuery
+import nz.fuelstride.core.model.WorkoutListResponse
+import nz.fuelstride.core.network.ApiResult
+import nz.fuelstride.core.repository.Loadable
+
+/** Everything the Train screen reads and writes. */
+internal interface TrainDataSource {
+    fun goals(): Flow<Loadable<GoalListResponse>>
+    fun activePlan(): Flow<Loadable<TrainingPlan>>
+    fun workouts(): Flow<Loadable<WorkoutListResponse>>
+    fun insights(): Flow<Loadable<TrainingInsightsResponse>>
+    fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
+    suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse>
+    suspend fun getJob(jobId: String): ApiResult<Job>
+    suspend fun pendingTrainingPlanProposal(): ApiResult<Proposal?>
+    suspend fun acceptProposal(proposalId: String): ApiResult<Proposal>
+    suspend fun rejectProposal(proposalId: String): ApiResult<Proposal>
+}
+
+/** [TrainDataSource] backed by the core repositories and API client. */
+internal class CoreTrainDataSource(container: AppContainer, private val clock: () -> Long = System::currentTimeMillis) :
+    TrainDataSource {
+    private val account = container.accountRepository
+    private val training = container.trainingRepository
+    private val coach = container.coachRepository
+    private val api = container.apiClient
+    private val cache = container.responseCache
+
+    override fun goals(): Flow<Loadable<GoalListResponse>> =
+        account.goals(GoalListQuery(status = GoalStatus.ACTIVE, limit = GOAL_PAGE_SIZE))
+
+    override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
+
+    override fun workouts(): Flow<Loadable<WorkoutListResponse>> = cachedReadFlow(
+        cache = cache,
+        cacheKey = WORKOUTS_CACHE_KEY,
+        area = TRAINING_CACHE_AREA,
+        serializer = WorkoutListResponse.serializer(),
+        clock = clock,
+        fetch = { api.listWorkouts(ListWorkoutsRequest(WorkoutListQuery(limit = WORKOUT_PAGE_SIZE))) }
+    )
+
+    override fun insights(): Flow<Loadable<TrainingInsightsResponse>> = training.insights()
+
+    override fun pendingProposals(): Flow<Loadable<ProposalListResponse>> = coach.proposals(
+        ProposalListQuery(
+            kind = ProposalKind.TRAINING_PLAN,
+            status = ProposalStatus.PENDING,
+            limit = PROPOSAL_PAGE_SIZE
+        )
+    )
+
+    override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> =
+        api.generateTrainingPlan(GenerateTrainingPlanRequest(GeneratePlanBody(goalId)))
+
+    override suspend fun getJob(jobId: String): ApiResult<Job> = api.getJob(GetJobRequest(IdParams(jobId)))
+
+    override suspend fun pendingTrainingPlanProposal(): ApiResult<Proposal?> {
+        val result = api.listProposals(
+            ListProposalsRequest(
+                ProposalListQuery(
+                    kind = ProposalKind.TRAINING_PLAN,
+                    status = ProposalStatus.PENDING,
+                    limit = PROPOSAL_PAGE_SIZE
+                )
+            )
+        )
+        return when (result) {
+            is ApiResult.Success -> ApiResult.Success(result.data.items.firstOrNull())
+            is ApiResult.Error -> result
+            is ApiResult.Offline -> result
+        }
+    }
+
+    override suspend fun acceptProposal(proposalId: String): ApiResult<Proposal> = coach.acceptProposal(proposalId)
+
+    override suspend fun rejectProposal(proposalId: String): ApiResult<Proposal> = coach.rejectProposal(proposalId)
+
+    private companion object {
+        private const val GOAL_PAGE_SIZE: Int = 20
+        private const val PROPOSAL_PAGE_SIZE: Int = 20
+        private const val WORKOUT_PAGE_SIZE: Int = 50
+        private const val TRAINING_CACHE_AREA: String = "training"
+    }
+}

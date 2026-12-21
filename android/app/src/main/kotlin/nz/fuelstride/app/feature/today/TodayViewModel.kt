@@ -1,0 +1,377 @@
+package nz.fuelstride.app.feature.today
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import nz.fuelstride.app.feature.train.errorMessage
+import nz.fuelstride.app.feature.train.formatDateTime
+import nz.fuelstride.app.feature.train.mealSlotLabel
+import nz.fuelstride.app.feature.train.parseLocalDate
+import nz.fuelstride.app.feature.train.workoutLocalDate
+import nz.fuelstride.core.model.ConnectionListResponse
+import nz.fuelstride.core.model.DailyResponse
+import nz.fuelstride.core.model.DailySummary
+import nz.fuelstride.core.model.DayType
+import nz.fuelstride.core.model.EnergyUnit
+import nz.fuelstride.core.model.MeResponse
+import nz.fuelstride.core.model.MealPlan
+import nz.fuelstride.core.model.MealSlot
+import nz.fuelstride.core.model.NutritionTargets
+import nz.fuelstride.core.model.NutritionTargetsResponse
+import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutParams
+import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.Proposal
+import nz.fuelstride.core.model.ProposalListResponse
+import nz.fuelstride.core.model.ProposalStatus
+import nz.fuelstride.core.model.Readiness
+import nz.fuelstride.core.model.ReadinessDriver
+import nz.fuelstride.core.model.ReadinessDriverKey
+import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
+import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.model.Workout
+import nz.fuelstride.core.model.WorkoutListResponse
+import nz.fuelstride.core.network.ApiResult
+import nz.fuelstride.core.repository.LoadErrorKind
+import nz.fuelstride.core.repository.Loadable
+
+internal data class DriverUi(val label: String, val contribution: Double)
+
+internal sealed interface ReadinessUi {
+    data class Ready(val score: Int, val drivers: List<DriverUi>) : ReadinessUi
+
+    data class NotEnough(val missing: List<String>, val needsSevenDays: Boolean) : ReadinessUi
+}
+
+internal data class MealUi(val slot: MealSlot, val title: String, val servings: Double)
+
+internal data class FuelUi(
+    val targets: NutritionTargets?,
+    val dayType: DayType?,
+    val meals: List<MealUi>,
+    val hasMealPlan: Boolean
+)
+
+internal data class TodayWorkoutUi(
+    val planId: String?,
+    val planned: PlannedWorkout?,
+    val completed: Workout?,
+    val completedToday: List<Workout>,
+    val isSubmitting: Boolean
+)
+
+internal data class TodayContent(
+    val date: LocalDate,
+    val greeting: String,
+    val energyUnit: EnergyUnit,
+    val readiness: ReadinessUi,
+    val workout: TodayWorkoutUi,
+    val fuel: FuelUi,
+    val waitingProposals: List<Proposal>,
+    val lastSyncLabel: String,
+    val notice: String?
+)
+
+internal sealed interface TodayUiState {
+    data object Loading : TodayUiState
+
+    data class Content(val data: TodayContent, val isStale: Boolean) : TodayUiState
+
+    data object Empty : TodayUiState
+
+    data class Error(val kind: LoadErrorKind, val message: String?) : TodayUiState
+}
+
+private data class TodayGroupA(
+    val me: Loadable<MeResponse>,
+    val daily: Loadable<DailyResponse>,
+    val plan: Loadable<TrainingPlan>,
+    val workouts: Loadable<WorkoutListResponse>,
+    val targets: Loadable<NutritionTargetsResponse>
+)
+
+private data class TodayGroupB(
+    val mealPlan: Loadable<MealPlan>,
+    val recipes: Loadable<RecipeListResponse>,
+    val proposals: Loadable<ProposalListResponse>,
+    val connections: Loadable<ConnectionListResponse>
+)
+
+@Suppress("TooManyFunctions")
+internal class TodayViewModel(
+    private val data: TodayDataSource,
+    private val zone: ZoneId = ZoneId.of("Pacific/Auckland"),
+    private val today: () -> LocalDate = { LocalDate.now(zone) },
+    private val hour: () -> Int = { LocalTime.now(zone).hour }
+) : ViewModel() {
+    private val reload = MutableStateFlow(0)
+    private val me = MutableStateFlow<Loadable<MeResponse>>(Loadable.Loading)
+    private val daily = MutableStateFlow<Loadable<DailyResponse>>(Loadable.Loading)
+    private val activePlan = MutableStateFlow<Loadable<TrainingPlan>>(Loadable.Loading)
+    private val workouts = MutableStateFlow<Loadable<WorkoutListResponse>>(Loadable.Loading)
+    private val targets = MutableStateFlow<Loadable<NutritionTargetsResponse>>(Loadable.Loading)
+    private val mealPlan = MutableStateFlow<Loadable<MealPlan>>(Loadable.Loading)
+    private val recipes = MutableStateFlow<Loadable<RecipeListResponse>>(Loadable.Loading)
+    private val proposals = MutableStateFlow<Loadable<ProposalListResponse>>(Loadable.Loading)
+    private val connections = MutableStateFlow<Loadable<ConnectionListResponse>>(Loadable.Loading)
+    private val notice = MutableStateFlow<String?>(null)
+    private val submittingWorkoutId = MutableStateFlow<String?>(null)
+
+    private val _uiState = MutableStateFlow<TodayUiState>(TodayUiState.Loading)
+    val uiState: StateFlow<TodayUiState> = _uiState.asStateFlow()
+
+    init {
+        collectOnReload(me) { data.me() }
+        collectOnReload(daily) { data.daily(today().toString()) }
+        collectOnReload(activePlan) { data.activePlan() }
+        collectOnReload(workouts) { data.workouts() }
+        collectOnReload(targets) { data.targets(today().toString()) }
+        collectOnReload(mealPlan) { data.currentMealPlan() }
+        collectOnReload(recipes) { data.recipes() }
+        collectOnReload(proposals) { data.proposals() }
+        collectOnReload(connections) { data.connections() }
+        viewModelScope.launch {
+            val groupA =
+                combine(me, daily, activePlan, workouts, targets) {
+                        meState,
+                        dailyState,
+                        plan,
+                        workoutList,
+                        targetState
+                    ->
+                    TodayGroupA(meState, dailyState, plan, workoutList, targetState)
+                }
+            val groupB =
+                combine(mealPlan, recipes, proposals, connections) { plan, recipeList, proposalsState, connectionList ->
+                    TodayGroupB(plan, recipeList, proposalsState, connectionList)
+                }
+            combine(groupA, groupB, notice, submittingWorkoutId) { a, b, noticeValue, submitting ->
+                buildState(a, b, noticeValue, submitting)
+            }.collect { _uiState.value = it }
+        }
+    }
+
+    fun refresh() {
+        reload.value += 1
+    }
+
+    fun dismissNotice() {
+        notice.value = null
+    }
+
+    fun markDone(workoutId: String) = updateWorkout(workoutId, PlannedWorkoutStatus.DONE)
+
+    fun skipWorkout(workoutId: String) = updateWorkout(workoutId, PlannedWorkoutStatus.SKIPPED)
+
+    private fun updateWorkout(workoutId: String, status: PlannedWorkoutStatus) {
+        val content = (_uiState.value as? TodayUiState.Content)?.data ?: return
+        val planId = content.workout.planId ?: return
+        viewModelScope.launch {
+            submittingWorkoutId.value = workoutId
+            val request = UpdatePlannedWorkoutRequest(
+                params = PlannedWorkoutParams(id = planId, workoutId = workoutId),
+                body = UpdatePlannedWorkoutBody(status = status)
+            )
+            when (val result = data.updatePlannedWorkout(request)) {
+                is ApiResult.Success -> {
+                    applyPlanUpdate(workoutId) { result.data }
+                    notice.value = if (status == PlannedWorkoutStatus.DONE) {
+                        "Workout marked done."
+                    } else {
+                        "Workout skipped."
+                    }
+                }
+
+                is ApiResult.Offline -> {
+                    applyPlanUpdate(workoutId) { existing -> existing.copy(status = status) }
+                    notice.value = "Saved offline. It will sync when you're back online."
+                }
+
+                is ApiResult.Error -> {
+                    notice.value = errorMessage(result.code, result.message)
+                }
+            }
+            submittingWorkoutId.value = null
+        }
+    }
+
+    private fun applyPlanUpdate(workoutId: String, transform: (PlannedWorkout) -> PlannedWorkout) {
+        val current = activePlan.value
+        if (current !is Loadable.Content) return
+        val plan = current.data
+        val updated = plan.copy(
+            weeks = plan.weeks.map { week ->
+                week.copy(
+                    days = week.days.map { day ->
+                        if (day.id == workoutId) transform(day) else day
+                    }
+                )
+            }
+        )
+        activePlan.value = Loadable.Content(updated, isStale = current.isStale)
+    }
+
+    private fun <T> collectOnReload(target: MutableStateFlow<Loadable<T>>, source: () -> Flow<Loadable<T>>) {
+        viewModelScope.launch {
+            reload.collectLatest {
+                target.value = Loadable.Loading
+                source().collect { value -> target.value = value }
+            }
+        }
+    }
+
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
+    private fun buildState(a: TodayGroupA, b: TodayGroupB, noticeValue: String?, submitting: String?): TodayUiState {
+        val all: List<Loadable<*>> = listOf(
+            a.me, a.daily, a.plan, a.workouts, a.targets,
+            b.mealPlan, b.recipes, b.proposals, b.connections
+        )
+        if (all.any { it is Loadable.Loading }) return TodayUiState.Loading
+        if (all.none { it is Loadable.Content }) {
+            val errors = all.filterIsInstance<Loadable.Error>()
+            val error = errors.firstOrNull { it.kind == LoadErrorKind.API } ?: errors.firstOrNull()
+            return TodayUiState.Error(
+                kind = error?.kind ?: LoadErrorKind.API,
+                message = error?.message
+            )
+        }
+        val isStale = all.any { it is Loadable.Content<*> && it.isStale }
+        val date = today()
+        val dateKey = date.toString()
+        val meResponse = a.me.contentOrNull()
+        val dailyResponse = a.daily.contentOrNull()
+        val plan = a.plan.contentOrNull()
+        val workoutList = a.workouts.contentOrNull()
+        val targetsResponse = a.targets.contentOrNull()
+        val mealPlanValue = b.mealPlan.contentOrNull()
+        val recipeList = b.recipes.contentOrNull()
+        val proposalList = b.proposals.contentOrNull()
+        val connectionList = b.connections.contentOrNull()
+
+        val daySummary = dailyResponse?.days?.firstOrNull { it.date == dateKey }
+            ?: dailyResponse?.days?.firstOrNull()
+        val plannedWorkout = plan?.weeks?.flatMap { it.days }?.firstOrNull { it.date == dateKey }
+        val completedToday = workoutList?.items?.filter { workoutLocalDate(it, zone) == date }.orEmpty()
+        val matchedWorkout = plannedWorkout?.completedWorkoutId?.let { id ->
+            workoutList?.items?.firstOrNull { it.id == id }
+        } ?: if (plannedWorkout?.status == PlannedWorkoutStatus.DONE) {
+            completedToday.firstOrNull { it.sport == plannedWorkout.sport }
+        } else {
+            null
+        }
+        val todayTargets = targetsResponse?.targets?.firstOrNull { it.date == dateKey }
+            ?: targetsResponse?.targets?.firstOrNull()
+        val mealDay = mealPlanValue?.days?.firstOrNull { it.date == dateKey }
+        val recipeTitles = recipeList?.items?.associate { it.id to it.title }.orEmpty()
+        val meals = mealDay?.meals?.map { meal ->
+            MealUi(
+                slot = meal.slot,
+                title = recipeTitles[meal.recipeId] ?: "Recipe",
+                servings = meal.servings
+            )
+        }.orEmpty()
+        val waiting = proposalList?.items?.filter { it.status == ProposalStatus.PENDING }.orEmpty()
+        val hasAnyData = daySummary != null || plannedWorkout != null || completedToday.isNotEmpty() ||
+            todayTargets != null || mealDay != null || waiting.isNotEmpty()
+        if (!hasAnyData) return TodayUiState.Empty
+        val greeting = greeting(meResponse?.profile?.displayName, hour())
+        val content = TodayContent(
+            date = date,
+            greeting = greeting,
+            energyUnit = meResponse?.profile?.energyUnit ?: EnergyUnit.KJ,
+            readiness = readiness(daySummary),
+            workout = TodayWorkoutUi(
+                planId = plan?.id,
+                planned = plannedWorkout,
+                completed = matchedWorkout,
+                completedToday = completedToday,
+                isSubmitting = plannedWorkout != null && submitting == plannedWorkout.id
+            ),
+            fuel = FuelUi(
+                targets = todayTargets,
+                dayType = todayTargets?.dayType,
+                meals = meals,
+                hasMealPlan = mealPlanValue != null
+            ),
+            waitingProposals = waiting,
+            lastSyncLabel = lastSyncLabel(connectionList),
+            notice = noticeValue
+        )
+        return TodayUiState.Content(content, isStale)
+    }
+
+    private fun readiness(day: DailySummary?): ReadinessUi = when (val value = day?.readiness) {
+        is Readiness.Ok -> ReadinessUi.Ready(
+            score = value.score,
+            drivers = value.drivers.map { driver ->
+                DriverUi(label = driverLabel(driver), contribution = driver.contribution)
+            }
+        )
+
+        is Readiness.InsufficientData, null -> {
+            val missing = buildList {
+                if (day == null) {
+                    add("sleep")
+                    add("HRV")
+                    add("resting heart rate")
+                    add("recent load")
+                } else {
+                    if (day.sleepS == null) add("sleep")
+                    if (day.hrvMs == null) add("HRV")
+                    if (day.restingHr == null) add("resting heart rate")
+                }
+            }
+            ReadinessUi.NotEnough(missing = missing, needsSevenDays = missing.isEmpty())
+        }
+    }
+
+    private fun driverLabel(driver: ReadinessDriver): String = when (driver.key) {
+        ReadinessDriverKey.HRV -> "HRV"
+        ReadinessDriverKey.RESTING_HR -> "Resting heart rate"
+        ReadinessDriverKey.SLEEP -> "Sleep"
+        ReadinessDriverKey.LOAD -> "Recent load"
+    }
+
+    private fun greeting(displayName: String?, hour: Int): String {
+        val part = when {
+            hour < MORNING_END_HOUR -> "Good morning"
+            hour < AFTERNOON_END_HOUR -> "Good afternoon"
+            else -> "Good evening"
+        }
+        val name = displayName?.trim().orEmpty()
+        return if (name.isEmpty()) part else "$part, $name"
+    }
+
+    private fun lastSyncLabel(connectionList: ConnectionListResponse?): String {
+        val timestamps = connectionList?.items?.mapNotNull { it.lastSyncedAt }.orEmpty()
+        val latest = timestamps.maxByOrNull { instantSortKey(it) }
+        return if (latest == null) "Not synced yet" else "Last synced ${formatDateTime(latest, zone)}"
+    }
+
+    private fun instantSortKey(value: String): Long = try {
+        Instant.parse(value).toEpochMilli()
+    } catch (e: DateTimeParseException) {
+        parseLocalDate(value.take(ISO_DATE_LENGTH))?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: 0L
+    }
+
+    private fun <T> Loadable<T>.contentOrNull(): T? = (this as? Loadable.Content)?.data
+
+    private companion object {
+        private const val MORNING_END_HOUR: Int = 12
+        private const val AFTERNOON_END_HOUR: Int = 18
+        private const val ISO_DATE_LENGTH: Int = 10
+    }
+}

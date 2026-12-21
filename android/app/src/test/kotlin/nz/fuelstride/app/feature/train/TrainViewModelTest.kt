@@ -1,0 +1,474 @@
+package nz.fuelstride.app.feature.train
+
+import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.json.JsonPrimitive
+import nz.fuelstride.core.model.ApiError
+import nz.fuelstride.core.model.ErrorCode
+import nz.fuelstride.core.model.GoalListResponse
+import nz.fuelstride.core.model.Job
+import nz.fuelstride.core.model.JobAcceptedResponse
+import nz.fuelstride.core.model.JobStatus
+import nz.fuelstride.core.model.Proposal
+import nz.fuelstride.core.model.ProposalListResponse
+import nz.fuelstride.core.model.ProposalStatus
+import nz.fuelstride.core.model.TrainingInsightsResponse
+import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.WorkoutListResponse
+import nz.fuelstride.core.network.ApiResult
+import nz.fuelstride.core.repository.LoadErrorKind
+import nz.fuelstride.core.repository.Loadable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+private fun <T> content(data: T, isStale: Boolean = false): Loadable.Content<T> = Loadable.Content(data, isStale)
+
+private fun sampleJob(id: String, status: JobStatus, error: ApiError? = null): Job = Job(
+    id = id,
+    kind = "plan_generation",
+    status = status,
+    createdAt = "2026-12-21T00:00:00Z",
+    error = error
+)
+
+private class FakeTrainDataSource : TrainDataSource {
+    var goalsFlow: Flow<Loadable<GoalListResponse>> = flowOf(content(SampleData.goals))
+    var planFlow: Flow<Loadable<TrainingPlan>> = flowOf(content(SampleData.plan))
+    var workoutsFlow: Flow<Loadable<WorkoutListResponse>> = flowOf(content(SampleData.workouts))
+    var insightsFlow: Flow<Loadable<TrainingInsightsResponse>> = flowOf(content(SampleData.insights))
+    var proposalsFlow: Flow<Loadable<ProposalListResponse>> = flowOf(content(SampleData.proposals))
+
+    var generateResult: ApiResult<JobAcceptedResponse> = ApiResult.Success(JobAcceptedResponse("job1"))
+    var jobHandler: suspend (String) -> ApiResult<Job> = { id ->
+        ApiResult.Success(sampleJob(id, JobStatus.SUCCEEDED))
+    }
+    var proposalResult: ApiResult<Proposal?> = ApiResult.Success(SampleData.proposal)
+    var acceptResult: ApiResult<Proposal> =
+        ApiResult.Success(SampleData.proposal.copy(status = ProposalStatus.ACCEPTED))
+    var rejectResult: ApiResult<Proposal> =
+        ApiResult.Success(SampleData.proposal.copy(status = ProposalStatus.REJECTED))
+
+    val generatedGoalIds = mutableListOf<String>()
+    val polledJobIds = mutableListOf<String>()
+    val acceptedProposalIds = mutableListOf<String>()
+    val rejectedProposalIds = mutableListOf<String>()
+    var planCalls: Int = 0
+
+    override fun goals(): Flow<Loadable<GoalListResponse>> = goalsFlow
+
+    override fun activePlan(): Flow<Loadable<TrainingPlan>> {
+        planCalls += 1
+        return planFlow
+    }
+
+    override fun workouts(): Flow<Loadable<WorkoutListResponse>> = workoutsFlow
+
+    override fun insights(): Flow<Loadable<TrainingInsightsResponse>> = insightsFlow
+
+    override fun pendingProposals(): Flow<Loadable<ProposalListResponse>> = proposalsFlow
+
+    override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> {
+        generatedGoalIds += goalId
+        return generateResult
+    }
+
+    override suspend fun getJob(jobId: String): ApiResult<Job> {
+        polledJobIds += jobId
+        return jobHandler(jobId)
+    }
+
+    override suspend fun pendingTrainingPlanProposal(): ApiResult<Proposal?> = proposalResult
+
+    override suspend fun acceptProposal(proposalId: String): ApiResult<Proposal> {
+        acceptedProposalIds += proposalId
+        return acceptResult
+    }
+
+    override suspend fun rejectProposal(proposalId: String): ApiResult<Proposal> {
+        rejectedProposalIds += proposalId
+        return rejectResult
+    }
+
+    fun setAllLoading() {
+        goalsFlow = flowOf(Loadable.Loading)
+        planFlow = flowOf(Loadable.Loading)
+        workoutsFlow = flowOf(Loadable.Loading)
+        insightsFlow = flowOf(Loadable.Loading)
+        proposalsFlow = flowOf(Loadable.Loading)
+    }
+
+    fun setAllOffline() {
+        goalsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        planFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        workoutsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        insightsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        proposalsFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+    }
+
+    fun setAllApiError() {
+        val error = Loadable.Error(LoadErrorKind.API, ErrorCode.INTERNAL_ERROR, "Server error")
+        goalsFlow = flowOf(Loadable.Loading, error)
+        planFlow = flowOf(Loadable.Loading, error)
+        workoutsFlow = flowOf(Loadable.Loading, error)
+        insightsFlow = flowOf(Loadable.Loading, error)
+        proposalsFlow = flowOf(Loadable.Loading, error)
+    }
+
+    fun setAllEmpty() {
+        goalsFlow = flowOf(content(GoalListResponse(emptyList(), null)))
+        planFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
+        workoutsFlow = flowOf(content(WorkoutListResponse(emptyList(), null)))
+        insightsFlow = flowOf(
+            content(
+                TrainingInsightsResponse(
+                    generatedAt = "2026-12-21T07:00:00Z",
+                    averageWeeklyLoad = 0.0,
+                    weeks = emptyList()
+                )
+            )
+        )
+        proposalsFlow = flowOf(content(ProposalListResponse(emptyList(), null)))
+    }
+}
+
+class TrainViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val today = LocalDate.of(2026, 12, 21)
+
+    private fun viewModel(data: FakeTrainDataSource): TrainViewModel = TrainViewModel(
+        data = data,
+        today = { today },
+        pollIntervalMillis = 0L
+    )
+
+    @Test
+    fun loadingState() {
+        val data = FakeTrainDataSource().apply { setAllLoading() }
+        assertEquals(TrainUiState.Loading, viewModel(data).uiState.value)
+    }
+
+    @Test
+    fun offlineWithoutCacheIsOfflineError() {
+        val data = FakeTrainDataSource().apply { setAllOffline() }
+        val state = viewModel(data).uiState.value as TrainUiState.Error
+        assertEquals(LoadErrorKind.OFFLINE, state.kind)
+    }
+
+    @Test
+    fun apiErrorCarriesMessage() {
+        val data = FakeTrainDataSource().apply { setAllApiError() }
+        val state = viewModel(data).uiState.value as TrainUiState.Error
+        assertEquals(LoadErrorKind.API, state.kind)
+        assertEquals("Server error", state.message)
+    }
+
+    @Test
+    fun noPlanOrHistoryIsEmpty() {
+        val data = FakeTrainDataSource().apply { setAllEmpty() }
+        assertEquals(TrainUiState.Empty, viewModel(data).uiState.value)
+    }
+
+    @Test
+    fun contentBuildsWeekPlanTrendsHistoryAndProposal() {
+        val data = FakeTrainDataSource()
+        val vm = viewModel(data)
+        val content = (vm.uiState.value as TrainUiState.Content).data
+        assertEquals(today, content.today)
+        assertEquals(LocalDate.of(2026, 12, 21), content.weekStart)
+        assertEquals(today, content.selectedDate)
+        assertEquals(7, content.weekDays.size)
+        assertEquals("Mon", content.weekDays.first().dayLabel)
+        assertEquals("21", content.weekDays.first().dateLabel)
+        assertTrue(content.weekDays.first().isSelected)
+        assertTrue(content.weekDays[1].hasWorkout)
+        assertEquals(listOf(SampleData.plannedToday.id), content.selectedDayWorkouts.map { it.id })
+        assertEquals(2, content.weekWorkouts.size)
+        assertEquals(1, content.planWeek?.index)
+        assertEquals(listOf(SampleData.workout.id), content.workouts.map { it.id })
+        assertEquals(310.0, content.insights?.averageWeeklyLoad ?: 0.0, 0.0)
+        assertEquals(8, content.weeklyVolume.size)
+        assertEquals(52, content.weeklyVolume.last().minutes)
+        assertEquals(SampleData.proposal.id, content.pendingProposal?.id)
+        assertFalse(vm.uiState.value.let { it is TrainUiState.Content && it.isStale })
+    }
+
+    @Test
+    fun staleContentIsMarked() {
+        val data = FakeTrainDataSource()
+        data.planFlow = flowOf(content(SampleData.plan, isStale = true))
+        val state = viewModel(data).uiState.value as TrainUiState.Content
+        assertTrue(state.isStale)
+    }
+
+    @Test
+    fun selectingDayAndMovingWeeksUpdatesSelection() {
+        val data = FakeTrainDataSource()
+        val vm = viewModel(data)
+        vm.selectDay(LocalDate.of(2026, 12, 22))
+        val selected = (vm.uiState.value as TrainUiState.Content).data
+        assertEquals(LocalDate.of(2026, 12, 22), selected.selectedDate)
+        assertEquals(listOf(SampleData.plannedIntervals.id), selected.selectedDayWorkouts.map { it.id })
+        assertTrue(selected.weekDays[1].isSelected)
+        vm.nextWeek()
+        val next = (vm.uiState.value as TrainUiState.Content).data
+        assertEquals(LocalDate.of(2026, 12, 28), next.weekStart)
+        assertEquals(LocalDate.of(2026, 12, 28), next.selectedDate)
+        assertEquals(2, next.planWeek?.index)
+        vm.previousWeek()
+        val back = (vm.uiState.value as TrainUiState.Content).data
+        assertEquals(today, back.weekStart)
+        assertEquals(today, back.selectedDate)
+    }
+
+    @Test
+    fun workoutHistoryIsSortedNewestFirst() {
+        val data = FakeTrainDataSource()
+        val older = SampleData.workout.copy(
+            id = "older",
+            startTime = "2026-12-15T18:00:00Z",
+            endTime = "2026-12-15T18:30:00Z"
+        )
+        data.workoutsFlow = flowOf(content(WorkoutListResponse(listOf(older, SampleData.workout), null)))
+        val vm = viewModel(data)
+        val content = (vm.uiState.value as TrainUiState.Content).data
+        assertEquals(listOf(SampleData.workout.id, "older"), content.workouts.map { it.id })
+    }
+
+    @Test
+    fun startGenerateWithNoGoalShowsNoGoal() {
+        val data = FakeTrainDataSource()
+        data.goalsFlow = flowOf(content(GoalListResponse(emptyList(), null)))
+        val vm = viewModel(data)
+        vm.startGenerate()
+        assertEquals(PlanFlowUi.NoGoal, vm.planFlow.value)
+    }
+
+    @Test
+    fun goalSummaryThenProgressThenReviewOnSuccess() {
+        val data = FakeTrainDataSource()
+        data.jobHandler = { id -> ApiResult.Success(sampleJob(id, JobStatus.SUCCEEDED)) }
+        val vm = viewModel(data)
+        vm.startGenerate()
+        val summary = vm.planFlow.value as PlanFlowUi.GoalSummary
+        assertEquals(SampleData.goal, summary.goal)
+        assertTrue(summary.hasActivePlan)
+        vm.confirmGenerate()
+        val review = vm.planFlow.value as PlanFlowUi.Review
+        assertEquals(SampleData.proposal.id, review.proposal.id)
+        assertEquals(SampleData.plan.id, review.plan?.id)
+        assertEquals(listOf(SampleData.goal.id), data.generatedGoalIds)
+        assertEquals(listOf("job1"), data.polledJobIds)
+    }
+
+    @Test
+    fun progressShowsWhileJobRunsAndBackCancelsPolling() {
+        val data = FakeTrainDataSource()
+        val gate = CompletableDeferred<ApiResult<Job>>()
+        data.jobHandler = { gate.await() }
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val progress = vm.planFlow.value as PlanFlowUi.Progress
+        assertEquals("job1", progress.jobId)
+        assertEquals(JobStatus.QUEUED, progress.status)
+        vm.backFromFlow()
+        assertEquals(PlanFlowUi.Idle, vm.planFlow.value)
+        gate.complete(ApiResult.Success(sampleJob("job1", JobStatus.SUCCEEDED)))
+        assertEquals(PlanFlowUi.Idle, vm.planFlow.value)
+    }
+
+    @Test
+    fun queuedThenRunningJobReachesReview() {
+        val data = FakeTrainDataSource()
+        val results = ArrayDeque(
+            listOf(
+                ApiResult.Success(sampleJob("job1", JobStatus.QUEUED)),
+                ApiResult.Success(sampleJob("job1", JobStatus.RUNNING)),
+                ApiResult.Success(sampleJob("job1", JobStatus.SUCCEEDED))
+            )
+        )
+        data.jobHandler = { results.removeFirst() }
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        assertTrue(vm.planFlow.value is PlanFlowUi.Review)
+        assertEquals(3, data.polledJobIds.size)
+    }
+
+    @Test
+    fun failedJobShowsFailureAndRetryReturnsToGoal() {
+        val data = FakeTrainDataSource()
+        data.jobHandler = { id ->
+            ApiResult.Success(sampleJob(id, JobStatus.FAILED, ApiError(ErrorCode.INTERNAL_ERROR, "Model refused")))
+        }
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertEquals("Model refused", failed.message)
+        assertFalse(failed.offline)
+        vm.retryGenerate()
+        assertTrue(vm.planFlow.value is PlanFlowUi.GoalSummary)
+    }
+
+    @Test
+    fun generateConsentErrorExplainsHowToTurnOnAi() {
+        val data = FakeTrainDataSource()
+        data.generateResult = ApiResult.Error(ErrorCode.CONSENT_REQUIRED, "Consent required")
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertEquals("Turn on AI processing in Settings to generate a plan.", failed.message)
+    }
+
+    @Test
+    fun generateOfflineShowsOfflineFailure() {
+        val data = FakeTrainDataSource()
+        data.generateResult = ApiResult.Offline
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertTrue(failed.offline)
+        assertEquals(OFFLINE_MESSAGE, failed.message)
+    }
+
+    @Test
+    fun pollingOfflineShowsOfflineFailure() {
+        val data = FakeTrainDataSource()
+        data.jobHandler = { ApiResult.Offline }
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertTrue(failed.offline)
+    }
+
+    @Test
+    fun finishedJobWithoutProposalFails() {
+        val data = FakeTrainDataSource()
+        data.proposalResult = ApiResult.Success(null)
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertEquals("The plan finished but no proposal was waiting.", failed.message)
+    }
+
+    @Test
+    fun unreadableProposalFails() {
+        val data = FakeTrainDataSource()
+        data.proposalResult = ApiResult.Success(SampleData.proposal.copy(payload = JsonPrimitive("bad")))
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertEquals("The plan proposal could not be read.", failed.message)
+    }
+
+    @Test
+    fun openPendingProposalShowsReview() {
+        val data = FakeTrainDataSource()
+        val vm = viewModel(data)
+        vm.openProposal(SampleData.proposal.id)
+        val review = vm.planFlow.value as PlanFlowUi.Review
+        assertEquals(SampleData.proposal.id, review.proposal.id)
+        assertEquals(SampleData.plan.id, review.plan?.id)
+        assertFalse(review.isSubmitting)
+    }
+
+    @Test
+    fun openUnknownProposalSetsNotice() {
+        val data = FakeTrainDataSource()
+        val vm = viewModel(data)
+        vm.openProposal("missing")
+        assertEquals(PlanFlowUi.Idle, vm.planFlow.value)
+        assertEquals("That proposal is no longer waiting.", (vm.uiState.value as TrainUiState.Content).data.notice)
+    }
+
+    @Test
+    fun acceptProposalReturnsToTrainWithNoticeAndRefreshes() {
+        val data = FakeTrainDataSource()
+        val vm = viewModel(data)
+        vm.openProposal(SampleData.proposal.id)
+        val callsBefore = data.planCalls
+        vm.acceptProposal()
+        assertEquals(listOf(SampleData.proposal.id), data.acceptedProposalIds)
+        assertEquals(PlanFlowUi.Idle, vm.planFlow.value)
+        vm.dismissNotice()
+        assertTrue(data.planCalls > callsBefore)
+        assertTrue(vm.uiState.value is TrainUiState.Content)
+    }
+
+    @Test
+    fun rejectProposalShowsRejectedNotice() {
+        val data = FakeTrainDataSource()
+        val vm = viewModel(data)
+        vm.openProposal(SampleData.proposal.id)
+        vm.rejectProposal()
+        assertEquals(listOf(SampleData.proposal.id), data.rejectedProposalIds)
+        assertEquals(PlanFlowUi.Idle, vm.planFlow.value)
+        val content = vm.uiState.value as TrainUiState.Content
+        assertEquals("Plan rejected. Your current plan is unchanged.", content.data.notice)
+    }
+
+    @Test
+    fun offlineAcceptSavesOptimistically() {
+        val data = FakeTrainDataSource()
+        data.acceptResult = ApiResult.Offline
+        val vm = viewModel(data)
+        vm.openProposal(SampleData.proposal.id)
+        vm.acceptProposal()
+        assertEquals(PlanFlowUi.Idle, vm.planFlow.value)
+        val content = vm.uiState.value as TrainUiState.Content
+        assertEquals(
+            "Plan acceptance saved offline. It will sync when you're back online.",
+            content.data.notice
+        )
+    }
+
+    @Test
+    fun failedAcceptStaysOnReviewWithMessage() {
+        val data = FakeTrainDataSource()
+        data.acceptResult = ApiResult.Error(ErrorCode.FEATURE_UNAVAILABLE, "Not configured")
+        val vm = viewModel(data)
+        vm.openProposal(SampleData.proposal.id)
+        vm.acceptProposal()
+        val review = vm.planFlow.value as PlanFlowUi.Review
+        assertFalse(review.isSubmitting)
+        assertEquals("Plan generation isn't available right now.", review.errorMessage)
+    }
+
+    @Test
+    fun decodeProposalPlanRejectsMalformedPayload() {
+        val bad = SampleData.proposal.copy(payload = JsonPrimitive("not a plan"))
+        assertNull(decodeProposalPlan(bad))
+        assertEquals(SampleData.plan, decodeProposalPlan(SampleData.proposal))
+    }
+
+    @Test
+    fun weeklyVolumeGroupsByLocalWeekAndIgnoresEmptyHistory() {
+        assertEquals(
+            emptyList<WeeklyVolumePoint>(),
+            weeklyVolume(emptyList(), today, java.time.ZoneId.of("Pacific/Auckland"))
+        )
+        val points = weeklyVolume(listOf(SampleData.workout), today, java.time.ZoneId.of("Pacific/Auckland"))
+        assertEquals(8, points.size)
+        assertEquals(52, points.last().minutes)
+        val old = weeklyVolume(
+            listOf(SampleData.workout.copy(startTime = "2026-01-01T00:00:00Z")),
+            today,
+            java.time.ZoneId.of("Pacific/Auckland")
+        )
+        assertEquals(emptyList<WeeklyVolumePoint>(), old)
+    }
+}
