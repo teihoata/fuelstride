@@ -88,9 +88,15 @@ fun FuelstrideApp(navController: NavHostController = rememberNavController()) {
             fuelGraph()
             shopGraph()
             coachGraph()
-            onboardingGraph()
+            onboardingGraph(onFinished = navController::finishOnboarding)
             settingsGraph()
         }
+    }
+}
+
+private fun NavHostController.finishOnboarding() {
+    navigate(TopLevelDestination.Today.route) {
+        popUpTo(Routes.ONBOARDING) { inclusive = true }
     }
 }
 
