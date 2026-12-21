@@ -4,9 +4,11 @@ import type {
   Goal,
   Job,
   MealPlan,
+  PlannedWorkout,
   Profile,
   Proposal,
   Recipe,
+  TrainingPlan,
   User,
 } from '@fuelstride/core';
 
@@ -15,9 +17,11 @@ import type {
   GoalRow,
   JobRow,
   MealPlanRow,
+  PlannedWorkoutRow,
   ProfileRow,
   ProposalRow,
   RecipeRow,
+  TrainingPlanRow,
   UserRow,
 } from '../db/schema.js';
 
@@ -111,6 +115,49 @@ export function toRecipe(row: RecipeRow): Recipe {
     perServing: row.perServing,
     tags: row.tags,
     origin: row.origin,
+  };
+}
+
+export function toPlannedWorkout(row: PlannedWorkoutRow): PlannedWorkout {
+  const workout: PlannedWorkout = {
+    id: row.id,
+    date: row.date,
+    sport: row.sport,
+    title: row.title,
+    purpose: row.purpose,
+    durationMin: row.durationMin,
+    intensity: row.intensity,
+    steps: row.steps,
+    status: row.status,
+  };
+  if (row.completedWorkoutId !== null) workout.completedWorkoutId = row.completedWorkoutId;
+  return workout;
+}
+
+export function toTrainingPlan(
+  row: TrainingPlanRow,
+  workoutRows: readonly PlannedWorkoutRow[],
+): TrainingPlan {
+  const daysByWeek = new Map<number, PlannedWorkout[]>();
+  for (const workout of workoutRows) {
+    const days = daysByWeek.get(workout.weekPosition) ?? [];
+    days.push(toPlannedWorkout(workout));
+    daysByWeek.set(workout.weekPosition, days);
+  }
+  return {
+    id: row.id,
+    userId: row.userId,
+    goalId: row.goalId,
+    status: row.status,
+    startDate: row.startDate,
+    weeks: row.weeks.map((week, position) => ({
+      index: week.index,
+      focus: week.focus,
+      plannedLoad: week.plannedLoad,
+      days: daysByWeek.get(position) ?? [],
+    })),
+    rationale: row.rationale,
+    generatedBy: { model: row.generatedByModel, at: row.generatedByAt.toISOString() },
   };
 }
 

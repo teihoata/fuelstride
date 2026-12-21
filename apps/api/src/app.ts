@@ -29,6 +29,8 @@ import { registerIngestRoutes } from './routes/ingest.js';
 import { registerInsightRoutes } from './routes/insights.js';
 import { registerMealPlanRoutes } from './routes/mealPlans.js';
 import { registerNutritionRoutes } from './routes/nutrition.js';
+import { registerPlanRoutes } from './routes/plans.js';
+import { registerProposalRoutes } from './routes/proposals.js';
 import { registerRecipeRoutes } from './routes/recipes.js';
 import { registerSystemRoutes } from './routes/system.js';
 import { registerWorkoutRoutes } from './routes/workouts.js';
@@ -131,6 +133,8 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerNutritionRoutes(app, deps, guard);
   registerMealPlanRoutes(app, deps, guard);
   registerRecipeRoutes(app, deps, guard);
+  registerPlanRoutes(app, deps, guard);
+  registerProposalRoutes(app, deps, guard);
   registerSystemRoutes(app, deps, guard);
 
   return { app, deps };

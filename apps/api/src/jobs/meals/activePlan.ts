@@ -3,18 +3,19 @@ import { and, desc, eq } from 'drizzle-orm';
 
 import type { Database } from '../../db/client.js';
 import { proposals } from '../../db/schema.js';
+import { loadActiveTrainingPlan } from '../plans/store.js';
 
 /**
- * Read the user's current training plan from the most recent accepted `training_plan` proposal.
- *
- * Training plan storage and the proposal accept route belong to the training plan API task; this
- * reader uses the contract's `Proposal` record (status `accepted`, payload `TrainingPlan`) so the
- * nutrition targets route can work without duplicating that task's tables.
+ * Read the user's current training plan from the training plan tables. Accepted proposals recorded
+ * before the plan tables existed are read from their accepted `training_plan` payload as a
+ * fallback.
  */
 export function createActivePlanReader(
   db: Database,
 ): (userId: string) => Promise<TrainingPlan | null> {
   return async (userId) => {
+    const active = await loadActiveTrainingPlan(db, userId);
+    if (active !== null) return active;
     const rows = await db
       .select({ payload: proposals.payload })
       .from(proposals)

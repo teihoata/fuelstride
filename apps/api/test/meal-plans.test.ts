@@ -456,7 +456,8 @@ describe('POST /v1/meal-plans/generate', () => {
       method: 'POST',
       token: user.accessToken,
     });
-    expect(training.status).toBe(409);
+    expect(training.status).toBe(400);
+    expect((await readJson<ErrorBody>(training)).error.code).toBe('validation_error');
 
     const invalid = await apiRequest(harness.app, `/v1/proposals/${ids.invalid}/accept`, {
       method: 'POST',

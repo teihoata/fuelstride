@@ -7,6 +7,7 @@ import { uuidv7 } from '../crypto.js';
 import type { Database } from '../db/client.js';
 import { ingestIdempotencyKeys, metricSamples, sleepSessions, workouts } from '../db/schema.js';
 import { ApiError } from '../errors.js';
+import { matchWorkoutsToPlanned } from '../jobs/plans/matching.js';
 
 export interface IngestBatchCounts {
   workouts: number;
@@ -77,7 +78,7 @@ export async function upsertWorkouts(
   const records = uniqueBySourceKey(input);
   if (records.length === 0) return 0;
   assertOwnedByUser(records, userId, 'workouts');
-  await db
+  const stored = await db
     .insert(workouts)
     .values(
       records.map((workout) => ({
@@ -132,7 +133,9 @@ export async function upsertWorkouts(
         notes: sql`excluded.notes`,
         updatedAt: now,
       },
-    });
+    })
+    .returning({ id: workouts.id, sport: workouts.sport, startTime: workouts.startTime });
+  await matchWorkoutsToPlanned(db, userId, stored, now);
   return records.length;
 }
 

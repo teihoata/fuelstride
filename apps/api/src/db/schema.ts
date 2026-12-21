@@ -1,17 +1,25 @@
 import {
   METRIC_TYPES,
+  PLANNED_WORKOUT_STATUSES,
   SOURCE_IDS,
   SPORTS,
+  TRAINING_PLAN_STATUSES,
+  WORKOUT_INTENSITIES,
   type DietaryPrefs,
   type ErrorCode,
   type Ingredient,
   type MealPlan,
   type Nutrition,
+  type PlannedWorkout,
   type ProposalCreator,
   type ProposalKind,
   type ProposalStatus,
   type RecipeOrigin,
   type SourceId,
+  type Sport,
+  type TrainingPlanStatus,
+  type WorkoutIntensity,
+  type WorkoutStep,
 } from '@fuelstride/core';
 import { sql } from 'drizzle-orm';
 import {
@@ -175,6 +183,75 @@ export const recipes = pgTable('recipes', {
     .default('library'),
   ...timestampColumns,
 });
+
+export interface PlanWeekMetaRow {
+  index: number;
+  focus: string;
+  plannedLoad: number;
+}
+
+export const trainingPlans = pgTable(
+  'training_plans',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    goalId: uuid('goal_id')
+      .notNull()
+      .references(() => goals.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: TRAINING_PLAN_STATUSES })
+      .$type<TrainingPlanStatus>()
+      .notNull()
+      .default('proposed'),
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    rationale: text('rationale').notNull(),
+    generatedByModel: text('generated_by_model').notNull(),
+    generatedByAt: timestamp('generated_by_at', { withTimezone: true, mode: 'date' }).notNull(),
+    weeks: jsonb('weeks').$type<PlanWeekMetaRow[]>().notNull(),
+    ...timestampColumns,
+  },
+  (table) => [
+    index('training_plans_user_status_idx').on(table.userId, table.status),
+    uniqueIndex('training_plans_one_active_per_user_idx')
+      .on(table.userId)
+      .where(sql`status = 'active'`),
+  ],
+);
+
+export const plannedWorkouts = pgTable(
+  'planned_workouts',
+  {
+    id: uuid('id').primaryKey(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => trainingPlans.id, { onDelete: 'cascade' }),
+    weekPosition: integer('week_position').notNull(),
+    dayPosition: integer('day_position').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    sport: text('sport', { enum: SPORTS }).$type<Sport>().notNull(),
+    title: text('title').notNull(),
+    purpose: text('purpose').notNull(),
+    durationMin: doublePrecision('duration_min').notNull(),
+    intensity: text('intensity', { enum: WORKOUT_INTENSITIES }).$type<WorkoutIntensity>().notNull(),
+    steps: jsonb('steps').$type<WorkoutStep[]>().notNull(),
+    status: text('status', { enum: PLANNED_WORKOUT_STATUSES })
+      .$type<PlannedWorkout['status']>()
+      .notNull()
+      .default('planned'),
+    completedWorkoutId: uuid('completed_workout_id'),
+    ...timestampColumns,
+  },
+  (table) => [
+    index('planned_workouts_plan_date_idx').on(table.planId, table.date),
+    index('planned_workouts_plan_position_idx').on(
+      table.planId,
+      table.weekPosition,
+      table.dayPosition,
+    ),
+    index('planned_workouts_completed_workout_idx').on(table.completedWorkoutId),
+  ],
+);
 
 export const mealPlans = pgTable(
   'meal_plans',
@@ -362,6 +439,8 @@ export const schema = {
   refreshTokens,
   jobs,
   recipes,
+  trainingPlans,
+  plannedWorkouts,
   mealPlans,
   proposals,
   workouts,
@@ -378,6 +457,8 @@ export type OtpCodeRow = typeof otpCodes.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
 export type JobRow = typeof jobs.$inferSelect;
 export type RecipeRow = typeof recipes.$inferSelect;
+export type TrainingPlanRow = typeof trainingPlans.$inferSelect;
+export type PlannedWorkoutRow = typeof plannedWorkouts.$inferSelect;
 export type MealPlanRow = typeof mealPlans.$inferSelect;
 export type ProposalRow = typeof proposals.$inferSelect;
 export type WorkoutRow = typeof workouts.$inferSelect;
