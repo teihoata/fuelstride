@@ -124,7 +124,7 @@ class AiConsentViewModelTest {
         }
         viewModel.refreshOptions()
 
-        assertEquals(setOf(SourceId.HEALTH_CONNECT, SourceId.WHOOP), viewModel.state.value.selected)
+        assertEquals(setOf(SourceId.HEALTH_CONNECT), viewModel.state.value.selected)
     }
 
     @Test
