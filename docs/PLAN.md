@@ -134,8 +134,10 @@ Scope: root config, `apps/api`, `packages/*` skeletons, `.github/workflows/serve
   parsed by Zod, pino logging, and a test that calls the route in-process.
 - Root scripts: `build`, `lint`, `format`, `format:check`, `typecheck`, `test`, `verify` (all of
   them in order), plus `contracts` and `tokens` as stubs that later tasks fill in.
-- `.github/workflows/server.yml`: on pull requests and pushes to `main` that touch server paths,
-  run `npm ci` and `npm run verify` on Node 22 with npm caching.
+- `.github/workflows/server.yml`: on every push to any branch that touches server paths (and on
+  `workflow_dispatch`), run `npm ci` and `npm run verify` on Node 22 with npm caching. Use the
+  `push` trigger only, so a task branch is checked as soon as it is pushed and a pull request does
+  not run it twice.
 - `.editorconfig`, and `.env.example` for the API.
 
 Done when: `npm ci && npm run verify` passes from a clean clone and the workflow is green.
@@ -161,9 +163,10 @@ Scope: `android/`, `.github/workflows/android.yml`
   Roborazzi screenshot test of the app shell in light and dark.
 - Build config field `API_BASE_URL` from a Gradle property (`fuelstride.apiUrl`), defaulting to
   `http://10.0.2.2:8787` for debug.
-- `.github/workflows/android.yml`: on pull requests and pushes to `main` touching `android/**`,
-  set up JDK and the Android SDK on `ubuntu-latest`, run `./gradlew check assembleDebug` with
-  Gradle caching, and upload screenshots and reports as artifacts.
+- `.github/workflows/android.yml`: on every push to any branch touching `android/**` (and on
+  `workflow_dispatch`; `push` trigger only), set up JDK and the Android SDK on `ubuntu-latest`, run
+  `./gradlew check assembleDebug` with Gradle caching, and upload screenshots and reports as
+  artifacts.
 
 Done when: `./gradlew check assembleDebug` passes locally and in the workflow, and the screenshot
 shows the five-tab shell.
@@ -187,8 +190,9 @@ Scope: `ios/`, `.github/workflows/ios.yml`
   Until a feature lands, its root view shows an empty state with the feature name.
 - A small `AppEnvironment` object for dependency injection, and `API_BASE_URL` from an xcconfig.
 - SwiftLint with a strict config (no force unwraps, no `try!`).
-- `.github/workflows/ios.yml`: on pull requests and pushes to `main` touching `ios/**`, and on
-  `workflow_dispatch`, on a GitHub-hosted macOS runner with an Xcode that has the iOS 26 SDK:
+- `.github/workflows/ios.yml`: on every push to any branch touching `ios/**` (and on
+  `workflow_dispatch`; `push` trigger only, so pushing a task branch is enough to test it), on a
+  GitHub-hosted macOS runner with an Xcode that has the iOS 26 SDK:
   install XcodeGen and SwiftLint, lint, `swift test` the package, generate the project, and
   `xcodebuild test` on an available iPhone simulator with code signing off. Find the right runner
   label and Xcode path from GitHub's runner-images documentation; do not assume.
