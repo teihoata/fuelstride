@@ -24,7 +24,9 @@ public struct HealthSyncEngine: Sendable {
         retryPolicy: RetryPolicy = RetryPolicy(),
         cursorKey: String = HealthSyncEngine.defaultCursorKey,
         sleeper: @escaping @Sendable (Double) async -> Void = { seconds in
-            try? await Task.sleep(for: .seconds(seconds))
+            let clamped = min(max(0, seconds), 86_400)
+            let nanoseconds = UInt64(clamped * 1_000_000_000)
+            try? await Task.sleep(nanoseconds: nanoseconds)
         }
     ) {
         self.source = source

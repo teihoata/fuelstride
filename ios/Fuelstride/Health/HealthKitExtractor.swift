@@ -4,33 +4,32 @@ import FuelstrideKit
 
 /// Converts HealthKit objects into the plain records the Kit maps and tests.
 enum HealthKitExtractor {
-    private static let activities: [HKWorkoutActivityType: HealthActivity] = [
-        .running: .running,
-        .walking: .walking,
-        .hiking: .hiking,
-        .cycling: .cycling,
-        .swimming: .swimming,
-        .rowing: .rowing,
-        .traditionalStrengthTraining: .strengthTraining,
-        .functionalStrengthTraining: .functionalStrengthTraining,
-        .highIntensityIntervalTraining: .hiit,
-        .yoga: .yoga,
-        .pilates: .pilates,
-        .crossTraining: .crossTraining,
-        .crossCountrySkiing: .crossCountrySkiing,
-        .downhillSkiing: .downhillSkiing,
-        .snowboarding: .snowboarding,
-        .paddling: .paddling,
-        .surfing: .surfing,
-        .tennis: .tennis,
-        .basketball: .basketball,
-        .soccer: .soccer,
-        .americanFootball: .football,
-        .rugby: .rugby
-    ]
-
     static func activity(for type: HKWorkoutActivityType) -> HealthActivity {
-        activities[type] ?? .other
+        let activities: [HKWorkoutActivityType: HealthActivity] = [
+            .running: .running,
+            .walking: .walking,
+            .hiking: .hiking,
+            .cycling: .cycling,
+            .swimming: .swimming,
+            .rowing: .rowing,
+            .traditionalStrengthTraining: .strengthTraining,
+            .functionalStrengthTraining: .functionalStrengthTraining,
+            .highIntensityIntervalTraining: .hiit,
+            .yoga: .yoga,
+            .pilates: .pilates,
+            .crossTraining: .crossTraining,
+            .crossCountrySkiing: .crossCountrySkiing,
+            .downhillSkiing: .downhillSkiing,
+            .snowboarding: .snowboarding,
+            .paddling: .paddling,
+            .surfing: .surfing,
+            .tennis: .tennis,
+            .basketball: .basketball,
+            .soccer: .soccer,
+            .americanFootball: .football,
+            .rugby: .rugby
+        ]
+        return activities[type] ?? .other
     }
 
     static func workoutRecord(from sample: HKSample) -> HealthWorkoutRecord? {
@@ -38,7 +37,10 @@ enum HealthKitExtractor {
             return nil
         }
         let source = workout.sourceRevision.source
-        let deviceName = workout.device?.name ?? workout.sourceRevision.productType
+        var deviceName = nonEmpty(workout.device?.name)
+        if deviceName == nil {
+            deviceName = nonEmpty(workout.sourceRevision.productType)
+        }
         return HealthWorkoutRecord(
             sourceRecordId: workout.uuid.uuidString,
             activity: activity(for: workout.workoutActivityType),
