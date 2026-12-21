@@ -25,7 +25,7 @@ enum TestTrainFixtures {
           "nextCursor": null
         }
         """
-        return try decode(GoalListResponse.self, from: json)
+        return try TestFixtures.decode(GoalListResponse.self, from: json)
     }
 
     static func targets() throws -> NutritionTargetsResponse {
@@ -47,7 +47,7 @@ enum TestTrainFixtures {
           ]
         }
         """
-        return try decode(NutritionTargetsResponse.self, from: json)
+        return try TestFixtures.decode(NutritionTargetsResponse.self, from: json)
     }
 
     static func mealPlan() throws -> MealPlan {
@@ -68,7 +68,7 @@ enum TestTrainFixtures {
           ]
         }
         """
-        return try decode(MealPlan.self, from: json)
+        return try TestFixtures.decode(MealPlan.self, from: json)
     }
 
     static func recipe() throws -> Recipe {
@@ -103,7 +103,7 @@ enum TestTrainFixtures {
           "origin": "library"
         }
         """
-        return try decode(Recipe.self, from: json)
+        return try TestFixtures.decode(Recipe.self, from: json)
     }
 
     static func connections() throws -> ConnectionListResponse {
@@ -122,7 +122,7 @@ enum TestTrainFixtures {
           "nextCursor": null
         }
         """
-        return try decode(ConnectionListResponse.self, from: json)
+        return try TestFixtures.decode(ConnectionListResponse.self, from: json)
     }
 
     static func insights() throws -> TrainingInsightsResponse {
@@ -139,7 +139,7 @@ enum TestTrainFixtures {
           ]
         }
         """
-        return try decode(TrainingInsightsResponse.self, from: json)
+        return try TestFixtures.decode(TrainingInsightsResponse.self, from: json)
     }
 
     static func job(
@@ -165,6 +165,6 @@ enum TestTrainFixtures {
           "result": null
         }
         """
-        return try decode(Job.self, from: json)
+        return try TestFixtures.decode(Job.self, from: json)
     }
 }
