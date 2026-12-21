@@ -35,6 +35,9 @@ private const val DEFAULT_RECONNECT_DELAY_MS: Long = 600L
 private const val DEFAULT_MAX_RECONNECTS: Int = 1
 private const val PENDING_PROPOSALS_ID: String = "pending-proposals"
 
+// Matches the error event the core ApiClient emits when the SSE connection drops mid-stream.
+private const val INTERRUPTED_STREAM_MESSAGE: String = "The coach reply was interrupted"
+
 private sealed interface StreamOutcome {
     data object Completed : StreamOutcome
 
@@ -81,14 +84,16 @@ internal class CoachViewModel(
         val current = state.value
         val content = current.trimmedInput
         if (content.isEmpty() || current.isSending || !current.isComposing) return
-        update { it.copy(composerError = null) }
+        update { it.copy(composerError = null, isSending = true) }
         var threadId = state.value.threadId
         if (threadId == null) {
             if (!ensureThread()) return
             threadId = state.value.threadId
         }
         if (threadId == null) {
-            update { it.copy(composerError = CoachCopy.CREATE_CONVERSATION_ERROR) }
+            update {
+                it.copy(isSending = false, composerError = CoachCopy.CREATE_CONVERSATION_ERROR)
+            }
             return
         }
         val userId = "local-user-${idGenerator()}"
@@ -238,8 +243,9 @@ internal class CoachViewModel(
         }
         update { it.copy(isStale = stale) }
         if (loadedThread) {
-            loadPendingProposals()
-            update { it.copy(screen = CoachScreenState.Content) }
+            if (!loadPendingProposals()) {
+                update { it.copy(screen = CoachScreenState.Content) }
+            }
         } else {
             update { it.copy(messages = emptyList(), screen = CoachScreenState.Empty) }
         }
@@ -276,7 +282,7 @@ internal class CoachViewModel(
         return false
     }
 
-    private suspend fun loadPendingProposals() {
+    private suspend fun loadPendingProposals(): Boolean =
         when (val proposalsState = service.pendingProposals().terminal()) {
             is Loadable.Content -> {
                 val existing = state.value.messages.flatMap { message ->
@@ -297,13 +303,13 @@ internal class CoachViewModel(
                         )
                     }
                 }
+                false
             }
 
             is Loadable.Error -> handleGate(proposalsState)
 
-            Loadable.Empty, Loadable.Loading -> Unit
+            Loadable.Empty, Loadable.Loading -> false
         }
-    }
 
     private suspend fun ensureThread(): Boolean = when (val result = service.createThread(CoachThreadCreateBody())) {
         is ApiResult.Success -> {
@@ -317,6 +323,7 @@ internal class CoachViewModel(
             } else {
                 update {
                     it.copy(
+                        isSending = false,
                         composerError = result.message.ifEmpty { CoachCopy.CREATE_CONVERSATION_ERROR }
                     )
                 }
@@ -325,7 +332,7 @@ internal class CoachViewModel(
         }
 
         ApiResult.Offline -> {
-            update { it.copy(composerError = CoachCopy.OFFLINE_SEND_ERROR) }
+            update { it.copy(isSending = false, composerError = CoachCopy.OFFLINE_SEND_ERROR) }
             false
         }
     }
@@ -475,10 +482,11 @@ internal class CoachViewModel(
 
                     is CoachStreamEvent.ErrorEvent -> {
                         val errorCode = event.error.code
-                        outcome = if (applyGate(errorCode)) {
-                            StreamOutcome.Gated
-                        } else {
-                            StreamOutcome.Failed(event.error.message.ifEmpty { CoachCopy.REPLY_ERROR })
+                        val message = event.error.message.ifEmpty { CoachCopy.REPLY_ERROR }
+                        outcome = when {
+                            applyGate(errorCode) -> StreamOutcome.Gated
+                            isInterruptedStreamError(errorCode, message) -> StreamOutcome.Retryable(message)
+                            else -> StreamOutcome.Failed(message)
                         }
                         false
                     }
@@ -513,6 +521,9 @@ internal class CoachViewModel(
 
     private fun shouldReconnect(code: ErrorCode): Boolean =
         code == ErrorCode.UPSTREAM_ERROR || code == ErrorCode.INTERNAL_ERROR
+
+    private fun isInterruptedStreamError(code: ErrorCode, message: String): Boolean =
+        code == ErrorCode.INTERNAL_ERROR && message == INTERRUPTED_STREAM_MESSAGE
 
     private fun showGate(screen: CoachScreenState) {
         update { current ->

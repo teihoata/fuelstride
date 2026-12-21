@@ -1,11 +1,13 @@
 package nz.fuelstride.app.feature.coach
 
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nz.fuelstride.core.model.CoachMessageRole
 import nz.fuelstride.core.model.CoachStreamEvent
@@ -116,6 +118,40 @@ class CoachStreamingTest {
             StreamScript.Events(
                 events = listOf(CoachStreamEvent.TextDelta("Half")),
                 failure = IOException("no network")
+            )
+        )
+        service.enqueueStream(
+            StreamScript.Events(
+                listOf(CoachStreamEvent.TextDelta("Recovered reply"), CoachStreamEvent.Done("m9"))
+            )
+        )
+        model.onInputChange("Hi")
+
+        model.send()
+
+        assertEquals(2, service.streamCallCount)
+        val state = model.state.value
+        assertEquals("Recovered reply", state.messages.last().text)
+        assertNull(state.messages.last().errorMessage)
+        assertFalse(state.isSending)
+        assertFalse(state.isReconnecting)
+    }
+
+    @Test
+    fun reconnectsWhenApiClientReportsInterruptedStream() = runTest {
+        val service = FakeCoachService()
+        val model = makeLoadedConversationModel(service)
+        service.enqueueStream(
+            StreamScript.Events(
+                listOf(
+                    CoachStreamEvent.TextDelta("Half"),
+                    CoachStreamEvent.ErrorEvent(
+                        nz.fuelstride.core.model.ApiError(
+                            ErrorCode.INTERNAL_ERROR,
+                            "The coach reply was interrupted"
+                        )
+                    )
+                )
             )
         )
         service.enqueueStream(
@@ -308,6 +344,40 @@ class CoachStreamingTest {
         assertEquals(CoachScreenState.NoConsent, model.state.value.screen)
         assertFalse(model.state.value.isSending)
         assertFalse(model.state.value.messages.any { it.isStreaming })
+    }
+
+    @Test
+    fun concurrentFirstSendCreatesOneThreadAndOneMessage() = runTest {
+        val service = FakeCoachService()
+        val thread = makeThread()
+        service.consentStates = listOf(Loadable.Content(makeConsent(), isStale = false))
+        service.threadStates = listOf(Loadable.Empty)
+        service.proposalStates = listOf(Loadable.Empty)
+        service.createThreadResult = nz.fuelstride.core.network.ApiResult.Success(thread)
+        val gate = CompletableDeferred<Unit>()
+        service.createThreadGate = gate
+        service.enqueueStream(
+            StreamScript.Events(
+                listOf(CoachStreamEvent.TextDelta("One reply"), CoachStreamEvent.Done("m1"))
+            )
+        )
+        val model = makeModel(service)
+        model.start()
+        model.onInputChange("Hello")
+        val first = launch { model.send() }
+        runCurrent()
+        val second = launch { model.send() }
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        first.join()
+        second.join()
+
+        assertEquals(1, service.createThreadCallCount)
+        assertEquals(1, service.streamCallCount)
+        assertEquals(1, model.state.value.messages.count { it.role == CoachMessageRole.USER })
+        assertEquals("One reply", model.state.value.messages.last().text)
+        assertFalse(model.state.value.isSending)
     }
 
     @Test

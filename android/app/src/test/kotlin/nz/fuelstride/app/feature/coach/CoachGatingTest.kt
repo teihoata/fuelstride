@@ -147,6 +147,46 @@ class CoachGatingTest {
     }
 
     @Test
+    fun proposalConsentRequiredShowsAiOffState() = runTest {
+        val service = FakeCoachService()
+        val thread = makeThread()
+        val detail = makeThreadDetail(
+            messages = listOf(TestMessage("m1", CoachMessageRole.ASSISTANT, "Saved reply"))
+        )
+        service.consentStates = listOf(Loadable.Content(makeConsent(), isStale = false))
+        service.threadStates = listOf(Loadable.Content(makeThreadPage(listOf(thread)), isStale = false))
+        service.selectedThreadStates = listOf(Loadable.Content(detail, isStale = false))
+        service.proposalStates = listOf(
+            Loadable.Error(LoadErrorKind.API, ErrorCode.CONSENT_REQUIRED, "Turn on AI processing first")
+        )
+        val model = makeModel(service)
+
+        model.start()
+
+        assertEquals(CoachScreenState.NoConsent, model.state.value.screen)
+    }
+
+    @Test
+    fun proposalFeatureUnavailableShowsServerOffState() = runTest {
+        val service = FakeCoachService()
+        val thread = makeThread()
+        val detail = makeThreadDetail(
+            messages = listOf(TestMessage("m1", CoachMessageRole.ASSISTANT, "Saved reply"))
+        )
+        service.consentStates = listOf(Loadable.Content(makeConsent(), isStale = false))
+        service.threadStates = listOf(Loadable.Content(makeThreadPage(listOf(thread)), isStale = false))
+        service.selectedThreadStates = listOf(Loadable.Content(detail, isStale = false))
+        service.proposalStates = listOf(
+            Loadable.Error(LoadErrorKind.API, ErrorCode.FEATURE_UNAVAILABLE, "AI is not configured")
+        )
+        val model = makeModel(service)
+
+        model.start()
+
+        assertEquals(CoachScreenState.ServerUnavailable, model.state.value.screen)
+    }
+
+    @Test
     fun staleCachedConversationIsMarkedOffline() = runTest {
         val service = FakeCoachService()
         val thread = makeThread()
@@ -202,6 +242,7 @@ class CoachGatingTest {
         assertEquals("Hello", model.state.value.input)
         assertEquals(CoachCopy.OFFLINE_SEND_ERROR, model.state.value.composerError)
         assertEquals(0, service.streamCallCount)
+        assertFalse(model.state.value.isSending)
     }
 
     @Test

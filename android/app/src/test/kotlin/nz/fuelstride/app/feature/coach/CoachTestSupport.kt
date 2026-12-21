@@ -1,5 +1,6 @@
 package nz.fuelstride.app.feature.coach
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonObject
@@ -39,6 +40,7 @@ internal class FakeCoachService : CoachServicing {
     var selectedThreadStates: List<Loadable<CoachThreadDetail>> = emptyList()
     var proposalStates: List<Loadable<ProposalListResponse>> = emptyList()
     var createThreadResult: ApiResult<CoachThread> = ApiResult.Offline
+    var createThreadGate: CompletableDeferred<Unit>? = null
     var acceptResult: ApiResult<Proposal> = ApiResult.Offline
     var rejectResult: ApiResult<Proposal> = ApiResult.Offline
     val streamScripts: ArrayDeque<StreamScript> = ArrayDeque()
@@ -67,6 +69,7 @@ internal class FakeCoachService : CoachServicing {
 
     override suspend fun createThread(body: CoachThreadCreateBody): ApiResult<CoachThread> {
         createThreadCallCount += 1
+        createThreadGate?.await()
         return createThreadResult
     }
 
