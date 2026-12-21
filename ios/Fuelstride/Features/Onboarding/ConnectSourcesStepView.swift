@@ -227,7 +227,7 @@ struct ConnectSourcesStepView: View {
     private func connect(_ provider: SourceId) {
         Task { @MainActor in
             if let url = await model.connect(provider: provider) {
-                _ = openURL(url)
+                openURL(url)
             }
         }
     }
