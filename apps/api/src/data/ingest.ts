@@ -323,7 +323,7 @@ export async function ingestBatch(
           )
           .limit(1);
         const existing = winner[0];
-        if (existing === undefined || existing.requestHash !== requestHash) {
+        if (existing?.requestHash !== requestHash) {
           throw new ApiError(
             'validation_error',
             'This Idempotency-Key was already used for a different batch.',
