@@ -3,6 +3,7 @@
 package nz.fuelstride.core.sync
 
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -38,6 +39,7 @@ import nz.fuelstride.core.local.SyncCursorStore
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.IngestBatchBody
+import nz.fuelstride.core.model.IngestRecordKind
 import nz.fuelstride.core.network.ApiClient
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.testing.FakeAuthSession
@@ -52,15 +54,13 @@ private val NOW: Instant = Instant.parse("2026-12-20T12:00:00Z")
 private val UTC: ZoneOffset = ZoneOffset.UTC
 private val WATCH: Device = Device(type = Device.TYPE_WATCH, manufacturer = "Garmin", model = "Forerunner 265")
 
-private fun metadata(id: String): Metadata = Metadata(
-    recordingMethod = Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED,
-    id = id,
-    dataOrigin = DataOrigin("com.garmin.android.apps.connectmobile"),
-    lastModifiedTime = Instant.parse("2026-12-20T07:00:00Z"),
-    clientRecordId = null,
-    clientRecordVersion = 0L,
-    device = WATCH
-)
+private fun metadata(id: String): Metadata {
+    val base = Metadata.autoRecordedWithId(id, WATCH)
+    val field = Metadata::class.java.getDeclaredField("dataOrigin")
+    field.isAccessible = true
+    field.set(base, DataOrigin("com.garmin.android.apps.connectmobile"))
+    return base
+}
 
 private fun stepsRecord(id: String): StepsRecord = StepsRecord(
     startTime = Instant.parse("2026-12-20T00:00:00Z"),
@@ -88,6 +88,18 @@ private fun sleepRecord(id: String): SleepSessionRecord = SleepSessionRecord(
     metadata = metadata(id)
 )
 
+private fun heartRateRecord(id: String): HeartRateRecord = HeartRateRecord(
+    startTime = Instant.parse("2026-12-20T06:00:00Z"),
+    startZoneOffset = UTC,
+    endTime = Instant.parse("2026-12-20T06:00:10Z"),
+    endZoneOffset = UTC,
+    samples = listOf(
+        HeartRateRecord.Sample(Instant.parse("2026-12-20T06:00:00Z"), 118L),
+        HeartRateRecord.Sample(Instant.parse("2026-12-20T06:00:05Z"), 124L)
+    ),
+    metadata = metadata(id)
+)
+
 private class InMemoryOutboxDao : OutboxDao {
     private val entries = linkedMapOf<String, OutboxEntity>()
 
@@ -95,10 +107,12 @@ private class InMemoryOutboxDao : OutboxDao {
         entries[entity.id] = entity
     }
 
-    override fun observePending(): Flow<List<OutboxEntity>> = flowOf(pending())
-
-    override suspend fun pending(): List<OutboxEntity> =
+    private fun snapshot(): List<OutboxEntity> =
         entries.values.sortedWith(compareBy<OutboxEntity> { it.createdAt }.thenBy { it.id })
+
+    override fun observePending(): Flow<List<OutboxEntity>> = flowOf(snapshot())
+
+    override suspend fun pending(): List<OutboxEntity> = snapshot()
 
     override suspend fun get(id: String): OutboxEntity? = entries[id]
 
@@ -219,7 +233,7 @@ class HealthSyncEngineTest {
     @Test
     fun initialSyncReadsWindowQueuesOneBatchAndUploadsIt() = runTest {
         val fixture = Fixture()
-        fixture.reader.snapshotRecords = listOf(
+        fixture.reader.snapshotRecords = listOf<Record>(
             runRecord("hc-run-1"),
             stepsRecord("hc-steps-1"),
             sleepRecord("hc-sleep-1")
@@ -416,7 +430,7 @@ class HealthSyncEngineTest {
             tokenExpired = true
         )
         fixture.reader.createdToken = "fresh-token"
-        fixture.reader.snapshotRecords = listOf(runRecord("hc-run-1"), stepsRecord("hc-steps-1"))
+        fixture.reader.snapshotRecords = listOf<Record>(runRecord("hc-run-1"), stepsRecord("hc-steps-1"))
 
         val result = fixture.engine.syncNow()
 
@@ -428,6 +442,65 @@ class HealthSyncEngineTest {
         assertEquals("fresh-token", fixture.cursors.get(HealthSyncEngine.CURSOR_KEY))
         assertEquals(1, fixture.reader.createTokenCalls)
         assertEquals(listOf(NOW.minus(Duration.ofDays(30)) to NOW), fixture.reader.snapshotRanges)
+    }
+
+    @Test
+    fun deletionAfterUploadQueuesServerDeletionWithRecordKind() = runTest {
+        val fixture = Fixture()
+        fixture.reader.createdToken = "token-1"
+        fixture.reader.snapshotRecords = listOf<Record>(stepsRecord("hc-steps-1"), sleepRecord("hc-sleep-1"))
+
+        val first = fixture.engine.syncNow()
+        assertEquals(HealthSyncStatus.COMPLETED, first.status)
+        assertEquals(1, first.batchesUploaded)
+
+        fixture.reader.changesByToken["token-1"] = HealthChangesPage(
+            changes = listOf(HealthChange.Deleted("hc-steps-1"), HealthChange.Deleted("hc-sleep-1")),
+            nextToken = "token-2"
+        )
+        val second = fixture.engine.syncNow()
+
+        assertEquals(HealthSyncStatus.COMPLETED, second.status)
+        assertEquals(2, second.recordsDeleted)
+        assertEquals(1, second.batchesQueued)
+        assertEquals(1, second.batchesUploaded)
+        val deletionBatch = fixture.decodeBody(fixture.uploader.attemptedEntries.last())
+        assertEquals(
+            listOf(
+                IngestRecordKind.SAMPLE to "hc-steps-1",
+                IngestRecordKind.SLEEP to "hc-sleep-1"
+            ),
+            deletionBatch.deletions.orEmpty().map { it.kind to it.sourceRecordId }
+        )
+        assertEquals(null, deletionBatch.workouts)
+        assertEquals(null, deletionBatch.samples)
+        assertEquals(null, deletionBatch.sleep)
+    }
+
+    @Test
+    fun deletingHeartRateRecordQueuesDeletionForEachMappedSample() = runTest {
+        val fixture = Fixture()
+        fixture.reader.createdToken = "token-1"
+        fixture.reader.snapshotRecords = listOf<Record>(heartRateRecord("hc-hr-1"))
+
+        val first = fixture.engine.syncNow()
+        assertEquals(HealthSyncStatus.COMPLETED, first.status)
+        val firstBatch = fixture.decodeBody(fixture.uploader.attemptedEntries.single())
+        val sampleIds = firstBatch.samples.orEmpty().map { it.sourceRecordId }
+        assertEquals(2, sampleIds.size)
+        assertTrue(sampleIds.all { it.startsWith("hc-hr-1#") })
+
+        fixture.reader.changesByToken["token-1"] = HealthChangesPage(
+            changes = listOf(HealthChange.Deleted("hc-hr-1")),
+            nextToken = "token-2"
+        )
+        val second = fixture.engine.syncNow()
+
+        assertEquals(HealthSyncStatus.COMPLETED, second.status)
+        assertEquals(1, second.recordsDeleted)
+        val secondBatch = fixture.decodeBody(fixture.uploader.attemptedEntries.last())
+        assertEquals(sampleIds.sorted(), secondBatch.deletions.orEmpty().map { it.sourceRecordId }.sorted())
+        assertTrue(secondBatch.deletions.orEmpty().all { it.kind == IngestRecordKind.SAMPLE })
     }
 
     @Test

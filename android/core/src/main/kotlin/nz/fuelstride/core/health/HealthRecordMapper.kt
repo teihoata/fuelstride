@@ -265,7 +265,7 @@ public class HealthRecordMapper(
     public fun mapWeight(record: WeightRecord): MetricSample? {
         val recordId = record.recordId() ?: return null
         val time = record.time.iso()
-        return instantSample(recordId, MetricType.WEIGHT_KG, record.weight.kilograms, time)
+        return instantSample(recordId, MetricType.WEIGHT_KG, record.weight.inKilograms, time)
     }
 
     public fun mapBodyFat(record: BodyFatRecord): MetricSample? {
@@ -280,7 +280,7 @@ public class HealthRecordMapper(
         return intervalSample(
             recordId = recordId,
             type = MetricType.ACTIVE_ENERGY_KJ,
-            value = record.energy.kilojoules,
+            value = record.energy.inKilojoules,
             start = record.startTime,
             end = record.endTime
         )
@@ -323,8 +323,10 @@ public class HealthRecordMapper(
 
     private fun Metadata.originApp(): String? = dataOrigin.packageName.takeIf { it.isNotBlank() }
 
-    private fun Metadata.originDevice(): String? =
-        device.model.takeIf { it.isNotBlank() } ?: device.manufacturer.takeIf { it.isNotBlank() }
+    private fun Metadata.originDevice(): String? {
+        val device = device ?: return null
+        return device.model?.takeIf { it.isNotBlank() } ?: device.manufacturer?.takeIf { it.isNotBlank() }
+    }
 }
 
 private fun Instant.iso(): String = toString()

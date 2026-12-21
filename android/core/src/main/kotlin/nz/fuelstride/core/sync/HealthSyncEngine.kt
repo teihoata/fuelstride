@@ -20,6 +20,8 @@ import nz.fuelstride.core.local.SyncCursorStore
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.IngestBatchBody
+import nz.fuelstride.core.model.IngestDeletion
+import nz.fuelstride.core.model.IngestRecordKind
 import nz.fuelstride.core.model.MetricSample
 import nz.fuelstride.core.model.SleepSession
 import nz.fuelstride.core.model.Workout
@@ -52,6 +54,8 @@ public class HealthSyncEngine(
     private val lookback: Duration = DEFAULT_LOOKBACK,
     private val idGenerator: () -> String = { UuidV7.generate() }
 ) {
+    private val recordIndex: HealthRecordIndex = HealthRecordIndex(cursorStore)
+
     public suspend fun syncNow(): HealthSyncResult {
         val userId = userIdProvider() ?: return HealthSyncResult(status = HealthSyncStatus.NOT_SIGNED_IN)
         val availability = reader.availability()
@@ -68,12 +72,13 @@ public class HealthSyncEngine(
         }
 
         val outcome = readOutcome()
-        if (outcome.deletions.isNotEmpty()) {
-            removeDeletedFromOutbox(outcome.deletions)
-        }
+        val indexEntries = recordIndex.load()
+        val deletions = resolveDeletions(outcome.deletions, indexEntries)
         val mapper = HealthRecordMapper(userId = userId, idGenerator = idGenerator)
         val mapped = mapper.map(outcome.records)
-        val queued = enqueue(mapped)
+        registerMappedRecords(indexEntries, mapped)
+        val queued = enqueue(mapped, deletions)
+        recordIndex.save(indexEntries)
         cursorStore.set(CURSOR_KEY, outcome.nextToken)
         val upload = uploadPending()
         return HealthSyncResult(
@@ -136,18 +141,68 @@ public class HealthSyncEngine(
         return records to deletions
     }
 
-    private suspend fun enqueue(mapped: MappedHealthRecords): Int {
+    private suspend fun resolveDeletions(
+        deletedIds: Set<String>,
+        indexEntries: MutableMap<String, HealthRecordIndexEntry>
+    ): List<IngestDeletion> {
+        if (deletedIds.isEmpty()) return emptyList()
+        removeDeletedFromOutbox(deletedIds)
+        val deletions = mutableListOf<IngestDeletion>()
+        deletedIds.forEach { deletedId ->
+            val entry = indexEntries.remove(deletedId)
+            if (entry != null) {
+                entry.sourceRecordIds.forEach { sourceRecordId ->
+                    deletions.add(IngestDeletion(kind = entry.kind, sourceRecordId = sourceRecordId))
+                }
+            }
+        }
+        return deletions
+    }
+
+    private fun registerMappedRecords(
+        indexEntries: MutableMap<String, HealthRecordIndexEntry>,
+        mapped: MappedHealthRecords
+    ) {
+        mapped.workouts.forEach {
+            register(indexEntries, IngestRecordKind.WORKOUT, it.sourceRecordId, it.sourceRecordId)
+        }
+        mapped.samples.forEach {
+            register(indexEntries, IngestRecordKind.SAMPLE, it.sourceRecordId.substringBefore('#'), it.sourceRecordId)
+        }
+        mapped.sleep.forEach {
+            register(indexEntries, IngestRecordKind.SLEEP, it.sourceRecordId, it.sourceRecordId)
+        }
+    }
+
+    private fun register(
+        indexEntries: MutableMap<String, HealthRecordIndexEntry>,
+        kind: IngestRecordKind,
+        recordKey: String,
+        sourceRecordId: String
+    ) {
+        val existing = indexEntries[recordKey]
+        val merged = if (existing != null && existing.kind == kind) {
+            (existing.sourceRecordIds + sourceRecordId).distinct()
+        } else {
+            listOf(sourceRecordId)
+        }
+        indexEntries[recordKey] = HealthRecordIndexEntry(kind = kind, sourceRecordIds = merged)
+    }
+
+    private suspend fun enqueue(mapped: MappedHealthRecords, deletions: List<IngestDeletion>): Int {
         val items = buildList<MappedItem> {
             mapped.workouts.forEach { add(MappedItem.WorkoutItem(it)) }
             mapped.samples.forEach { add(MappedItem.SampleItem(it)) }
             mapped.sleep.forEach { add(MappedItem.SleepItem(it)) }
+            deletions.forEach { add(MappedItem.DeletionItem(it)) }
         }
         var queued = 0
         items.chunked(MAX_BATCH_RECORDS).forEach { chunk ->
             val body = IngestBatchBody(
                 workouts = chunk.filterIsInstance<MappedItem.WorkoutItem>().map { it.value }.ifEmpty { null },
                 samples = chunk.filterIsInstance<MappedItem.SampleItem>().map { it.value }.ifEmpty { null },
-                sleep = chunk.filterIsInstance<MappedItem.SleepItem>().map { it.value }.ifEmpty { null }
+                sleep = chunk.filterIsInstance<MappedItem.SleepItem>().map { it.value }.ifEmpty { null },
+                deletions = chunk.filterIsInstance<MappedItem.DeletionItem>().map { it.value }.ifEmpty { null }
             )
             outbox.enqueue(
                 area = HEALTH_AREA,
@@ -256,6 +311,8 @@ public class HealthSyncEngine(
         data class SampleItem(val value: MetricSample) : MappedItem
 
         data class SleepItem(val value: SleepSession) : MappedItem
+
+        data class DeletionItem(val value: IngestDeletion) : MappedItem
     }
 
     public companion object {

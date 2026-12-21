@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -46,16 +47,13 @@ private class SequenceIds {
     }
 }
 
-private fun metadata(id: String, origin: String = "com.garmin.android.apps.connectmobile"): Metadata =
-    Metadata(
-        recordingMethod = Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED,
-        id = id,
-        dataOrigin = DataOrigin(origin),
-        lastModifiedTime = Instant.parse("2026-12-20T07:00:00Z"),
-        clientRecordId = null,
-        clientRecordVersion = 0L,
-        device = WATCH
-    )
+private fun metadata(id: String, origin: String = "com.garmin.android.apps.connectmobile"): Metadata {
+    val base = if (id.isEmpty()) Metadata.autoRecorded(WATCH) else Metadata.autoRecordedWithId(id, WATCH)
+    val field = Metadata::class.java.getDeclaredField("dataOrigin")
+    field.isAccessible = true
+    field.set(base, DataOrigin(origin))
+    return base
+}
 
 private fun mapper(): HealthRecordMapper = HealthRecordMapper(USER_ID, SequenceIds()::next)
 
@@ -397,7 +395,7 @@ class HealthRecordMapperTest {
             count = 1000L,
             metadata = metadata("")
         )
-        val mapped = mapper().map(listOf(run, steps, missingId))
+        val mapped = mapper().map(listOf<Record>(run, steps, missingId))
         assertEquals(1, mapped.workouts.size)
         assertEquals(1, mapped.samples.size)
         assertEquals(2, mapped.total)

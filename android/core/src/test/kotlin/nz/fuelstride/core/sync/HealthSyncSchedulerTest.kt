@@ -5,7 +5,6 @@ package nz.fuelstride.core.sync
 import android.app.Application
 import android.content.Context
 import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.test.core.app.ApplicationProvider
@@ -78,9 +77,11 @@ private class SchedulerOutboxDao : OutboxDao {
         entries[entity.id] = entity
     }
 
-    override fun observePending(): Flow<List<OutboxEntity>> = flowOf(pending())
+    private fun snapshot(): List<OutboxEntity> = entries.values.toList()
 
-    override suspend fun pending(): List<OutboxEntity> = entries.values.toList()
+    override fun observePending(): Flow<List<OutboxEntity>> = flowOf(snapshot())
+
+    override suspend fun pending(): List<OutboxEntity> = snapshot()
 
     override suspend fun get(id: String): OutboxEntity? = entries[id]
 
@@ -199,15 +200,7 @@ class HealthSyncSchedulerTest {
                 Instant.parse("2026-12-20T01:00:00Z"),
                 ZoneOffset.UTC,
                 1000L,
-                Metadata(
-                    Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED,
-                    "hc-steps-1",
-                    DataOrigin("com.garmin.android.apps.connectmobile"),
-                    Instant.parse("2026-12-20T02:00:00Z"),
-                    null,
-                    0L,
-                    Device(Device.TYPE_WATCH)
-                )
+                Metadata.autoRecordedWithId("hc-steps-1", Device(Device.TYPE_WATCH))
             )
         )
         app.engine = retry.engine
