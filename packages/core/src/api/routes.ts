@@ -36,6 +36,7 @@ import {
 import {
   ImportFileBodySchema,
   IngestBatchBodySchema,
+  IngestBatchHeadersSchema,
   IngestBatchResponseSchema,
 } from './ingest.js';
 import {
@@ -126,6 +127,7 @@ export interface RouteRequest {
   readonly params?: z.ZodType;
   readonly query?: z.ZodType;
   readonly body?: z.ZodType;
+  readonly headers?: z.ZodType;
 }
 
 export interface RouteResponse {
@@ -363,7 +365,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     method: 'POST',
     path: '/v1/ingest/batch',
     auth: 'session',
-    request: { body: IngestBatchBodySchema },
+    request: { body: IngestBatchBodySchema, headers: IngestBatchHeadersSchema },
     response: {
       status: 200,
       description: 'Counts of records stored by idempotent upsert',

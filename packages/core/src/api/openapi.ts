@@ -70,7 +70,7 @@ function schemaReference(schema: z.ZodType): Record<string, unknown> {
 
 function parameterList(
   schema: z.ZodType | undefined,
-  location: 'path' | 'query',
+  location: 'path' | 'query' | 'header',
 ): Record<string, unknown>[] {
   if (!schema) return [];
   const json = inlineSchema(schema);
@@ -117,6 +117,7 @@ function operationFor(route: RouteDefinition): Record<string, unknown> {
   const parameters = [
     ...parameterList(route.request.params, 'path'),
     ...parameterList(route.request.query, 'query'),
+    ...parameterList(route.request.headers, 'header'),
   ];
   const success: Record<string, unknown> = { description: route.response.description };
   if (route.response.schema) {

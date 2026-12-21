@@ -61,6 +61,12 @@
         },
         "efficiencyPct": 92
       }
+    ],
+    "deletions": [
+      {
+        "kind": "sample",
+        "sourceRecordId": "oura-sleep-hrv-2026-12-19"
+      }
     ]
   }
 }

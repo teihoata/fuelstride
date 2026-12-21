@@ -5,23 +5,45 @@ import { MetricSampleSchema, SleepSessionSchema, WorkoutSchema } from '../schema
 
 export const MAX_INGEST_BATCH = 500;
 
+export const INGEST_RECORD_KINDS = ['workout', 'sample', 'sleep'] as const;
+export const IngestRecordKindSchema = z.enum(INGEST_RECORD_KINDS);
+export type IngestRecordKind = z.infer<typeof IngestRecordKindSchema>;
+
+export const IngestDeletionSchema = z.strictObject({
+  kind: IngestRecordKindSchema,
+  sourceRecordId: NonEmptyString,
+});
+export type IngestDeletion = z.infer<typeof IngestDeletionSchema>;
+
 export const IngestBatchBodySchema = z
   .strictObject({
     workouts: z.array(WorkoutSchema).max(MAX_INGEST_BATCH).optional(),
     samples: z.array(MetricSampleSchema).max(MAX_INGEST_BATCH).optional(),
     sleep: z.array(SleepSessionSchema).max(MAX_INGEST_BATCH).optional(),
+    deletions: z.array(IngestDeletionSchema).max(MAX_INGEST_BATCH).optional(),
   })
   .refine(
     (batch) =>
-      (batch.workouts?.length ?? 0) + (batch.samples?.length ?? 0) + (batch.sleep?.length ?? 0) > 0,
-    { error: 'Send at least one record' },
+      (batch.workouts?.length ?? 0) +
+        (batch.samples?.length ?? 0) +
+        (batch.sleep?.length ?? 0) +
+        (batch.deletions?.length ?? 0) >
+      0,
+    { error: 'Send at least one record or deletion' },
   )
   .refine(
     (batch) =>
-      (batch.workouts?.length ?? 0) + (batch.samples?.length ?? 0) + (batch.sleep?.length ?? 0) <=
+      (batch.workouts?.length ?? 0) +
+        (batch.samples?.length ?? 0) +
+        (batch.sleep?.length ?? 0) +
+        (batch.deletions?.length ?? 0) <=
       MAX_INGEST_BATCH,
-    { error: `At most ${String(MAX_INGEST_BATCH)} records per batch` },
+    { error: `At most ${String(MAX_INGEST_BATCH)} records and deletions per batch` },
   );
+
+export const IngestBatchHeadersSchema = z.object({
+  'Idempotency-Key': z.string().min(1).optional(),
+});
 
 export const IngestBatchResponseSchema = z.strictObject({
   workouts: z.int().nonnegative(),

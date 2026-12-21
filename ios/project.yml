@@ -57,6 +57,10 @@ targets:
           - CFBundleURLName: nz.fuelstride.app
             CFBundleURLSchemes:
               - fuelstride
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - nz.fuelstride.app.health-sync
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
