@@ -91,9 +91,14 @@ public actor AuthCoordinator {
                 )
             }
         }
-        try? await tokenStore.clearTokens()
         if let errorBody = try? decoder.decode(APIErrorBody.self, from: responseData) {
+            if errorBody.error.code == .unauthorized || errorBody.error.code == .forbidden {
+                try? await tokenStore.clearTokens()
+            }
             throw APIError(detail: errorBody.error, statusCode: response.statusCode)
+        }
+        if response.statusCode == 401 || response.statusCode == 403 {
+            try? await tokenStore.clearTokens()
         }
         throw APIError(
             code: APIError.code(forStatus: response.statusCode),

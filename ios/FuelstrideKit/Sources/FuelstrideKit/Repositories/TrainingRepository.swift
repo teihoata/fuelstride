@@ -103,13 +103,21 @@ public struct TrainingRepository: Sendable {
         body: UpdatePlannedWorkoutBody
     ) async -> APIResult<PlannedWorkout> {
         let result = await api.updatePlannedWorkout(planId: planId, workoutId: workoutId, body: body)
-        if result.isOffline, let bodyData = try? JSONEncoder().encode(body) {
-            let item = OutboxItem(
-                method: HTTPMethod.patch.rawValue,
-                path: "/v1/plans/\(planId)/workouts/\(workoutId)",
-                body: bodyData
-            )
-            try? await outbox.enqueue(item)
+        if result.isOffline {
+            do {
+                let bodyData = try JSONEncoder().encode(body)
+                let item = OutboxItem(
+                    method: HTTPMethod.patch.rawValue,
+                    path: "/v1/plans/\(planId)/workouts/\(workoutId)",
+                    body: bodyData
+                )
+                try await outbox.enqueue(item)
+            } catch {
+                return .failure(APIError(
+                    code: .internalError,
+                    message: "Could not queue the offline update"
+                ))
+            }
         }
         return result
     }

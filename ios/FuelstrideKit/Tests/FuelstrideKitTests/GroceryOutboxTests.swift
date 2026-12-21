@@ -60,6 +60,24 @@ import Testing
         #expect(replayed.url?.path == "/v1/grocery-lists/\(listId)/items/\(itemId)")
     }
 
+    @Test func offlineItemUpdateReportsFailureWhenItCannotQueue() async throws {
+        let offlineTransport = StubTransport { _ in throw URLError(.notConnectedToInternet) }
+        let outbox = InMemoryOutboxStore()
+        let repository = GroceryRepository(
+            api: makeTestClient(offlineTransport),
+            cache: InMemoryCacheStore(),
+            outbox: outbox
+        )
+        let result = await repository.updateItem(
+            listId: "list-1",
+            itemId: "item-1",
+            body: GroceryItemUpdateBody(checked: true, quantity: .nan)
+        )
+        #expect(result.error?.code == .internalError)
+        let queued = try await outbox.items()
+        #expect(queued.isEmpty)
+    }
+
     @Test func offlinePlannedWorkoutQueuesOutbox() async throws {
         let offlineTransport = StubTransport { _ in throw URLError(.notConnectedToInternet) }
         let outbox = InMemoryOutboxStore()

@@ -232,6 +232,27 @@ private struct ErrorCodeCase: Sendable {
         #expect(cleared == nil)
     }
 
+    @Test func transientRefreshFailureKeepsTokens() async throws {
+        let busy = Data(#"{"error":{"code":"feature_unavailable","message":"Busy"}}"#.utf8)
+        let transport = StubTransport { request in
+            let url = try requireURL(request)
+            if url.path == "/v1/auth/refresh" {
+                return (busy, try makeHTTPResponse(url: url, status: 503))
+            }
+            let error = Data(#"{"error":{"code":"unauthorized","message":"Expired"}}"#.utf8)
+            return (error, try makeHTTPResponse(url: url, status: 401))
+        }
+        let store = InMemoryTokenStore(
+            tokens: AuthTokens(accessToken: "old-access", refreshToken: "refresh-1")
+        )
+        let client = APIClient(baseURL: baseURL, transport: transport, tokenStore: store)
+        let result = await client.getMe()
+        #expect(result.error?.code == .featureUnavailable)
+        let saved = try #require(await store.loadTokens())
+        #expect(saved.accessToken == "old-access")
+        #expect(saved.refreshToken == "refresh-1")
+    }
+
     @Test func refreshOfflineReturnsOffline() async throws {
         let transport = StubTransport { request in
             let url = try requireURL(request)

@@ -87,13 +87,19 @@ public struct GroceryRepository: Sendable {
     ) async -> APIResult<GroceryItem> {
         let result = await api.updateGroceryItem(listId: listId, itemId: itemId, body: body)
         if result.isOffline {
-            if let bodyData = try? JSONEncoder().encode(body) {
+            do {
+                let bodyData = try JSONEncoder().encode(body)
                 let item = OutboxItem(
                     method: HTTPMethod.patch.rawValue,
                     path: "/v1/grocery-lists/\(listId)/items/\(itemId)",
                     body: bodyData
                 )
-                try? await outbox.enqueue(item)
+                try await outbox.enqueue(item)
+            } catch {
+                return .failure(APIError(
+                    code: .internalError,
+                    message: "Could not queue the offline update"
+                ))
             }
             await applyOptimisticItemUpdate(listId: listId, itemId: itemId, body: body)
         }
