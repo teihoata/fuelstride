@@ -62,8 +62,14 @@ export function refreshConnectionTokensWithLock(
   now: Date,
   options: { force?: boolean } = {},
 ): Promise<RefreshOutcome> {
-  return withConnectionLock(connectionId, () =>
-    db.transaction(async (tx) => {
+  return withConnectionLock(connectionId, async () => {
+    type RefreshPlan =
+      | { kind: 'missing' }
+      | { kind: 'needs_reauth'; row: ConnectionRow }
+      | { kind: 'ready'; row: ConnectionRow; tokens: OAuthTokens }
+      | { kind: 'refresh'; row: ConnectionRow; tokens: OAuthTokens };
+
+    const plan = await db.transaction(async (tx): Promise<RefreshPlan> => {
       const rows = await tx
         .select()
         .from(connections)
@@ -88,24 +94,51 @@ export function refreshConnectionTokensWithLock(
       if (options.force !== true && !tokenNeedsRefresh(current, now)) {
         return { kind: 'ready', row, tokens: current };
       }
+      return { kind: 'refresh', row, tokens: current };
+    });
+    if (plan.kind !== 'refresh') return plan;
 
-      const providerTokens: ProviderTokens = { ...current, userId: row.userId };
-      let refreshed: ProviderTokens;
-      try {
-        refreshed = await adapter.refreshTokens(providerTokens);
-      } catch (error) {
-        if (isConnectorError(error) && error.code === 'auth_expired') {
+    const providerTokens: ProviderTokens = { ...plan.tokens, userId: plan.row.userId };
+    let refreshed: ProviderTokens;
+    try {
+      // The provider HTTP call runs outside any transaction; only the row checks and writes lock.
+      refreshed = await adapter.refreshTokens(providerTokens);
+    } catch (error) {
+      if (isConnectorError(error) && error.code === 'auth_expired') {
+        const updatedRow = await db.transaction(async (tx) => {
+          const rows = await tx
+            .select()
+            .from(connections)
+            .where(eq(connections.id, connectionId))
+            .limit(1)
+            .for('update');
+          const row = rows[0];
+          if (row === undefined) return null;
+          if (row.status === 'needs_reauth') return row;
           const updated = await tx
             .update(connections)
             .set({ status: 'needs_reauth', updatedAt: now })
             .where(eq(connections.id, row.id))
             .returning();
-          return { kind: 'needs_reauth', row: updated[0] ?? row };
-        }
-        throw error;
+          return updated[0] ?? row;
+        });
+        if (updatedRow === null) return { kind: 'missing' };
+        return { kind: 'needs_reauth', row: updatedRow };
       }
+      throw error;
+    }
 
-      const stored = stripProviderUserId(refreshed);
+    const stored = stripProviderUserId(refreshed);
+    return db.transaction(async (tx): Promise<RefreshOutcome> => {
+      const rows = await tx
+        .select()
+        .from(connections)
+        .where(eq(connections.id, connectionId))
+        .limit(1)
+        .for('update');
+      const row = rows[0];
+      if (row === undefined) return { kind: 'missing' };
+      if (row.status === 'needs_reauth') return { kind: 'needs_reauth', row };
       const encrypted = encryptTokens(stored, key, tokensAad(row.userId, row.provider));
       const updated = await tx
         .update(connections)
@@ -118,8 +151,8 @@ export function refreshConnectionTokensWithLock(
         .where(eq(connections.id, row.id))
         .returning();
       return { kind: 'ready', row: updated[0] ?? row, tokens: stored };
-    }),
-  );
+    });
+  });
 }
 
 export interface SyncConnectionInput {

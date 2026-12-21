@@ -882,7 +882,13 @@ describe('provider connections API', () => {
     const missingStateQuery = await apiRequest(harness.app, '/v1/connections/oura/callback', {
       headers: { accept: 'text/html' },
     });
-    expect(missingStateQuery.status).toBe(400);
+    expect(missingStateQuery.status).toBe(302);
+    expect(missingStateQuery.headers.get('location')).toBe(
+      'fuelstride://connections/callback?provider=oura&status=error',
+    );
+
+    const missingStateJson = await apiRequest(harness.app, '/v1/connections/oura/callback');
+    expect(missingStateJson.status).toBe(400);
 
     const nonCloudCallback = await runCallback(harness, 'apple_health', 'state', {
       code: AUTH_CODE,

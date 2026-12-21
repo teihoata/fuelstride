@@ -197,9 +197,17 @@ export function registerConnectionRoutes(
     if (paramsSchema === undefined || querySchema === undefined) {
       throw new Error('connection-callback route is missing its request schemas');
     }
-    const params = parseParams(paramsSchema, c.req.param()) as ProviderParams;
-    const query = parseQuery(querySchema, new URL(c.req.url)) as ConnectionCallbackQuery;
     const browser = wantsBrowserRedirect(c);
+    const params = parseParams(paramsSchema, c.req.param()) as ProviderParams;
+    let query: ConnectionCallbackQuery;
+    try {
+      query = parseQuery(querySchema, new URL(c.req.url)) as ConnectionCallbackQuery;
+    } catch (error) {
+      if (browser && error instanceof ApiError) {
+        return failCallback(c, params.provider, true, error.code, error.message);
+      }
+      throw error;
+    }
     const provider = providerIdFor(params.provider);
     if (provider === null) {
       return failCallback(
