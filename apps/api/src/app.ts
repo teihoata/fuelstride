@@ -30,6 +30,7 @@ import { registerGroceryRoutes } from './routes/grocery.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerIngestRoutes } from './routes/ingest.js';
 import { registerInsightRoutes } from './routes/insights.js';
+import { registerMcpRoutes } from './routes/mcp.js';
 import { registerMealPlanRoutes } from './routes/mealPlans.js';
 import { registerNutritionRoutes } from './routes/nutrition.js';
 import { registerPantryRoutes } from './routes/pantry.js';
@@ -133,6 +134,7 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerAccountRoutes(app, deps, guard);
   registerExportRoutes(app, deps, guard);
   registerAccessTokenRoutes(app, deps, guard);
+  registerMcpRoutes(app, deps);
   registerGoalRoutes(app, deps, guard);
   registerIngestRoutes(app, deps, guard);
   registerImportRoutes(app, deps, guard);
