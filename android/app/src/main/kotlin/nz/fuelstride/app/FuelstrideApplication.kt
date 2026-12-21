@@ -8,6 +8,6 @@ class FuelstrideApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(apiBaseUrl = BuildConfig.API_BASE_URL)
+        container = AppContainer(applicationContext, apiBaseUrl = BuildConfig.API_BASE_URL)
     }
 }
