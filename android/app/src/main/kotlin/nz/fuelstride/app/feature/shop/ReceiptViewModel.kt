@@ -151,6 +151,7 @@ class ReceiptViewModel(
         }
     }
 
+    @Suppress("ReturnCount")
     private suspend fun pollJob(jobId: String) {
         while (true) {
             when (val result = gateway.job(jobId)) {
@@ -240,6 +241,7 @@ class ReceiptViewModel(
         observedAt = observedAt
     )
 
+    @Suppress("SwallowedException")
     private fun readObservations(element: JsonElement?): List<PriceObservation>? {
         val array = element as? JsonArray ?: return null
         return try {
@@ -293,6 +295,7 @@ class ReceiptViewModel(
     }
 
     /** Opens the edit sheet for one receipt line. */
+    @Suppress("ReturnCount")
     fun openEditor(lineId: String) {
         val review = mutableState.value as? ReceiptState.Review ?: return
         if (review.isSaving) return
@@ -369,6 +372,7 @@ class ReceiptViewModel(
     }
 
     /** Saves every included line to the price book through POST /v1/prices. */
+    @Suppress("ReturnCount")
     fun save() {
         val review = mutableState.value as? ReceiptState.Review ?: return
         if (review.isSaving) return

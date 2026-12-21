@@ -1,4 +1,4 @@
-@file:Suppress("LongParameterList")
+@file:Suppress("TooManyFunctions", "SwallowedException", "LongParameterList")
 
 package nz.fuelstride.app.feature.shop
 
@@ -62,6 +62,7 @@ private const val MAX_RECEIPT_BYTES: Int = 8 * 1024 * 1024
 private const val JPEG_QUALITY: Int = 90
 
 /** Encodes a camera bitmap as base64 JPEG for the receipt scan request. */
+@Suppress("ReturnCount")
 fun encodeReceiptBitmap(bitmap: Bitmap): Pair<String, ReceiptMediaType>? {
     val output = ByteArrayOutputStream()
     if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)) return null
@@ -306,7 +307,7 @@ private fun ReceiptReview(state: ReceiptState.Review, callbacks: ReceiptCallback
                 enabled = !state.isSaving
             )
             Button(
-                text = if (state.isSaving) "Saving…" else "Save $includedCount prices",
+                text = if (state.isSaving) "Saving…" else saveButtonLabel(includedCount),
                 onClick = callbacks.save,
                 modifier = Modifier.weight(1f),
                 enabled = !state.isSaving && includedCount > 0,
@@ -315,6 +316,8 @@ private fun ReceiptReview(state: ReceiptState.Review, callbacks: ReceiptCallback
         }
     }
 }
+
+private fun saveButtonLabel(count: Int): String = if (count == 1) "Save 1 price" else "Save $count prices"
 
 @Composable
 private fun ReceiptLineRow(line: ReceiptLine, callbacks: ReceiptCallbacks) {

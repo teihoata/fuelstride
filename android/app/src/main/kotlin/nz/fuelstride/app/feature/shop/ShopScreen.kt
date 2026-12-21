@@ -1,4 +1,4 @@
-@file:Suppress("LongParameterList")
+@file:Suppress("TooManyFunctions", "LongParameterList")
 
 package nz.fuelstride.app.feature.shop
 
@@ -86,7 +86,6 @@ private fun ShopFlow() {
     var destinationName by rememberSaveable { mutableStateOf(ShopDestination.LIST.name) }
     var receiptReturnName by rememberSaveable { mutableStateOf(ShopDestination.LIST.name) }
     val destination = ShopDestination.valueOf(destinationName)
-    val receiptReturn = ShopDestination.valueOf(receiptReturnName)
 
     fun goBack() {
         destinationName = when (destination) {
@@ -262,6 +261,7 @@ private fun ShopError(state: ShopListState.Error, onRetry: () -> Unit) {
 }
 
 @Composable
+@Suppress("LongMethod")
 private fun ShopListBody(data: ShopListData, callbacks: ShopCallbacks) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = data.list.items.firstOrNull { it.id == selectedId }

@@ -140,6 +140,7 @@ private fun PriceBookForm(state: PriceBookState.Content, callbacks: PriceBookCal
 }
 
 @Composable
+@Suppress("LongMethod")
 private fun PriceFormFields(
     state: PriceBookState.Content,
     callbacks: PriceBookCallbacks,

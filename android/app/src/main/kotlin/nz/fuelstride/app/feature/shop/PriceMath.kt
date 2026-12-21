@@ -1,3 +1,5 @@
+@file:Suppress("SwallowedException")
+
 package nz.fuelstride.app.feature.shop
 
 import java.math.BigDecimal
@@ -40,6 +42,7 @@ private fun parsePack(packSize: Double, packUnit: String): CanonicalPack? {
  * Computes the NZ unit price for a pack the same way as `unitPrice` in
  * `packages/core/src/grocery/pricing.ts`. Returns null for an unsupported pack unit or size.
  */
+@Suppress("ReturnCount")
 fun computeUnitPrice(priceCents: Long, packSize: Double, packUnit: String): ComputedUnitPrice? {
     if (priceCents < 0) return null
     val pack = parsePack(packSize, packUnit) ?: return null

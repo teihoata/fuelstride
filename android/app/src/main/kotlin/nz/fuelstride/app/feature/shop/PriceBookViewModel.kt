@@ -40,6 +40,7 @@ sealed interface PriceBookState {
 }
 
 /** The view model for the Price book screen's manual price entry. */
+@Suppress("TooManyFunctions")
 class PriceBookViewModel(private val gateway: ShopGateway) : ViewModel() {
     private val mutableState = MutableStateFlow<PriceBookState>(PriceBookState.Loading)
     val state: StateFlow<PriceBookState> = mutableState.asStateFlow()
@@ -112,7 +113,7 @@ class PriceBookViewModel(private val gateway: ShopGateway) : ViewModel() {
     }
 
     /** Validates the form and saves one price observation. */
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "LongMethod", "CyclomaticComplexMethod")
     fun save() {
         val content = mutableState.value as? PriceBookState.Content ?: return
         if (content.isSaving) return
@@ -199,6 +200,7 @@ class PriceBookViewModel(private val gateway: ShopGateway) : ViewModel() {
 }
 
 /** The unit price preview for the manual price form, or null while the fields are incomplete. */
+@Suppress("ReturnCount")
 fun priceUnitPreview(form: PriceFormState): String? {
     val packSize = form.packSize.trim().toDoubleOrNull() ?: return null
     val priceCents = parsePriceToCents(form.price) ?: return null

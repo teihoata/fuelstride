@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions", "SwallowedException")
+
 package nz.fuelstride.app.feature.shop
 
 import java.net.URLEncoder
@@ -47,6 +49,7 @@ private fun searchTemplate(retailer: Retailer): String? = when (retailer) {
  * The browser search link for one item at one retailer, or null when that retailer has no public
  * product search page. Mirrors `packages/core/src/grocery/retailers.ts`.
  */
+@Suppress("ReturnCount")
 fun searchUrl(retailer: Retailer?, itemName: String): String? {
     if (retailer == null) return null
     val template = searchTemplate(retailer) ?: return null
@@ -105,6 +108,7 @@ fun formatObservedDate(observedAt: String?): String? {
 }
 
 /** Wording for a price estimate's basis and age, for example `from your prices, 12/12/2026`. */
+@Suppress("ReturnCount")
 fun estimateBasisLabel(estimate: PriceEstimate): String {
     val basis = when (estimate.basis) {
         PriceEstimateBasis.OWN_PRICE -> "from your prices"

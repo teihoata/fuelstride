@@ -1,7 +1,9 @@
 package nz.fuelstride.app.feature.shop
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -218,7 +220,7 @@ class ShopScreenshotTest {
         ShopShot("receipt-review-error") {
             ReceiptContent(
                 ReceiptState.Review(
-                    lines = reviewLines,
+                    lines = listOf(reviewLines[1]),
                     error = "You're offline. 1 of 2 lines were saved. Connect to save the rest."
                 ),
                 null,
@@ -302,7 +304,7 @@ class ShopScreenshotTest {
         val selected = mutableIntStateOf(0)
         composeRule.setContent {
             FuelstrideTheme(darkTheme = dark, dynamicColor = false) {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                     shots[selected.intValue].content()
                 }
             }

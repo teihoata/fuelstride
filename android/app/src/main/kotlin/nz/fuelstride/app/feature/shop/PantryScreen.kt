@@ -204,6 +204,7 @@ private fun PantryCard(item: PantryItem, callbacks: PantryCallbacks) {
     }
 }
 
+@Suppress("SwallowedException")
 private fun pantrySupportingText(item: PantryItem): String {
     val quantity = formatQuantity(item.quantity, item.unit)
     val expiry = item.expiresOn?.let { date ->

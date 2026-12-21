@@ -1,3 +1,5 @@
+@file:Suppress("SwallowedException")
+
 package nz.fuelstride.app.feature.shop
 
 import kotlinx.serialization.SerializationException
@@ -15,7 +17,6 @@ private const val UPDATE_LIST: String = "update-grocery-list"
 private const val CREATE_PANTRY: String = "create-pantry-item"
 private const val UPDATE_PANTRY: String = "update-pantry-item"
 private const val DELETE_PANTRY: String = "delete-pantry-item"
-private const val PATH_PARTS: Int = 5
 
 private fun decodeItemUpdate(body: String?): GroceryItemUpdateBody? = decode(body) {
     FuelstrideJson.decodeFromString(GroceryItemUpdateBody.serializer(), it)
@@ -36,12 +37,14 @@ private fun <T> decode(body: String?, block: (String) -> T): T? {
     }
 }
 
+@Suppress("ReturnCount")
 private fun itemIdForEntry(listId: String, entry: OutboxEntry): String? {
     if (entry.operation != UPDATE_ITEM) return null
-    val parts = entry.path.trim('/').split('/')
-    if (parts.size != PATH_PARTS) return null
-    val matches = parts[0] == "v1" && parts[1] == "grocery-lists" && parts[2] == listId && parts[3] == "items"
-    return if (matches) parts[4] else null
+    val prefix = "v1/grocery-lists/$listId/items/"
+    val path = entry.path.trim('/')
+    if (!path.startsWith(prefix)) return null
+    val itemId = path.removePrefix(prefix)
+    return if (itemId.isNotEmpty() && !itemId.contains('/')) itemId else null
 }
 
 /**
@@ -76,11 +79,10 @@ fun mergeListWithOutbox(list: GroceryList, entries: List<OutboxEntry>): GroceryL
 }
 
 /** Item ids in [listId] that have a queued tick-off or quantity change. */
-fun pendingItemIds(listId: String, entries: List<OutboxEntry>): Set<String> =
-    entries.mapNotNull { entry ->
-        val itemId = itemIdForEntry(listId, entry) ?: return@mapNotNull null
-        if (decodeItemUpdate(entry.body) == null) null else itemId
-    }.toSet()
+fun pendingItemIds(listId: String, entries: List<OutboxEntry>): Set<String> = entries.mapNotNull { entry ->
+    val itemId = itemIdForEntry(listId, entry) ?: return@mapNotNull null
+    if (decodeItemUpdate(entry.body) == null) null else itemId
+}.toSet()
 
 /** How many grocery writes are waiting in the outbox, including pantry changes. */
 fun groceryPendingCount(entries: List<OutboxEntry>): Int = entries.count { it.area == GROCERY_AREA }

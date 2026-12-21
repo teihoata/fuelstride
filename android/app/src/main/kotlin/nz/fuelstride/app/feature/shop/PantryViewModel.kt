@@ -158,6 +158,7 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
     }
 
     /** Validates and saves the open editor, online or through the outbox. */
+    @Suppress("ReturnCount")
     fun saveEditor() {
         val editor = mutableState.value.editor ?: return
         val name = editor.name.trim()

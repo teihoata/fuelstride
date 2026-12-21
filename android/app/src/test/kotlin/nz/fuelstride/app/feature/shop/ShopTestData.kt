@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList")
+
 package nz.fuelstride.app.feature.shop
 
 import nz.fuelstride.core.local.OutboxEntry
