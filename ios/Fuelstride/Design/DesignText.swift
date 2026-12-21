@@ -120,7 +120,7 @@ struct Icon: View {
         }
     }
 
-    private var image: Image {
+    private var image: some View {
         Image(systemName: symbol.systemName).font(.system(size: size, weight: .medium))
     }
 }
