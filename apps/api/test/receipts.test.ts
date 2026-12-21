@@ -245,6 +245,17 @@ describe('receipts API', () => {
           body: { imageBase64: webp.toString('base64'), mediaType: 'image/webp' },
         });
         expect(webpResponse.status).toBe(202);
+        const badWebp = Buffer.concat([
+          Buffer.from('RIFF', 'ascii'),
+          Buffer.alloc(4),
+          Buffer.from('NOPE', 'ascii'),
+        ]);
+        const badWebpResponse = await apiRequest(enabled.app, '/v1/receipts', {
+          method: 'POST',
+          token: enabledUser.accessToken,
+          body: { imageBase64: badWebp.toString('base64'), mediaType: 'image/webp' },
+        });
+        expect(badWebpResponse.status).toBe(415);
 
         const huge = Buffer.alloc(RECEIPT_MAX_IMAGE_BYTES + 1);
         huge.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

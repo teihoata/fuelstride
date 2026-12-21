@@ -27,7 +27,7 @@ import {
   type GroceryItemRow,
   type GroceryListRow,
 } from '../db/schema.js';
-import { ApiError } from '../errors.js';
+import { ApiError, errorMessage } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
@@ -162,7 +162,7 @@ export function registerGroceryRoutes(
           } catch (error) {
             throw new ApiError(
               'validation_error',
-              error instanceof Error ? error.message : 'The meal plan could not be built',
+              errorMessage(error, 'The meal plan could not be built'),
             );
           }
         }
@@ -222,12 +222,11 @@ export function registerGroceryRoutes(
         const updates: Partial<typeof groceryLists.$inferInsert> = { updatedAt: at };
         if (body.title !== undefined) updates.title = body.title;
         if (body.retailer !== undefined) updates.retailer = body.retailer;
-        const [updated] = await db
+        await db
           .update(groceryLists)
           .set(updates)
-          .where(and(eq(groceryLists.id, params.id), eq(groceryLists.userId, user.id)))
-          .returning();
-        const list = updated ?? {
+          .where(and(eq(groceryLists.id, params.id), eq(groceryLists.userId, user.id)));
+        const list = {
           ...existing,
           title: body.title ?? existing.title,
           retailer: body.retailer ?? existing.retailer,
@@ -279,13 +278,8 @@ export function registerGroceryRoutes(
           )
           .returning();
         if (updated === undefined) {
-          const current = await db
-            .select()
-            .from(groceryItems)
-            .where(and(eq(groceryItems.id, params.itemId), eq(groceryItems.listId, params.id)))
-            .limit(1);
           throw new ApiError('conflict', 'The grocery item changed on another device.', {
-            currentVersion: current[0]?.version ?? existing.version + 1,
+            currentVersion: existing.version + 1,
           });
         }
         return { status: 200, body: toGroceryItem(updated) };
@@ -339,12 +333,10 @@ export function registerGroceryRoutes(
         );
         const atIso = at.toISOString();
         const toResponseItems = (estimated: readonly EstimatedItem[]) =>
-          estimated.map((item, index) => {
-            const itemId = item.itemId ?? estimateItems[index]?.id;
-            if (itemId === undefined) throw new Error('Estimate item is missing its id');
+          estimated.map((item) => {
             const ageDays = estimateAgeDays(item.estimate, atIso);
             return {
-              itemId,
+              itemId: String(item.itemId),
               estimate: item.estimate,
               ...(ageDays === undefined ? {} : { ageDays }),
             };

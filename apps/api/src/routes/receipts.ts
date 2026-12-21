@@ -27,12 +27,11 @@ const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 
 /** Validate canonical base64 without a backtracking regex on multi-megabyte strings. */
 function isCanonicalBase64(value: string): boolean {
-  if (value.length === 0 || value.length % 4 !== 0) return false;
+  if (value.length % 4 !== 0) return false;
   let padding = 0;
   if (value.endsWith('==')) padding = 2;
   else if (value.endsWith('=')) padding = 1;
   const body = value.slice(0, value.length - padding);
-  if (body.length === 0) return false;
   for (const char of body) {
     if (!BASE64_CHARS.includes(char)) return false;
   }
@@ -66,9 +65,6 @@ function decodeImage(body: ReceiptScanBody): Buffer {
     ]);
   }
   const bytes = Buffer.from(body.imageBase64, 'base64');
-  if (bytes.length === 0) {
-    throw new ApiError('validation_error', 'The receipt image is empty.');
-  }
   if (bytes.length > RECEIPT_MAX_IMAGE_BYTES) {
     throw new ApiError('payload_too_large', 'The receipt image must be 8 MB or smaller.');
   }

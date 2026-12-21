@@ -14,8 +14,14 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
+import { createApp } from '../src/app.js';
 import { uuidv7 } from '../src/crypto.js';
-import { groceryItems, nationalAveragePrices, priceObservations } from '../src/db/schema.js';
+import {
+  groceryItems,
+  nationalAveragePrices,
+  priceObservations,
+  profiles,
+} from '../src/db/schema.js';
 import {
   importNationalAveragePrices,
   parseStatsNzPricesCsv,
@@ -162,6 +168,21 @@ const PRICE_BODY = {
 };
 
 describe('grocery and prices API', () => {
+  it('serves health checks through the standalone createApp entry', async () => {
+    const harness = await createHarness();
+    try {
+      const app = createApp({
+        config: harness.config,
+        logger: harness.logger,
+        db: harness.db,
+      });
+      const response = await apiRequest(app, '/healthz');
+      expect(response.status).toBe(200);
+    } finally {
+      await harness.close();
+    }
+  });
+
   it('builds a grocery list from a meal plan with the kitchen engine', async () => {
     const harness = await createHarness();
     try {
@@ -272,6 +293,31 @@ describe('grocery and prices API', () => {
       );
       expect(pageBody.items).toHaveLength(1);
       expect(pageBody.nextCursor).toBe(pageBody.items[0]?.id);
+      const pageTwo = await apiRequest(
+        harness.app,
+        `/v1/grocery-lists?limit=2&cursor=${pageBody.nextCursor ?? ''}`,
+        { token: user.accessToken },
+      );
+      expect(pageTwo.status).toBe(200);
+      const pageTwoBody = await readJson<{ items: GroceryListBody[]; nextCursor: string | null }>(
+        pageTwo,
+      );
+      expect(pageTwoBody.items).toHaveLength(2);
+      expect(pageTwoBody.nextCursor).toBeNull();
+
+      const emptyUser = await signUp(harness, 'empty@example.test');
+      const emptyPage = await apiRequest(harness.app, '/v1/grocery-lists', {
+        token: emptyUser.accessToken,
+      });
+      await expect(
+        readJson<{ items: GroceryListBody[]; nextCursor: string | null }>(emptyPage),
+      ).resolves.toEqual({ items: [], nextCursor: null });
+      const emptyPantry = await apiRequest(harness.app, '/v1/pantry', {
+        token: emptyUser.accessToken,
+      });
+      await expect(
+        readJson<{ items: unknown[]; nextCursor: string | null }>(emptyPantry),
+      ).resolves.toEqual({ items: [], nextCursor: null });
     } finally {
       await harness.close();
     }
@@ -387,6 +433,19 @@ describe('grocery and prices API', () => {
         body: { checked: true, version: 3 },
       });
       expect(forbidden.status).toBe(404);
+
+      const quantityOnly = await apiRequest(harness.app, path, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { quantity: 5, version: 3 },
+      });
+      expect(quantityOnly.status).toBe(200);
+      const missingItem = await apiRequest(
+        harness.app,
+        `/v1/grocery-lists/${list.id}/items/${uuidv7()}`,
+        { method: 'PATCH', token: user.accessToken, body: { checked: true, version: 1 } },
+      );
+      expect(missingItem.status).toBe(404);
     } finally {
       await harness.close();
     }
@@ -550,6 +609,16 @@ describe('grocery and prices API', () => {
         estimate: { cents: 999, basis: 'national_average' },
       });
       expect(undatedBody.items[3]?.ageDays).toBeUndefined();
+
+      await harness.db.delete(profiles).where(eq(profiles.userId, user.userId));
+      const defaultZone = await apiRequest(harness.app, `/v1/grocery-lists/${list.id}/estimate`, {
+        token: user.accessToken,
+      });
+      expect(defaultZone.status).toBe(200);
+      const listWithItems = await apiRequest(harness.app, `/v1/grocery-lists/${list.id}`, {
+        token: user.accessToken,
+      });
+      expect(listWithItems.status).toBe(200);
     } finally {
       await harness.close();
     }
@@ -612,6 +681,18 @@ describe('grocery and prices API', () => {
         quantity: 500,
         expiresOn: '2027-04-01',
       });
+      const quantityOnly = await apiRequest(harness.app, `/v1/pantry/${item.id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { quantity: 400 },
+      });
+      expect(quantityOnly.status).toBe(200);
+      const nameOnly = await apiRequest(harness.app, `/v1/pantry/${item.id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { name: 'Oats only' },
+      });
+      expect(nameOnly.status).toBe(200);
 
       const other = await signUp(harness, 'other@example.test');
       const forbidden = await apiRequest(harness.app, `/v1/pantry/${item.id}`, {
@@ -664,6 +745,10 @@ describe('grocery and prices API', () => {
       }>(nextPage);
       expect(nextBody.items.map((entry) => entry.id)).toEqual(['new_world', 'paknsave']);
       expect(nextBody.nextCursor).toBe('paknsave');
+      const badRetailerCursor = await apiRequest(harness.app, '/v1/retailers?cursor=nope', {
+        token: user.accessToken,
+      });
+      expect(badRetailerCursor.status).toBe(400);
     } finally {
       await harness.close();
     }
@@ -710,6 +795,21 @@ describe('grocery and prices API', () => {
         origin: 'receipt',
         observedAt: '2026-12-20T03:15:00.000Z',
       });
+      const minimalPrice = await apiRequest(harness.app, '/v1/prices', {
+        method: 'POST',
+        token: user.accessToken,
+        body: {
+          name: 'Bananas',
+          retailer: 'paknsave',
+          packSize: 1,
+          packUnit: 'kg',
+          priceCents: 299,
+          unitPriceCents: 299,
+          unitPriceBasis: 'kg',
+          isSpecial: false,
+        },
+      });
+      expect(minimalPrice.status).toBe(201);
       const otherEstimateResponse = await apiRequest(harness.app, '/v1/grocery-lists', {
         method: 'POST',
         token: other.accessToken,

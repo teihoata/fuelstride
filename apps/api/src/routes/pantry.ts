@@ -108,12 +108,19 @@ export function registerPantryRoutes(
         if (body.quantity !== undefined) updates.quantity = body.quantity;
         if (body.unit !== undefined) updates.unit = body.unit;
         if (body.expiresOn !== undefined) updates.expiresOn = body.expiresOn;
-        const [updated] = await db
+        await db
           .update(pantryItems)
           .set(updates)
-          .where(and(eq(pantryItems.id, params.id), eq(pantryItems.userId, user.id)))
-          .returning();
-        return { status: 200, body: toPantryItem(updated ?? existing) };
+          .where(and(eq(pantryItems.id, params.id), eq(pantryItems.userId, user.id)));
+        const item = {
+          ...existing,
+          name: body.name ?? existing.name,
+          quantity: body.quantity ?? existing.quantity,
+          unit: body.unit ?? existing.unit,
+          expiresOn: body.expiresOn ?? existing.expiresOn,
+          updatedAt: at,
+        };
+        return { status: 200, body: toPantryItem(item) };
       },
     ),
   );
