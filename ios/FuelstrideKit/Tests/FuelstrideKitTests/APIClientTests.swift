@@ -110,51 +110,75 @@ private struct ErrorCodeCase: Sendable {
 
     @Test func refreshIsSingleFlightAcrossConcurrentRequests() async throws {
         let meData = try FixtureLoader.data(named: "get-me.response.json")
-        let consentData = try FixtureLoader.data(named: "get-consent.response.json")
-        let goalsData = try FixtureLoader.data(named: "list-goals.response.json")
-        let refreshCalls = LockedCounter()
+        let callerCount = 24
+        let initialResponseGate = AsyncGate()
+        let refreshResponseGate = AsyncGate()
+        let refreshed = AuthTokens(accessToken: "new-access", refreshToken: "refresh-2")
+        let refreshData = try JSONEncoder().encode(refreshed)
         let transport = StubTransport { request in
             let url = try requireURL(request)
-            let statusResponse: (Data, Int)
             if url.path == "/v1/auth/refresh" {
-                _ = refreshCalls.increment()
-                try await Task.sleep(nanoseconds: 50_000_000)
-                let body = try StrictJSONDecoder().decode(RefreshTokenBody.self, from: try requireBody(request))
-                #expect(body.refreshToken == "refresh-1")
-                let tokens = AuthTokens(accessToken: "new-access", refreshToken: "refresh-2")
-                statusResponse = (try JSONEncoder().encode(tokens), 200)
-            } else if request.value(forHTTPHeaderField: "Authorization") == "Bearer new-access" {
-                switch url.path {
-                case "/v1/me":
-                    statusResponse = (meData, 200)
-                case "/v1/me/consent":
-                    statusResponse = (consentData, 200)
-                default:
-                    statusResponse = (goalsData, 200)
-                }
-            } else {
-                let error = Data(#"{"error":{"code":"unauthorized","message":"Expired"}}"#.utf8)
-                statusResponse = (error, 401)
+                await refreshResponseGate.wait()
+                return (refreshData, try makeHTTPResponse(url: url, status: 200))
             }
-            return (statusResponse.0, try makeHTTPResponse(url: url, status: statusResponse.1))
+            if request.value(forHTTPHeaderField: "Authorization") == "Bearer old-access" {
+                await initialResponseGate.wait()
+                let error = Data(#"{"error":{"code":"unauthorized","message":"Expired"}}"#.utf8)
+                return (error, try makeHTTPResponse(url: url, status: 401))
+            }
+            return (meData, try makeHTTPResponse(url: url, status: 200))
         }
-        let store = InMemoryTokenStore(
+        let store = GatedTokenStore(
             tokens: AuthTokens(accessToken: "old-access", refreshToken: "refresh-1")
         )
         let client = APIClient(baseURL: baseURL, transport: transport, tokenStore: store)
-        async let me = client.getMe()
-        async let consent = client.getConsent()
-        async let goals = client.listGoals()
-        let (meResult, consentResult, goalsResult) = await (me, consent, goals)
-        #expect(meResult.value != nil)
-        #expect(consentResult.value != nil)
-        #expect(goalsResult.value != nil)
-        #expect(refreshCalls.value == 1)
-        let saved = try #require(await store.loadTokens())
-        #expect(saved.accessToken == "new-access")
-        #expect(saved.refreshToken == "refresh-2")
+
+        let results = await withTaskGroup(of: APIResult<MeResponse>.self) { group in
+            for _ in 0..<callerCount {
+                group.addTask { await client.getMe() }
+            }
+            // Hold every first request until all callers have sent the old token.
+            await waitForCondition {
+                transport.requests.filter {
+                    $0.url?.path == "/v1/me"
+                        && $0.value(forHTTPHeaderField: "Authorization") == "Bearer old-access"
+                }.count == callerCount
+            }
+            store.closeGate()
+            initialResponseGate.open()
+            // The unfixed coordinator suspends every caller at this token load before
+            // recording a refresh task; the fixed one records the task first.
+            await waitForCondition {
+                if store.gatedLoadCount == callerCount {
+                    return true
+                }
+                return await client.authCoordinator.isRefreshing
+            }
+            store.openGate()
+            await waitForCondition {
+                transport.requests.contains { $0.url?.path == "/v1/auth/refresh" }
+            }
+            refreshResponseGate.open()
+            var results: [APIResult<MeResponse>] = []
+            for await result in group {
+                results.append(result)
+            }
+            return results
+        }
+
+        #expect(results.count == callerCount)
+        #expect(results.allSatisfy { $0.value != nil })
         let refreshRequests = transport.requests.filter { $0.url?.path == "/v1/auth/refresh" }
         #expect(refreshRequests.count == 1)
+        let firstRefresh = try #require(refreshRequests.first)
+        let body = try StrictJSONDecoder().decode(
+            RefreshTokenBody.self,
+            from: try requireBody(firstRefresh)
+        )
+        #expect(body.refreshToken == "refresh-1")
+        let saved = try #require(try await store.loadTokens())
+        #expect(saved.accessToken == "new-access")
+        #expect(saved.refreshToken == "refresh-2")
     }
 
     @Test func refreshFailureClearsTokensAndReturnsUnauthorized() async throws {

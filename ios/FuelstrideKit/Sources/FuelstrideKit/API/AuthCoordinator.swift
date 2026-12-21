@@ -13,6 +13,11 @@ public actor AuthCoordinator {
     private let decoder = StrictJSONDecoder()
     private var refreshTask: Task<AuthTokens, Error>?
 
+    /// Internal state for deterministic single-flight tests.
+    var isRefreshing: Bool {
+        refreshTask != nil
+    }
+
     init(tokenStore: any TokenStore, transport: any HTTPTransport, baseURL: URL) {
         self.tokenStore = tokenStore
         self.transport = transport
@@ -37,27 +42,25 @@ public actor AuthCoordinator {
         if let existing = refreshTask {
             return try await existing.value
         }
-        if let failedAccessToken,
-           let current = try? await tokenStore.loadTokens(),
-           current.accessToken != failedAccessToken {
-            return current
+        let task = Task {
+            try await self.runRefresh(failedAccessToken: failedAccessToken)
         }
-        let task = Task { try await self.performRefresh() }
         refreshTask = task
-        do {
-            let tokens = try await task.value
-            refreshTask = nil
-            return tokens
-        } catch {
-            refreshTask = nil
-            throw error
-        }
+        return try await task.value
     }
 
-    private func performRefresh() async throws -> AuthTokens {
+    private func runRefresh(failedAccessToken: String?) async throws -> AuthTokens {
+        defer { refreshTask = nil }
         guard let current = try? await tokenStore.loadTokens() else {
             throw APIError(code: .unauthorized, message: "Not signed in")
         }
+        if let failedAccessToken, current.accessToken != failedAccessToken {
+            return current
+        }
+        return try await performRefresh(with: current)
+    }
+
+    private func performRefresh(with current: AuthTokens) async throws -> AuthTokens {
         let body = RefreshTokenBody(refreshToken: current.refreshToken)
         guard let data = try? encoder.encode(body),
               let url = URL(string: "/v1/auth/refresh", relativeTo: baseURL)?.absoluteURL
