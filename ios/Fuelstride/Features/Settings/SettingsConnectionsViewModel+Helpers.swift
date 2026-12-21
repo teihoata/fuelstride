@@ -25,7 +25,8 @@ extension SettingsConnectionsViewModel {
             "provider": .string(connection.provider.rawValue),
             "status": .string(ConnectionStatus.disconnected.rawValue),
             "available": .bool(connection.available),
-            "attribution": connection.attribution.map(JSONValue.string) ?? .null
+            "attribution": connection.attribution.map(JSONValue.string) ?? .null,
+            "policyNote": connection.policyNote.map(JSONValue.string) ?? .null
         ]
         if let connectedAt = connection.connectedAt {
             object["connectedAt"] = .string(connectedAt)

@@ -75,7 +75,8 @@ enum SettingsFixtures {
           "provider": "\(provider.rawValue)",
           "status": "\(status.rawValue)",
           "available": \(available),
-          "attribution": \(attributionJSON)\(synced)
+          "attribution": \(attributionJSON),
+          "policyNote": null\(synced)
         }
         """
         return try settingsDecode(Connection.self, json)
