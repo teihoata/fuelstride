@@ -113,10 +113,9 @@ export function policyFor(source: SourceId): SourcePolicy {
  * the source in their consented sources; a forbidden source never qualifies.
  */
 export function canUseForAi(source: SourceId, consent: AiConsent): boolean {
-  if (!consent.aiProcessing) return false;
   const policy = policyFor(source);
-  if (policy.aiUse === 'forbidden') return false;
-  return policy.aiUse === 'consent_required' ? consent.aiSources.includes(source) : true;
+  if (policy.aiUse === 'forbidden' || !consent.aiProcessing) return false;
+  return consent.aiSources.includes(source);
 }
 
 /** Whether data from `source` may be served over /mcp or exported to third parties. */

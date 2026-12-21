@@ -148,7 +148,7 @@ describe('source policy table', () => {
         }),
       ).toBe(false);
       expect(canUseForAi(source, { aiProcessing: true, aiSources: allSources })).toBe(
-        policy.aiUse === 'consent_required',
+        policy.aiUse !== 'forbidden',
       );
     },
   );
