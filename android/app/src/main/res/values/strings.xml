@@ -9,4 +9,6 @@
     <string name="action_settings">Settings</string>
     <string name="feature_onboarding">Onboarding</string>
     <string name="feature_settings">Settings</string>
+    <string name="health_rationale_title">Health Connect permissions</string>
+    <string name="health_rationale_body">Fuelstride reads your workouts, heart rate, resting heart rate, heart rate variability, sleep, steps, VO2 max, weight, body fat and energy burned from Health Connect so it can show your training and recovery and give your chosen AI agents the context to plan. It keeps the app that recorded each item for attribution. Fuelstride does not sell your health data. It sends data to its server only to provide the app, and only shares it with AI features when you turn them on. You can remove Fuelstride\'s access at any time in Health Connect settings.</string>
 </resources>
