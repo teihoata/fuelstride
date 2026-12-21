@@ -6,7 +6,12 @@ import FuelstrideKit
 @MainActor
 enum HealthSyncService {
     private static let source = HealthKitSource()
+    private static let api = APIClient(
+        baseURL: APIConfiguration.baseURL(in: .main),
+        tokenStore: KeychainTokenStore()
+    )
     private static var backgroundDeliveryStarted = false
+    private static var isSyncing = false
 
     /// Registers the background refresh handler. Call once from app launch.
     static func registerBackgroundTasks() {
@@ -18,28 +23,13 @@ enum HealthSyncService {
 
     /// Starts HealthKit background delivery once, then runs a foreground sync.
     static func syncNow() async {
-        guard let context = await makeContext() else {
-            return
-        }
-        if !backgroundDeliveryStarted {
-            backgroundDeliveryStarted = true
-            do {
-                try await source.startBackgroundDelivery {
-                    await Self.runBackgroundSync()
-                }
-            } catch {
-                backgroundDeliveryStarted = false
-            }
-        }
-        _ = await context.engine.sync(userId: context.userId)
+        await syncOnce(startDelivery: true)
+        HealthBackgroundScheduler.schedule()
     }
 
     /// Runs one sync from a background delivery callback or app refresh task.
     static func runBackgroundSync() async {
-        guard let context = await makeContext() else {
-            return
-        }
-        _ = await context.engine.sync(userId: context.userId)
+        await syncOnce(startDelivery: false)
         HealthBackgroundScheduler.schedule()
     }
 
@@ -48,11 +38,27 @@ enum HealthSyncService {
         let userId: String
     }
 
+    private static func syncOnce(startDelivery: Bool) async {
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+        guard let context = await makeContext() else {
+            return
+        }
+        if startDelivery, !backgroundDeliveryStarted {
+            do {
+                try await source.startBackgroundDelivery {
+                    await Self.runBackgroundSync()
+                }
+                backgroundDeliveryStarted = true
+            } catch {
+                backgroundDeliveryStarted = false
+            }
+        }
+        _ = await context.engine.sync(userId: context.userId)
+    }
+
     private static func makeContext() async -> Context? {
-        let api = APIClient(
-            baseURL: APIConfiguration.baseURL(in: .main),
-            tokenStore: KeychainTokenStore()
-        )
         guard await api.loadSession() != nil else {
             return nil
         }

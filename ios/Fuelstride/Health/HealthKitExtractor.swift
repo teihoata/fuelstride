@@ -72,40 +72,37 @@ enum HealthKitExtractor {
         )
     }
 
-    static func sleepRecord(from sample: HKSample) -> HealthSleepRecord? {
-        guard let categorySample = sample as? HKCategorySample else {
+    static func sleepSample(from sample: HKSample) -> HealthKitSleepSample? {
+        guard let categorySample = sample as? HKCategorySample,
+              let value = HKCategoryValueSleepAnalysis(rawValue: categorySample.value),
+              let stage = sleepStage(for: value)
+        else {
             return nil
         }
-        guard let value = HKCategoryValueSleepAnalysis(rawValue: categorySample.value) else {
-            return nil
-        }
-        let duration = categorySample.endDate.timeIntervalSince(categorySample.startDate)
-        guard duration.isFinite, duration >= 0 else {
-            return nil
-        }
-        let stages: HealthSleepStages
+        return HealthKitSleepSample(
+            sourceRecordId: categorySample.uuid.uuidString,
+            sourceBundle: categorySample.sourceRevision.source.bundleIdentifier,
+            start: categorySample.startDate,
+            end: categorySample.endDate,
+            stage: stage
+        )
+    }
+
+    private static func sleepStage(for value: HKCategoryValueSleepAnalysis) -> HealthKitSleepStage? {
         switch value {
         case .inBed:
-            // `inBed` overlaps the detailed stage samples; the stages carry sleep time.
-            return nil
+            return .inBed
         case .awake:
-            stages = HealthSleepStages(awakeS: duration, lightS: 0, deepS: 0, remS: 0)
+            return .awake
         case .asleepUnspecified, .asleepCore:
-            stages = HealthSleepStages(awakeS: 0, lightS: duration, deepS: 0, remS: 0)
+            return .light
         case .asleepDeep:
-            stages = HealthSleepStages(awakeS: 0, lightS: 0, deepS: duration, remS: 0)
+            return .deep
         case .asleepREM:
-            stages = HealthSleepStages(awakeS: 0, lightS: 0, deepS: 0, remS: duration)
+            return .rem
         default:
             return nil
         }
-        return HealthSleepRecord(
-            sourceRecordId: categorySample.uuid.uuidString,
-            start: categorySample.startDate,
-            end: categorySample.endDate,
-            stages: stages,
-            efficiencyPct: nil
-        )
     }
 
     static func unit(for kind: HealthMetricKind) -> HKUnit {

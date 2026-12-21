@@ -5,7 +5,7 @@ import FuelstrideKit
 /// Reads Apple Health with anchored object queries whose anchors travel in the
 /// sync cursor, so deletions and new samples are delivered incrementally.
 actor HealthKitSource: HealthSource {
-    private let healthStore: HKHealthStore
+    let healthStore: HKHealthStore
     private var observers: [HKObserverQuery] = []
 
     init(healthStore: HKHealthStore = HKHealthStore()) {
@@ -67,6 +67,7 @@ actor HealthKitSource: HealthSource {
         }
         let state = Self.decodeCursor(cursor)
         var anchors = state.anchors
+        var sleepContexts = state.sleepContexts ?? [:]
         var batch = HealthChangeBatch()
 
         let workoutResult: AnchoredResult<HealthWorkoutRecord> = try await anchoredQuery(
@@ -100,21 +101,22 @@ actor HealthKitSource: HealthSource {
             }
         }
 
-        let sleepResult: AnchoredResult<HealthSleepRecord> = try await anchoredQuery(
-            type: HKCategoryType(.sleepAnalysis),
-            anchor: anchors["sleep"]
-        ) { sample in
-            HealthKitExtractor.sleepRecord(from: sample)
-        }
-        batch.sleep += sleepResult.items
-        batch.deletions += sleepResult.deletedIDs.map {
-            HealthDeletion(kind: .sleep, sourceRecordId: $0)
-        }
-        if let anchor = sleepResult.anchor {
+        let sleepChange = try await fetchSleepChanges(
+            anchor: anchors["sleep"],
+            contexts: sleepContexts
+        )
+        batch.sleep += sleepChange.records
+        batch.deletions += sleepChange.deletions
+        sleepContexts = sleepChange.contexts
+        if let anchor = sleepChange.anchor {
             anchors["sleep"] = anchor
         }
 
-        batch.nextCursor = Self.encodeCursor(AnchorState(anchors: anchors))
+        let nextState = AnchorState(
+            anchors: anchors,
+            sleepContexts: sleepContexts.isEmpty ? nil : sleepContexts
+        )
+        batch.nextCursor = Self.encodeCursor(nextState)
         return batch
     }
 
@@ -129,9 +131,10 @@ actor HealthKitSource: HealthSource {
         for type in Self.sampleTypes() {
             try await enableBackgroundDelivery(for: type)
             let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, _ in
-                completion()
+                let box = ObserverCompletion(completion)
                 Task {
                     await onChange()
+                    box.call()
                 }
             }
             observers.append(query)
@@ -164,7 +167,7 @@ actor HealthKitSource: HealthSource {
         }
     }
 
-    private func anchoredQuery<T: Sendable>(
+    func anchoredQuery<T: Sendable>(
         type: HKSampleType,
         anchor anchorString: String?,
         map: @escaping @Sendable (HKSample) -> T?
@@ -279,6 +282,19 @@ actor HealthKitSource: HealthSource {
 
 private struct AnchorState: Codable {
     var anchors: [String: String] = [:]
+    var sleepContexts: [String: HealthKitSleepContext]?
+}
+
+private struct ObserverCompletion: @unchecked Sendable {
+    private let block: () -> Void
+
+    init(_ block: @escaping () -> Void) {
+        self.block = block
+    }
+
+    func call() {
+        block()
+    }
 }
 
 private struct QuantityQuery {
@@ -289,7 +305,7 @@ private struct QuantityQuery {
 
 private typealias AnchoredContinuation<T> = CheckedContinuation<AnchoredResult<T>, Error>
 
-private struct AnchoredResult<Value: Sendable>: Sendable {
+struct AnchoredResult<Value: Sendable>: Sendable {
     let items: [Value]
     let deletedIDs: [String]
     let anchor: String?
