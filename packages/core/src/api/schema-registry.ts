@@ -1,0 +1,271 @@
+import type { z } from 'zod';
+
+import { ErrorBodySchema } from '../errors.js';
+import {
+  ConsentSchema,
+  DietaryPrefsSchema,
+  GoalSchema,
+  ProfileSchema,
+  UserSchema,
+} from '../schemas/identity.js';
+import {
+  DailySummarySchema,
+  MetricSampleSchema,
+  ReadinessDriverSchema,
+  ReadinessSchema,
+  SleepSessionSchema,
+  WorkoutSchema,
+} from '../schemas/health.js';
+import {
+  PlanWeekSchema,
+  PlannedWorkoutSchema,
+  TrainingPlanSchema,
+  WorkoutStepSchema,
+} from '../schemas/training.js';
+import {
+  IngredientSchema,
+  MealPlanSchema,
+  NutritionSchema,
+  NutritionTargetsSchema,
+  RecipeSchema,
+} from '../schemas/nutrition.js';
+import {
+  GroceryItemSchema,
+  GroceryListSchema,
+  PantryItemSchema,
+  PriceEstimateSchema,
+  PriceObservationSchema,
+} from '../schemas/grocery.js';
+import { ProposalSchema } from '../schemas/proposals.js';
+import {
+  AccessTokenCreateBodySchema,
+  AccessTokenCreateResponseSchema,
+  AccessTokenListResponseSchema,
+  AccessTokenSchema,
+  McpErrorSchema,
+  McpRequestSchema,
+  McpResponseSchema,
+} from './agents.js';
+import {
+  LogoutBodySchema,
+  RefreshTokenBodySchema,
+  RequestOtpBodySchema,
+  AuthTokensSchema,
+  VerifyOtpBodySchema,
+  VerifyOtpResponseSchema,
+} from './auth.js';
+import {
+  AccountExportResponseSchema,
+  MeResponseSchema,
+  UpdateConsentBodySchema,
+  UpdateMeBodySchema,
+} from './account.js';
+import {
+  CoachDoneEventSchema,
+  CoachErrorEventSchema,
+  CoachMessageSchema,
+  CoachProposalEventSchema,
+  CoachStreamEventSchema,
+  CoachStreamEventsSchema,
+  CoachTextDeltaEventSchema,
+  CoachThreadCreateBodySchema,
+  CoachThreadDetailSchema,
+  CoachThreadListResponseSchema,
+  CoachThreadSchema,
+  CoachToolActivityEventSchema,
+  ProposalListResponseSchema,
+  RejectProposalBodySchema,
+  SendCoachMessageBodySchema,
+} from './coach.js';
+import {
+  HealthResponseSchema,
+  JobAcceptedResponseSchema,
+  JobSchema,
+  OkResponseSchema,
+  OpenApiDocumentSchema,
+  ReadyResponseSchema,
+} from './common.js';
+import {
+  ConnectionListResponseSchema,
+  ConnectionSchema,
+  ConnectionStartResponseSchema,
+  WebhookBodySchema,
+} from './connections.js';
+import {
+  DailyResponseSchema,
+  TrainingInsightsResponseSchema,
+  TrainingInsightWeekSchema,
+  WorkoutListResponseSchema,
+} from './data.js';
+import { GoalCreateBodySchema, GoalListResponseSchema, GoalUpdateBodySchema } from './goals.js';
+import {
+  GroceryItemUpdateBodySchema,
+  GroceryListCreateBodySchema,
+  GroceryListEstimateResponseSchema,
+  GroceryListUpdateBodySchema,
+  GroceryListsResponseSchema,
+  PantryItemCreateBodySchema,
+  PantryItemUpdateBodySchema,
+  PantryListResponseSchema,
+  PriceObservationCreateBodySchema,
+  ReceiptScanBodySchema,
+  RetailerListResponseSchema,
+} from './grocery.js';
+import {
+  ImportFileBodySchema,
+  IngestBatchBodySchema,
+  IngestBatchResponseSchema,
+} from './ingest.js';
+import {
+  GenerateMealPlanBodySchema,
+  NutritionTargetsResponseSchema,
+  RecipeListResponseSchema,
+  UpdateMealPlanBodySchema,
+} from './nutrition.js';
+import { ROUTES, requestSchemaName, routeRequestSchema } from './routes.js';
+import { GeneratePlanBodySchema, UpdatePlannedWorkoutBodySchema } from './training.js';
+
+/**
+ * Every named schema the API contract refers to. Names are the keys used in
+ * `contracts/fixtures/index.json` and in the OpenAPI components.
+ */
+export const API_SCHEMAS = {
+  ErrorBody: ErrorBodySchema,
+
+  User: UserSchema,
+  DietaryPrefs: DietaryPrefsSchema,
+  Profile: ProfileSchema,
+  Goal: GoalSchema,
+  Consent: ConsentSchema,
+  Workout: WorkoutSchema,
+  MetricSample: MetricSampleSchema,
+  SleepSession: SleepSessionSchema,
+  ReadinessDriver: ReadinessDriverSchema,
+  Readiness: ReadinessSchema,
+  DailySummary: DailySummarySchema,
+  WorkoutStep: WorkoutStepSchema,
+  PlannedWorkout: PlannedWorkoutSchema,
+  PlanWeek: PlanWeekSchema,
+  TrainingPlan: TrainingPlanSchema,
+  NutritionTargets: NutritionTargetsSchema,
+  Nutrition: NutritionSchema,
+  Ingredient: IngredientSchema,
+  Recipe: RecipeSchema,
+  MealPlan: MealPlanSchema,
+  PriceEstimate: PriceEstimateSchema,
+  GroceryItem: GroceryItemSchema,
+  GroceryList: GroceryListSchema,
+  PantryItem: PantryItemSchema,
+  PriceObservation: PriceObservationSchema,
+  Proposal: ProposalSchema,
+
+  OkResponse: OkResponseSchema,
+  JobAcceptedResponse: JobAcceptedResponseSchema,
+  Job: JobSchema,
+  HealthResponse: HealthResponseSchema,
+  ReadyResponse: ReadyResponseSchema,
+  OpenApiDocument: OpenApiDocumentSchema,
+
+  RequestOtpBody: RequestOtpBodySchema,
+  VerifyOtpBody: VerifyOtpBodySchema,
+  VerifyOtpResponse: VerifyOtpResponseSchema,
+  RefreshTokenBody: RefreshTokenBodySchema,
+  LogoutBody: LogoutBodySchema,
+  AuthTokens: AuthTokensSchema,
+
+  MeResponse: MeResponseSchema,
+  UpdateMeBody: UpdateMeBodySchema,
+  UpdateConsentBody: UpdateConsentBodySchema,
+  AccountExportResponse: AccountExportResponseSchema,
+
+  GoalCreateBody: GoalCreateBodySchema,
+  GoalUpdateBody: GoalUpdateBodySchema,
+  GoalListResponse: GoalListResponseSchema,
+
+  IngestBatchBody: IngestBatchBodySchema,
+  IngestBatchResponse: IngestBatchResponseSchema,
+  ImportFileBody: ImportFileBodySchema,
+
+  WorkoutListResponse: WorkoutListResponseSchema,
+  DailyResponse: DailyResponseSchema,
+  TrainingInsightWeek: TrainingInsightWeekSchema,
+  TrainingInsightsResponse: TrainingInsightsResponseSchema,
+
+  Connection: ConnectionSchema,
+  ConnectionListResponse: ConnectionListResponseSchema,
+  ConnectionStartResponse: ConnectionStartResponseSchema,
+  WebhookBody: WebhookBodySchema,
+
+  GeneratePlanBody: GeneratePlanBodySchema,
+  UpdatePlannedWorkoutBody: UpdatePlannedWorkoutBodySchema,
+
+  NutritionTargetsResponse: NutritionTargetsResponseSchema,
+  GenerateMealPlanBody: GenerateMealPlanBodySchema,
+  UpdateMealPlanBody: UpdateMealPlanBodySchema,
+  RecipeListResponse: RecipeListResponseSchema,
+
+  GroceryListCreateBody: GroceryListCreateBodySchema,
+  GroceryListUpdateBody: GroceryListUpdateBodySchema,
+  GroceryItemUpdateBody: GroceryItemUpdateBodySchema,
+  GroceryListEstimateResponse: GroceryListEstimateResponseSchema,
+  GroceryListsResponse: GroceryListsResponseSchema,
+  PantryItemCreateBody: PantryItemCreateBodySchema,
+  PantryItemUpdateBody: PantryItemUpdateBodySchema,
+  PantryListResponse: PantryListResponseSchema,
+  PriceObservationCreateBody: PriceObservationCreateBodySchema,
+  ReceiptScanBody: ReceiptScanBodySchema,
+  RetailerListResponse: RetailerListResponseSchema,
+
+  CoachMessage: CoachMessageSchema,
+  CoachThread: CoachThreadSchema,
+  CoachThreadDetail: CoachThreadDetailSchema,
+  CoachThreadCreateBody: CoachThreadCreateBodySchema,
+  CoachThreadListResponse: CoachThreadListResponseSchema,
+  SendCoachMessageBody: SendCoachMessageBodySchema,
+  CoachTextDeltaEvent: CoachTextDeltaEventSchema,
+  CoachToolActivityEvent: CoachToolActivityEventSchema,
+  CoachProposalEvent: CoachProposalEventSchema,
+  CoachDoneEvent: CoachDoneEventSchema,
+  CoachErrorEvent: CoachErrorEventSchema,
+  CoachStreamEvent: CoachStreamEventSchema,
+  CoachStreamEvents: CoachStreamEventsSchema,
+  ProposalListResponse: ProposalListResponseSchema,
+  RejectProposalBody: RejectProposalBodySchema,
+
+  AccessToken: AccessTokenSchema,
+  AccessTokenListResponse: AccessTokenListResponseSchema,
+  AccessTokenCreateBody: AccessTokenCreateBodySchema,
+  AccessTokenCreateResponse: AccessTokenCreateResponseSchema,
+  McpRequestBody: McpRequestSchema,
+  McpError: McpErrorSchema,
+  McpResponse: McpResponseSchema,
+} as const satisfies Record<string, z.ZodType>;
+
+export type ApiSchemaName = keyof typeof API_SCHEMAS;
+
+/** Route request envelopes, named `<RoutePascal>Request`. */
+export const REQUEST_ENVELOPE_SCHEMAS = Object.fromEntries(
+  ROUTES.flatMap((route) => {
+    const schema = routeRequestSchema(route);
+    return schema ? [[requestSchemaName(route), schema] as const] : [];
+  }),
+) as Record<string, z.ZodType>;
+
+/** All schemas a fixture can be validated against, keyed by index name. */
+export const CONTRACT_SCHEMAS: Record<string, z.ZodType> = {
+  ...API_SCHEMAS,
+  ...REQUEST_ENVELOPE_SCHEMAS,
+};
+
+const apiSchemaNames = new Map<z.ZodType, string>(
+  Object.entries(API_SCHEMAS).map(([name, schema]) => [schema, name]),
+);
+
+/** The component and fixture schema name of a named API schema. */
+export function apiSchemaName(schema: z.ZodType): string {
+  const name = apiSchemaNames.get(schema);
+  if (name === undefined) {
+    throw new Error('Schema is not registered in API_SCHEMAS');
+  }
+  return name;
+}

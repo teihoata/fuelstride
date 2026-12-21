@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-12-21T07:00:00Z",
+  "averageWeeklyLoad": 310,
+  "weeks": [
+    {
+      "weekStart": "2026-12-14",
+      "load": 320,
+      "plannedLoad": 320
+    }
+  ]
+}

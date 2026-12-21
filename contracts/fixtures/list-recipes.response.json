@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000008",
+      "title": "Overnight oats with berries",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        {
+          "name": "Rolled oats",
+          "quantity": 80,
+          "unit": "g",
+          "grams": 80,
+          "category": "pantry",
+          "foodId": "FOOD-0012"
+        }
+      ],
+      "steps": [
+        "Combine oats and milk in a jar.",
+        "Chill overnight and top with berries."
+      ],
+      "perServing": {
+        "energyKJ": 1850,
+        "proteinG": 24,
+        "carbsG": 68,
+        "fatG": 18,
+        "fibreG": 9
+      },
+      "tags": [
+        "breakfast",
+        "high-carb"
+      ],
+      "origin": "library"
+    }
+  ],
+  "nextCursor": null
+}

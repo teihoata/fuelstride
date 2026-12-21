@@ -1,0 +1,41 @@
+import { z } from 'zod';
+
+import { IsoDateTime, NonEmptyString } from '../schemas/primitives.js';
+import { SourceIdSchema } from '../schemas/health.js';
+import { PaginationQuerySchema, pageOf } from './common.js';
+
+export const CONNECTION_STATUSES = ['connected', 'disconnected', 'error'] as const;
+export const ConnectionStatusSchema = z.enum(CONNECTION_STATUSES);
+export type ConnectionStatus = z.infer<typeof ConnectionStatusSchema>;
+
+export const ConnectionSchema = z.strictObject({
+  provider: SourceIdSchema,
+  status: ConnectionStatusSchema,
+  available: z.boolean(),
+  attribution: NonEmptyString.nullable(),
+  connectedAt: IsoDateTime.optional(),
+  lastSyncedAt: IsoDateTime.optional(),
+});
+
+export const ConnectionListResponseSchema = pageOf(ConnectionSchema);
+
+export const ConnectionListQuerySchema = PaginationQuerySchema;
+
+export const ProviderParamsSchema = z.strictObject({ provider: SourceIdSchema });
+
+export const ConnectionStartResponseSchema = z.strictObject({
+  authorizationUrl: z.url(),
+  state: NonEmptyString,
+});
+
+export const ConnectionCallbackQuerySchema = z
+  .strictObject({
+    code: NonEmptyString.optional(),
+    state: NonEmptyString,
+    error: NonEmptyString.optional(),
+  })
+  .refine((query) => query.code !== undefined || query.error !== undefined, {
+    error: 'Provide the authorization code or the provider error',
+  });
+
+export const WebhookBodySchema = z.record(z.string(), z.json());

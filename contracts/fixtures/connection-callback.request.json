@@ -1,0 +1,9 @@
+{
+  "params": {
+    "provider": "oura"
+  },
+  "query": {
+    "code": "authorization-code-example",
+    "state": "example-state"
+  }
+}

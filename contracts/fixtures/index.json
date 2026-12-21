@@ -1,0 +1,885 @@
+{
+  "openapi": "openapi.json",
+  "fixtures": [
+    {
+      "file": "accept-proposal.request.json",
+      "route": "accept-proposal",
+      "method": "POST",
+      "path": "/v1/proposals/:id/accept",
+      "kind": "request",
+      "schema": "AcceptProposalRequest"
+    },
+    {
+      "file": "accept-proposal.response.json",
+      "route": "accept-proposal",
+      "method": "POST",
+      "path": "/v1/proposals/:id/accept",
+      "kind": "response",
+      "schema": "Proposal"
+    },
+    {
+      "file": "connection-callback.request.json",
+      "route": "connection-callback",
+      "method": "GET",
+      "path": "/v1/connections/:provider/callback",
+      "kind": "request",
+      "schema": "ConnectionCallbackRequest"
+    },
+    {
+      "file": "connection-callback.response.json",
+      "route": "connection-callback",
+      "method": "GET",
+      "path": "/v1/connections/:provider/callback",
+      "kind": "response",
+      "schema": "Connection"
+    },
+    {
+      "file": "create-access-token.request.json",
+      "route": "create-access-token",
+      "method": "POST",
+      "path": "/v1/access-tokens",
+      "kind": "request",
+      "schema": "CreateAccessTokenRequest"
+    },
+    {
+      "file": "create-access-token.response.json",
+      "route": "create-access-token",
+      "method": "POST",
+      "path": "/v1/access-tokens",
+      "kind": "response",
+      "schema": "AccessTokenCreateResponse"
+    },
+    {
+      "file": "create-coach-thread.request.json",
+      "route": "create-coach-thread",
+      "method": "POST",
+      "path": "/v1/coach/threads",
+      "kind": "request",
+      "schema": "CreateCoachThreadRequest"
+    },
+    {
+      "file": "create-coach-thread.response.json",
+      "route": "create-coach-thread",
+      "method": "POST",
+      "path": "/v1/coach/threads",
+      "kind": "response",
+      "schema": "CoachThread"
+    },
+    {
+      "file": "create-goal.request.json",
+      "route": "create-goal",
+      "method": "POST",
+      "path": "/v1/goals",
+      "kind": "request",
+      "schema": "CreateGoalRequest"
+    },
+    {
+      "file": "create-goal.response.json",
+      "route": "create-goal",
+      "method": "POST",
+      "path": "/v1/goals",
+      "kind": "response",
+      "schema": "Goal"
+    },
+    {
+      "file": "create-grocery-list.request.json",
+      "route": "create-grocery-list",
+      "method": "POST",
+      "path": "/v1/grocery-lists",
+      "kind": "request",
+      "schema": "CreateGroceryListRequest"
+    },
+    {
+      "file": "create-grocery-list.response.json",
+      "route": "create-grocery-list",
+      "method": "POST",
+      "path": "/v1/grocery-lists",
+      "kind": "response",
+      "schema": "GroceryList"
+    },
+    {
+      "file": "create-pantry-item.request.json",
+      "route": "create-pantry-item",
+      "method": "POST",
+      "path": "/v1/pantry",
+      "kind": "request",
+      "schema": "CreatePantryItemRequest"
+    },
+    {
+      "file": "create-pantry-item.response.json",
+      "route": "create-pantry-item",
+      "method": "POST",
+      "path": "/v1/pantry",
+      "kind": "response",
+      "schema": "PantryItem"
+    },
+    {
+      "file": "create-price.request.json",
+      "route": "create-price",
+      "method": "POST",
+      "path": "/v1/prices",
+      "kind": "request",
+      "schema": "CreatePriceRequest"
+    },
+    {
+      "file": "create-price.response.json",
+      "route": "create-price",
+      "method": "POST",
+      "path": "/v1/prices",
+      "kind": "response",
+      "schema": "PriceObservation"
+    },
+    {
+      "file": "delete-access-token.request.json",
+      "route": "delete-access-token",
+      "method": "DELETE",
+      "path": "/v1/access-tokens/:id",
+      "kind": "request",
+      "schema": "DeleteAccessTokenRequest"
+    },
+    {
+      "file": "delete-connection.request.json",
+      "route": "delete-connection",
+      "method": "DELETE",
+      "path": "/v1/connections/:provider",
+      "kind": "request",
+      "schema": "DeleteConnectionRequest"
+    },
+    {
+      "file": "delete-goal.request.json",
+      "route": "delete-goal",
+      "method": "DELETE",
+      "path": "/v1/goals/:id",
+      "kind": "request",
+      "schema": "DeleteGoalRequest"
+    },
+    {
+      "file": "delete-pantry-item.request.json",
+      "route": "delete-pantry-item",
+      "method": "DELETE",
+      "path": "/v1/pantry/:id",
+      "kind": "request",
+      "schema": "DeletePantryItemRequest"
+    },
+    {
+      "file": "export-account.response.json",
+      "route": "export-account",
+      "method": "GET",
+      "path": "/v1/me/export",
+      "kind": "response",
+      "schema": "AccountExportResponse"
+    },
+    {
+      "file": "generate-meal-plan.request.json",
+      "route": "generate-meal-plan",
+      "method": "POST",
+      "path": "/v1/meal-plans/generate",
+      "kind": "request",
+      "schema": "GenerateMealPlanRequest"
+    },
+    {
+      "file": "generate-meal-plan.response.json",
+      "route": "generate-meal-plan",
+      "method": "POST",
+      "path": "/v1/meal-plans/generate",
+      "kind": "response",
+      "schema": "JobAcceptedResponse"
+    },
+    {
+      "file": "generate-training-plan.request.json",
+      "route": "generate-training-plan",
+      "method": "POST",
+      "path": "/v1/plans/generate",
+      "kind": "request",
+      "schema": "GenerateTrainingPlanRequest"
+    },
+    {
+      "file": "generate-training-plan.response.json",
+      "route": "generate-training-plan",
+      "method": "POST",
+      "path": "/v1/plans/generate",
+      "kind": "response",
+      "schema": "JobAcceptedResponse"
+    },
+    {
+      "file": "get-active-plan.response.json",
+      "route": "get-active-plan",
+      "method": "GET",
+      "path": "/v1/plans/active",
+      "kind": "response",
+      "schema": "TrainingPlan"
+    },
+    {
+      "file": "get-coach-thread.request.json",
+      "route": "get-coach-thread",
+      "method": "GET",
+      "path": "/v1/coach/threads/:id",
+      "kind": "request",
+      "schema": "GetCoachThreadRequest"
+    },
+    {
+      "file": "get-coach-thread.response.json",
+      "route": "get-coach-thread",
+      "method": "GET",
+      "path": "/v1/coach/threads/:id",
+      "kind": "response",
+      "schema": "CoachThreadDetail"
+    },
+    {
+      "file": "get-consent.response.json",
+      "route": "get-consent",
+      "method": "GET",
+      "path": "/v1/me/consent",
+      "kind": "response",
+      "schema": "Consent"
+    },
+    {
+      "file": "get-current-meal-plan.response.json",
+      "route": "get-current-meal-plan",
+      "method": "GET",
+      "path": "/v1/meal-plans/current",
+      "kind": "response",
+      "schema": "MealPlan"
+    },
+    {
+      "file": "get-daily.request.json",
+      "route": "get-daily",
+      "method": "GET",
+      "path": "/v1/daily",
+      "kind": "request",
+      "schema": "GetDailyRequest"
+    },
+    {
+      "file": "get-daily.response.json",
+      "route": "get-daily",
+      "method": "GET",
+      "path": "/v1/daily",
+      "kind": "response",
+      "schema": "DailyResponse"
+    },
+    {
+      "file": "get-grocery-estimate.request.json",
+      "route": "get-grocery-estimate",
+      "method": "GET",
+      "path": "/v1/grocery-lists/:id/estimate",
+      "kind": "request",
+      "schema": "GetGroceryEstimateRequest"
+    },
+    {
+      "file": "get-grocery-estimate.response.json",
+      "route": "get-grocery-estimate",
+      "method": "GET",
+      "path": "/v1/grocery-lists/:id/estimate",
+      "kind": "response",
+      "schema": "GroceryListEstimateResponse"
+    },
+    {
+      "file": "get-grocery-list.request.json",
+      "route": "get-grocery-list",
+      "method": "GET",
+      "path": "/v1/grocery-lists/:id",
+      "kind": "request",
+      "schema": "GetGroceryListRequest"
+    },
+    {
+      "file": "get-grocery-list.response.json",
+      "route": "get-grocery-list",
+      "method": "GET",
+      "path": "/v1/grocery-lists/:id",
+      "kind": "response",
+      "schema": "GroceryList"
+    },
+    {
+      "file": "get-job.request.json",
+      "route": "get-job",
+      "method": "GET",
+      "path": "/v1/jobs/:id",
+      "kind": "request",
+      "schema": "GetJobRequest"
+    },
+    {
+      "file": "get-job.response.json",
+      "route": "get-job",
+      "method": "GET",
+      "path": "/v1/jobs/:id",
+      "kind": "response",
+      "schema": "Job"
+    },
+    {
+      "file": "get-me.response.json",
+      "route": "get-me",
+      "method": "GET",
+      "path": "/v1/me",
+      "kind": "response",
+      "schema": "MeResponse"
+    },
+    {
+      "file": "get-nutrition-targets.request.json",
+      "route": "get-nutrition-targets",
+      "method": "GET",
+      "path": "/v1/nutrition/targets",
+      "kind": "request",
+      "schema": "GetNutritionTargetsRequest"
+    },
+    {
+      "file": "get-nutrition-targets.response.json",
+      "route": "get-nutrition-targets",
+      "method": "GET",
+      "path": "/v1/nutrition/targets",
+      "kind": "response",
+      "schema": "NutritionTargetsResponse"
+    },
+    {
+      "file": "get-recipe.request.json",
+      "route": "get-recipe",
+      "method": "GET",
+      "path": "/v1/recipes/:id",
+      "kind": "request",
+      "schema": "GetRecipeRequest"
+    },
+    {
+      "file": "get-recipe.response.json",
+      "route": "get-recipe",
+      "method": "GET",
+      "path": "/v1/recipes/:id",
+      "kind": "response",
+      "schema": "Recipe"
+    },
+    {
+      "file": "get-training-insights.response.json",
+      "route": "get-training-insights",
+      "method": "GET",
+      "path": "/v1/insights/training",
+      "kind": "response",
+      "schema": "TrainingInsightsResponse"
+    },
+    {
+      "file": "get-training-plan.request.json",
+      "route": "get-training-plan",
+      "method": "GET",
+      "path": "/v1/plans/:id",
+      "kind": "request",
+      "schema": "GetTrainingPlanRequest"
+    },
+    {
+      "file": "get-training-plan.response.json",
+      "route": "get-training-plan",
+      "method": "GET",
+      "path": "/v1/plans/:id",
+      "kind": "response",
+      "schema": "TrainingPlan"
+    },
+    {
+      "file": "get-workout.request.json",
+      "route": "get-workout",
+      "method": "GET",
+      "path": "/v1/workouts/:id",
+      "kind": "request",
+      "schema": "GetWorkoutRequest"
+    },
+    {
+      "file": "get-workout.response.json",
+      "route": "get-workout",
+      "method": "GET",
+      "path": "/v1/workouts/:id",
+      "kind": "response",
+      "schema": "Workout"
+    },
+    {
+      "file": "healthz.response.json",
+      "route": "healthz",
+      "method": "GET",
+      "path": "/healthz",
+      "kind": "response",
+      "schema": "HealthResponse"
+    },
+    {
+      "file": "import-file.request.json",
+      "route": "import-file",
+      "method": "POST",
+      "path": "/v1/imports/file",
+      "kind": "request",
+      "schema": "ImportFileRequest"
+    },
+    {
+      "file": "import-file.response.json",
+      "route": "import-file",
+      "method": "POST",
+      "path": "/v1/imports/file",
+      "kind": "response",
+      "schema": "JobAcceptedResponse"
+    },
+    {
+      "file": "ingest-batch.request.json",
+      "route": "ingest-batch",
+      "method": "POST",
+      "path": "/v1/ingest/batch",
+      "kind": "request",
+      "schema": "IngestBatchRequest"
+    },
+    {
+      "file": "ingest-batch.response.json",
+      "route": "ingest-batch",
+      "method": "POST",
+      "path": "/v1/ingest/batch",
+      "kind": "response",
+      "schema": "IngestBatchResponse"
+    },
+    {
+      "file": "list-access-tokens.request.json",
+      "route": "list-access-tokens",
+      "method": "GET",
+      "path": "/v1/access-tokens",
+      "kind": "request",
+      "schema": "ListAccessTokensRequest"
+    },
+    {
+      "file": "list-access-tokens.response.json",
+      "route": "list-access-tokens",
+      "method": "GET",
+      "path": "/v1/access-tokens",
+      "kind": "response",
+      "schema": "AccessTokenListResponse"
+    },
+    {
+      "file": "list-coach-threads.request.json",
+      "route": "list-coach-threads",
+      "method": "GET",
+      "path": "/v1/coach/threads",
+      "kind": "request",
+      "schema": "ListCoachThreadsRequest"
+    },
+    {
+      "file": "list-coach-threads.response.json",
+      "route": "list-coach-threads",
+      "method": "GET",
+      "path": "/v1/coach/threads",
+      "kind": "response",
+      "schema": "CoachThreadListResponse"
+    },
+    {
+      "file": "list-connections.request.json",
+      "route": "list-connections",
+      "method": "GET",
+      "path": "/v1/connections",
+      "kind": "request",
+      "schema": "ListConnectionsRequest"
+    },
+    {
+      "file": "list-connections.response.json",
+      "route": "list-connections",
+      "method": "GET",
+      "path": "/v1/connections",
+      "kind": "response",
+      "schema": "ConnectionListResponse"
+    },
+    {
+      "file": "list-goals.request.json",
+      "route": "list-goals",
+      "method": "GET",
+      "path": "/v1/goals",
+      "kind": "request",
+      "schema": "ListGoalsRequest"
+    },
+    {
+      "file": "list-goals.response.json",
+      "route": "list-goals",
+      "method": "GET",
+      "path": "/v1/goals",
+      "kind": "response",
+      "schema": "GoalListResponse"
+    },
+    {
+      "file": "list-grocery-lists.request.json",
+      "route": "list-grocery-lists",
+      "method": "GET",
+      "path": "/v1/grocery-lists",
+      "kind": "request",
+      "schema": "ListGroceryListsRequest"
+    },
+    {
+      "file": "list-grocery-lists.response.json",
+      "route": "list-grocery-lists",
+      "method": "GET",
+      "path": "/v1/grocery-lists",
+      "kind": "response",
+      "schema": "GroceryListsResponse"
+    },
+    {
+      "file": "list-pantry.request.json",
+      "route": "list-pantry",
+      "method": "GET",
+      "path": "/v1/pantry",
+      "kind": "request",
+      "schema": "ListPantryRequest"
+    },
+    {
+      "file": "list-pantry.response.json",
+      "route": "list-pantry",
+      "method": "GET",
+      "path": "/v1/pantry",
+      "kind": "response",
+      "schema": "PantryListResponse"
+    },
+    {
+      "file": "list-proposals.request.json",
+      "route": "list-proposals",
+      "method": "GET",
+      "path": "/v1/proposals",
+      "kind": "request",
+      "schema": "ListProposalsRequest"
+    },
+    {
+      "file": "list-proposals.response.json",
+      "route": "list-proposals",
+      "method": "GET",
+      "path": "/v1/proposals",
+      "kind": "response",
+      "schema": "ProposalListResponse"
+    },
+    {
+      "file": "list-recipes.request.json",
+      "route": "list-recipes",
+      "method": "GET",
+      "path": "/v1/recipes",
+      "kind": "request",
+      "schema": "ListRecipesRequest"
+    },
+    {
+      "file": "list-recipes.response.json",
+      "route": "list-recipes",
+      "method": "GET",
+      "path": "/v1/recipes",
+      "kind": "response",
+      "schema": "RecipeListResponse"
+    },
+    {
+      "file": "list-retailers.response.json",
+      "route": "list-retailers",
+      "method": "GET",
+      "path": "/v1/retailers",
+      "kind": "response",
+      "schema": "RetailerListResponse"
+    },
+    {
+      "file": "list-workouts.request.json",
+      "route": "list-workouts",
+      "method": "GET",
+      "path": "/v1/workouts",
+      "kind": "request",
+      "schema": "ListWorkoutsRequest"
+    },
+    {
+      "file": "list-workouts.response.json",
+      "route": "list-workouts",
+      "method": "GET",
+      "path": "/v1/workouts",
+      "kind": "response",
+      "schema": "WorkoutListResponse"
+    },
+    {
+      "file": "logout.request.json",
+      "route": "logout",
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "kind": "request",
+      "schema": "LogoutRequest"
+    },
+    {
+      "file": "logout.response.json",
+      "route": "logout",
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "kind": "response",
+      "schema": "OkResponse"
+    },
+    {
+      "file": "mcp.request.json",
+      "route": "mcp",
+      "method": "POST",
+      "path": "/mcp",
+      "kind": "request",
+      "schema": "McpRequest"
+    },
+    {
+      "file": "mcp.response.json",
+      "route": "mcp",
+      "method": "POST",
+      "path": "/mcp",
+      "kind": "response",
+      "schema": "McpResponse"
+    },
+    {
+      "file": "openapi.response.json",
+      "route": "openapi",
+      "method": "GET",
+      "path": "/v1/openapi.json",
+      "kind": "response",
+      "schema": "OpenApiDocument"
+    },
+    {
+      "file": "provider-webhook.request.json",
+      "route": "provider-webhook",
+      "method": "POST",
+      "path": "/v1/webhooks/:provider",
+      "kind": "request",
+      "schema": "ProviderWebhookRequest"
+    },
+    {
+      "file": "provider-webhook.response.json",
+      "route": "provider-webhook",
+      "method": "POST",
+      "path": "/v1/webhooks/:provider",
+      "kind": "response",
+      "schema": "OkResponse"
+    },
+    {
+      "file": "readyz.response.json",
+      "route": "readyz",
+      "method": "GET",
+      "path": "/readyz",
+      "kind": "response",
+      "schema": "ReadyResponse"
+    },
+    {
+      "file": "refresh-token.request.json",
+      "route": "refresh-token",
+      "method": "POST",
+      "path": "/v1/auth/refresh",
+      "kind": "request",
+      "schema": "RefreshTokenRequest"
+    },
+    {
+      "file": "refresh-token.response.json",
+      "route": "refresh-token",
+      "method": "POST",
+      "path": "/v1/auth/refresh",
+      "kind": "response",
+      "schema": "AuthTokens"
+    },
+    {
+      "file": "reject-proposal.request.json",
+      "route": "reject-proposal",
+      "method": "POST",
+      "path": "/v1/proposals/:id/reject",
+      "kind": "request",
+      "schema": "RejectProposalRequest"
+    },
+    {
+      "file": "reject-proposal.response.json",
+      "route": "reject-proposal",
+      "method": "POST",
+      "path": "/v1/proposals/:id/reject",
+      "kind": "response",
+      "schema": "Proposal"
+    },
+    {
+      "file": "request-otp.request.json",
+      "route": "request-otp",
+      "method": "POST",
+      "path": "/v1/auth/otp/request",
+      "kind": "request",
+      "schema": "RequestOtpRequest"
+    },
+    {
+      "file": "request-otp.response.json",
+      "route": "request-otp",
+      "method": "POST",
+      "path": "/v1/auth/otp/request",
+      "kind": "response",
+      "schema": "OkResponse"
+    },
+    {
+      "file": "scan-receipt.request.json",
+      "route": "scan-receipt",
+      "method": "POST",
+      "path": "/v1/receipts",
+      "kind": "request",
+      "schema": "ScanReceiptRequest"
+    },
+    {
+      "file": "scan-receipt.response.json",
+      "route": "scan-receipt",
+      "method": "POST",
+      "path": "/v1/receipts",
+      "kind": "response",
+      "schema": "JobAcceptedResponse"
+    },
+    {
+      "file": "send-coach-message.request.json",
+      "route": "send-coach-message",
+      "method": "POST",
+      "path": "/v1/coach/threads/:id/messages",
+      "kind": "request",
+      "schema": "SendCoachMessageRequest"
+    },
+    {
+      "file": "send-coach-message.response.json",
+      "route": "send-coach-message",
+      "method": "POST",
+      "path": "/v1/coach/threads/:id/messages",
+      "kind": "response",
+      "schema": "CoachStreamEvents"
+    },
+    {
+      "file": "start-connection.request.json",
+      "route": "start-connection",
+      "method": "POST",
+      "path": "/v1/connections/:provider/start",
+      "kind": "request",
+      "schema": "StartConnectionRequest"
+    },
+    {
+      "file": "start-connection.response.json",
+      "route": "start-connection",
+      "method": "POST",
+      "path": "/v1/connections/:provider/start",
+      "kind": "response",
+      "schema": "ConnectionStartResponse"
+    },
+    {
+      "file": "update-consent.request.json",
+      "route": "update-consent",
+      "method": "PUT",
+      "path": "/v1/me/consent",
+      "kind": "request",
+      "schema": "UpdateConsentRequest"
+    },
+    {
+      "file": "update-consent.response.json",
+      "route": "update-consent",
+      "method": "PUT",
+      "path": "/v1/me/consent",
+      "kind": "response",
+      "schema": "Consent"
+    },
+    {
+      "file": "update-goal.request.json",
+      "route": "update-goal",
+      "method": "PATCH",
+      "path": "/v1/goals/:id",
+      "kind": "request",
+      "schema": "UpdateGoalRequest"
+    },
+    {
+      "file": "update-goal.response.json",
+      "route": "update-goal",
+      "method": "PATCH",
+      "path": "/v1/goals/:id",
+      "kind": "response",
+      "schema": "Goal"
+    },
+    {
+      "file": "update-grocery-item.request.json",
+      "route": "update-grocery-item",
+      "method": "PATCH",
+      "path": "/v1/grocery-lists/:id/items/:itemId",
+      "kind": "request",
+      "schema": "UpdateGroceryItemRequest"
+    },
+    {
+      "file": "update-grocery-item.response.json",
+      "route": "update-grocery-item",
+      "method": "PATCH",
+      "path": "/v1/grocery-lists/:id/items/:itemId",
+      "kind": "response",
+      "schema": "GroceryItem"
+    },
+    {
+      "file": "update-grocery-list.request.json",
+      "route": "update-grocery-list",
+      "method": "PATCH",
+      "path": "/v1/grocery-lists/:id",
+      "kind": "request",
+      "schema": "UpdateGroceryListRequest"
+    },
+    {
+      "file": "update-grocery-list.response.json",
+      "route": "update-grocery-list",
+      "method": "PATCH",
+      "path": "/v1/grocery-lists/:id",
+      "kind": "response",
+      "schema": "GroceryList"
+    },
+    {
+      "file": "update-me.request.json",
+      "route": "update-me",
+      "method": "PATCH",
+      "path": "/v1/me",
+      "kind": "request",
+      "schema": "UpdateMeRequest"
+    },
+    {
+      "file": "update-me.response.json",
+      "route": "update-me",
+      "method": "PATCH",
+      "path": "/v1/me",
+      "kind": "response",
+      "schema": "MeResponse"
+    },
+    {
+      "file": "update-meal-plan.request.json",
+      "route": "update-meal-plan",
+      "method": "PATCH",
+      "path": "/v1/meal-plans/:id/meals",
+      "kind": "request",
+      "schema": "UpdateMealPlanRequest"
+    },
+    {
+      "file": "update-meal-plan.response.json",
+      "route": "update-meal-plan",
+      "method": "PATCH",
+      "path": "/v1/meal-plans/:id/meals",
+      "kind": "response",
+      "schema": "MealPlan"
+    },
+    {
+      "file": "update-pantry-item.request.json",
+      "route": "update-pantry-item",
+      "method": "PATCH",
+      "path": "/v1/pantry/:id",
+      "kind": "request",
+      "schema": "UpdatePantryItemRequest"
+    },
+    {
+      "file": "update-pantry-item.response.json",
+      "route": "update-pantry-item",
+      "method": "PATCH",
+      "path": "/v1/pantry/:id",
+      "kind": "response",
+      "schema": "PantryItem"
+    },
+    {
+      "file": "update-planned-workout.request.json",
+      "route": "update-planned-workout",
+      "method": "PATCH",
+      "path": "/v1/plans/:id/workouts/:workoutId",
+      "kind": "request",
+      "schema": "UpdatePlannedWorkoutRequest"
+    },
+    {
+      "file": "update-planned-workout.response.json",
+      "route": "update-planned-workout",
+      "method": "PATCH",
+      "path": "/v1/plans/:id/workouts/:workoutId",
+      "kind": "response",
+      "schema": "PlannedWorkout"
+    },
+    {
+      "file": "verify-otp.request.json",
+      "route": "verify-otp",
+      "method": "POST",
+      "path": "/v1/auth/otp/verify",
+      "kind": "request",
+      "schema": "VerifyOtpRequest"
+    },
+    {
+      "file": "verify-otp.response.json",
+      "route": "verify-otp",
+      "method": "POST",
+      "path": "/v1/auth/otp/verify",
+      "kind": "response",
+      "schema": "VerifyOtpResponse"
+    }
+  ]
+}

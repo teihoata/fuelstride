@@ -1,0 +1,11 @@
+{
+  "id": "01936c8e-1c2a-7000-8000-000000000030",
+  "kind": "receipt_reading",
+  "status": "succeeded",
+  "createdAt": "2026-12-20T03:00:00Z",
+  "startedAt": "2026-12-20T03:00:02Z",
+  "finishedAt": "2026-12-20T03:00:12Z",
+  "result": {
+    "observations": 1
+  }
+}

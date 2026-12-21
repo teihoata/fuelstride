@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000010",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "mealPlanId": "01936c8e-1c2a-7000-8000-000000000009",
+      "title": "Week of 21/12/2026",
+      "retailer": "paknsave",
+      "items": [
+        {
+          "id": "01936c8e-1c2a-7000-8000-000000000011",
+          "name": "Rolled oats",
+          "quantity": 500,
+          "unit": "g",
+          "grams": 500,
+          "aisle": "pantry",
+          "checked": false,
+          "fromRecipeIds": [
+            "01936c8e-1c2a-7000-8000-000000000008"
+          ],
+          "estimate": {
+            "cents": 450,
+            "basis": "own_price",
+            "observedAt": "2026-12-12T10:30:00Z",
+            "retailer": "woolworths_nz"
+          }
+        }
+      ]
+    }
+  ],
+  "nextCursor": null
+}
