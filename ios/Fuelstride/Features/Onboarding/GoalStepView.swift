@@ -1,0 +1,89 @@
+import FuelstrideDesign
+import FuelstrideKit
+import SwiftUI
+
+/// Goal: kind, title, sport, target date and weekly availability.
+struct GoalStepView: View {
+    @Bindable var model: GoalViewModel
+    let canGoBack: Bool
+    let onBack: () -> Void
+    let onCompleted: () -> Void
+
+    private var sportOptions: [Sport?] {
+        [nil] + Sport.allCases.map { Optional($0) }
+    }
+
+    var body: some View {
+        OnboardingStepScaffold(
+            step: .goal,
+            title: "Your goal",
+            subtitle: "This shapes your training plan. You can change it later in Train.",
+            canGoBack: canGoBack,
+            onBack: onBack
+        ) {
+            Picker("Goal type", selection: $model.kind, options: GoalKind.allCases) { kind in
+                OnboardingLabels.goalKind(kind)
+            }
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                TextField(
+                    "Goal title",
+                    text: $model.title,
+                    prompt: "Auckland Half Marathon",
+                    systemImage: .star
+                )
+                if let message = model.titleError {
+                    OnboardingFieldError(message: message)
+                }
+            }
+            Picker("Sport (optional)", selection: $model.sport, options: sportOptions) { sport in
+                sport.map(OnboardingLabels.sport) ?? "No sport"
+            }
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Switch("I have a target date", isOn: $model.usesTargetDate)
+                if model.usesTargetDate {
+                    DatePicker("Target date", selection: $model.targetDate)
+                    if let message = model.targetDateError {
+                        OnboardingFieldError(message: message)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Stepper(
+                    "Days per week: \(model.daysPerWeek)",
+                    value: $model.daysPerWeek,
+                    in: 1...7
+                )
+                if let message = model.daysError {
+                    OnboardingFieldError(message: message)
+                }
+            }
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                TextField(
+                    "Minutes per day",
+                    text: $model.minutesPerDay,
+                    prompt: "45",
+                    systemImage: .time
+                )
+                .keyboardType(.numberPad)
+                OnboardingFieldNote("How long you can train on each training day.")
+                if let message = model.minutesError {
+                    OnboardingFieldError(message: message)
+                }
+            }
+            if let message = model.errorMessage {
+                Banner("Couldn't save your goal", message: message, kind: .error)
+            }
+            Button("Continue", variant: .filled, fillsWidth: true) {
+                Task { @MainActor in
+                    if await model.submit() {
+                        onCompleted()
+                    }
+                }
+            }
+            .disabled(model.isLoading)
+            if model.isLoading {
+                OnboardingLoadingRow(message: "Saving your goal")
+            }
+        }
+    }
+}
