@@ -5,6 +5,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      '@fuelstride/ai/testing': fileURLToPath(
+        new URL('../../packages/ai/src/testing/index.ts', import.meta.url),
+      ),
+      '@fuelstride/ai': fileURLToPath(new URL('../../packages/ai/src/index.ts', import.meta.url)),
       '@fuelstride/core': fileURLToPath(
         new URL('../../packages/core/src/index.ts', import.meta.url),
       ),

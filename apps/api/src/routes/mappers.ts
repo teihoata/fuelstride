@@ -1,6 +1,23 @@
-import type { Consent, DietaryPrefs, Goal, Job, Profile, User } from '@fuelstride/core';
+import type {
+  Consent,
+  DietaryPrefs,
+  Goal,
+  Job,
+  MealPlan,
+  Profile,
+  Recipe,
+  User,
+} from '@fuelstride/core';
 
-import type { ConsentRow, GoalRow, JobRow, ProfileRow, UserRow } from '../db/schema.js';
+import type {
+  ConsentRow,
+  GoalRow,
+  JobRow,
+  MealPlanRow,
+  ProfileRow,
+  RecipeRow,
+  UserRow,
+} from '../db/schema.js';
 
 export const DEFAULT_DIETARY: DietaryPrefs = {
   pattern: 'omnivore',
@@ -79,4 +96,28 @@ export function toJob(row: JobRow): Job {
     job.result = row.result as unknown as NonNullable<Job['result']>;
   }
   return job;
+}
+
+export function toRecipe(row: RecipeRow): Recipe {
+  return {
+    id: row.id,
+    title: row.title,
+    servings: row.servings,
+    timeMin: row.timeMin,
+    ingredients: row.ingredients,
+    steps: row.steps,
+    perServing: row.perServing,
+    tags: row.tags,
+    origin: row.origin,
+  };
+}
+
+export function toMealPlan(row: MealPlanRow): MealPlan {
+  return {
+    id: row.id,
+    userId: row.userId,
+    weekStart: row.weekStart,
+    status: row.status,
+    days: row.days,
+  };
 }

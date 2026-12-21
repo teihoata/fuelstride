@@ -1,3 +1,4 @@
+import { createAiClient, type AiClient } from '@fuelstride/ai';
 import { Hono } from 'hono';
 import type { Logger } from 'pino';
 
@@ -18,9 +19,13 @@ import {
   type MiddlewareOptions,
 } from './http/middleware.js';
 import { FixedWindowRateLimiter } from './http/rateLimit.js';
+import { createActivePlanReader } from './jobs/meals/activePlan.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerGoalRoutes } from './routes/goals.js';
+import { registerMealPlanRoutes } from './routes/mealPlans.js';
+import { registerNutritionRoutes } from './routes/nutrition.js';
+import { registerRecipeRoutes } from './routes/recipes.js';
 import { registerSystemRoutes } from './routes/system.js';
 
 export interface AppOptions {
@@ -32,16 +37,43 @@ export interface AppOptions {
   rateLimits?: Partial<RateLimits>;
   trustProxy?: boolean;
   limiter?: FixedWindowRateLimiter;
+  /** Test hook: inject a fake AI client, or `null` to keep AI generation off. */
+  aiClient?: AiClient | null;
+}
+
+/** Build the process-wide dependencies shared by the HTTP app and background job handlers. */
+export function createAppDeps(options: AppOptions): AppDeps {
+  const { config, logger, db } = options;
+  const now = options.now ?? (() => new Date());
+  const emailSender =
+    options.emailSender !== undefined ? options.emailSender : createEmailSender(config, logger);
+  const aiClient =
+    options.aiClient !== undefined
+      ? options.aiClient
+      : config.anthropicApiKey === undefined
+        ? null
+        : createAiClient({ apiKey: config.anthropicApiKey });
+  return {
+    config,
+    logger,
+    db,
+    now,
+    emailSender,
+    aiClient,
+    readActivePlan: createActivePlanReader(db),
+  };
 }
 
 /** The HTTP app, separate from the server so tests can call it in-process. */
 export function createApp(options: AppOptions): Hono<AppEnv> {
+  return createAppRuntime(options).app;
+}
+
+export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps: AppDeps } {
   const { config, logger, db } = options;
   const now = options.now ?? (() => new Date());
   const rateLimits: RateLimits = { ...config.rateLimits, ...options.rateLimits };
-  const emailSender =
-    options.emailSender !== undefined ? options.emailSender : createEmailSender(config, logger);
-  const deps: AppDeps = { config, logger, db, now, emailSender };
+  const deps = createAppDeps(options);
   const middlewareOptions: MiddlewareOptions = {
     config,
     db,
@@ -86,7 +118,10 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   registerAuthRoutes(app, deps);
   registerAccountRoutes(app, deps, guard);
   registerGoalRoutes(app, deps, guard);
+  registerNutritionRoutes(app, deps, guard);
+  registerMealPlanRoutes(app, deps, guard);
+  registerRecipeRoutes(app, deps, guard);
   registerSystemRoutes(app, deps, guard);
 
-  return app;
+  return { app, deps };
 }

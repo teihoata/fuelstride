@@ -1,8 +1,12 @@
+import type { AiClient } from '@fuelstride/ai';
+import type { TrainingPlan } from '@fuelstride/core';
 import type { Logger } from 'pino';
 
 import type { Config } from '../config.js';
 import type { Database } from '../db/client.js';
 import type { EmailSender } from '../email.js';
+
+export type ActivePlanReader = (userId: string) => Promise<TrainingPlan | null>;
 
 export interface AppDeps {
   config: Config;
@@ -10,4 +14,6 @@ export interface AppDeps {
   db: Database;
   now: () => Date;
   emailSender: EmailSender | null;
+  aiClient: AiClient | null;
+  readActivePlan: ActivePlanReader;
 }
