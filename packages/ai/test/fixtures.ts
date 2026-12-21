@@ -259,6 +259,16 @@ export function fakePort(overrides: Partial<CoachDataPort> = {}): CoachDataPort 
     getGroceryList: () => Promise.resolve(null),
     getPantry: () => Promise.resolve([]),
     listRecipes: () => Promise.resolve([recipe]),
+    createProposal: (draft) =>
+      Promise.resolve({
+        id: '01936c8e-1c2a-7000-8000-000000000299',
+        userId: USER_ID,
+        kind: draft.kind,
+        payload: draft.payload,
+        summary: draft.summary,
+        status: 'pending',
+        createdBy: 'coach',
+      }),
     ...overrides,
   };
 }

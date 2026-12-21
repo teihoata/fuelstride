@@ -38,9 +38,42 @@ export {
 export type {
   CoachDataPort,
   CoachDataRange,
+  CoachProposalDraft,
   CoachTrainingSummary,
   CoachWorkoutQuery,
 } from './ports.js';
+
+export {
+  COACH_MAX_ITERATIONS,
+  COACH_MAX_TOKENS,
+  COACH_SYSTEM_PROMPT,
+  COACH_TOOL_NAMES,
+  appendUserTurn,
+  buildCoachUserText,
+  copyConversation,
+  createCoachAgent,
+  createCoachTools,
+  createSdkCoachModel,
+  runCoachTurn,
+  textOfContent,
+  type CoachAgent,
+  type CoachContentBlock,
+  type CoachConversation,
+  type CoachConversationMessage,
+  type CoachMessageRole,
+  type CoachToolContext,
+  type CoachTurn,
+  type CoachTurnInput,
+} from './coach/index.js';
+export {
+  CoachModelError,
+  type CoachModelClient,
+  type CoachModelMessage,
+  type CoachModelParams,
+  type CoachModelRun,
+  type CoachModelStream,
+  type CoachModelTool,
+} from './coach/index.js';
 
 export {
   MealPlanDraftSchema,
