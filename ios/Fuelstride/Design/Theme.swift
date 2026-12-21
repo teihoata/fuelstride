@@ -138,6 +138,34 @@ private struct SchemeModifier: ViewModifier {
     }
 }
 
+/// Explicit accessibility preference overrides for previews and UI tests. A nil
+/// value follows the system setting, as the live app always does.
+struct AccessibilityOverrides: Equatable, Sendable {
+    var reduceMotion: Bool?
+    var reduceTransparency: Bool?
+
+    static let system = AccessibilityOverrides(reduceMotion: nil, reduceTransparency: nil)
+
+    func reduceMotion(system: Bool) -> Bool {
+        reduceMotion ?? system
+    }
+
+    func reduceTransparency(system: Bool) -> Bool {
+        reduceTransparency ?? system
+    }
+}
+
+private struct AccessibilityOverridesKey: EnvironmentKey {
+    static let defaultValue = AccessibilityOverrides.system
+}
+
+extension EnvironmentValues {
+    var accessibilityOverrides: AccessibilityOverrides {
+        get { self[AccessibilityOverridesKey.self] }
+        set { self[AccessibilityOverridesKey.self] = newValue }
+    }
+}
+
 extension View {
     /// Applies the person's seed and appearance choice to the view tree.
     func fuelstrideTheme(_ theme: ThemeSettings) -> some View {

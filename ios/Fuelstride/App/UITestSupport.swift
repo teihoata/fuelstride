@@ -40,9 +40,12 @@ enum UITestSupport {
 private struct UITestEnvironmentModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
+        let overrides = AccessibilityOverrides(
+            reduceMotion: UITestSupport.forceReduceMotion ? true : nil,
+            reduceTransparency: UITestSupport.forceReduceTransparency ? true : nil
+        )
         let withAccessibility = content
-            .environment(\.accessibilityReduceMotion, UITestSupport.forceReduceMotion)
-            .environment(\.accessibilityReduceTransparency, UITestSupport.forceReduceTransparency)
+            .environment(\.accessibilityOverrides, overrides)
         if UITestSupport.forceLargestText {
             withAccessibility.dynamicTypeSize(.accessibility5)
         } else {
