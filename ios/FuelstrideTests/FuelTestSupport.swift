@@ -219,10 +219,18 @@ enum FuelTestData {
     )
 
     static func proposal(status: ProposalStatus = .pending) -> Proposal {
-        let encoded = try? JSONEncoder().encode(mealPlan)
+        proposal(for: mealPlan, status: status)
+    }
+
+    static func proposal(
+        for plan: MealPlan,
+        status: ProposalStatus = .pending,
+        id: String = proposalId
+    ) -> Proposal {
+        let encoded = try? JSONEncoder().encode(plan)
         let payload = encoded.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) } ?? .null
         return Proposal(
-            id: proposalId,
+            id: id,
             userId: userId,
             kind: .mealPlan,
             payload: payload,

@@ -62,11 +62,12 @@ final class FuelGenerateWeekViewModel {
 
     func generate() async {
         guard case .preferences(let preferences, _) = state else { return }
+        loadedPreferences = preferences
         state = .generating(preferences)
         let result = await services.nutrition.generateMealPlan(weekStart: preferences.weekStart)
         switch result {
         case .success(let accepted):
-            await pollJob(id: accepted.jobId)
+            await pollJob(id: accepted.jobId, requestedWeekStart: preferences.weekStart)
         case .offline:
             state = .error(.offline)
         case .failure(let error):
@@ -75,11 +76,23 @@ final class FuelGenerateWeekViewModel {
     }
 
     func accept() async {
-        await submit(.accept)
+        guard case .review(let review) = state else { return }
+        await submit(.accept, review: review)
     }
 
     func reject() async {
-        await submit(.reject)
+        guard case .review(let review) = state else { return }
+        await submit(.reject, review: review)
+    }
+
+    func retrySubmission() async {
+        guard case .submissionFailed(let decision, let review, _) = state else { return }
+        await submit(decision, review: review)
+    }
+
+    func returnToReview() {
+        guard case .submissionFailed(_, let review, _) = state else { return }
+        state = .review(review)
     }
 
     func startAgain() {
@@ -103,7 +116,7 @@ final class FuelGenerateWeekViewModel {
         )
     }
 
-    private func pollJob(id: String) async {
+    private func pollJob(id: String, requestedWeekStart: String) async {
         var attempt = 0
         while attempt < maxPolls {
             let result = await services.jobs.getJob(id: id)
@@ -111,7 +124,7 @@ final class FuelGenerateWeekViewModel {
             case .success(let job):
                 switch job.status {
                 case .succeeded:
-                    await loadProposal()
+                    await loadProposal(requestedWeekStart: requestedWeekStart)
                     return
                 case .failed:
                     let message = job.error?.message ?? "The meal plan could not be generated."
@@ -135,7 +148,7 @@ final class FuelGenerateWeekViewModel {
         state = .error(.api("The meal plan is still generating. Try again in a moment."))
     }
 
-    private func loadProposal() async {
+    private func loadProposal(requestedWeekStart: String) async {
         let query = ProposalListQuery(limit: 20, kind: .mealPlan, status: .pending)
         let loaded = await lastLoadableState(services.proposals.proposals(query: query))
         switch loaded {
@@ -146,15 +159,33 @@ final class FuelGenerateWeekViewModel {
         case .error(let error):
             state = .error(FuelScreenError(error))
         case .content(let page, _):
-            guard let proposal = page.items.first else {
-                state = .empty
-                return
-            }
+            await matchProposal(in: page.items, requestedWeekStart: requestedWeekStart)
+        }
+    }
+
+    private func matchProposal(
+        in proposals: [Proposal],
+        requestedWeekStart: String
+    ) async {
+        guard !proposals.isEmpty else {
+            state = .empty
+            return
+        }
+        var hadUnreadable = false
+        for proposal in proposals {
             guard let plan = try? StrictJSONDecoder().decode(MealPlan.self, from: proposal.payload) else {
-                state = .error(.api("The meal plan proposal could not be read."))
+                hadUnreadable = true
+                continue
+            }
+            if plan.weekStart == requestedWeekStart {
+                await loadReview(proposal: proposal, plan: plan)
                 return
             }
-            await loadReview(proposal: proposal, plan: plan)
+        }
+        if hadUnreadable {
+            state = .error(.api("The meal plan proposal could not be read."))
+        } else {
+            state = .empty
         }
     }
 
@@ -216,8 +247,7 @@ final class FuelGenerateWeekViewModel {
         return titles
     }
 
-    private func submit(_ decision: FuelProposalDecision) async {
-        guard case .review(let review) = state else { return }
+    private func submit(_ decision: FuelProposalDecision, review: FuelWeekReview) async {
         state = .submitting(decision, review)
         switch decision {
         case .accept:
@@ -228,9 +258,9 @@ final class FuelGenerateWeekViewModel {
                 onChanged?()
                 state = .accepted(decoded ?? review.plan)
             case .offline:
-                state = .error(.offline)
+                state = .submissionFailed(decision, review, .offline)
             case .failure(let error):
-                state = .error(.api(error.message))
+                state = .submissionFailed(decision, review, .api(error.message))
             }
         case .reject:
             let result = await services.proposals.rejectProposal(
@@ -242,9 +272,9 @@ final class FuelGenerateWeekViewModel {
                 onChanged?()
                 state = .rejected
             case .offline:
-                state = .error(.offline)
+                state = .submissionFailed(decision, review, .offline)
             case .failure(let error):
-                state = .error(.api(error.message))
+                state = .submissionFailed(decision, review, .api(error.message))
             }
         }
     }

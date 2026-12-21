@@ -114,6 +114,38 @@ import SwiftUI
     }
 }
 
+#Preview("Generate · Accept failed · Light") {
+    FuelPreviewHost(.light) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(
+            .submissionFailed(.accept, FuelPreviewData.review, .offline)
+        ))
+    }
+}
+
+#Preview("Generate · Accept failed · Dark") {
+    FuelPreviewHost(.dark) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(
+            .submissionFailed(.accept, FuelPreviewData.review, .offline)
+        ))
+    }
+}
+
+#Preview("Generate · Reject failed · Light") {
+    FuelPreviewHost(.light) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(
+            .submissionFailed(.reject, FuelPreviewData.review, .api("The proposal could not be rejected."))
+        ))
+    }
+}
+
+#Preview("Generate · Reject failed · Dark") {
+    FuelPreviewHost(.dark) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(
+            .submissionFailed(.reject, FuelPreviewData.review, .api("The proposal could not be rejected."))
+        ))
+    }
+}
+
 #Preview("Generate · Accepted · Light") {
     FuelPreviewHost(.light) {
         FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(.accepted(FuelPreviewData.plan)))

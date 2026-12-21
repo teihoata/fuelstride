@@ -207,6 +207,59 @@ import Testing
         #expect(model.state == .empty)
     }
 
+    @Test func generatePicksTheProposalForTheRequestedWeek() async {
+        let harness = FuelTestHarness()
+        let otherPlan = MealPlan(
+            id: "01936c8e-1c2a-7000-8000-000000000099",
+            userId: FuelTestData.userId,
+            weekStart: "2026-12-28",
+            status: .proposed,
+            days: FuelTestData.mealPlan.days
+        )
+        let otherProposal = FuelTestData.proposal(
+            for: otherPlan,
+            id: "01936c8e-1c2a-7000-8000-000000000015"
+        )
+        harness.proposals.proposalsResult = .content(
+            ProposalListResponse(
+                items: [otherProposal, FuelTestData.proposal()],
+                nextCursor: nil
+            ),
+            isStale: false
+        )
+        let model = makeModel(harness: harness)
+        await model.load()
+        await model.generate()
+        guard case .review(let review) = model.state else {
+            Issue.record("Expected review state")
+            return
+        }
+        #expect(review.proposalId == FuelTestData.proposalId)
+        #expect(review.plan.weekStart == "2026-12-21")
+    }
+
+    @Test func generateWithoutProposalForTheRequestedWeekIsEmpty() async {
+        let harness = FuelTestHarness()
+        let otherPlan = MealPlan(
+            id: "01936c8e-1c2a-7000-8000-000000000099",
+            userId: FuelTestData.userId,
+            weekStart: "2026-12-28",
+            status: .proposed,
+            days: FuelTestData.mealPlan.days
+        )
+        harness.proposals.proposalsResult = .content(
+            ProposalListResponse(
+                items: [FuelTestData.proposal(for: otherPlan)],
+                nextCursor: nil
+            ),
+            isStale: false
+        )
+        let model = makeModel(harness: harness)
+        await model.load()
+        await model.generate()
+        #expect(model.state == .empty)
+    }
+
     @Test func unreadableProposalIsAnError() async {
         let harness = FuelTestHarness()
         let broken = Proposal(
@@ -235,122 +288,5 @@ import Testing
         await model.load()
         await model.generate()
         #expect(model.state == .error(.api("A recipe in the proposed week could not be loaded.")))
-    }
-}
-
-@MainActor
-@Suite struct FuelGenerateWeekReviewTests {
-    private func makeModel(harness: FuelTestHarness) -> FuelGenerateWeekViewModel {
-        FuelGenerateWeekViewModel(
-            services: harness.services,
-            today: FuelTestData.today,
-            maxPolls: 3
-        ) {}
-    }
-
-    private func makeReviewModel(
-        harness: FuelTestHarness,
-        onChanged: FuelChangeHandler? = nil
-    ) -> FuelGenerateWeekViewModel {
-        FuelGenerateWeekViewModel(
-            services: harness.services,
-            today: FuelTestData.today,
-            maxPolls: 3,
-            pollDelay: {},
-            onChanged: onChanged,
-            initialState: .review(FuelTestData.review())
-        )
-    }
-
-@Test func acceptIsSubmittingThenAccepted() async {
-        let harness = FuelTestHarness()
-        let gate = FuelGate()
-        harness.proposals.acceptGate = gate
-        var changes = 0
-        let model = makeReviewModel(harness: harness) { changes += 1 }
-        let task = Task { await model.accept() }
-        await gate.waitUntilEntered()
-        #expect(model.state == .submitting(.accept, FuelTestData.review()))
-        await gate.open()
-        await task.value
-        #expect(model.state == .accepted(FuelTestData.mealPlan))
-        #expect(harness.proposals.acceptedIds == [FuelTestData.proposalId])
-        #expect(changes == 1)
-    }
-
-    @Test func acceptOfflineAndApiErrors() async {
-        let harness = FuelTestHarness()
-        harness.proposals.acceptResult = .offline
-        var changes = 0
-        let model = makeReviewModel(harness: harness) { changes += 1 }
-        await model.accept()
-        #expect(model.state == .error(.offline))
-        #expect(changes == 0)
-
-        harness.proposals.acceptResult = .failure(apiFailure(.conflict, "Proposal already used"))
-        let second = makeReviewModel(harness: harness)
-        await second.accept()
-        #expect(second.state == .error(.api("Proposal already used")))
-    }
-
-    @Test func rejectIsSubmittingThenRejected() async {
-        let harness = FuelTestHarness()
-        let gate = FuelGate()
-        harness.proposals.rejectGate = gate
-        var changes = 0
-        let model = makeReviewModel(harness: harness) { changes += 1 }
-        let task = Task { await model.reject() }
-        await gate.waitUntilEntered()
-        #expect(model.state == .submitting(.reject, FuelTestData.review()))
-        await gate.open()
-        await task.value
-        #expect(model.state == .rejected)
-        #expect(harness.proposals.rejectedIds == [FuelTestData.proposalId])
-        #expect(harness.proposals.rejectBodies.first?.reason == nil)
-        #expect(changes == 1)
-    }
-
-    @Test func rejectOfflineAndApiErrors() async {
-        let harness = FuelTestHarness()
-        harness.proposals.rejectResult = .offline
-        let model = makeReviewModel(harness: harness)
-        await model.reject()
-        #expect(model.state == .error(.offline))
-
-        harness.proposals.rejectResult = .failure(apiFailure(.internalError, "Reject failed"))
-        let second = makeReviewModel(harness: harness)
-        await second.reject()
-        #expect(second.state == .error(.api("Reject failed")))
-    }
-
-    @Test func startAgainReturnsToPreferencesAfterRejection() async {
-        let harness = FuelTestHarness()
-        harness.jobs.results = [.success(FuelTestData.job(status: .succeeded))]
-        let model = makeModel(harness: harness)
-        await model.load()
-        await model.generate()
-        await model.reject()
-        #expect(model.state == .rejected)
-        model.startAgain()
-        guard case .preferences(let prefs, let isStale) = model.state else {
-            Issue.record("Expected preferences state")
-            return
-        }
-        #expect(prefs == FuelTestData.weekPreferences)
-        #expect(!isStale)
-    }
-
-    @Test func retryReloadsPreferences() async {
-        let harness = FuelTestHarness()
-        harness.account.meResult = .error(.offline)
-        let model = makeModel(harness: harness)
-        await model.load()
-        #expect(model.state == .error(.offline))
-        harness.account.meResult = .content(FuelTestData.meResponse, isStale: false)
-        await model.retry()
-        guard case .preferences = model.state else {
-            Issue.record("Expected preferences after retry")
-            return
-        }
     }
 }

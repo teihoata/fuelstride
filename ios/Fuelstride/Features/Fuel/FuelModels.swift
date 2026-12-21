@@ -200,6 +200,7 @@ enum FuelGenerateWeekState: Equatable, Sendable {
     case generating(FuelWeekPreferences)
     case review(FuelWeekReview)
     case submitting(FuelProposalDecision, FuelWeekReview)
+    case submissionFailed(FuelProposalDecision, FuelWeekReview, FuelScreenError)
     case accepted(MealPlan)
     case rejected
     case empty

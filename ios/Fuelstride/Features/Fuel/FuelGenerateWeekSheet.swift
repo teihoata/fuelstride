@@ -37,6 +37,8 @@ struct FuelGenerateWeekSheet: View {
                 reviewView(review)
             case .submitting(let decision, _):
                 submittingView(decision)
+            case .submissionFailed(let decision, _, let error):
+                submissionFailedView(decision: decision, error: error)
             case .accepted(let plan):
                 acceptedView(plan)
             case .rejected:
@@ -137,6 +139,38 @@ struct FuelGenerateWeekSheet: View {
     private func submittingView(_ decision: FuelProposalDecision) -> some View {
         FuelLoadingSection(label: decision.title)
         Text("This only takes a moment.", role: .bodyMedium, colorRole: .onSurfaceVariant)
+    }
+
+    @ViewBuilder
+    private func submissionFailedView(
+        decision: FuelProposalDecision,
+        error: FuelScreenError
+    ) -> some View {
+        ErrorState(
+            title: submissionErrorTitle(decision, error: error),
+            message: error.message,
+            systemImage: .warning
+        ) {
+            Task { await model.retrySubmission() }
+        }
+        Button("Back to proposal", variant: .outlined, fillsWidth: true) {
+            model.returnToReview()
+        }
+    }
+
+    private func submissionErrorTitle(
+        _ decision: FuelProposalDecision,
+        error: FuelScreenError
+    ) -> String {
+        if case .offline = error {
+            return error.title
+        }
+        switch decision {
+        case .accept:
+            return "Couldn't accept the week"
+        case .reject:
+            return "Couldn't reject the proposal"
+        }
     }
 
     @ViewBuilder
