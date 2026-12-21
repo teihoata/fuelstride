@@ -1,9 +1,20 @@
+import FuelstrideDesign
 import SwiftUI
 
-/// The Fuel tab: nutrition targets and the meal plan.
+/// The Fuel tab: nutrition targets, meals, recipes, swapping and week generation.
 struct FuelRootView: View {
+    @State private var model: FuelViewModel
+
+    init(model: FuelViewModel? = nil) {
+        if let model {
+            _model = State(initialValue: model)
+        } else {
+            let services = FuelLiveEnvironment.services(baseURL: APIConfiguration.baseURL(in: .main))
+            _model = State(initialValue: FuelViewModel(services: services))
+        }
+    }
+
     var body: some View {
-        FeatureEmptyState(title: "Fuel", systemImage: "fork.knife")
-            .navigationTitle("Fuel")
+        FuelHomeView(model: model)
     }
 }

@@ -1,0 +1,81 @@
+import Foundation
+import FuelstrideKit
+
+/// Why a Fuel screen could not load its data.
+enum FuelScreenError: Equatable, Sendable {
+    case offline
+    case api(String)
+
+    init(_ error: LoadError) {
+        switch error {
+        case .offline:
+            self = .offline
+        case .api(let apiError):
+            self = .api(apiError.message)
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .offline: "You're offline"
+        case .api: "Something went wrong"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .offline: "Reconnect to load the latest from Fuelstride."
+        case .api(let message): message
+        }
+    }
+
+    /// Whether this error means the resource simply does not exist.
+    static func isNotFound(_ error: LoadError) -> Bool {
+        if case .api(let apiError) = error {
+            return apiError.code == .notFound
+        }
+        return false
+    }
+}
+
+/// One state shape per Fuel screen: loading, content (fresh or stale), empty or error.
+enum FuelScreenState<Value: Equatable & Sendable>: Equatable, Sendable {
+    case loading
+    case content(Value, isStale: Bool)
+    case empty
+    case error(FuelScreenError)
+}
+
+/// Reads a repository stream to its final state.
+func lastLoadableState<Value: Sendable>(
+    _ stream: AsyncStream<Loadable<Value>>
+) async -> Loadable<Value> {
+    var last: Loadable<Value> = .loading
+    for await state in stream {
+        last = state
+    }
+    return last
+}
+
+/// Maps a final repository loadable into the shared screen state.
+func screenState<Value: Equatable & Sendable>(
+    from loadable: Loadable<Value>,
+    isEmpty: (Value) -> Bool = { _ in false }
+) -> FuelScreenState<Value> {
+    switch loadable {
+    case .loading:
+        return .loading
+    case .empty:
+        return .empty
+    case .error(let error):
+        if FuelScreenError.isNotFound(error) {
+            return .empty
+        }
+        return .error(FuelScreenError(error))
+    case .content(let value, let isStale):
+        if isEmpty(value) {
+            return .empty
+        }
+        return .content(value, isStale: isStale)
+    }
+}
