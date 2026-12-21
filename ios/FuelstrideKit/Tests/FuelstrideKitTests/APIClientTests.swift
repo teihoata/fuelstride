@@ -5,6 +5,58 @@ import FoundationNetworking
 import Testing
 @testable import FuelstrideKit
 
+private func assertSingleFlightRefresh() async throws {
+    let scenario = try makeRefreshScenario()
+    let results = await withTaskGroup(of: APIResult<MeResponse>.self) { group in
+        for _ in 0..<scenario.callerCount {
+            group.addTask { await scenario.client.getMe() }
+        }
+        // Hold every first request until all callers have sent the old token.
+        await waitForCondition {
+            scenario.transport.requests.filter {
+                $0.url?.path == "/v1/me"
+                    && $0.value(forHTTPHeaderField: "Authorization") == "Bearer old-access"
+            }.count == scenario.callerCount
+        }
+        scenario.store.closeGate()
+        scenario.initialResponseGate.open()
+        // The unfixed coordinator suspends every caller at this token load before
+        // recording a refresh task; the fixed one records the task first.
+        await waitForCondition {
+            if scenario.store.gatedLoadCount == scenario.callerCount {
+                return true
+            }
+            return await scenario.client.authCoordinator.isRefreshing
+        }
+        scenario.store.openGate()
+        await waitForCondition {
+            scenario.transport.requests.contains { $0.url?.path == "/v1/auth/refresh" }
+        }
+        scenario.refreshResponseGate.open()
+        var results: [APIResult<MeResponse>] = []
+        for await result in group {
+            results.append(result)
+        }
+        return results
+    }
+
+    #expect(results.count == scenario.callerCount)
+    #expect(results.allSatisfy { $0.value != nil })
+    let refreshRequests = scenario.transport.requests.filter {
+        $0.url?.path == "/v1/auth/refresh"
+    }
+    #expect(refreshRequests.count == 1)
+    let firstRefresh = try #require(refreshRequests.first)
+    let body = try StrictJSONDecoder().decode(
+        RefreshTokenBody.self,
+        from: try requireBody(firstRefresh)
+    )
+    #expect(body.refreshToken == "refresh-1")
+    let saved = try #require(try await scenario.store.loadTokens())
+    #expect(saved.accessToken == "new-access")
+    #expect(saved.refreshToken == "refresh-2")
+}
+
 private struct ErrorCodeCase: Sendable {
     let status: Int
     let expected: APIErrorCode
@@ -152,55 +204,9 @@ private func makeRefreshScenario() throws -> RefreshScenario {
     }
 
     @Test func refreshIsSingleFlightAcrossConcurrentRequests() async throws {
-        let scenario = try makeRefreshScenario()
-        let results = await withTaskGroup(of: APIResult<MeResponse>.self) { group in
-            for _ in 0..<scenario.callerCount {
-                group.addTask { await scenario.client.getMe() }
-            }
-            // Hold every first request until all callers have sent the old token.
-            await waitForCondition {
-                scenario.transport.requests.filter {
-                    $0.url?.path == "/v1/me"
-                        && $0.value(forHTTPHeaderField: "Authorization") == "Bearer old-access"
-                }.count == scenario.callerCount
-            }
-            scenario.store.closeGate()
-            scenario.initialResponseGate.open()
-            // The unfixed coordinator suspends every caller at this token load before
-            // recording a refresh task; the fixed one records the task first.
-            await waitForCondition {
-                if scenario.store.gatedLoadCount == scenario.callerCount {
-                    return true
-                }
-                return await scenario.client.authCoordinator.isRefreshing
-            }
-            scenario.store.openGate()
-            await waitForCondition {
-                scenario.transport.requests.contains { $0.url?.path == "/v1/auth/refresh" }
-            }
-            scenario.refreshResponseGate.open()
-            var results: [APIResult<MeResponse>] = []
-            for await result in group {
-                results.append(result)
-            }
-            return results
+        for _ in 0..<200 {
+            try await assertSingleFlightRefresh()
         }
-
-        #expect(results.count == scenario.callerCount)
-        #expect(results.allSatisfy { $0.value != nil })
-        let refreshRequests = scenario.transport.requests.filter {
-            $0.url?.path == "/v1/auth/refresh"
-        }
-        #expect(refreshRequests.count == 1)
-        let firstRefresh = try #require(refreshRequests.first)
-        let body = try StrictJSONDecoder().decode(
-            RefreshTokenBody.self,
-            from: try requireBody(firstRefresh)
-        )
-        #expect(body.refreshToken == "refresh-1")
-        let saved = try #require(try await scenario.store.loadTokens())
-        #expect(saved.accessToken == "new-access")
-        #expect(saved.refreshToken == "refresh-2")
     }
 
     @Test func refreshFailureClearsTokensAndReturnsUnauthorized() async throws {
