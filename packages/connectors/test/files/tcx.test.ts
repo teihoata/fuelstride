@@ -261,6 +261,45 @@ describe('TCX import', () => {
     expect(workout.hrZoneSeconds).toEqual([30, 0, 30, 0, 0]);
   });
 
+  it('sums per-track DistanceMeters when lap totals are missing and distances reset per track', () => {
+    const content = utf8(`<TrainingCenterDatabase>
+        <Activities>
+          <Activity Sport="Running">
+            <Id>2026-12-20T06:00:00Z</Id>
+            <Lap StartTime="2026-12-20T06:00:00Z">
+              <TotalTimeSeconds>30</TotalTimeSeconds>
+              <Track>
+                <Trackpoint>
+                  <Time>2026-12-20T06:00:00Z</Time>
+                  <DistanceMeters>0</DistanceMeters>
+                </Trackpoint>
+                <Trackpoint>
+                  <Time>2026-12-20T06:00:30Z</Time>
+                  <DistanceMeters>100</DistanceMeters>
+                </Trackpoint>
+              </Track>
+            </Lap>
+            <Lap StartTime="2026-12-20T06:10:00Z">
+              <TotalTimeSeconds>30</TotalTimeSeconds>
+              <Track>
+                <Trackpoint>
+                  <Time>2026-12-20T06:10:00Z</Time>
+                  <DistanceMeters>0</DistanceMeters>
+                </Trackpoint>
+                <Trackpoint>
+                  <Time>2026-12-20T06:10:30Z</Time>
+                  <DistanceMeters>120</DistanceMeters>
+                </Trackpoint>
+              </Track>
+            </Lap>
+          </Activity>
+        </Activities>
+      </TrainingCenterDatabase>`);
+    const result = importWorkoutFile({ userId: USER_ID, content });
+    const workout = WorkoutSchema.parse(result.workouts[0]);
+    expect(workout.distanceM).toBe(220);
+  });
+
   it('rejects malformed TCX content with a typed error', () => {
     const cases = [
       `<TrainingCenterDatabase><Activities></Activities></TrainingCenterDatabase>`,

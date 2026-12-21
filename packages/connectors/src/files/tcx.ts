@@ -118,9 +118,12 @@ function buildActivityDraft(
     .map((lap) => nonNegativeNumber(xmlText(xmlChild(lap, 'DistanceMeters'))))
     .filter((value): value is number => value !== undefined)
     .reduce((sum, value) => sum + value, 0);
-  const pointDistances = trackpoints
-    .map((point) => point.distanceM)
-    .filter((value): value is number => value !== undefined);
+  const trackPointDistance = tracks.reduce((sum, track) => {
+    const distances = track
+      .map((point) => point.distanceM)
+      .filter((value): value is number => value !== undefined);
+    return sum + (maxValue(distances) ?? 0);
+  }, 0);
   const positionedTrackDistance = tracks.reduce((sum, track) => {
     const positions = track
       .map((point) => point.position)
@@ -128,7 +131,11 @@ function buildActivityDraft(
     return sum + pathDistanceMetres(positions);
   }, 0);
   const measuredDistance =
-    lapDistance > 0 ? lapDistance : (maxValue(pointDistances) ?? positionedTrackDistance);
+    lapDistance > 0
+      ? lapDistance
+      : trackPointDistance > 0
+        ? trackPointDistance
+        : positionedTrackDistance;
 
   const lapHeartRateEntries = laps
     .map((lap) => {
