@@ -232,6 +232,8 @@ function createHarnessConfigStub(): Config {
     trustProxy: false,
     otp: { ttlSeconds: 600, maxAttempts: 5 },
     tokens: { accessTtlSeconds: 900, refreshTtlDays: 30, reuseGraceSeconds: 30 },
+    coachDailyMessageLimit: 50,
+    sseHeartbeatMs: 15_000,
     warnings: [],
   };
 }

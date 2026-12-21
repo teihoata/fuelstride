@@ -144,7 +144,7 @@ export function parseQuery(schema: z.ZodType, url: URL): unknown {
   return result.data;
 }
 
-async function parseBody(schema: z.ZodType, c: Context<AppEnv>): Promise<unknown> {
+export async function parseBody(schema: z.ZodType, c: Context<AppEnv>): Promise<unknown> {
   const text = await c.req.text();
   let parsed: unknown;
   if (text.trim().length === 0) {

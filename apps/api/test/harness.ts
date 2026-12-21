@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import type { AiClient } from '@fuelstride/ai';
+import type { AiClient, CoachAgent } from '@fuelstride/ai';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Hono } from 'hono';
@@ -27,7 +27,7 @@ export const BASE_TEST_ENV: NodeJS.ProcessEnv = {
 };
 
 const TRUNCATE_SQL =
-  'TRUNCATE TABLE receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys CASCADE';
+  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys CASCADE';
 
 interface PooledDatabase {
   client: PGlite;
@@ -114,6 +114,7 @@ export interface HarnessOptions {
   env?: NodeJS.ProcessEnv;
   emailSender?: EmailSender | null;
   aiClient?: AiClient | null;
+  coachAgent?: CoachAgent | null;
   clock?: MutableClock;
   rateLimits?: Partial<RateLimits>;
   trustProxy?: boolean;
@@ -149,6 +150,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
     db,
     emailSender: options.emailSender === undefined ? email : options.emailSender,
     aiClient: options.aiClient,
+    coachAgent: options.coachAgent,
     now: clock.now,
     rateLimits: options.rateLimits,
     trustProxy: options.trustProxy ?? true,
