@@ -373,6 +373,15 @@ describe('bestPriceAcross', () => {
     ).toBe(twoKilogram);
   });
 
+  it('skips observations with an unsupported pack unit', () => {
+    const unsupported = observation({ packSize: 1, packUnit: 'oz', priceCents: 100 });
+    const supported = observation({ priceCents: 549 });
+    expect(bestPriceAcross([unsupported, supported], { quantity: 1000, unit: 'g' })).toEqual(
+      expect.objectContaining({ observation: supported }),
+    );
+    expect(bestPriceAcross([unsupported], { quantity: 1000, unit: 'g' })).toBeUndefined();
+  });
+
   it('passes the member option through and returns undefined when nothing fits', () => {
     const member = observation({ memberPriceCents: 400 });
     expect(bestPriceAcross([member], { quantity: 500, unit: 'g' }, { member: true })?.best).toEqual(

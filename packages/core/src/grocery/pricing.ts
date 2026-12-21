@@ -240,8 +240,9 @@ function isBetterPriced(candidate: PricedObservation, current: PricedObservation
 }
 
 /**
- * Choose the cheapest observation for the quantity needed. Observations in a
- * different dimension from the quantity needed are skipped.
+ * Choose the cheapest observation for the quantity needed. Observations whose
+ * pack unit cannot be parsed or is in a different dimension from the quantity
+ * needed are skipped.
  */
 export function bestPriceAcross(
   observations: readonly PriceObservation[],
@@ -251,7 +252,12 @@ export function bestPriceAcross(
   const required = toCanonical(needed.quantity, needed.unit);
   let best: PricedObservation | undefined;
   for (const observation of observations) {
-    const pack = parsePackQuantity(observation.packSize, observation.packUnit);
+    let pack: CanonicalQuantity;
+    try {
+      pack = parsePackQuantity(observation.packSize, observation.packUnit);
+    } catch {
+      continue;
+    }
     if (pack.dimension !== required.dimension) {
       continue;
     }
