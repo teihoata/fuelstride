@@ -1,26 +1,176 @@
 import { z } from 'zod';
 
 const LogLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
+export type LogLevel = z.infer<typeof LogLevelSchema>;
+
+export const PROVIDER_NAMES = [
+  'oura',
+  'whoop',
+  'polar',
+  'withings',
+  'garmin',
+  'strava',
+  'google_health',
+] as const;
+export type ProviderName = (typeof PROVIDER_NAMES)[number];
+
+const PROVIDER_LABELS: Record<ProviderName, string> = {
+  oura: 'Oura',
+  whoop: 'WHOOP',
+  polar: 'Polar',
+  withings: 'Withings',
+  garmin: 'Garmin',
+  strava: 'Strava',
+  google_health: 'Google Health',
+};
+
+const PROVIDER_ENV_PREFIX: Record<ProviderName, string> = {
+  oura: 'OURA',
+  whoop: 'WHOOP',
+  polar: 'POLAR',
+  withings: 'WITHINGS',
+  garmin: 'GARMIN',
+  strava: 'STRAVA',
+  google_health: 'GOOGLE_HEALTH',
+};
+
+const EmailProviderSchema = z.enum(['log', 'resend']);
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   LOG_LEVEL: LogLevelSchema.default('info'),
+  DATABASE_URL: z.string().refine((value) => /^postgres(?:ql)?:\/\//.test(value), {
+    error: 'must be a postgres:// or postgresql:// URL',
+  }),
+  JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  TOKEN_ENCRYPTION_KEY: z.string().refine(isValidEncryptionKey, {
+    error: 'must be 32 bytes encoded as base64 or hex',
+  }),
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  EMAIL_PROVIDER: EmailProviderSchema.optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
+  CORS_ALLOWED_ORIGINS: z.string().default(''),
+  BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_IP_MAX: z.coerce.number().int().positive().default(300),
+  RATE_LIMIT_USER_MAX: z.coerce.number().int().positive().default(120),
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(15),
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  OTP_TTL_SECONDS: z.coerce.number().int().positive().default(600),
+  OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
 });
 
-export type LogLevel = z.infer<typeof LogLevelSchema>;
+function isValidEncryptionKey(value: string): boolean {
+  if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return false;
+  return Buffer.from(value, 'base64').length === 32;
+}
+
+function parseEncryptionKey(value: string): Buffer {
+  if (/^[0-9a-fA-F]{64}$/.test(value)) return Buffer.from(value, 'hex');
+  return Buffer.from(value, 'base64');
+}
+
+function parseOrigins(value: string): string[] {
+  return value
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0)
+    .map((origin) => {
+      let parsed: URL;
+      try {
+        parsed = new URL(origin);
+      } catch {
+        throw new Error(`Invalid configuration: CORS_ALLOWED_ORIGINS: "${origin}" is not a URL`);
+      }
+      if (parsed.origin !== origin) {
+        throw new Error(
+          `Invalid configuration: CORS_ALLOWED_ORIGINS: "${origin}" must be an origin with no path`,
+        );
+      }
+      return origin;
+    });
+}
+
+export interface ProviderCredentials {
+  clientId: string;
+  clientSecret: string;
+}
+
+export type EmailConfig =
+  { provider: 'log' } | { provider: 'resend'; apiKey: string; from: string };
+
+export interface RateLimits {
+  windowMs: number;
+  ipMax: number;
+  userMax: number;
+  authMax: number;
+}
 
 export interface Config {
   nodeEnv: z.infer<typeof EnvSchema>['NODE_ENV'];
   host: string;
   port: number;
   logLevel: LogLevel;
+  databaseUrl: string;
+  jwtSecret: string;
+  tokenEncryptionKey: Buffer;
+  anthropicApiKey: string | undefined;
+  email: EmailConfig | null;
+  providers: Record<ProviderName, ProviderCredentials | null>;
+  corsAllowedOrigins: string[];
+  bodyLimitBytes: number;
+  rateLimits: RateLimits;
+  trustProxy: boolean;
+  otp: { ttlSeconds: number; maxAttempts: number };
+  tokens: { accessTtlSeconds: number; refreshTtlDays: number };
+  /** One line per optional feature that is switched off, logged once at startup. */
+  warnings: string[];
+}
+
+function resolveEmail(env: z.infer<typeof EnvSchema>): {
+  email: EmailConfig | null;
+  warning: string | null;
+} {
+  const explicit = env.EMAIL_PROVIDER;
+  if (explicit === 'log') return { email: { provider: 'log' }, warning: null };
+
+  if (explicit === 'resend' || env.RESEND_API_KEY !== undefined) {
+    if (env.RESEND_API_KEY === undefined || env.EMAIL_FROM === undefined) {
+      return {
+        email: null,
+        warning:
+          'Email is disabled: RESEND_API_KEY and EMAIL_FROM are required for the Resend email sender.',
+      };
+    }
+    return {
+      email: { provider: 'resend', apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM },
+      warning: null,
+    };
+  }
+
+  if (env.NODE_ENV === 'production') {
+    return {
+      email: null,
+      warning:
+        'Email is disabled: set EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM to send sign-in codes.',
+    };
+  }
+  return { email: { provider: 'log' }, warning: null };
 }
 
 /**
  * Reads and validates the API's environment at boot. A bad value stops the process with a list of
- * what is wrong, instead of failing later on a request.
+ * what is wrong, instead of failing later on a request. Optional features without a key are
+ * switched off and reported in `warnings`, so the server still starts.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = EnvSchema.safeParse(env);
@@ -30,11 +180,60 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .join('; ');
     throw new Error(`Invalid configuration: ${details}`);
   }
+  const data = result.data;
+  const warnings: string[] = [];
+  const providers = {} as Record<ProviderName, ProviderCredentials | null>;
+  for (const provider of PROVIDER_NAMES) {
+    const prefix = PROVIDER_ENV_PREFIX[provider];
+    const clientId = env[`${prefix}_CLIENT_ID`];
+    const clientSecret = env[`${prefix}_CLIENT_SECRET`];
+    if (
+      clientId !== undefined &&
+      clientId.length > 0 &&
+      clientSecret !== undefined &&
+      clientSecret.length > 0
+    ) {
+      providers[provider] = { clientId, clientSecret };
+    } else {
+      providers[provider] = null;
+      warnings.push(
+        `${PROVIDER_LABELS[provider]} is disabled: ${prefix}_CLIENT_ID and ${prefix}_CLIENT_SECRET are not set.`,
+      );
+    }
+  }
+
+  if (data.ANTHROPIC_API_KEY === undefined) {
+    warnings.push('AI features are disabled: ANTHROPIC_API_KEY is not set.');
+  }
+
+  const { email, warning } = resolveEmail(data);
+  if (warning !== null) warnings.push(warning);
 
   return {
-    nodeEnv: result.data.NODE_ENV,
-    host: result.data.HOST,
-    port: result.data.PORT,
-    logLevel: result.data.LOG_LEVEL,
+    nodeEnv: data.NODE_ENV,
+    host: data.HOST,
+    port: data.PORT,
+    logLevel: data.LOG_LEVEL,
+    databaseUrl: data.DATABASE_URL,
+    jwtSecret: data.JWT_SECRET,
+    tokenEncryptionKey: parseEncryptionKey(data.TOKEN_ENCRYPTION_KEY),
+    anthropicApiKey: data.ANTHROPIC_API_KEY,
+    email,
+    providers,
+    corsAllowedOrigins: parseOrigins(data.CORS_ALLOWED_ORIGINS),
+    bodyLimitBytes: data.BODY_LIMIT_BYTES,
+    rateLimits: {
+      windowMs: data.RATE_LIMIT_WINDOW_MS,
+      ipMax: data.RATE_LIMIT_IP_MAX,
+      userMax: data.RATE_LIMIT_USER_MAX,
+      authMax: data.RATE_LIMIT_AUTH_MAX,
+    },
+    trustProxy: data.TRUST_PROXY,
+    otp: { ttlSeconds: data.OTP_TTL_SECONDS, maxAttempts: data.OTP_MAX_ATTEMPTS },
+    tokens: {
+      accessTtlSeconds: data.ACCESS_TOKEN_TTL_SECONDS,
+      refreshTtlDays: data.REFRESH_TOKEN_TTL_DAYS,
+    },
+    warnings,
   };
 }

@@ -1,0 +1,82 @@
+import type { Consent, DietaryPrefs, Goal, Job, Profile, User } from '@fuelstride/core';
+
+import type { ConsentRow, GoalRow, JobRow, ProfileRow, UserRow } from '../db/schema.js';
+
+export const DEFAULT_DIETARY: DietaryPrefs = {
+  pattern: 'omnivore',
+  allergens: [],
+  dislikes: [],
+  cookingSkill: 'basic',
+  maxWeeknightMinutes: 30,
+};
+
+export function toUser(row: UserRow): User {
+  return { id: row.id, email: row.email, createdAt: row.createdAt.toISOString() };
+}
+
+export function toProfile(row: ProfileRow): Profile {
+  const profile: Profile = {
+    userId: row.userId,
+    timeZone: row.timeZone,
+    locale: row.locale,
+    energyUnit: row.energyUnit,
+    dietary: row.dietary,
+    householdSize: row.householdSize,
+  };
+  if (row.displayName !== null) profile.displayName = row.displayName;
+  if (row.birthYear !== null) profile.birthYear = row.birthYear;
+  if (row.sex !== null) profile.sex = row.sex;
+  if (row.heightCm !== null) profile.heightCm = row.heightCm;
+  if (row.weightKg !== null) profile.weightKg = row.weightKg;
+  if (row.weeklyGroceryBudgetCents !== null) {
+    profile.weeklyGroceryBudgetCents = row.weeklyGroceryBudgetCents;
+  }
+  return profile;
+}
+
+export function toConsent(row: ConsentRow): Consent {
+  return {
+    userId: row.userId,
+    aiProcessing: row.aiProcessing,
+    aiSources: row.aiSources,
+    grantedAt: row.grantedAt.toISOString(),
+  };
+}
+
+export function toGoal(row: GoalRow): Goal {
+  const goal: Goal = {
+    id: row.id,
+    userId: row.userId,
+    kind: row.kind,
+    title: row.title,
+    availability: row.availability,
+    constraints: row.constraints,
+    status: row.status,
+  };
+  if (row.sport !== null) goal.sport = row.sport;
+  if (row.targetDate !== null) goal.targetDate = row.targetDate;
+  if (row.targetValue !== null) goal.targetValue = row.targetValue;
+  return goal;
+}
+
+export function toJob(row: JobRow): Job {
+  const job: Job = {
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+  if (row.startedAt !== null) job.startedAt = row.startedAt.toISOString();
+  if (row.finishedAt !== null) job.finishedAt = row.finishedAt.toISOString();
+  if (row.error !== null) {
+    const error: NonNullable<Job['error']> = { code: row.error.code, message: row.error.message };
+    if (row.error.details !== undefined) {
+      error.details = row.error.details as unknown as NonNullable<Job['error']>['details'];
+    }
+    job.error = error;
+  }
+  if (row.result !== null) {
+    job.result = row.result as unknown as NonNullable<Job['result']>;
+  }
+  return job;
+}

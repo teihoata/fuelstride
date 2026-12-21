@@ -7,5 +7,6 @@
     "tsBuildInfoFile": "dist/.tsbuildinfo",
     "types": ["node"]
   },
+  "references": [{ "path": "../../packages/core/tsconfig.build.json" }],
   "include": ["src/**/*.ts"]
 }
