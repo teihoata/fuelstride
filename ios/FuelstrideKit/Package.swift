@@ -16,7 +16,11 @@ let package = Package(
     targets: [
         .target(name: "FuelstrideKit"),
         .target(name: "FuelstrideDesign"),
-        .testTarget(name: "FuelstrideKitTests", dependencies: ["FuelstrideKit"]),
+        .testTarget(
+            name: "FuelstrideKitTests",
+            dependencies: ["FuelstrideKit"],
+            resources: [.copy("Fixtures")]
+        ),
         .testTarget(name: "FuelstrideDesignTests", dependencies: ["FuelstrideDesign"]),
     ],
     swiftLanguageModes: [.v6]

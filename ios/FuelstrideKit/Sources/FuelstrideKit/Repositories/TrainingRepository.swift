@@ -1,0 +1,124 @@
+import Foundation
+
+/// Cached-first, then fresh access to goals, workouts, daily summaries,
+/// training insights and plans.
+public struct TrainingRepository: Sendable {
+    let api: APIClient
+    let cache: any CacheStore
+    let outbox: any OutboxStore
+    let loader: RepositoryLoader
+
+    public init(
+        api: APIClient,
+        cache: any CacheStore,
+        outbox: any OutboxStore,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.api = api
+        self.cache = cache
+        self.outbox = outbox
+        self.loader = RepositoryLoader(cache: cache, now: now)
+    }
+
+    public func goals(query: GoalListQuery = GoalListQuery()) -> AsyncStream<Loadable<GoalListResponse>> {
+        loader.stream(
+            key: cacheKey("training.goals", query: query),
+            isEmpty: { $0.items.isEmpty }
+        ) { [api] in
+            await api.listGoals(query: query)
+        }
+    }
+
+    public func workouts(
+        query: WorkoutListQuery = WorkoutListQuery()
+    ) -> AsyncStream<Loadable<WorkoutListResponse>> {
+        loader.stream(
+            key: cacheKey("training.workouts", query: query),
+            isEmpty: { $0.items.isEmpty }
+        ) { [api] in
+            await api.listWorkouts(query: query)
+        }
+    }
+
+    public func workout(id: String) -> AsyncStream<Loadable<Workout>> {
+        loader.stream(key: "training.workout.\(id)") { [api] in
+            await api.getWorkout(id: id)
+        }
+    }
+
+    public func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>> {
+        let query = DailyQuery(from: from, to: to)
+        return loader.stream(
+            key: cacheKey("training.daily", query: query),
+            isEmpty: { $0.days.isEmpty }
+        ) { [api] in
+            await api.getDaily(from: from, to: to)
+        }
+    }
+
+    public func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>> {
+        loader.stream(
+            key: "training.insights",
+            isEmpty: { $0.weeks.isEmpty }
+        ) { [api] in
+            await api.getTrainingInsights()
+        }
+    }
+
+    public func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
+        loader.stream(key: "training.plan.active") { [api] in
+            await api.getActivePlan()
+        }
+    }
+
+    public func plan(id: String) -> AsyncStream<Loadable<TrainingPlan>> {
+        loader.stream(key: "training.plan.\(id)") { [api] in
+            await api.getTrainingPlan(id: id)
+        }
+    }
+
+    public func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal> {
+        await api.createGoal(body)
+    }
+
+    public func updateGoal(id: String, _ body: GoalUpdateBody) async -> APIResult<Goal> {
+        await api.updateGoal(id: id, body)
+    }
+
+    public func deleteGoal(id: String) async -> APIResult<EmptyResponse> {
+        await api.deleteGoal(id: id)
+    }
+
+    public func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> {
+        await api.generateTrainingPlan(goalId: goalId)
+    }
+
+    public func updatePlannedWorkout(
+        planId: String,
+        workoutId: String,
+        body: UpdatePlannedWorkoutBody
+    ) async -> APIResult<PlannedWorkout> {
+        let result = await api.updatePlannedWorkout(planId: planId, workoutId: workoutId, body: body)
+        if result.isOffline, let bodyData = try? JSONEncoder().encode(body) {
+            let item = OutboxItem(
+                method: HTTPMethod.patch.rawValue,
+                path: "/v1/plans/\(planId)/workouts/\(workoutId)",
+                body: bodyData
+            )
+            try? await outbox.enqueue(item)
+        }
+        return result
+    }
+
+    public func ingestBatch(_ body: IngestBatchBody) async -> APIResult<IngestBatchResponse> {
+        await api.ingestBatch(body)
+    }
+
+    public func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse> {
+        await api.importFile(body)
+    }
+
+    public func flushOutbox() async -> OutboxFlushResult {
+        await OutboxUploader(store: outbox, api: api).flush()
+    }
+}

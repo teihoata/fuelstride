@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000003",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "source": "garmin",
+      "sourceRecordId": "garmin-activity-10001",
+      "originApp": "Garmin Connect",
+      "originDevice": "Forerunner 265",
+      "sport": "run",
+      "startTime": "2026-12-20T06:00:00Z",
+      "endTime": "2026-12-20T06:52:00Z",
+      "durationS": 3120,
+      "movingS": 3060,
+      "distanceM": 10000,
+      "elevationGainM": 85,
+      "energyKJ": 2600,
+      "avgHr": 152,
+      "maxHr": 174,
+      "avgPowerW": 245,
+      "normPowerW": 252,
+      "avgCadence": 176,
+      "hrZoneSeconds": [
+        600,
+        1200,
+        900,
+        300,
+        0
+      ],
+      "rpe": 6,
+      "load": 85,
+      "notes": "Felt strong on the hills."
+    }
+  ],
+  "nextCursor": null
+}

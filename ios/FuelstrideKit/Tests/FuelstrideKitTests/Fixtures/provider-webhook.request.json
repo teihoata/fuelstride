@@ -1,0 +1,9 @@
+{
+  "params": {
+    "provider": "oura"
+  },
+  "body": {
+    "event": "sleep.updated",
+    "user_id": "oura-user-1"
+  }
+}

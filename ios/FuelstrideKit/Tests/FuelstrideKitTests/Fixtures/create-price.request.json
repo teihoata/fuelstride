@@ -1,0 +1,22 @@
+{
+  "body": {
+    "name": "Rolled oats",
+    "brand": "Harraways",
+    "barcode": "9400000000012",
+    "retailer": "new_world",
+    "storeName": "New World Victoria Park",
+    "packSize": 1000,
+    "packUnit": "g",
+    "priceCents": 549,
+    "unitPriceCents": 549,
+    "unitPriceBasis": "kg",
+    "memberPriceCents": 499,
+    "multiBuy": {
+      "quantity": 2,
+      "totalCents": 980
+    },
+    "isSpecial": true,
+    "validFrom": "2026-12-16",
+    "validTo": "2026-12-22"
+  }
+}
