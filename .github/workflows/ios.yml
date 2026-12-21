@@ -146,7 +146,6 @@ jobs:
           if-no-files-found: warn
 
       - name: Build unsigned archive
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           set -o pipefail
           rm -rf build/Fuelstride.xcarchive
@@ -163,7 +162,6 @@ jobs:
             CODE_SIGN_IDENTITY=""
 
       - name: Check the unsigned archive
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           set -eu
           APP=build/Fuelstride.xcarchive/Products/Applications/Fuelstride.app
