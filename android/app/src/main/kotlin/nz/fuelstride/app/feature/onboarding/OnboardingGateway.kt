@@ -89,13 +89,14 @@ class AppOnboardingGateway(
     override suspend fun updateProfile(body: UpdateMeBody): ApiResult<Unit> =
         account.updateProfile(UpdateMeRequest(body)).mapUnit()
 
-    override suspend fun createGoal(body: GoalCreateBody): ApiResult<Goal> =
-        api.createGoal(CreateGoalRequest(body))
+    override suspend fun createGoal(body: GoalCreateBody): ApiResult<Goal> = api.createGoal(CreateGoalRequest(body))
 
     override suspend fun connections(): ApiResult<List<Connection>> =
         when (val loadable = connections.connections().last()) {
             is Loadable.Content -> ApiResult.Success(loadable.data.items)
+
             Loadable.Empty -> ApiResult.Success(emptyList())
+
             is Loadable.Error -> if (loadable.kind == LoadErrorKind.OFFLINE) {
                 ApiResult.Offline
             } else {

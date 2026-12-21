@@ -11,11 +11,7 @@ import nz.fuelstride.core.model.SourceId
 import nz.fuelstride.core.model.UpdateConsentBody
 import nz.fuelstride.core.network.ApiResult
 
-data class ConsentSourceOption(
-    val source: SourceId,
-    val label: String,
-    val description: String
-)
+data class ConsentSourceOption(val source: SourceId, val label: String, val description: String)
 
 data class AiConsentUiState(
     val options: List<ConsentSourceOption> = emptyList(),
@@ -112,12 +108,13 @@ class AiConsentViewModel(
         viewModelScope.launch {
             val connections = gateway.connections()
             val cloudOptions = when (connections) {
-                is ApiResult.Success -> connections.data
-                    .filter {
-                        it.available &&
-                            it.status == ConnectionStatus.CONNECTED &&
-                            it.provider in ConsentCloudSources
-                    }
+                is ApiResult.Success ->
+                    connections.data
+                        .filter {
+                            it.available &&
+                                it.status == ConnectionStatus.CONNECTED &&
+                                it.provider in ConsentCloudSources
+                        }
                     .map { connection ->
                         val label = providerLabel(connection.provider)
                         ConsentSourceOption(

@@ -23,10 +23,7 @@ sealed interface SyncUiPhase {
 data class FirstSyncUiState(val phase: SyncUiPhase = SyncUiPhase.Idle)
 
 /** The first sync after setup, with progress, a retry on failure and a way past. */
-class FirstSyncViewModel(
-    private val syncRunner: OnboardingSyncRunner,
-    private val onNext: () -> Unit
-) : ViewModel() {
+class FirstSyncViewModel(private val syncRunner: OnboardingSyncRunner, private val onNext: () -> Unit) : ViewModel() {
     private val mutableState = MutableStateFlow(FirstSyncUiState())
 
     val state: StateFlow<FirstSyncUiState> = mutableState.asStateFlow()

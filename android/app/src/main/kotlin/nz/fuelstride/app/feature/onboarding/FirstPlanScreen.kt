@@ -20,12 +20,7 @@ import nz.fuelstride.design.TextRole
 
 /** Offer to generate the first plan, or move on to Today. */
 @Composable
-fun FirstPlanScreen(
-    state: FirstPlanUiState,
-    onGenerate: () -> Unit,
-    onFinish: () -> Unit,
-    onBack: () -> Unit
-) {
+fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
     OnboardingStepLayout(
         step = OnboardingStep.FIRST_PLAN,
         title = "Your first plan",
