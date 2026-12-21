@@ -107,14 +107,13 @@ class AiConsentViewModel(
         mutableState.value = mutableState.value.copy(loadingOptions = true, optionsError = null)
         viewModelScope.launch {
             val connections = gateway.connections()
-            val cloudOptions = when (connections) {
-                is ApiResult.Success ->
-                    connections.data
-                        .filter {
-                            it.available &&
-                                it.status == ConnectionStatus.CONNECTED &&
-                                it.provider in ConsentCloudSources
-                        }
+            val cloudOptions = if (connections is ApiResult.Success) {
+                connections.data
+                    .filter {
+                        it.available &&
+                            it.status == ConnectionStatus.CONNECTED &&
+                            it.provider in ConsentCloudSources
+                    }
                     .map { connection ->
                         val label = providerLabel(connection.provider)
                         ConsentSourceOption(
@@ -123,8 +122,8 @@ class AiConsentViewModel(
                             description = "Data you connect from $label."
                         )
                     }
-
-                else -> emptyList()
+            } else {
+                emptyList()
             }
             val options = BaseConsentOptions + cloudOptions
             val saved = progressRepository.progress.value
