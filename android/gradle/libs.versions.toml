@@ -14,6 +14,9 @@ androidxTestExtJunit = "1.3.0"
 robolectric = "4.18.1"
 roborazzi = "1.82.0"
 detekt = "1.23.8"
+# Haze 1.7.2 is the latest release whose Android artifact builds with compileSdk 36.
+# Haze 1.7.3 and 2.x require compileSdk 37.
+haze = "1.7.2"
 ktlintGradle = "15.0.1"
 ktlint = "1.8.0"
 
@@ -32,6 +35,7 @@ compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
