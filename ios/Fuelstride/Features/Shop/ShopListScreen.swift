@@ -257,7 +257,7 @@ struct ShopListActions: View {
         }
         Button(variant: .outlined, action: onOpenPriceBook) {
             HStack(spacing: GeneratedTokens.Spacing.xs) {
-                Icon(.tag, size: 18)
+                Icon(.price, size: 18)
                 Text("Price book", role: .labelLarge)
             }
         }
