@@ -4,7 +4,7 @@ import { IsoDateTime, NonEmptyString } from '../schemas/primitives.js';
 import { SourceIdSchema } from '../schemas/health.js';
 import { PaginationQuerySchema, pageOf } from './common.js';
 
-export const CONNECTION_STATUSES = ['connected', 'disconnected', 'error'] as const;
+export const CONNECTION_STATUSES = ['connected', 'disconnected', 'error', 'needs_reauth'] as const;
 export const ConnectionStatusSchema = z.enum(CONNECTION_STATUSES);
 export type ConnectionStatus = z.infer<typeof ConnectionStatusSchema>;
 
@@ -13,6 +13,7 @@ export const ConnectionSchema = z.strictObject({
   status: ConnectionStatusSchema,
   available: z.boolean(),
   attribution: NonEmptyString.nullable(),
+  policyNote: NonEmptyString.nullable(),
   connectedAt: IsoDateTime.optional(),
   lastSyncedAt: IsoDateTime.optional(),
 });

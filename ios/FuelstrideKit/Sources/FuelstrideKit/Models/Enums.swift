@@ -251,6 +251,7 @@ public enum ConnectionStatus: String, Codable, CaseIterable, Sendable {
     case connected
     case disconnected
     case error
+    case needsReauth = "needs_reauth"
 }
 
 public enum ImportFormat: String, Codable, CaseIterable, Sendable {

@@ -9,7 +9,7 @@ private func previewConnection(
     available: Bool
 ) -> Connection? {
     let json = """
-    {"provider":"\(provider.rawValue)","status":"\(status.rawValue)","available":\(available),"attribution":null}
+    {"provider":"\(provider.rawValue)","status":"\(status.rawValue)","available":\(available),"attribution":null,"policyNote":null}
     """
     return try? JSONDecoder().decode(Connection.self, from: Data(json.utf8))
 }
