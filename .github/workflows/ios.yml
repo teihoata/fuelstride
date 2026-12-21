@@ -18,20 +18,32 @@ defaults:
 jobs:
   build-and-test:
     name: Build and test
-    runs-on: macos-26
+    # The runner is chosen by the repository variable IOS_RUNNER (a JSON value). Unset, the job
+    # runs on GitHub's hosted macOS runner. Set to ["self-hosted","macOS","fuelstride"], it runs
+    # on the owner's Mac. This workflow must stay push-only (no pull_request trigger), so that
+    # code from forks can never run on the self-hosted machine.
+    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-26"') }}
     timeout-minutes: 60
     steps:
       - name: Check out
         uses: actions/checkout@v5
 
       - name: Select Xcode 26.6
+        if: runner.environment == 'github-hosted'
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Put Homebrew on the path
+        if: runner.environment != 'github-hosted'
+        run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
 
       - name: Show Xcode version
         run: xcodebuild -version
 
       - name: Install XcodeGen and SwiftLint
-        run: brew install xcodegen swiftlint
+        run: |
+          for tool in xcodegen swiftlint; do
+            command -v "$tool" >/dev/null || brew install "$tool"
+          done
 
       - name: Lint Swift
         run: swiftlint lint --strict --config .swiftlint.yml
