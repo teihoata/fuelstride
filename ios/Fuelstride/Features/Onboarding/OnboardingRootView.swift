@@ -1,34 +1,36 @@
 import FuelstrideDesign
+import FuelstrideKit
 import SwiftUI
 
-/// The onboarding entry point. Later tasks add sign-in, goal and consent steps.
+/// The onboarding entry point. It builds the live flow and shows it until onboarding finishes.
 struct OnboardingRootView: View {
     @Environment(AppEnvironment.self) private var environment
+    @State private var model: OnboardingFlowModel?
+    @Environment(\.scheme) private var scheme
 
     var body: some View {
-        VStack(spacing: Spacing.points(6)) {
-            Spacer()
-            Image(systemName: "figure.run.circle.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(spacing: Spacing.points(2)) {
-                Text("Welcome to Fuelstride")
-                    .font(.largeTitle.bold())
-                    .multilineTextAlignment(.center)
-                Text("Training, food and groceries that fit your goal.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+        Group {
+            if let model {
+                OnboardingFlowView(model: model)
+            } else {
+                Screen(scrolls: false) {
+                    Spacer(minLength: 0)
+                    HStack {
+                        Spacer(minLength: 0)
+                        ProgressView()
+                            .tint(scheme.color(.primary))
+                            .accessibilityLabel("Loading onboarding")
+                        Spacer(minLength: 0)
+                    }
+                    Spacer(minLength: 0)
+                }
             }
-            Spacer()
-            Button("Get started") {
-                environment.completeOnboarding()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .frame(maxWidth: .infinity)
         }
-        .padding(Spacing.points(4))
+        .task {
+            guard model == nil else { return }
+            let flow = OnboardingLiveDependencies.makeFlowModel(environment: environment)
+            model = flow
+            await flow.start()
+        }
     }
 }
