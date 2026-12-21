@@ -1,0 +1,5 @@
+// Settings shared by every configuration.
+//
+// In xcconfig files "//" starts a comment, so the two slashes in the URL are
+// written as "/$()/" ($() expands to nothing).
+API_BASE_URL = http:/$()/localhost:8787
