@@ -20,6 +20,10 @@ import io.ktor.http.headersOf
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -39,6 +43,7 @@ import nz.fuelstride.core.local.SyncCursorStore
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.IngestBatchBody
+import nz.fuelstride.core.model.IngestDeletion
 import nz.fuelstride.core.model.IngestRecordKind
 import nz.fuelstride.core.model.MetricSample
 import nz.fuelstride.core.model.MetricType
@@ -161,6 +166,8 @@ private class FakeReader : HealthConnectReader {
         private set
     val changesByToken: MutableMap<String, HealthChangesPage> = linkedMapOf()
     var snapshotRecords: List<Record> = emptyList()
+    var delayMillis: Long = 0
+    var failRecords: Exception? = null
     val changeCalls: MutableList<String> = mutableListOf()
     val snapshotRanges: MutableList<Pair<Instant, Instant>> = mutableListOf()
 
@@ -180,6 +187,8 @@ private class FakeReader : HealthConnectReader {
 
     override suspend fun readRecords(from: Instant, to: Instant): List<Record> {
         snapshotRanges.add(from to to)
+        if (delayMillis > 0) delay(delayMillis)
+        failRecords?.let { throw it }
         return snapshotRecords
     }
 }
@@ -507,6 +516,115 @@ class HealthSyncEngineTest {
         val secondBatch = fixture.decodeBody(fixture.uploader.attemptedEntries.last())
         assertEquals(sampleIds.sorted(), secondBatch.deletions.orEmpty().map { it.sourceRecordId }.sorted())
         assertTrue(secondBatch.deletions.orEmpty().all { it.kind == IngestRecordKind.SAMPLE })
+    }
+
+    @Test
+    fun pendingBatchRewritePreservesQueuedDeletions() = runTest {
+        val fixture = Fixture()
+        fixture.cursors.set(HealthSyncEngine.CURSOR_KEY, "token-1")
+        fixture.outbox.enqueue(
+            area = HealthSyncEngine.HEALTH_AREA,
+            operation = "ingest-health-batch",
+            method = "POST",
+            path = "/v1/ingest/batch",
+            body = FuelstrideJson.encodeToString(
+                IngestBatchBody.serializer(),
+                IngestBatchBody(
+                    samples = listOf(sampleWithId("hc-delete")),
+                    deletions = listOf(IngestDeletion(IngestRecordKind.WORKOUT, "hc-other"))
+                )
+            ),
+            idempotencyKey = "mixed-key"
+        )
+        fixture.reader.changesByToken["token-1"] = HealthChangesPage(
+            changes = listOf(HealthChange.Deleted("hc-delete")),
+            nextToken = "token-2"
+        )
+
+        val result = fixture.engine.syncNow()
+
+        assertEquals(HealthSyncStatus.COMPLETED, result.status)
+        assertEquals(1, result.batchesUploaded)
+        val uploaded = fixture.decodeBody(fixture.uploader.attemptedEntries.single())
+        assertNull(uploaded.samples)
+        assertEquals(
+            listOf(IngestRecordKind.WORKOUT to "hc-other"),
+            uploaded.deletions.orEmpty().map { it.kind to it.sourceRecordId }
+        )
+    }
+
+    @Test
+    fun readerExceptionBecomesFailedResultInsteadOfCrashing() = runTest {
+        val fixture = Fixture()
+        fixture.reader.failRecords = IllegalStateException("Health Connect unavailable")
+
+        val result = fixture.engine.syncNow()
+
+        assertEquals(HealthSyncStatus.FAILED, result.status)
+        assertEquals(ErrorCode.INTERNAL_ERROR, result.error?.code)
+        assertEquals("Health Connect unavailable", result.error?.message)
+        assertTrue(fixture.outbox.pending().isEmpty())
+        assertNull(fixture.cursors.get(HealthSyncEngine.CURSOR_KEY))
+    }
+
+    @Test
+    fun concurrentSyncsAreSerialized() = runTest {
+        val fixture = Fixture()
+        fixture.reader.delayMillis = 100
+        fixture.reader.snapshotRecords = listOf<Record>(stepsRecord("hc-steps-1"))
+
+        val results = coroutineScope {
+            listOf(
+                async { fixture.engine.syncNow() },
+                async { fixture.engine.syncNow() }
+            ).awaitAll()
+        }
+
+        assertTrue(results.all { it.status == HealthSyncStatus.COMPLETED })
+        assertEquals(1, fixture.reader.createTokenCalls)
+        assertEquals(1, fixture.uploader.attemptedEntries.size)
+        assertEquals(1, results.sumOf { it.batchesQueued })
+    }
+
+    @Test
+    fun accountChangeClearsPreviousUsersHealthSyncState() = runTest {
+        val fixture = Fixture()
+        fixture.reader.createdToken = "token-a"
+        fixture.reader.snapshotRecords = listOf<Record>(stepsRecord("hc-steps-a"))
+        fixture.uploader.outcomes.add(ApiResult.Offline)
+        val first = fixture.engine.syncNow()
+        assertEquals(HealthSyncStatus.RETRY, first.status)
+        assertEquals(1, fixture.outbox.pending().size)
+
+        fixture.userId = "01936c8e-1c2a-7000-8000-000000000002"
+        fixture.reader.createdToken = "token-b"
+        fixture.reader.snapshotRecords = emptyList()
+        val second = fixture.engine.syncNow()
+
+        assertEquals(HealthSyncStatus.COMPLETED, second.status)
+        assertEquals(0, second.batchesQueued)
+        assertEquals(0, second.batchesUploaded)
+        assertTrue(fixture.outbox.pending().isEmpty())
+        assertEquals("token-b", fixture.cursors.get(HealthSyncEngine.CURSOR_KEY))
+        assertEquals(1, fixture.uploader.attemptedEntries.size)
+    }
+
+    @Test
+    fun signOutClearsQueuedHealthDataAndCursor() = runTest {
+        val fixture = Fixture()
+        fixture.reader.createdToken = "token-a"
+        fixture.reader.snapshotRecords = listOf<Record>(stepsRecord("hc-steps-a"))
+        fixture.uploader.outcomes.add(ApiResult.Offline)
+        fixture.engine.syncNow()
+        assertTrue(fixture.outbox.pending().isNotEmpty())
+
+        fixture.userId = null
+        val signedOut = fixture.engine.syncNow()
+
+        assertEquals(HealthSyncStatus.NOT_SIGNED_IN, signedOut.status)
+        assertTrue(fixture.outbox.pending().isEmpty())
+        assertNull(fixture.cursors.get(HealthSyncEngine.CURSOR_KEY))
+        assertNull(fixture.cursors.get(HealthRecordIndex.INDEX_KEY))
     }
 
     @Test

@@ -5,7 +5,8 @@
     "CyclomaticComplexMethod",
     "ReturnCount",
     "TooManyFunctions",
-    "SwallowedException"
+    "SwallowedException",
+    "TooGenericExceptionCaught"
 )
 
 package nz.fuelstride.core.sync
@@ -13,6 +14,9 @@ package nz.fuelstride.core.sync
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import nz.fuelstride.core.health.HealthChange
 import nz.fuelstride.core.health.HealthConnectAvailability
@@ -63,9 +67,34 @@ public class HealthSyncEngine(
     private val idGenerator: () -> String = { UuidV7.generate() }
 ) {
     private val recordIndex: HealthRecordIndex = HealthRecordIndex(cursorStore)
+    private val syncMutex: Mutex = Mutex()
 
-    public suspend fun syncNow(): HealthSyncResult {
-        val userId = userIdProvider() ?: return HealthSyncResult(status = HealthSyncStatus.NOT_SIGNED_IN)
+    public suspend fun syncNow(): HealthSyncResult = syncMutex.withLock {
+        try {
+            syncLocked()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            HealthSyncResult(
+                status = HealthSyncStatus.FAILED,
+                error = ApiResult.Error(ErrorCode.INTERNAL_ERROR, e.message ?: "Health Connect sync failed")
+            )
+        }
+    }
+
+    private suspend fun syncLocked(): HealthSyncResult {
+        val userId = userIdProvider()
+        if (userId == null) {
+            clearHealthState()
+            return HealthSyncResult(status = HealthSyncStatus.NOT_SIGNED_IN)
+        }
+        val storedUserId = cursorStore.get(SYNC_USER_KEY)
+        if (storedUserId != null && storedUserId != userId) {
+            clearHealthState()
+        }
+        if (storedUserId != userId) {
+            cursorStore.set(SYNC_USER_KEY, userId)
+        }
         val availability = reader.availability()
         if (availability != HealthConnectAvailability.AVAILABLE) {
             return HealthSyncResult(status = HealthSyncStatus.UNAVAILABLE, availability = availability)
@@ -99,6 +128,13 @@ public class HealthSyncEngine(
             tokenReset = outcome.tokenReset,
             error = upload.error
         )
+    }
+
+    private suspend fun clearHealthState() {
+        outbox.pending().filter { it.area == HEALTH_AREA }.forEach { outbox.remove(it.id) }
+        recordIndex.clear()
+        cursorStore.clear(CURSOR_KEY)
+        cursorStore.clear(SYNC_USER_KEY)
     }
 
     private suspend fun readOutcome(): ReadOutcome {
@@ -236,12 +272,14 @@ public class HealthSyncEngine(
             val before = batch.workouts.orEmpty().size + batch.samples.orEmpty().size + batch.sleep.orEmpty().size
             val after = workouts.size + samples.size + sleep.size
             if (before == after) return@forEach
+            val deletions = batch.deletions.orEmpty()
             outbox.remove(entry.id)
-            if (after > 0) {
+            if (after > 0 || deletions.isNotEmpty()) {
                 val updated = IngestBatchBody(
                     workouts = workouts.ifEmpty { null },
                     samples = samples.ifEmpty { null },
-                    sleep = sleep.ifEmpty { null }
+                    sleep = sleep.ifEmpty { null },
+                    deletions = deletions.ifEmpty { null }
                 )
                 outbox.enqueue(
                     area = HEALTH_AREA,
@@ -335,5 +373,7 @@ public class HealthSyncEngine(
         public val DEFAULT_LOOKBACK: Duration = Duration.ofDays(30)
 
         private const val INGEST_OPERATION: String = "ingest-health-batch"
+
+        private const val SYNC_USER_KEY: String = "health_connect_user"
     }
 }

@@ -37,6 +37,10 @@ internal class HealthRecordIndex(private val cursorStore: SyncCursorStore) {
         cursorStore.set(INDEX_KEY, FuelstrideJson.encodeToString(HealthRecordIndexDocument.serializer(), document))
     }
 
+    suspend fun clear() {
+        cursorStore.clear(INDEX_KEY)
+    }
+
     companion object {
         const val INDEX_KEY: String = "health_connect_index"
     }
