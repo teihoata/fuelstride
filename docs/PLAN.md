@@ -12,16 +12,16 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T01 Server workspace scaffold
 - [x] T02 Android app scaffold
 - [x] T03 iOS app scaffold
-- [ ] T04 Core domain schemas
+- [x] T04 Core domain schemas
 - [ ] T05 API contracts and fixtures
 - [ ] T06 Design token generator
 
 ### Server
 - [ ] T07 API foundation
-- [ ] T08 Training analytics engine
-- [ ] T09 Nutrition engine
+- [x] T08 Training analytics engine
+- [x] T09 Nutrition engine
 - [ ] T10 Grocery engine
-- [ ] T11 Provider adapter framework
+- [x] T11 Provider adapter framework
 - [ ] T12 WHOOP and Polar adapters
 - [ ] T13 Withings and Google Health
 - [ ] T14 Garmin and Strava adapters
