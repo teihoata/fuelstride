@@ -280,6 +280,7 @@
           "fromRecipeIds": [
             "01936c8e-1c2a-7000-8000-000000000008"
           ],
+          "version": 1,
           "estimate": {
             "cents": 450,
             "basis": "own_price",

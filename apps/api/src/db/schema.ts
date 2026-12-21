@@ -1,5 +1,10 @@
 import {
+  AISLES,
   METRIC_TYPES,
+  PRICE_ORIGINS,
+  QUANTITY_UNITS,
+  RETAILERS,
+  UNIT_PRICE_BASES,
   PLANNED_WORKOUT_STATUSES,
   SOURCE_IDS,
   SPORTS,
@@ -430,6 +435,126 @@ export const ingestIdempotencyKeys = pgTable(
   ],
 );
 
+export const groceryLists = pgTable(
+  'grocery_lists',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mealPlanId: uuid('meal_plan_id'),
+    title: text('title').notNull(),
+    retailer: text('retailer', { enum: RETAILERS }),
+    ...timestampColumns,
+  },
+  (table) => [index('grocery_lists_user_id_idx').on(table.userId)],
+);
+
+export const groceryItems = pgTable(
+  'grocery_items',
+  {
+    id: uuid('id').primaryKey(),
+    listId: uuid('list_id')
+      .notNull()
+      .references(() => groceryLists.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    name: text('name').notNull(),
+    quantity: doublePrecision('quantity').notNull(),
+    unit: text('unit', { enum: QUANTITY_UNITS }).notNull(),
+    grams: doublePrecision('grams'),
+    aisle: text('aisle', { enum: AISLES }).notNull(),
+    checked: boolean('checked').notNull().default(false),
+    fromRecipeIds: jsonb('from_recipe_ids')
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    version: integer('version').notNull().default(1),
+    ...timestampColumns,
+  },
+  (table) => [index('grocery_items_list_id_idx').on(table.listId)],
+);
+
+export const pantryItems = pgTable(
+  'pantry_items',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    quantity: doublePrecision('quantity').notNull(),
+    unit: text('unit', { enum: QUANTITY_UNITS }).notNull(),
+    expiresOn: date('expires_on', { mode: 'string' }),
+    ...timestampColumns,
+  },
+  (table) => [index('pantry_items_user_id_idx').on(table.userId)],
+);
+
+export const priceObservations = pgTable(
+  'price_observations',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    barcode: text('barcode'),
+    retailer: text('retailer', { enum: RETAILERS }).notNull(),
+    storeName: text('store_name'),
+    packSize: doublePrecision('pack_size').notNull(),
+    packUnit: text('pack_unit').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    unitPriceBasis: text('unit_price_basis', { enum: UNIT_PRICE_BASES }).notNull(),
+    memberPriceCents: integer('member_price_cents'),
+    multiBuy: jsonb('multi_buy').$type<{ quantity: number; totalCents: number }>(),
+    isSpecial: boolean('is_special').notNull().default(false),
+    validFrom: date('valid_from', { mode: 'string' }),
+    validTo: date('valid_to', { mode: 'string' }),
+    observedAt: timestamp('observed_at', { withTimezone: true, mode: 'date' }).notNull(),
+    origin: text('origin', { enum: PRICE_ORIGINS }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('price_observations_user_id_idx').on(table.userId),
+    index('price_observations_name_idx').on(table.name),
+  ],
+);
+
+export const nationalAveragePrices = pgTable(
+  'national_average_prices',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    unitPriceBasis: text('unit_price_basis', { enum: UNIT_PRICE_BASES }).notNull(),
+    observedAt: timestamp('observed_at', { withTimezone: true, mode: 'date' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('national_average_prices_name_basis_idx').on(table.name, table.unitPriceBasis),
+  ],
+);
+
+/** Temporary receipt upload staging row. Deleted as soon as the receipt has been read. */
+export const receiptScans = pgTable(
+  'receipt_scans',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    jobId: uuid('job_id'),
+    mediaType: text('media_type', {
+      enum: ['image/jpeg', 'image/png', 'image/webp'],
+    }).notNull(),
+    imageBase64: text('image_base64').notNull(),
+    retailer: text('retailer', { enum: RETAILERS }),
+    storeName: text('store_name'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [index('receipt_scans_user_id_idx').on(table.userId)],
+);
+
 export const schema = {
   users,
   profiles,
@@ -447,6 +572,12 @@ export const schema = {
   metricSamples,
   sleepSessions,
   ingestIdempotencyKeys,
+  groceryLists,
+  groceryItems,
+  pantryItems,
+  priceObservations,
+  nationalAveragePrices,
+  receiptScans,
 };
 
 export type UserRow = typeof users.$inferSelect;
@@ -465,3 +596,9 @@ export type WorkoutRow = typeof workouts.$inferSelect;
 export type MetricSampleRow = typeof metricSamples.$inferSelect;
 export type SleepSessionRow = typeof sleepSessions.$inferSelect;
 export type IngestIdempotencyKeyRow = typeof ingestIdempotencyKeys.$inferSelect;
+export type GroceryListRow = typeof groceryLists.$inferSelect;
+export type GroceryItemRow = typeof groceryItems.$inferSelect;
+export type PantryItemRow = typeof pantryItems.$inferSelect;
+export type PriceObservationRow = typeof priceObservations.$inferSelect;
+export type NationalAveragePriceRow = typeof nationalAveragePrices.$inferSelect;
+export type ReceiptScanRow = typeof receiptScans.$inferSelect;

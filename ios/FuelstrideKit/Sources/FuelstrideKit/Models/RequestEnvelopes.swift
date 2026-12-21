@@ -92,6 +92,18 @@ public struct PaginationQuery: Codable, Equatable, Sendable {
     }
 }
 
+public struct GroceryListEstimateQuery: Codable, Equatable, Sendable {
+    public let retailer: Retailer?
+
+    public init(retailer: Retailer? = nil) {
+        self.retailer = retailer
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case retailer
+    }
+}
+
 public struct GoalListQuery: Codable, Equatable, Sendable {
     public let cursor: String?
     public let limit: Int?
@@ -230,7 +242,7 @@ public typealias ConnectionListResponse = Page<Connection>
 public typealias RecipeListResponse = Page<Recipe>
 public typealias GroceryListsResponse = Page<GroceryList>
 public typealias PantryListResponse = Page<PantryItem>
-public typealias RetailerListResponse = Page<Retailer>
+public typealias RetailerListResponse = Page<RetailerInfo>
 public typealias CoachThreadListResponse = Page<CoachThread>
 public typealias ProposalListResponse = Page<Proposal>
 public typealias AccessTokenListResponse = Page<AccessToken>
@@ -251,7 +263,7 @@ public typealias GenerateMealPlanRequest = RouteRequest<Empty, Empty, GenerateMe
 public typealias GenerateTrainingPlanRequest = RouteRequest<Empty, Empty, GeneratePlanBody>
 public typealias GetCoachThreadRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetDailyRequest = RouteRequest<Empty, DailyQuery, Empty>
-public typealias GetGroceryEstimateRequest = RouteRequest<IdParams, Empty, Empty>
+public typealias GetGroceryEstimateRequest = RouteRequest<IdParams, GroceryListEstimateQuery, Empty>
 public typealias GetGroceryListRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetJobRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetNutritionTargetsRequest = RouteRequest<Empty, NutritionTargetsQuery, Empty>

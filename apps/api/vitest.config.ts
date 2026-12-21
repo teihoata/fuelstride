@@ -4,18 +4,28 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@fuelstride/ai/testing': fileURLToPath(
-        new URL('../../packages/ai/src/testing/index.ts', import.meta.url),
-      ),
-      '@fuelstride/ai': fileURLToPath(new URL('../../packages/ai/src/index.ts', import.meta.url)),
-      '@fuelstride/core': fileURLToPath(
-        new URL('../../packages/core/src/index.ts', import.meta.url),
-      ),
-      '@fuelstride/connectors': fileURLToPath(
-        new URL('../../packages/connectors/src/index.ts', import.meta.url),
-      ),
-    },
+    alias: [
+      {
+        find: /^@fuelstride\/core$/,
+        replacement: fileURLToPath(new URL('../../packages/core/src/index.ts', import.meta.url)),
+      },
+      {
+        find: /^@fuelstride\/connectors$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/connectors/src/index.ts', import.meta.url),
+        ),
+      },
+      {
+        find: /^@fuelstride\/ai$/,
+        replacement: fileURLToPath(new URL('../../packages/ai/src/index.ts', import.meta.url)),
+      },
+      {
+        find: /^@fuelstride\/ai\/testing$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/ai/src/testing/index.ts', import.meta.url),
+        ),
+      },
+    ],
   },
   test: {
     include: ['test/**/*.test.ts'],

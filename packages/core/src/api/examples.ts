@@ -106,6 +106,7 @@ const updatedGroceryListExample = {
 const updatedGroceryItemExample = {
   ...groceryItemExample,
   checked: true,
+  version: groceryItemExample.version + 1,
 };
 
 const updatedPantryItemExample = {
@@ -353,6 +354,8 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
         title: groceryListExample.title,
         mealPlanId: mealPlanExample.id,
         retailer: groceryListExample.retailer,
+        mealPlan: mealPlanExample,
+        recipes: [recipeExample],
       },
     },
     response: groceryListExample,
@@ -371,12 +374,12 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
   'update-grocery-item': {
     request: {
       params: { id: groceryListExample.id, itemId: groceryItemExample.id },
-      body: { checked: true },
+      body: { checked: true, version: groceryItemExample.version },
     },
     response: updatedGroceryItemExample,
   },
   'get-grocery-estimate': {
-    request: { params: { id: groceryListExample.id } },
+    request: { params: { id: groceryListExample.id }, query: { retailer: 'woolworths_nz' } },
     response: {
       listId: groceryListExample.id,
       totalCents: priceEstimateExample.cents,
@@ -384,6 +387,24 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
         {
           itemId: groceryItemExample.id,
           estimate: priceEstimateExample,
+          ageDays: 9,
+        },
+      ],
+      retailers: [
+        {
+          retailer: 'woolworths_nz',
+          totalCents: priceEstimateExample.cents,
+          pricedCount: 1,
+          estimatedCount: 0,
+          noPriceCount: 0,
+          counts: { ownPrice: 1, feed: 0, nationalAverage: 0, none: 0 },
+          items: [
+            {
+              itemId: groceryItemExample.id,
+              estimate: priceEstimateExample,
+              ageDays: 9,
+            },
+          ],
         },
       ],
     },
@@ -426,7 +447,26 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
   'list-retailers': {
     request: { query: { limit: 20 } },
     response: {
-      items: ['woolworths_nz', 'paknsave', 'new_world'],
+      items: [
+        {
+          id: 'woolworths_nz',
+          displayName: 'Woolworths NZ',
+          hasMemberPricing: true,
+          searchUrlTemplate: 'https://www.woolworths.co.nz/shop/searchproducts?search={query}',
+        },
+        {
+          id: 'paknsave',
+          displayName: "PAK'nSAVE",
+          hasMemberPricing: false,
+          searchUrlTemplate: 'https://www.paknsave.co.nz/shop/search?pg=1&q={query}',
+        },
+        {
+          id: 'new_world',
+          displayName: 'New World',
+          hasMemberPricing: true,
+          searchUrlTemplate: 'https://www.newworld.co.nz/shop/search?pg=1&q={query}',
+        },
+      ],
       nextCursor: null,
     },
   },

@@ -152,6 +152,7 @@ public struct GroceryRepository: Sendable {
                 aisle: item.aisle,
                 checked: body.checked ?? item.checked,
                 fromRecipeIds: item.fromRecipeIds,
+                version: item.version + 1,
                 estimate: item.estimate
             )
         }

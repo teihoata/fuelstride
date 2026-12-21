@@ -287,10 +287,20 @@ public data class RecipeListQuery(
 public data class RecipeListResponse(public val items: List<Recipe>, public val nextCursor: String?)
 
 @Serializable
+public data class RetailerInfo(
+    public val id: Retailer,
+    public val displayName: String,
+    public val hasMemberPricing: Boolean,
+    public val searchUrlTemplate: String? = null
+)
+
+@Serializable
 public data class GroceryListCreateBody(
     public val title: String,
     public val mealPlanId: String? = null,
-    public val retailer: Retailer? = null
+    public val retailer: Retailer? = null,
+    public val mealPlan: MealPlan? = null,
+    public val recipes: List<Recipe>? = null
 )
 
 @Serializable
@@ -303,17 +313,48 @@ public data class GroceryListParams(public val id: String)
 public data class GroceryItemParams(public val id: String, public val itemId: String)
 
 @Serializable
-public data class GroceryItemUpdateBody(public val checked: Boolean? = null, public val quantity: Double? = null)
+public data class GroceryItemUpdateBody(
+    public val version: Int,
+    public val checked: Boolean? = null,
+    public val quantity: Double? = null
+)
 
 @Serializable
-public data class GroceryListItemEstimate(public val itemId: String, public val estimate: PriceEstimate)
+public data class GroceryListItemEstimate(
+    public val itemId: String,
+    public val estimate: PriceEstimate,
+    public val ageDays: Int? = null
+)
+
+@Serializable
+public data class EstimateCounts(
+    public val ownPrice: Int,
+    public val feed: Int,
+    public val nationalAverage: Int,
+    public val none: Int
+)
+
+@Serializable
+public data class RetailerEstimate(
+    public val retailer: Retailer,
+    public val totalCents: Long,
+    public val pricedCount: Int,
+    public val estimatedCount: Int,
+    public val noPriceCount: Int,
+    public val counts: EstimateCounts,
+    public val items: List<GroceryListItemEstimate>
+)
 
 @Serializable
 public data class GroceryListEstimateResponse(
     public val listId: String,
     public val totalCents: Long,
-    public val items: List<GroceryListItemEstimate>
+    public val items: List<GroceryListItemEstimate>,
+    public val retailers: List<RetailerEstimate>
 )
+
+@Serializable
+public data class GroceryListEstimateQuery(public val retailer: Retailer? = null)
 
 @Serializable
 public data class GroceryListsResponse(public val items: List<GroceryList>, public val nextCursor: String?)
@@ -353,14 +394,21 @@ public data class PriceObservationCreateBody(
     public val multiBuy: MultiBuy? = null,
     public val isSpecial: Boolean,
     public val validFrom: String? = null,
-    public val validTo: String? = null
+    public val validTo: String? = null,
+    public val origin: PriceOrigin? = null,
+    public val observedAt: String? = null
 )
 
 @Serializable
-public data class ReceiptScanBody(public val imageBase64: String, public val mediaType: ReceiptMediaType)
+public data class ReceiptScanBody(
+    public val imageBase64: String,
+    public val mediaType: ReceiptMediaType,
+    public val retailer: Retailer? = null,
+    public val storeName: String? = null
+)
 
 @Serializable
-public data class RetailerListResponse(public val items: List<Retailer>, public val nextCursor: String?)
+public data class RetailerListResponse(public val items: List<RetailerInfo>, public val nextCursor: String?)
 
 @Serializable
 public data class CoachThreadParams(public val id: String)
@@ -594,7 +642,10 @@ public data class UpdateGroceryListRequest(public val params: GroceryListParams,
 public data class UpdateGroceryItemRequest(public val params: GroceryItemParams, public val body: GroceryItemUpdateBody)
 
 @Serializable
-public data class GetGroceryEstimateRequest(public val params: GroceryListParams)
+public data class GetGroceryEstimateRequest(
+    public val params: GroceryListParams,
+    public val query: GroceryListEstimateQuery = GroceryListEstimateQuery()
+)
 
 @Serializable
 public data class ListPantryRequest(public val query: PaginationQuery)

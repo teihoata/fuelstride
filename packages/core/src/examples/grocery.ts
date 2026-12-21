@@ -24,6 +24,7 @@ export const groceryItemExample = {
   aisle: 'pantry',
   checked: false,
   fromRecipeIds: [recipeExample.id],
+  version: 1,
   estimate: priceEstimateExample,
 } satisfies GroceryItem;
 

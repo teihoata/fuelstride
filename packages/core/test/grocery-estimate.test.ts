@@ -547,6 +547,7 @@ describe('estimateList', () => {
       aisle: 'pantry',
       checked: false,
       fromRecipeIds: [],
+      version: 1,
     }));
     const list: GroceryList = {
       id: '01936c8e-1c2a-7000-8000-000000000310',

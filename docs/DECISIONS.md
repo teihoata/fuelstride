@@ -171,3 +171,16 @@ JSON index in `SyncCursorStore`. Once a record has been uploaded, a later deleti
 `IngestBatchBody.deletions` as `{ kind: workout|sample|sleep, sourceRecordId }`, using the
 deletions field and `Idempotency-Key` header added by the ingest contract change. Heart-rate
 records map to multiple samples, so their parent record ID expands to each synthetic sample ID.
+
+## D-23 Grocery list creation carries the meal plan snapshot until nutrition storage lands (21/12/2026)
+
+The grocery API can be built in parallel with the nutrition API, so `POST /v1/grocery-lists`
+accepts the meal plan and its recipes in the request body alongside the optional `mealPlanId` (both
+optional; a title-only list is still allowed). The server runs the core grocery engine over that
+snapshot, minus the pantry, and keeps `mealPlanId` on the list. When the nutrition API owns stored
+meal plans, it can resolve the id server-side and the snapshot fields can be retired. Grocery items
+carry a `version` that increments on every update; a stale `PATCH` returns `409 conflict` so
+offline tick-offs merge cleanly. The estimate route returns per-retailer totals, basis and age in
+days, retailers expose their search link templates, receipt images are staged only until the
+reading job finishes and deleted then, and national averages come from the operator-run Stats NZ
+CSV import script (`apps/api/scripts/README.md`).

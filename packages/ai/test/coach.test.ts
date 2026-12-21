@@ -97,6 +97,7 @@ const groceryList: GroceryList = {
       aisle: 'pantry',
       checked: false,
       fromRecipeIds: [RECIPE_ID],
+      version: 1,
     },
     {
       id: ITEM_2_ID,
@@ -106,6 +107,7 @@ const groceryList: GroceryList = {
       aisle: 'produce',
       checked: true,
       fromRecipeIds: [],
+      version: 1,
     },
   ],
 };

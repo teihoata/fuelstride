@@ -315,10 +315,11 @@ describe('API training, nutrition and grocery schemas', () => {
     rejects(GroceryListCreateBodySchema, { title: '' });
     accepts(GroceryListUpdateBodySchema, { retailer: 'paknsave' });
     rejects(GroceryListUpdateBodySchema, {});
-    accepts(GroceryItemUpdateBodySchema, { checked: true });
-    accepts(GroceryItemUpdateBodySchema, { quantity: 2 });
+    accepts(GroceryItemUpdateBodySchema, { checked: true, version: 1 });
+    accepts(GroceryItemUpdateBodySchema, { quantity: 2, version: 1 });
     rejects(GroceryItemUpdateBodySchema, {});
-    rejects(GroceryItemUpdateBodySchema, { quantity: 0 });
+    rejects(GroceryItemUpdateBodySchema, { checked: true });
+    rejects(GroceryItemUpdateBodySchema, { quantity: 0, version: 1 });
     accepts(PantryItemCreateBodySchema, {
       name: pantryItemExample.name,
       quantity: pantryItemExample.quantity,

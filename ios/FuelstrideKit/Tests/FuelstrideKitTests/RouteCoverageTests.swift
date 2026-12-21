@@ -157,7 +157,7 @@ private let routeCases: [RouteCase] = [
         await client.updateGroceryItem(
             listId: listId,
             itemId: itemId,
-            body: GroceryItemUpdateBody(checked: true)
+            body: GroceryItemUpdateBody(version: 1, checked: true)
         ).value != nil
     },
     RouteCase(name: "get-grocery-estimate", method: "GET", path: "/v1/grocery-lists/:id/estimate") { client in

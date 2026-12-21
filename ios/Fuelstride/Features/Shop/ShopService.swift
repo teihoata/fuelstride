@@ -66,7 +66,8 @@ enum ShopMapping {
             unit: item.unit,
             aisle: item.aisle,
             estimate: item.estimate.map(estimate),
-            checked: item.checked
+            checked: item.checked,
+            version: item.version
         )
     }
 
@@ -90,7 +91,7 @@ enum ShopMapping {
     }
 
     static func retailers(_ response: RetailerListResponse) -> [Retailer] {
-        response.items
+        response.items.map(\.id)
     }
 
     static func pantry(_ page: PantryListResponse) -> [ShopPantryItem] {

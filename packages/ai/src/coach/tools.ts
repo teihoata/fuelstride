@@ -740,6 +740,7 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
               aisle: change.aisle ?? 'other',
               checked: false,
               fromRecipeIds: [],
+              version: 1,
             });
             continue;
           }

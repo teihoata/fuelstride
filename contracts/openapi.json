@@ -2435,6 +2435,25 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             }
+          },
+          {
+            "name": "retailer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "woolworths_nz",
+                "new_world",
+                "paknsave",
+                "four_square",
+                "freshchoice",
+                "supervalue",
+                "the_warehouse",
+                "costco_nz",
+                "other"
+              ]
+            }
           }
         ]
       }
@@ -6791,6 +6810,11 @@
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             }
           },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
           "estimate": {
             "$ref": "#/components/schemas/PriceEstimate"
           }
@@ -6802,13 +6826,19 @@
           "unit",
           "aisle",
           "checked",
-          "fromRecipeIds"
+          "fromRecipeIds",
+          "version"
         ],
         "additionalProperties": false
       },
       "GroceryItemUpdateBody": {
         "type": "object",
         "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
           "checked": {
             "type": "boolean"
           },
@@ -6817,6 +6847,9 @@
             "exclusiveMinimum": 0
           }
         },
+        "required": [
+          "version"
+        ],
         "additionalProperties": false
       },
       "GroceryList": {
@@ -6895,6 +6928,15 @@
               "costco_nz",
               "other"
             ]
+          },
+          "mealPlan": {
+            "$ref": "#/components/schemas/MealPlan"
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recipe"
+            }
           }
         },
         "required": [
@@ -6927,6 +6969,11 @@
                 },
                 "estimate": {
                   "$ref": "#/components/schemas/PriceEstimate"
+                },
+                "ageDays": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -6935,12 +6982,19 @@
               ],
               "additionalProperties": false
             }
+          },
+          "retailers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetailerEstimate"
+            }
           }
         },
         "required": [
           "listId",
           "totalCents",
-          "items"
+          "items",
+          "retailers"
         ],
         "additionalProperties": false
       },
@@ -8234,6 +8288,18 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "receipt"
+            ]
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -8498,6 +8564,24 @@
               "image/png",
               "image/webp"
             ]
+          },
+          "retailer": {
+            "type": "string",
+            "enum": [
+              "woolworths_nz",
+              "new_world",
+              "paknsave",
+              "four_square",
+              "freshchoice",
+              "supervalue",
+              "the_warehouse",
+              "costco_nz",
+              "other"
+            ]
+          },
+          "storeName": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -8638,24 +8722,164 @@
         ],
         "additionalProperties": false
       },
+      "RetailerEstimate": {
+        "type": "object",
+        "properties": {
+          "retailer": {
+            "type": "string",
+            "enum": [
+              "woolworths_nz",
+              "new_world",
+              "paknsave",
+              "four_square",
+              "freshchoice",
+              "supervalue",
+              "the_warehouse",
+              "costco_nz",
+              "other"
+            ]
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pricedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "estimatedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "noPriceCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "ownPrice": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "feed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "nationalAverage": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "none": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "ownPrice",
+              "feed",
+              "nationalAverage",
+              "none"
+            ],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "estimate": {
+                  "$ref": "#/components/schemas/PriceEstimate"
+                },
+                "ageDays": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "itemId",
+                "estimate"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "retailer",
+          "totalCents",
+          "pricedCount",
+          "estimatedCount",
+          "noPriceCount",
+          "counts",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "RetailerInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "woolworths_nz",
+              "new_world",
+              "paknsave",
+              "four_square",
+              "freshchoice",
+              "supervalue",
+              "the_warehouse",
+              "costco_nz",
+              "other"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hasMemberPricing": {
+            "type": "boolean"
+          },
+          "searchUrlTemplate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "hasMemberPricing",
+          "searchUrlTemplate"
+        ],
+        "additionalProperties": false
+      },
       "RetailerListResponse": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": [
-                "woolworths_nz",
-                "new_world",
-                "paknsave",
-                "four_square",
-                "freshchoice",
-                "supervalue",
-                "the_warehouse",
-                "costco_nz",
-                "other"
-              ]
+              "$ref": "#/components/schemas/RetailerInfo"
             }
           },
           "nextCursor": {
