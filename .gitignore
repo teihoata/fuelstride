@@ -30,3 +30,6 @@ ios/DerivedData/
 ios/FuelstrideKit/.build/
 ios/FuelstrideKit/.swiftpm/
 xcuserdata/
+
+# Local agent state
+.context-state.md
