@@ -43,6 +43,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import java.time.Clock
+import java.time.LocalDate
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.formatDate
@@ -144,8 +146,9 @@ fun NavGraphBuilder.fuelGraph(navController: NavHostController) {
 @Composable
 private fun FuelTabRoute(navController: NavHostController) {
     val repository = rememberFuelRepository()
+    val clock = rememberAppClock()
     val viewModel: FuelViewModel = viewModel(
-        factory = viewModelFactory { initializer { FuelViewModel(repository) } }
+        factory = viewModelFactory { initializer { FuelViewModel(repository, today = { LocalDate.now(clock) }) } }
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val swap by viewModel.swap.collectAsStateWithLifecycle()
@@ -207,8 +210,11 @@ private fun RecipeRoute(navController: NavHostController, recipeId: String, serv
 @Composable
 private fun GenerateRoute(navController: NavHostController) {
     val repository = rememberFuelRepository()
+    val clock = rememberAppClock()
     val viewModel: GenerateWeekViewModel = viewModel(
-        factory = viewModelFactory { initializer { GenerateWeekViewModel(repository) } }
+        factory = viewModelFactory {
+            initializer { GenerateWeekViewModel(repository, today = { LocalDate.now(clock) }) }
+        }
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     GenerateWeekScreen(
@@ -231,7 +237,15 @@ internal fun rememberFuelRepository(): FuelRepository {
     val context = LocalContext.current
     return remember(context) {
         val application = context.applicationContext as FuelstrideApplication
-        application.container.fuelRepository()
+        application.container.fuelRepository
+    }
+}
+
+@Composable
+private fun rememberAppClock(): Clock {
+    val context = LocalContext.current
+    return remember(context) {
+        (context.applicationContext as FuelstrideApplication).container.clock
     }
 }
 

@@ -21,7 +21,7 @@ import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.Loadable
 
 /** Everything the Today screen reads and writes. */
-internal interface TodayDataSource {
+interface TodayDataSource {
     fun me(): Flow<Loadable<MeResponse>>
     fun daily(date: String): Flow<Loadable<DailyResponse>>
     fun activePlan(): Flow<Loadable<TrainingPlan>>

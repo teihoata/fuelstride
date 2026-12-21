@@ -53,15 +53,11 @@ fun NavGraphBuilder.coachGraph() {
 internal fun CoachRoute() {
     val context = LocalContext.current
     val application = context.applicationContext as FuelstrideApplication
+    val container = application.container
     val viewModel: CoachViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = CoachViewModel(
-                CoachLiveService(
-                    coach = application.container.coachRepository,
-                    account = application.container.accountRepository
-                )
-            ) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = CoachViewModel(container.coachService) as T
         }
     )
     LaunchedEffect(viewModel) { viewModel.start() }

@@ -84,13 +84,18 @@ fun NavGraphBuilder.trainGraph() {
 @Suppress("LongMethod")
 @Composable
 private fun TrainRoute() {
-    val application = LocalContext.current.applicationContext as FuelstrideApplication
-    val container = application.container
+    val container = (LocalContext.current.applicationContext as FuelstrideApplication).container
     val factory = remember(container) {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                TrainViewModel(CoreTrainDataSource(container)) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val clock = container.clock
+                return TrainViewModel(
+                    data = container.trainDataSource,
+                    zone = clock.zone,
+                    today = { LocalDate.now(clock) }
+                ) as T
+            }
         }
     }
     val viewModel: TrainViewModel = viewModel(factory = factory)
@@ -103,7 +108,7 @@ private fun TrainRoute() {
         content?.plan?.weeks?.flatMap { it.days }?.firstOrNull { it.id == id }
     }
     val selectedWorkout = selectedWorkoutId?.let { id -> content?.workouts?.firstOrNull { it.id == id } }
-    val zone = remember { ZoneId.of("Pacific/Auckland") }
+    val zone = remember(container.clock.zone) { container.clock.zone }
 
     when {
         flow != PlanFlowUi.Idle -> PlanFlowScreen(

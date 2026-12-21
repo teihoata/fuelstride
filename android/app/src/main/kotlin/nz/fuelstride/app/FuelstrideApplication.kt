@@ -6,27 +6,35 @@ import android.os.Bundle
 import nz.fuelstride.core.sync.HealthSyncEngine
 import nz.fuelstride.core.sync.HealthSyncHost
 
-class FuelstrideApplication :
+open class FuelstrideApplication :
     Application(),
     HealthSyncHost {
-    lateinit var container: AppContainer
+    internal lateinit var container: AppDependencies
         private set
 
+    private var syncContainer: AppContainer? = null
+
     override val healthSyncEngine: HealthSyncEngine
-        get() = container.healthSyncEngine
+        get() = requireNotNull(syncContainer) { "Health sync is not configured" }.healthSyncEngine
 
     private var startedActivities: Int = 0
 
+    protected open fun createContainer(): AppDependencies =
+        AppContainer(applicationContext, apiBaseUrl = BuildConfig.API_BASE_URL)
+
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(applicationContext, apiBaseUrl = BuildConfig.API_BASE_URL)
-        container.healthSyncScheduler.schedulePeriodic()
-        container.healthSyncScheduler.startForegroundSync()
+        val dependencies = createContainer()
+        container = dependencies
+        if (dependencies !is AppContainer) return
+        syncContainer = dependencies
+        dependencies.healthSyncScheduler.schedulePeriodic()
+        dependencies.healthSyncScheduler.startForegroundSync()
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
                 override fun onActivityStarted(activity: Activity) {
                     if (startedActivities == 0) {
-                        container.healthSyncScheduler.startForegroundSync()
+                        dependencies.healthSyncScheduler.startForegroundSync()
                     }
                     startedActivities += 1
                 }

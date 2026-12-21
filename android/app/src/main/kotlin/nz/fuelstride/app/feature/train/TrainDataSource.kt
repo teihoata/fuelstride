@@ -26,7 +26,7 @@ import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.Loadable
 
 /** Everything the Train screen reads and writes. */
-internal interface TrainDataSource {
+interface TrainDataSource {
     fun goals(): Flow<Loadable<GoalListResponse>>
     fun activePlan(): Flow<Loadable<TrainingPlan>>
     fun workouts(): Flow<Loadable<WorkoutListResponse>>

@@ -36,7 +36,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import nz.fuelstride.app.AppContainer
+import nz.fuelstride.app.AppDependencies
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.formatMoney
@@ -124,7 +124,7 @@ private fun ShopFlow() {
 }
 
 @Composable
-internal fun rememberContainer(): AppContainer {
+internal fun rememberContainer(): AppDependencies {
     val application = LocalContext.current.applicationContext as FuelstrideApplication
     return application.container
 }
@@ -132,14 +132,7 @@ internal fun rememberContainer(): AppContainer {
 @Composable
 internal fun rememberShopGateway(): ShopGateway {
     val container = rememberContainer()
-    return remember(container) {
-        CoreShopGateway(
-            grocery = container.groceryRepository,
-            api = container.apiClient,
-            outboxStore = container.outbox,
-            replayer = container.outboxReplayer
-        )
-    }
+    return remember(container) { container.shopGateway }
 }
 
 @Composable
