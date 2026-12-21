@@ -554,6 +554,14 @@
       "schema": "RecipeListResponse"
     },
     {
+      "file": "list-retailers.request.json",
+      "route": "list-retailers",
+      "method": "GET",
+      "path": "/v1/retailers",
+      "kind": "request",
+      "schema": "ListRetailersRequest"
+    },
+    {
       "file": "list-retailers.response.json",
       "route": "list-retailers",
       "method": "GET",

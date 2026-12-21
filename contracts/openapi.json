@@ -890,7 +890,7 @@
         "tags": [
           "Coach"
         ],
-        "summary": "Server-Sent Events stream of coach reply events",
+        "summary": "Server-Sent Events stream of coach reply events. Each SSE data frame is one CoachStreamEvent payload; CoachStreamEvents is the ordered transcript array used by the fixture.",
         "security": [
           {
             "sessionAuth": []
@@ -898,7 +898,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Server-Sent Events stream of coach reply events",
+            "description": "Server-Sent Events stream of coach reply events. Each SSE data frame is one CoachStreamEvent payload; CoachStreamEvents is the ordered transcript array used by the fixture.",
             "content": {
               "text/event-stream": {
                 "schema": {
@@ -4560,7 +4560,28 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
       }
     },
     "/v1/webhooks/{provider}": {
@@ -5281,14 +5302,16 @@
           {
             "$ref": "#/components/schemas/CoachErrorEvent"
           }
-        ]
+        ],
+        "description": "One Server-Sent Event data payload on the coach stream"
       },
       "CoachStreamEvents": {
         "minItems": 1,
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/CoachStreamEvent"
-        }
+        },
+        "description": "Ordered CoachStreamEvent payloads; each SSE data frame carries one item"
       },
       "CoachTextDeltaEvent": {
         "type": "object",

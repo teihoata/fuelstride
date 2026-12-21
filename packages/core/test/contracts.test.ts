@@ -154,6 +154,12 @@ describe('API route table', () => {
       Object.keys(API_SCHEMAS).length + Object.keys(REQUEST_ENVELOPE_SCHEMAS).length,
     );
   });
+
+  it('gives every list route the cursor pagination query', () => {
+    for (const route of ROUTES.filter((candidate) => candidate.name.startsWith('list-'))) {
+      expect(route.request.query, route.name).toBeDefined();
+    }
+  });
 });
 
 describe('contract fixtures', () => {
@@ -260,10 +266,12 @@ describe('OpenAPI document', () => {
 
   it('uses the coach stream array schema whose items are the event union', () => {
     const send = paths['/v1/coach/threads/{id}/messages']?.post as {
+      description: string;
       responses: {
-        '200': { content: Record<string, { schema: { $ref: string } }> };
+        '200': { description: string; content: Record<string, { schema: { $ref: string } }> };
       };
     };
+    expect(send.responses['200'].description).toContain('SSE data frame');
     expect(send.responses['200'].content['text/event-stream']?.schema.$ref).toBe(
       '#/components/schemas/CoachStreamEvents',
     );

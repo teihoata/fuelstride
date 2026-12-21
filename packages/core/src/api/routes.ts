@@ -778,7 +778,7 @@ export const ROUTES: readonly RouteDefinition[] = [
     method: 'GET',
     path: '/v1/retailers',
     auth: 'session',
-    request: NONE,
+    request: { query: PaginationQuerySchema },
     response: {
       status: 200,
       description: 'Supported New Zealand retailers',
@@ -835,7 +835,8 @@ export const ROUTES: readonly RouteDefinition[] = [
     request: { params: CoachThreadParamsSchema, body: SendCoachMessageBodySchema },
     response: {
       status: 200,
-      description: 'Server-Sent Events stream of coach reply events',
+      description:
+        'Server-Sent Events stream of coach reply events. Each SSE data frame is one CoachStreamEvent payload; CoachStreamEvents is the ordered transcript array used by the fixture.',
       contentType: 'text/event-stream',
       schema: CoachStreamEventsSchema,
     },

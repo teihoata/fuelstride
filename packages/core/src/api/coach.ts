@@ -71,17 +71,26 @@ export const CoachErrorEventSchema = z.strictObject({
 });
 
 /** One Server-Sent Event payload on the coach message stream. */
-export const CoachStreamEventSchema = z.discriminatedUnion('type', [
-  CoachTextDeltaEventSchema,
-  CoachToolActivityEventSchema,
-  CoachProposalEventSchema,
-  CoachDoneEventSchema,
-  CoachErrorEventSchema,
-]);
+export const CoachStreamEventSchema = z
+  .discriminatedUnion('type', [
+    CoachTextDeltaEventSchema,
+    CoachToolActivityEventSchema,
+    CoachProposalEventSchema,
+    CoachDoneEventSchema,
+    CoachErrorEventSchema,
+  ])
+  .describe('One Server-Sent Event data payload on the coach stream');
 export type CoachStreamEvent = z.infer<typeof CoachStreamEventSchema>;
 
-/** Ordered event payloads of one streamed reply, used for the golden fixture. */
-export const CoachStreamEventsSchema = z.array(CoachStreamEventSchema).min(1);
+/**
+ * Ordered event payloads of one streamed reply. The live route sends one
+ * `CoachStreamEvent` per SSE `data:` frame; this array is the contract fixture
+ * and OpenAPI response shape for the whole transcript.
+ */
+export const CoachStreamEventsSchema = z
+  .array(CoachStreamEventSchema)
+  .min(1)
+  .describe('Ordered CoachStreamEvent payloads; each SSE data frame carries one item');
 
 export const ProposalListQuerySchema = z.strictObject({
   ...PaginationFields,

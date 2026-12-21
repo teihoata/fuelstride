@@ -423,6 +423,7 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     response: jobAccepted,
   },
   'list-retailers': {
+    request: { query: { limit: 20 } },
     response: {
       items: ['woolworths_nz', 'paknsave', 'new_world'],
       nextCursor: null,
