@@ -91,6 +91,9 @@ targets:
       - path: FuelstrideTests
     dependencies:
       - target: Fuelstride
+      - package: FuelstrideKit
+        products:
+          - FuelstrideKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: nz.fuelstride.app.tests

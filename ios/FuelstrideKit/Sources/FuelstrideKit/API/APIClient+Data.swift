@@ -1,0 +1,29 @@
+import Foundation
+
+extension APIClient {
+    public func ingestBatch(_ body: IngestBatchBody) async -> APIResult<IngestBatchResponse> {
+        await perform(.post, path: "/v1/ingest/batch", bodyData: encodeBody(body))
+    }
+
+    public func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse> {
+        await perform(.post, path: "/v1/imports/file", bodyData: encodeBody(body))
+    }
+
+    public func listWorkouts(
+        query: WorkoutListQuery = WorkoutListQuery()
+    ) async -> APIResult<WorkoutListResponse> {
+        await perform(.get, path: "/v1/workouts", queryItems: queryItems(query))
+    }
+
+    public func getWorkout(id: String) async -> APIResult<Workout> {
+        await perform(.get, path: "/v1/workouts/\(id)")
+    }
+
+    public func getDaily(from: String, to: String) async -> APIResult<DailyResponse> {
+        await perform(.get, path: "/v1/daily", queryItems: queryItems(DailyQuery(from: from, to: to)))
+    }
+
+    public func getTrainingInsights() async -> APIResult<TrainingInsightsResponse> {
+        await perform(.get, path: "/v1/insights/training")
+    }
+}

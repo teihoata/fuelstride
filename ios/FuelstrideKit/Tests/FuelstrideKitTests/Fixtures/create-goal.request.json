@@ -1,0 +1,23 @@
+{
+  "body": {
+    "kind": "event",
+    "title": "Auckland Half Marathon",
+    "sport": "run",
+    "targetDate": "2027-04-18",
+    "availability": {
+      "daysPerWeek": 4,
+      "minutesPerDay": [
+        45,
+        0,
+        60,
+        0,
+        45,
+        90,
+        0
+      ]
+    },
+    "constraints": [
+      "No running on Mondays"
+    ]
+  }
+}

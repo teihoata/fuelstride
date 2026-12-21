@@ -1,0 +1,379 @@
+{
+  "exportedAt": "2026-12-21T06:00:00Z",
+  "user": {
+    "id": "01936c8e-1c2a-7000-8000-000000000001",
+    "email": "alex.tane@example.test",
+    "createdAt": "2026-12-01T08:00:00Z"
+  },
+  "profile": {
+    "userId": "01936c8e-1c2a-7000-8000-000000000001",
+    "displayName": "Alex Tane",
+    "birthYear": 1990,
+    "sex": "unspecified",
+    "heightCm": 175,
+    "weightKg": 72.5,
+    "timeZone": "Pacific/Auckland",
+    "locale": "en-NZ",
+    "energyUnit": "kJ",
+    "dietary": {
+      "pattern": "omnivore",
+      "allergens": [
+        "peanuts"
+      ],
+      "dislikes": [
+        "coriander"
+      ],
+      "cookingSkill": "confident",
+      "maxWeeknightMinutes": 30
+    },
+    "householdSize": 2,
+    "weeklyGroceryBudgetCents": 18000
+  },
+  "consent": {
+    "userId": "01936c8e-1c2a-7000-8000-000000000001",
+    "aiProcessing": true,
+    "aiSources": [
+      "apple_health",
+      "oura"
+    ],
+    "grantedAt": "2026-12-01T08:05:00Z"
+  },
+  "goals": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000002",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "kind": "event",
+      "title": "Auckland Half Marathon",
+      "sport": "run",
+      "targetDate": "2027-04-18",
+      "availability": {
+        "daysPerWeek": 4,
+        "minutesPerDay": [
+          45,
+          0,
+          60,
+          0,
+          45,
+          90,
+          0
+        ]
+      },
+      "constraints": [
+        "No running on Mondays"
+      ],
+      "status": "active"
+    }
+  ],
+  "workouts": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000003",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "source": "garmin",
+      "sourceRecordId": "garmin-activity-10001",
+      "originApp": "Garmin Connect",
+      "originDevice": "Forerunner 265",
+      "sport": "run",
+      "startTime": "2026-12-20T06:00:00Z",
+      "endTime": "2026-12-20T06:52:00Z",
+      "durationS": 3120,
+      "movingS": 3060,
+      "distanceM": 10000,
+      "elevationGainM": 85,
+      "energyKJ": 2600,
+      "avgHr": 152,
+      "maxHr": 174,
+      "avgPowerW": 245,
+      "normPowerW": 252,
+      "avgCadence": 176,
+      "hrZoneSeconds": [
+        600,
+        1200,
+        900,
+        300,
+        0
+      ],
+      "rpe": 6,
+      "load": 85,
+      "notes": "Felt strong on the hills."
+    }
+  ],
+  "samples": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000004",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "source": "oura",
+      "sourceRecordId": "oura-sleep-hrv-2026-12-20",
+      "type": "hrv_rmssd_ms",
+      "value": 62,
+      "startTime": "2026-12-19T13:00:00Z",
+      "endTime": "2026-12-19T21:00:00Z"
+    }
+  ],
+  "sleepSessions": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000005",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "source": "oura",
+      "sourceRecordId": "oura-sleep-2026-12-20",
+      "startTime": "2026-12-19T13:00:00Z",
+      "endTime": "2026-12-19T21:00:00Z",
+      "stagesS": {
+        "awake": 1800,
+        "light": 12600,
+        "deep": 7200,
+        "rem": 7200
+      },
+      "efficiencyPct": 92
+    }
+  ],
+  "dailySummaries": [
+    {
+      "date": "2026-12-20",
+      "sleepS": 28800,
+      "restingHr": 48,
+      "hrvMs": 62,
+      "steps": 8420,
+      "activeEnergyKJ": 3200,
+      "weightKg": 72.4,
+      "load": 85,
+      "readiness": {
+        "status": "ok",
+        "score": 78,
+        "drivers": [
+          {
+            "key": "hrv",
+            "contribution": 15
+          },
+          {
+            "key": "resting_hr",
+            "contribution": 10
+          },
+          {
+            "key": "sleep",
+            "contribution": 8
+          },
+          {
+            "key": "load",
+            "contribution": -5
+          }
+        ]
+      }
+    }
+  ],
+  "trainingPlans": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000006",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "goalId": "01936c8e-1c2a-7000-8000-000000000002",
+      "status": "active",
+      "startDate": "2026-12-21",
+      "weeks": [
+        {
+          "index": 1,
+          "focus": "Base building",
+          "plannedLoad": 320,
+          "days": [
+            {
+              "id": "01936c8e-1c2a-7000-8000-000000000007",
+              "date": "2026-12-22",
+              "sport": "run",
+              "title": "Threshold intervals",
+              "purpose": "Build lactate threshold",
+              "durationMin": 50,
+              "intensity": "threshold",
+              "steps": [
+                {
+                  "description": "Threshold intervals",
+                  "durationMin": 8,
+                  "distanceM": 1600,
+                  "target": "4:20-4:30 /km",
+                  "repeats": 4
+                }
+              ],
+              "status": "planned"
+            }
+          ]
+        }
+      ],
+      "rationale": "A progressive four-week build with a cutback every fourth week.",
+      "generatedBy": {
+        "model": "claude-opus-5-5",
+        "at": "2026-12-20T09:00:00Z"
+      }
+    }
+  ],
+  "mealPlans": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000009",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "weekStart": "2026-12-21",
+      "status": "active",
+      "days": [
+        {
+          "date": "2026-12-21",
+          "meals": [
+            {
+              "slot": "breakfast",
+              "recipeId": "01936c8e-1c2a-7000-8000-000000000008",
+              "servings": 1
+            },
+            {
+              "slot": "snack",
+              "recipeId": "01936c8e-1c2a-7000-8000-000000000008",
+              "servings": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000008",
+      "title": "Overnight oats with berries",
+      "servings": 2,
+      "timeMin": 10,
+      "ingredients": [
+        {
+          "name": "Rolled oats",
+          "quantity": 80,
+          "unit": "g",
+          "grams": 80,
+          "category": "pantry",
+          "foodId": "FOOD-0012"
+        }
+      ],
+      "steps": [
+        "Combine oats and milk in a jar.",
+        "Chill overnight and top with berries."
+      ],
+      "perServing": {
+        "energyKJ": 1850,
+        "proteinG": 24,
+        "carbsG": 68,
+        "fatG": 18,
+        "fibreG": 9
+      },
+      "tags": [
+        "breakfast",
+        "high-carb"
+      ],
+      "origin": "library"
+    }
+  ],
+  "groceryLists": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000010",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "mealPlanId": "01936c8e-1c2a-7000-8000-000000000009",
+      "title": "Week of 21/12/2026",
+      "retailer": "paknsave",
+      "items": [
+        {
+          "id": "01936c8e-1c2a-7000-8000-000000000011",
+          "name": "Rolled oats",
+          "quantity": 500,
+          "unit": "g",
+          "grams": 500,
+          "aisle": "pantry",
+          "checked": false,
+          "fromRecipeIds": [
+            "01936c8e-1c2a-7000-8000-000000000008"
+          ],
+          "estimate": {
+            "cents": 450,
+            "basis": "own_price",
+            "observedAt": "2026-12-12T10:30:00Z",
+            "retailer": "woolworths_nz"
+          }
+        }
+      ]
+    }
+  ],
+  "pantryItems": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000012",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "name": "Rolled oats",
+      "quantity": 750,
+      "unit": "g",
+      "expiresOn": "2027-03-01"
+    }
+  ],
+  "priceObservations": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000013",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "name": "Rolled oats",
+      "brand": "Harraways",
+      "barcode": "9400000000012",
+      "retailer": "new_world",
+      "storeName": "New World Victoria Park",
+      "packSize": 1000,
+      "packUnit": "g",
+      "priceCents": 549,
+      "unitPriceCents": 549,
+      "unitPriceBasis": "kg",
+      "memberPriceCents": 499,
+      "multiBuy": {
+        "quantity": 2,
+        "totalCents": 980
+      },
+      "isSpecial": true,
+      "validFrom": "2026-12-16",
+      "validTo": "2026-12-22",
+      "observedAt": "2026-12-20T03:15:00Z",
+      "origin": "receipt"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "01936c8e-1c2a-7000-8000-000000000014",
+      "userId": "01936c8e-1c2a-7000-8000-000000000001",
+      "kind": "training_plan",
+      "payload": {
+        "id": "01936c8e-1c2a-7000-8000-000000000006",
+        "userId": "01936c8e-1c2a-7000-8000-000000000001",
+        "goalId": "01936c8e-1c2a-7000-8000-000000000002",
+        "status": "active",
+        "startDate": "2026-12-21",
+        "weeks": [
+          {
+            "index": 1,
+            "focus": "Base building",
+            "plannedLoad": 320,
+            "days": [
+              {
+                "id": "01936c8e-1c2a-7000-8000-000000000007",
+                "date": "2026-12-22",
+                "sport": "run",
+                "title": "Threshold intervals",
+                "purpose": "Build lactate threshold",
+                "durationMin": 50,
+                "intensity": "threshold",
+                "steps": [
+                  {
+                    "description": "Threshold intervals",
+                    "durationMin": 8,
+                    "distanceM": 1600,
+                    "target": "4:20-4:30 /km",
+                    "repeats": 4
+                  }
+                ],
+                "status": "planned"
+              }
+            ]
+          }
+        ],
+        "rationale": "A progressive four-week build with a cutback every fourth week.",
+        "generatedBy": {
+          "model": "claude-opus-5-5",
+          "at": "2026-12-20T09:00:00Z"
+        }
+      },
+      "summary": "A four-week threshold block with a cutback week.",
+      "status": "pending",
+      "createdBy": "coach"
+    }
+  ]
+}

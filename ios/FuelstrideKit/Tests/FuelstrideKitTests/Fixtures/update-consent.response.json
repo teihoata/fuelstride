@@ -1,0 +1,9 @@
+{
+  "userId": "01936c8e-1c2a-7000-8000-000000000001",
+  "aiProcessing": true,
+  "aiSources": [
+    "apple_health",
+    "oura"
+  ],
+  "grantedAt": "2026-12-01T08:05:00Z"
+}
