@@ -7,12 +7,13 @@ import Testing
 @Suite struct SettingsConnectionsHealthImportTests {
     private func makeModel(
         service: FakeSettingsService,
-        health: FakeSettingsHealth = FakeSettingsHealth()
+        health: FakeSettingsHealth = FakeSettingsHealth(),
+        state: SettingsScreenState<[Connection]> = .empty
     ) -> SettingsConnectionsViewModel {
         SettingsConnectionsViewModel(
             services: service,
             healthService: health,
-            initialState: .empty
+            initialState: state
         )
     }
 
