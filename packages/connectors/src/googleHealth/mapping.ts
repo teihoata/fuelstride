@@ -257,6 +257,8 @@ export function mapGoogleDailyHeartRateVariability(
 ): MetricSample[] {
   const hrv: GoogleDailyHeartRateVariability | undefined = point.dailyHeartRateVariability;
   if (hrv === undefined) return [];
+  // Google defines averageHeartRateVariabilityMilliseconds as average HRV calculated using RMSSD
+  // between heartbeats, and the deep-sleep field is explicitly RMSSD too.
   const value =
     hrv.averageHeartRateVariabilityMilliseconds ??
     hrv.deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds;

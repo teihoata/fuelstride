@@ -548,6 +548,8 @@ describe('Google Health fetchSince', () => {
     const adapter = createGoogleHealthAdapter({ ...BASE_CONFIG, fetch: harness.fetch });
     const cursorError = await captureError(adapter.fetchSince(TOKENS, '21/12/2026'));
     expect(cursorError.code).toBe('invalid_request');
+    const impossibleDate = await captureError(adapter.fetchSince(TOKENS, '2026-99-99'));
+    expect(impossibleDate.code).toBe('invalid_request');
     const userError = await captureError(
       adapter.fetchSince({ ...TOKENS, userId: 'not-a-uuid' }, null),
     );

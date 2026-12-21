@@ -104,4 +104,4 @@ carry a light and a dark tone, tested for 3:1 contrast on every surface role in 
 Withings scales report fat mass, muscle mass and bone mass in kilograms alongside weight and body
 fat percentage. `MetricType` gains `body_fat_mass_kg`, `muscle_mass_kg` and `bone_mass_kg` so the
 Withings adapter can map them as their own samples rather than misreporting them as weight. Oura,
-Google Health and the phone health stores do not emit these types yet.ypes)
+Google Health and the phone health stores do not emit these types yet.

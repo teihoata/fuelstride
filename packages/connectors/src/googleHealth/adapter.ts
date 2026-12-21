@@ -1,5 +1,5 @@
 import { Uuid, type MetricSample, type SleepSession, type Workout } from '@fuelstride/core';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import { ConnectorError } from '../errors.js';
 import { HttpClient, type HttpClientOptions } from '../http.js';
@@ -118,13 +118,13 @@ function addDays(date: string, days: number): string {
 }
 
 function parseCursor(cursor: string): string {
-  const result = /^\d{4}-\d{2}-\d{2}$/.test(cursor);
-  if (!result) {
+  const result = z.iso.date().safeParse(cursor);
+  if (!result.success) {
     throw new ConnectorError('invalid_request', 'Google Health cursor must be a YYYY-MM-DD date', {
       provider: 'google_health',
     });
   }
-  return cursor;
+  return result.data;
 }
 
 function buildFilter(spec: GoogleDataTypeSpec, since: string, upper: string): string {
