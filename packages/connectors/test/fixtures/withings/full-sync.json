@@ -1,0 +1,150 @@
+[
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/measure",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "updatetime": "2026-12-21T08:00:00Z",
+          "timezone": "Pacific/Auckland",
+          "more": 1,
+          "offset": 2,
+          "measuregrps": [
+            {
+              "grpid": 1001,
+              "date": 1797746400,
+              "measures": [
+                {
+                  "value": 7500,
+                  "type": 1,
+                  "unit": -2
+                },
+                {
+                  "value": 215,
+                  "type": 6,
+                  "unit": -1
+                },
+                {
+                  "value": 16125,
+                  "type": 8,
+                  "unit": -3
+                },
+                {
+                  "value": 56250,
+                  "type": 76,
+                  "unit": -3
+                },
+                {
+                  "value": 3150,
+                  "type": 88,
+                  "unit": -3
+                },
+                {
+                  "value": 120,
+                  "type": 9,
+                  "unit": 0
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/measure",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "updatetime": "2026-12-21T08:00:00Z",
+          "timezone": "Pacific/Auckland",
+          "more": 0,
+          "measuregrps": [
+            {
+              "grpid": "1002",
+              "date": 1797660000,
+              "measures": [
+                {
+                  "value": 74900,
+                  "type": 1,
+                  "unit": -3
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/v2/measure",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "activities": [
+            {
+              "date": "2026-12-20",
+              "timezone": "Pacific/Auckland",
+              "steps": 8420,
+              "calories": 420
+            },
+            {
+              "date": "2026-12-19",
+              "timezone": "Pacific/Auckland",
+              "steps": 5000
+            }
+          ],
+          "more": false
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "https://wbsapi.withings.net/v2/sleep",
+    "response": {
+      "body": {
+        "status": 0,
+        "body": {
+          "series": [
+            {
+              "id": 2001,
+              "timezone": "Pacific/Auckland",
+              "startdate": 1797685200,
+              "enddate": 1797714000,
+              "date": "2026-12-20",
+              "completed": true,
+              "data": {
+                "lightsleepduration": 12600,
+                "deepsleepduration": 7200,
+                "remsleepduration": 7200,
+                "wakeupduration": 1800,
+                "sleep_efficiency": 0.92,
+                "sleep_score": 84,
+                "total_sleep_time": 27000,
+                "total_timeinbed": 28800
+              }
+            },
+            {
+              "id": "2002",
+              "timezone": "Pacific/Auckland",
+              "startdate": 1797598800,
+              "enddate": 1797624000,
+              "date": "2026-12-19",
+              "completed": true,
+              "data": {
+                "total_sleep_time": 25200
+              }
+            }
+          ],
+          "more": false
+        }
+      }
+    }
+  }
+]

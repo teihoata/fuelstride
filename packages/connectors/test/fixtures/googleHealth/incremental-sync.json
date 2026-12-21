@@ -1,0 +1,90 @@
+[
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints?filter=exercise.interval.civil_start_time%20%3E%3D%20%222026-12-20%22%20AND%20exercise.interval.civil_start_time%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:reconcile?filter=steps.interval.start_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20steps.interval.start_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints:reconcile?filter=sleep.interval.end_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20sleep.interval.end_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/heart-rate/dataPoints?filter=heart_rate.sample_time.physical_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20heart_rate.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints:reconcile?filter=daily_resting_heart_rate.date%20%3E%3D%20%222026-12-20%22%20AND%20daily_resting_heart_rate.date%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints:reconcile?filter=daily_heart_rate_variability.date%20%3E%3D%20%222026-12-20%22%20AND%20daily_heart_rate_variability.date%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/heart-rate-variability/dataPoints?filter=heart_rate_variability.sample_time.physical_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20heart_rate_variability.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/weight/dataPoints?filter=weight.sample_time.physical_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20weight.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/body-fat/dataPoints?filter=body_fat.sample_time.physical_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20body_fat.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/vo2-max/dataPoints?filter=vo2_max.sample_time.physical_time%20%3E%3D%20%222026-12-20T00%3A00%3A00Z%22%20AND%20vo2_max.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints:reconcile?filter=daily_vo2_max.date%20%3E%3D%20%222026-12-20%22%20AND%20daily_vo2_max.date%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": []
+      }
+    }
+  }
+]

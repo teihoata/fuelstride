@@ -22,3 +22,10 @@ Shared pieces:
   days back when `cursor` is `null`, and returns the UTC date as `nextCursor` so the current day is
   fetched again on the next sync and upserts stay idempotent. Record IDs are deterministic UUID v7
   values derived from `sourceRecordId`.
+
+- `withings/`: Withings Public API adapter (weight, fat percentage and mass, muscle mass, bone mass
+  via `value × 10^unit`, daily activity and sleep summaries, `action=requesttoken` token exchange,
+  rotating refresh tokens, signed revocation, notification subscriptions and webhook parsing).
+- `googleHealth/`: Google Health API v4 adapter (exercise, steps, sleep, heart rate, resting heart
+  rate, HRV, weight, body fat and VO2 max through `dataPoints` list and `:reconcile`), OAuth 2 with
+  PKCE, marked `operator_opt_in` by the core source policy.
