@@ -72,14 +72,25 @@ export async function matchWorkoutsToPlanned(
         asc(plannedWorkouts.dayPosition),
         asc(plannedWorkouts.id),
       );
-    const target = candidates.find((candidate) => sportFamily(candidate.sport) === family);
-    if (target === undefined) continue;
-
-    await db
-      .update(plannedWorkouts)
-      .set({ status: 'done', completedWorkoutId: workout.id, updatedAt: now })
-      .where(and(eq(plannedWorkouts.id, target.id), eq(plannedWorkouts.planId, plan.id)));
-    matched += 1;
+    for (const candidate of candidates) {
+      if (sportFamily(candidate.sport) !== family) continue;
+      const claimed = await db
+        .update(plannedWorkouts)
+        .set({ status: 'done', completedWorkoutId: workout.id, updatedAt: now })
+        .where(
+          and(
+            eq(plannedWorkouts.id, candidate.id),
+            eq(plannedWorkouts.planId, plan.id),
+            inArray(plannedWorkouts.status, ['planned', 'moved']),
+            isNull(plannedWorkouts.completedWorkoutId),
+          ),
+        )
+        .returning({ id: plannedWorkouts.id });
+      if (claimed.length > 0) {
+        matched += 1;
+        break;
+      }
+    }
   }
   return matched;
 }

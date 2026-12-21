@@ -10,7 +10,7 @@ import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
-import { goals, mealPlans, proposals, trainingPlans } from '../db/schema.js';
+import { goals, mealPlans, proposals, trainingPlans, users } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
@@ -74,6 +74,9 @@ export function registerProposalRoutes(
       const user = sessionUser(c);
       const at = now();
       const accepted = await db.transaction(async (tx) => {
+        // Serialize acceptance per user so two pending proposals accepted at once cannot both
+        // insert an active plan and trip the one-active-per-user unique index.
+        await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for('update');
         const proposalRows = await tx
           .select()
           .from(proposals)
