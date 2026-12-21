@@ -179,7 +179,13 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'One-time code sent if the address is registered',
       schema: OkResponseSchema,
     },
-    errors: ['validation_error', 'rate_limited', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'feature_unavailable',
+      'upstream_error',
+      'internal_error',
+    ],
   },
   {
     name: 'verify-otp',
@@ -207,7 +213,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'Rotated access and refresh tokens',
       schema: AuthTokensSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'unauthorized', 'rate_limited', 'internal_error'],
   },
   {
     name: 'logout',
@@ -221,7 +227,7 @@ export const ROUTES: readonly RouteDefinition[] = [
       description: 'Refresh token family revoked',
       schema: OkResponseSchema,
     },
-    errors: ['validation_error', 'unauthorized', 'internal_error'],
+    errors: ['validation_error', 'unauthorized', 'rate_limited', 'internal_error'],
   },
 
   // Account
