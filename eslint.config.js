@@ -52,10 +52,18 @@ export default tseslint.config(
   {
     files: ['packages/core/src/**/*.ts'],
     rules: {
-      'no-restricted-imports': restrictedImports(
-        'core is the base package: it must not import another workspace package, and it stays pure (no Node built-ins).',
-        ['@fuelstride/*', 'node:*'],
-      ),
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\.{1,2}(?:/|$)|zod(?:/|$))',
+              message:
+                'core is the pure base package: it may import only zod and its own relative modules.',
+            },
+          ],
+        },
+      ],
     },
   },
   {
