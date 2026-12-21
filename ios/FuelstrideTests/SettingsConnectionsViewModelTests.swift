@@ -237,6 +237,22 @@ import Testing
         #expect(model.isDisconnecting == nil)
     }
 
+    @Test func disconnectKeepsLocalStateWhenRefreshFails() async throws {
+        let service = fakeSettingsService()
+        let connected = try SettingsFixtures.makeConnection(provider: .oura, status: .connected)
+        service.connectionsResults = [.offline]
+        service.deleteConnectionResult = .success(EmptyResponse())
+        let model = makeModel(service: service, state: .content([connected], isStale: false))
+
+        await model.disconnect(provider: .oura)
+
+        #expect(service.deletedProviders == [.oura])
+        #expect(model.notice?.title == "Oura disconnected")
+        #expect(model.actionError == nil)
+        #expect(model.state.value?.first?.status == .disconnected)
+        #expect(model.state.value?.first?.provider == .oura)
+    }
+
     @Test func disconnectMapsErrors() async throws {
         let service = fakeSettingsService()
         let connected = try SettingsFixtures.makeConnection(provider: .oura, status: .connected)

@@ -173,11 +173,12 @@ final class SettingsConnectionsViewModel {
         let result = await services.deleteConnection(provider: provider)
         switch result {
         case .success:
+            markDisconnected(provider: provider)
             notice = SettingsNotice(
                 kind: .success,
                 title: "\(SettingsLabels.sourceName(provider)) disconnected"
             )
-            await reloadConnections()
+            await refreshAfterDisconnect()
         case .failure(let error):
             actionError = .api(error.code)
         case .offline:
@@ -304,16 +305,44 @@ final class SettingsConnectionsViewModel {
         }
     }
 
-    private func reloadConnections() async {
-        let result = await services.listConnections(query: PaginationQuery())
-        switch result {
-        case .success(let page):
-            let visible = Self.sorted(Self.visible(page.items))
-            state = visible.isEmpty ? .empty : .content(visible, isStale: false)
-        case .failure(let error):
-            actionError = .api(error.code)
-        case .offline:
-            actionError = .offline
+    private func markDisconnected(provider: SourceId) {
+        guard case .content(var connections, let isStale) = state else { return }
+        guard let index = connections.firstIndex(where: { $0.provider == provider }) else {
+            return
         }
+        if let copy = Self.disconnectedCopy(of: connections[index]) {
+            connections[index] = copy
+        } else {
+            connections.remove(at: index)
+        }
+        let visible = Self.sorted(Self.visible(connections))
+        state = visible.isEmpty ? .empty : .content(visible, isStale: isStale)
+    }
+
+    private static func disconnectedCopy(of connection: Connection) -> Connection? {
+        var object: [String: JSONValue] = [
+            "provider": .string(connection.provider.rawValue),
+            "status": .string(ConnectionStatus.disconnected.rawValue),
+            "available": .bool(connection.available),
+            "attribution": connection.attribution.map(JSONValue.string) ?? .null
+        ]
+        if let connectedAt = connection.connectedAt {
+            object["connectedAt"] = .string(connectedAt)
+        }
+        if let lastSyncedAt = connection.lastSyncedAt {
+            object["lastSyncedAt"] = .string(lastSyncedAt)
+        }
+        guard let data = try? JSONEncoder().encode(JSONValue.object(object)) else {
+            return nil
+        }
+        return try? StrictJSONDecoder().decode(Connection.self, from: data)
+    }
+
+    /// Refreshes the list after a disconnect, keeping the local state if the refresh fails.
+    private func refreshAfterDisconnect() async {
+        let result = await services.listConnections(query: PaginationQuery())
+        guard case .success(let page) = result else { return }
+        let visible = Self.sorted(Self.visible(page.items))
+        state = visible.isEmpty ? .empty : .content(visible, isStale: false)
     }
 }
