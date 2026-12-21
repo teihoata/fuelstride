@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "LargeClass")
+@file:Suppress("MagicNumber", "LargeClass", "LongMethod")
 
 package nz.fuelstride.core.health
 

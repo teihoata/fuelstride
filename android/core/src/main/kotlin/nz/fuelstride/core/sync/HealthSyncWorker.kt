@@ -4,6 +4,7 @@ package nz.fuelstride.core.sync
 
 import android.content.Context
 import androidx.work.BackoffPolicy
+import androidx.work.Configuration
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -17,16 +18,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** The app application exposes its sync engine to the WorkManager worker through this. */
-public interface HealthSyncHost {
+/**
+ * The app application exposes its sync engine to the WorkManager worker through this, and gives
+ * WorkManager its default configuration so it can initialise on demand.
+ */
+public interface HealthSyncHost : Configuration.Provider {
     public val healthSyncEngine: HealthSyncEngine
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
 }
 
 /** Runs one Health Connect sync in the background, retrying with WorkManager's backoff. */
-public class HealthSyncWorker(
-    appContext: Context,
-    params: WorkerParameters
-) : CoroutineWorker(appContext, params) {
+public class HealthSyncWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val host = applicationContext as? HealthSyncHost ?: return Result.failure()
         val result = host.healthSyncEngine.syncNow()

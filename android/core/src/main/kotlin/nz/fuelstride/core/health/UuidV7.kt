@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber")
+@file:Suppress("MagicNumber", "ComplexCondition")
 
 package nz.fuelstride.core.health
 
@@ -25,7 +25,7 @@ public object UuidV7 {
         random.nextBytes(bytes)
 
         val timestamp = timestampMillis and TIMESTAMP_MASK
-        val randomA = ((bytes[0].toLong() and BYTE_MASK) shl BYTE_SHIFT) or (bytes[1].toLong() and RANDOM_12_MASK)
+        val randomA = ((bytes[0].toLong() and RANDOM_12_MASK) shl BYTE_SHIFT) or (bytes[1].toLong() and BYTE_MASK)
         val msb = (timestamp shl 16) or VERSION_7 or randomA
 
         var lsb = ((VARIANT_BITS or (bytes[2].toInt() and VARIANT_MASK)).toLong()) shl 56

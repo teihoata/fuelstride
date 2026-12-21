@@ -1,4 +1,12 @@
-@file:Suppress("MagicNumber", "LongParameterList", "LongMethod", "CyclomaticComplexMethod", "ReturnCount")
+@file:Suppress(
+    "MagicNumber",
+    "LongParameterList",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "ReturnCount",
+    "TooManyFunctions",
+    "SwallowedException"
+)
 
 package nz.fuelstride.core.sync
 

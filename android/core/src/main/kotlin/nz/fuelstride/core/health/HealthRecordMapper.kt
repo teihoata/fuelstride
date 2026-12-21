@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "TooManyFunctions")
+@file:Suppress("MagicNumber", "TooManyFunctions", "ReturnCount")
 
 package nz.fuelstride.core.health
 
@@ -286,21 +286,17 @@ public class HealthRecordMapper(
         )
     }
 
-    private fun instantSample(
-        recordId: String,
-        type: MetricType,
-        value: Double,
-        time: String
-    ): MetricSample = MetricSample(
-        id = idGenerator(),
-        userId = userId,
-        source = SourceId.HEALTH_CONNECT,
-        sourceRecordId = recordId,
-        type = type,
-        value = value,
-        startTime = time,
-        endTime = time
-    )
+    private fun instantSample(recordId: String, type: MetricType, value: Double, time: String): MetricSample =
+        MetricSample(
+            id = idGenerator(),
+            userId = userId,
+            source = SourceId.HEALTH_CONNECT,
+            sourceRecordId = recordId,
+            type = type,
+            value = value,
+            startTime = time,
+            endTime = time
+        )
 
     private fun intervalSample(
         recordId: String,

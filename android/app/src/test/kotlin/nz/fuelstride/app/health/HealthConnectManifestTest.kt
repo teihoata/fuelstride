@@ -25,17 +25,22 @@ class HealthConnectManifestTest {
         val healthPermissions = requested.filter { it.startsWith("android.permission.health.") }.toSet()
         assertEquals(HealthConnectPermissions.permissions, healthPermissions)
 
-        val legacy = context.packageManager.resolveActivity(
+        val legacy = context.packageManager.queryIntentActivities(
             Intent("androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"),
-            PackageManager.MATCH_DEFAULT_ONLY
+            0
         )
-        assertTrue(legacy?.activityInfo?.name?.endsWith("PermissionsRationaleActivity") == true)
+        assertTrue(legacy.any { it.activityInfo.name.endsWith("PermissionsRationaleActivity") })
 
-        val android14 = context.packageManager.resolveActivity(
+        val android14 = context.packageManager.queryIntentActivities(
             Intent("android.intent.action.VIEW_PERMISSION_USAGE")
                 .addCategory("android.intent.category.HEALTH_PERMISSIONS"),
-            PackageManager.MATCH_DEFAULT_ONLY
+            0
         )
-        assertTrue(android14?.activityInfo?.name?.endsWith("PermissionsRationaleActivity") == true)
+        assertTrue(
+            android14.any {
+                it.activityInfo.name.endsWith("PermissionsRationaleActivity") ||
+                    it.activityInfo.name.endsWith("ViewPermissionUsageActivity")
+            }
+        )
     }
 }

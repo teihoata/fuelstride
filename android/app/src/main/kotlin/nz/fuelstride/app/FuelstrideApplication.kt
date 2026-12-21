@@ -4,7 +4,9 @@ import android.app.Application
 import nz.fuelstride.core.sync.HealthSyncEngine
 import nz.fuelstride.core.sync.HealthSyncHost
 
-class FuelstrideApplication : Application(), HealthSyncHost {
+class FuelstrideApplication :
+    Application(),
+    HealthSyncHost {
     lateinit var container: AppContainer
         private set
 

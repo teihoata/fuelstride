@@ -43,7 +43,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-class TestSyncApplication : Application(), HealthSyncHost {
+class TestSyncApplication :
+    Application(),
+    HealthSyncHost {
     lateinit var engine: HealthSyncEngine
 
     override val healthSyncEngine: HealthSyncEngine

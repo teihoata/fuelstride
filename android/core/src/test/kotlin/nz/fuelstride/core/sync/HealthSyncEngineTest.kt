@@ -40,6 +40,9 @@ import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.IngestBatchBody
 import nz.fuelstride.core.model.IngestRecordKind
+import nz.fuelstride.core.model.MetricSample
+import nz.fuelstride.core.model.MetricType
+import nz.fuelstride.core.model.SourceId
 import nz.fuelstride.core.network.ApiClient
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.testing.FakeAuthSession
@@ -280,10 +283,13 @@ class HealthSyncEngineTest {
         assertEquals(3, entries.size)
         assertEquals(3, entries.map { it.idempotencyKey }.distinct().size)
         val batches = entries.map { fixture.decodeBody(it) }
-        assertTrue(entries.all { entry ->
-            val batch = fixture.decodeBody(entry)
-            batch.workouts.orEmpty().size + batch.samples.orEmpty().size + batch.sleep.orEmpty().size in 1..500
-        })
+        assertTrue(
+            entries.all { entry ->
+                val batch = fixture.decodeBody(entry)
+                batch.workouts.orEmpty().size + batch.samples.orEmpty().size +
+                    batch.sleep.orEmpty().size in 1..500
+            }
+        )
         assertEquals(listOf(500, 500, 1), batches.map { it.samples.orEmpty().size })
     }
 
@@ -584,14 +590,13 @@ class HealthSyncEngineTest {
     }
 }
 
-private fun sampleWithId(id: String): nz.fuelstride.core.model.MetricSample =
-    nz.fuelstride.core.model.MetricSample(
-        id = "01936c8e-1c2a-7000-8000-000000000099",
-        userId = USER_ID,
-        source = nz.fuelstride.core.model.SourceId.HEALTH_CONNECT,
-        sourceRecordId = id,
-        type = nz.fuelstride.core.model.MetricType.STEPS,
-        value = 10.0,
-        startTime = "2026-12-20T00:00:00Z",
-        endTime = "2026-12-20T01:00:00Z"
-    )
+private fun sampleWithId(id: String): MetricSample = MetricSample(
+    id = "01936c8e-1c2a-7000-8000-000000000099",
+    userId = USER_ID,
+    source = SourceId.HEALTH_CONNECT,
+    sourceRecordId = id,
+    type = MetricType.STEPS,
+    value = 10.0,
+    startTime = "2026-12-20T00:00:00Z",
+    endTime = "2026-12-20T01:00:00Z"
+)

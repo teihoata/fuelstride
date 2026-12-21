@@ -1,3 +1,5 @@
+@file:Suppress("SwallowedException")
+
 package nz.fuelstride.core.sync
 
 import kotlinx.serialization.Serializable
@@ -7,15 +9,10 @@ import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.IngestRecordKind
 
 @Serializable
-internal data class HealthRecordIndexEntry(
-    val kind: IngestRecordKind,
-    val sourceRecordIds: List<String>
-)
+internal data class HealthRecordIndexEntry(val kind: IngestRecordKind, val sourceRecordIds: List<String>)
 
 @Serializable
-internal data class HealthRecordIndexDocument(
-    val entries: Map<String, HealthRecordIndexEntry> = emptyMap()
-)
+internal data class HealthRecordIndexDocument(val entries: Map<String, HealthRecordIndexEntry> = emptyMap())
 
 /**
  * Remembers which ingest kind and source record IDs came from each Health Connect record so a
