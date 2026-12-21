@@ -433,4 +433,49 @@ describe('SDK coach model and tool runner', () => {
     expect(model.model).toBe(DEFAULT_AI_MODEL);
     expect(model.effort).toBe('high');
   });
+
+  it('turns a throwing tool into an error tool result the model can answer from', async () => {
+    const { fetch, calls } = scriptedFetch((index) =>
+      index === 0
+        ? toolUseResponse('toolu_grocery', 'get_grocery_list', {})
+        : textResponse('I could not read your grocery list just now.'),
+    );
+    const agent = createCoachAgent({ apiKey: 'test-key', maxRetries: 0, fetch });
+    const turn = agent.stream({
+      port: fakePort({
+        getGroceryList: () => Promise.reject(new Error('Grocery store unavailable')),
+      }),
+      message: 'What is on my list?',
+      today: '2026-12-21',
+      newId: () => '01936c8e-1c2a-7000-8000-000000000023',
+    });
+    const events = await collectEvents(turn.events);
+    expect(events).toEqual([
+      {
+        type: 'tool_activity',
+        tool: 'get_grocery_list',
+        status: 'started',
+        summary: 'Looking at your grocery list',
+      },
+      {
+        type: 'tool_activity',
+        tool: 'get_grocery_list',
+        status: 'completed',
+        summary: 'Could not read your grocery list',
+      },
+      { type: 'text_delta', delta: 'I could not read your grocery list just now.' },
+      { type: 'done', messageId: '01936c8e-1c2a-7000-8000-000000000023' },
+    ]);
+    expect(calls).toHaveLength(2);
+    const messages = calls[1]!.body.messages as {
+      role: string;
+      content: { type: string; is_error?: boolean; content?: string }[];
+    }[];
+    expect(messages[2]?.content[0]).toMatchObject({
+      type: 'tool_result',
+      tool_use_id: 'toolu_grocery',
+      is_error: true,
+    });
+    expect(messages[2]?.content[0]?.content).toContain('Grocery store unavailable');
+  });
 });
