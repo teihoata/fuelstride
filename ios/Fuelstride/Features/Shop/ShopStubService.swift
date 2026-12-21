@@ -11,6 +11,7 @@ final class ShopStubService: ShopService {
     var pantryStates: [Loadable<[ShopPantryItem]>] = []
 
     var pendingOutbox: [OutboxItem] = []
+    var pendingOutboxReadError: Error?
     var flushHandler: () async -> OutboxFlushResult = {
         OutboxFlushResult(sent: 0, remaining: 0, stoppedOffline: false)
     }
@@ -104,8 +105,11 @@ final class ShopStubService: ShopService {
         return await flushHandler()
     }
 
-    func pendingOutboxItems() async -> [OutboxItem] {
-        pendingOutbox
+    func pendingOutboxItems() async throws -> [OutboxItem] {
+        if let pendingOutboxReadError {
+            throw pendingOutboxReadError
+        }
+        return pendingOutbox
     }
 
     func pantry() -> AsyncStream<Loadable<[ShopPantryItem]>> {
@@ -150,6 +154,10 @@ final class ShopStubService: ShopService {
             continuation.finish()
         }
     }
+}
+
+enum ShopStubError: Error {
+    case outboxReadFailed
 }
 
 /// Invented sample data for previews and view-model tests.

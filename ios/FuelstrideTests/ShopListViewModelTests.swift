@@ -204,6 +204,22 @@ import Testing
         #expect(model.pendingCount == 1)
     }
 
+    @Test func outboxReadFailureKeepsPendingEditsOnRefresh() async {
+        let stub = ShopStubService()
+        let model = await loadedModel(stub)
+        stub.updateItemHandler = { _, _, _ in .offline }
+        await model.toggle(itemID: ShopPreviewData.oatsID)
+        stub.pendingOutboxReadError = ShopStubError.outboxReadFailed
+        stub.flushHandler = {
+            OutboxFlushResult(sent: 0, remaining: 0, stoppedOffline: false)
+        }
+        stub.listStates = [.content(ShopPreviewData.list, isStale: false)]
+        await model.refresh()
+        #expect(model.state.value?.item(id: ShopPreviewData.oatsID)?.checked == true)
+        #expect(model.pendingEdits[ShopPreviewData.oatsID] == true)
+        #expect(model.pendingCount == 1)
+    }
+
     private func loadedModel(_ stub: ShopStubService) async -> ShopListViewModel {
         stub.listSummaryStates = [.content(ShopPreviewData.lists, isStale: false)]
         stub.listStates = [.content(ShopPreviewData.list, isStale: false)]

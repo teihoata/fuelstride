@@ -18,7 +18,7 @@ protocol ShopService: AnyObject {
     ) async -> APIResult<ShopItem>
     func updateList(id: String, body: GroceryListUpdateBody) async -> APIResult<ShopListData>
     func flushOutbox() async -> OutboxFlushResult
-    func pendingOutboxItems() async -> [OutboxItem]
+    func pendingOutboxItems() async throws -> [OutboxItem]
 
     func pantry() -> AsyncStream<Loadable<[ShopPantryItem]>>
     func createPantryItem(_ body: PantryItemCreateBody) async -> APIResult<ShopPantryItem>

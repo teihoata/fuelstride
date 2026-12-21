@@ -134,7 +134,12 @@ extension ShopListViewModel {
     // MARK: - Offline merge
 
     private func reconcilePendingFromOutbox() async {
-        let items = await service.pendingOutboxItems()
+        let items: [OutboxItem]
+        do {
+            items = try await service.pendingOutboxItems()
+        } catch {
+            return
+        }
         var edits: [String: Bool] = [:]
         for item in items {
             guard let edit = Self.pendingEdit(from: item, listID: listID) else { continue }
@@ -151,7 +156,11 @@ extension ShopListViewModel {
     private func flushPending() async {
         let result = await service.flushOutbox()
         if result.remaining == 0 {
-            pendingEdits = [:]
+            if result.sent > 0 {
+                pendingEdits = [:]
+            } else if (try? await service.pendingOutboxItems()) != nil {
+                await reconcilePendingFromOutbox()
+            }
         } else {
             await reconcilePendingFromOutbox()
         }

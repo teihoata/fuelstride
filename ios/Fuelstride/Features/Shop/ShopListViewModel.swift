@@ -211,9 +211,22 @@ final class ShopListViewModel {
         busyItemIDs.remove(itemID)
         switch result {
         case .success:
-            notice = ShopNotice(kind: .success, title: "Added \(item.name) to your pantry")
+            let pantryNotice = ShopNotice(
+                kind: .success,
+                title: "Added \(item.name) to your pantry"
+            )
+            notice = pantryNotice
             if !item.checked {
                 await toggle(itemID: itemID)
+                if let tickNotice = notice, tickNotice != pantryNotice {
+                    notice = ShopNotice(
+                        kind: tickNotice.kind,
+                        title: pantryNotice.title,
+                        message: tickNotice.message
+                    )
+                } else {
+                    notice = pantryNotice
+                }
             }
         case .offline:
             notice = ShopNotice(

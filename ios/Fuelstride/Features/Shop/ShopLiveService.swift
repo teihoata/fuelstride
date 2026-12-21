@@ -68,8 +68,8 @@ final class LiveShopService: ShopService {
         await repository.flushOutbox()
     }
 
-    func pendingOutboxItems() async -> [OutboxItem] {
-        (try? await outbox.items()) ?? []
+    func pendingOutboxItems() async throws -> [OutboxItem] {
+        try await outbox.items()
     }
 
     func pantry() -> AsyncStream<Loadable<[ShopPantryItem]>> {

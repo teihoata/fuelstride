@@ -81,6 +81,27 @@ import Testing
         #expect(model.notice?.kind == .warning)
     }
 
+    @Test func alreadyHaveOfflineTickKeepsPantryConfirmation() async {
+        let stub = ShopStubService()
+        let model = await loadedModel(stub)
+        let pantryItem = ShopPantryItem(
+            id: "pantry-new",
+            name: "Rolled oats",
+            quantity: 500,
+            unit: .gram,
+            expiresOn: nil
+        )
+        stub.createPantryHandler = { _ in .success(pantryItem) }
+        stub.updateItemHandler = { _, _, _ in .offline }
+        await model.alreadyHave(itemID: ShopPreviewData.oatsID)
+        #expect(stub.createPantryCalls.count == 1)
+        #expect(stub.updateItemCalls.first?.body.checked == true)
+        #expect(model.state.value?.item(id: ShopPreviewData.oatsID)?.checked == true)
+        #expect(model.notice?.title == "Added Rolled oats to your pantry")
+        #expect(model.notice?.kind == .warning)
+        #expect(model.notice?.message?.contains("sync") == true)
+    }
+
     @Test func alreadyHaveFailureShowsError() async {
         let stub = ShopStubService()
         let model = await loadedModel(stub)
