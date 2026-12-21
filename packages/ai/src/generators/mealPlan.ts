@@ -1,4 +1,10 @@
-import { validateMealPlan, type MealPlan, type MealPlanViolation } from '@fuelstride/core';
+import {
+  addDays,
+  eachLocalDate,
+  validateMealPlan,
+  type MealPlan,
+  type MealPlanViolation,
+} from '@fuelstride/core';
 
 import type { AiClient, AiMessage } from '../client.js';
 import { MealPlanDraftSchema, type MealPlanDraft } from '../drafts.js';
@@ -14,6 +20,12 @@ import {
 
 /** Enough for a seven-day plan with adaptive thinking, streamed to avoid long-request limits. */
 export const MEAL_PLAN_MAX_TOKENS = 24_000;
+
+export type MealPlanGuardrailViolation =
+  | MealPlanViolation
+  | { type: 'missing_day'; date: string }
+  | { type: 'duplicate_day'; date: string }
+  | { type: 'unexpected_day'; date: string };
 
 function userMessage(input: MealPlanInput): AiMessage {
   const context = {
@@ -54,15 +66,50 @@ function buildPlan(draft: MealPlanDraft, input: MealPlanInput, newId: () => stri
   };
 }
 
+function mealPlanWeekViolations(
+  plan: MealPlan,
+  input: MealPlanInput,
+): MealPlanGuardrailViolation[] {
+  const expectedDates = eachLocalDate(input.weekStart, addDays(input.weekStart, 6));
+  const expectedSet = new Set(expectedDates);
+  const counts = new Map<string, number>();
+  for (const day of plan.days) {
+    counts.set(day.date, (counts.get(day.date) ?? 0) + 1);
+  }
+  const violations: MealPlanGuardrailViolation[] = [];
+  for (const date of expectedDates) {
+    const count = counts.get(date) ?? 0;
+    if (count === 0) {
+      violations.push({ type: 'missing_day', date });
+    } else if (count > 1) {
+      violations.push({ type: 'duplicate_day', date });
+    }
+  }
+  for (const date of counts.keys()) {
+    if (!expectedSet.has(date)) {
+      violations.push({ type: 'unexpected_day', date });
+    }
+  }
+  return violations;
+}
+
+function mealPlanViolations(plan: MealPlan, input: MealPlanInput): MealPlanGuardrailViolation[] {
+  return [
+    ...validateMealPlan(plan, input.targets, input.profile.dietary, input.recipes),
+    ...mealPlanWeekViolations(plan, input),
+  ];
+}
+
 /**
  * Generate a seven-day meal plan with one structured-output call, validate it with the core
- * `validateMealPlan`, and if it has violations send them back for one repair attempt.
+ * `validateMealPlan` plus the rule that the plan covers each date of the requested week exactly
+ * once, and if it has violations send them back for one repair attempt.
  */
 export async function generateMealPlan(
   client: AiClient,
   input: MealPlanInput,
   options: GeneratorRunOptions = {},
-): Promise<GenerationResult<MealPlan, MealPlanViolation>> {
+): Promise<GenerationResult<MealPlan, MealPlanGuardrailViolation>> {
   const context = resolveRunContext(options);
   const system = MEAL_PLAN_SYSTEM_PROMPT;
   const schema = MealPlanDraftSchema;
@@ -79,12 +126,7 @@ export async function generateMealPlan(
     return failureFromCall(firstCall);
   }
   const firstPlan = buildPlan(firstCall.value, input, context.newId);
-  const firstViolations = validateMealPlan(
-    firstPlan,
-    input.targets,
-    input.profile.dietary,
-    input.recipes,
-  );
+  const firstViolations = mealPlanViolations(firstPlan, input);
   if (firstViolations.length === 0) {
     return { ok: true, value: firstPlan, model: client.model, repaired: false };
   }
@@ -99,12 +141,7 @@ export async function generateMealPlan(
     return failureFromCall(repairCall);
   }
   const repairedPlan = buildPlan(repairCall.value, input, context.newId);
-  const secondViolations = validateMealPlan(
-    repairedPlan,
-    input.targets,
-    input.profile.dietary,
-    input.recipes,
-  );
+  const secondViolations = mealPlanViolations(repairedPlan, input);
   if (secondViolations.length === 0) {
     return { ok: true, value: repairedPlan, model: client.model, repaired: true };
   }

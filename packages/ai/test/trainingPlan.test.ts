@@ -14,6 +14,7 @@ import {
   USER_ID,
   validTrainingDraft,
   violatingTrainingDraft,
+  wrongShapeTrainingDraft,
 } from './fixtures.js';
 
 const NOW = new Date('2026-12-20T09:00:00Z');
@@ -95,6 +96,25 @@ describe('generateTrainingPlan', () => {
     expect(typeof repairText.content === 'string' && repairText.content).toContain(
       'hard_sessions_back_to_back',
     );
+  });
+
+  it('sends a wrong week count or date outside its week back for a repair', async () => {
+    const client = createFakeAiClient({
+      responses: [
+        { type: 'output', output: wrongShapeTrainingDraft },
+        { type: 'output', output: validTrainingDraft },
+      ],
+    });
+    const result = await generateTrainingPlan(client, await input(), { now: NOW });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.repaired).toBe(true);
+    expect(client.requests).toHaveLength(2);
+    const repair = client.requests[1]!;
+    const repairText = repair.messages[2]!;
+    const content = typeof repairText.content === 'string' ? repairText.content : '';
+    expect(content).toContain('week_count_mismatch');
+    expect(content).toContain('workout_date_outside_week');
   });
 
   it('returns a typed failure with violations when the repair still fails', async () => {

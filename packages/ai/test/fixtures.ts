@@ -94,24 +94,24 @@ export const trainingSummary: CoachTrainingSummary = {
   readiness,
 };
 
-export const validTrainingDraft = {
-  weeks: [
+const validTrainingWeek = {
+  focus: 'Base building',
+  plannedLoad: 80,
+  days: [
     {
-      focus: 'Base building',
-      plannedLoad: 80,
-      days: [
-        {
-          date: '2026-12-21',
-          sport: 'run',
-          title: 'Easy run',
-          purpose: 'Build an aerobic base',
-          durationMin: 50,
-          intensity: 'easy',
-          steps: [{ description: 'Steady easy running', durationMin: 40 }],
-        },
-      ],
+      date: '2026-12-21',
+      sport: 'run',
+      title: 'Easy run',
+      purpose: 'Build an aerobic base',
+      durationMin: 50,
+      intensity: 'easy',
+      steps: [{ description: 'Steady easy running', durationMin: 40 }],
     },
   ],
+};
+
+export const validTrainingDraft = {
+  weeks: [validTrainingWeek],
   rationale: 'One easy run to start the week, with plenty of recovery.',
 };
 
@@ -145,22 +145,58 @@ export const violatingTrainingDraft = {
   rationale: 'Two hard days in a row.',
 };
 
+const mealPlanDates = [
+  '2026-12-21',
+  '2026-12-22',
+  '2026-12-23',
+  '2026-12-24',
+  '2026-12-25',
+  '2026-12-26',
+  '2026-12-27',
+];
+
 export const validMealDraft = {
-  days: [
-    {
-      date: '2026-12-21',
-      meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }],
-    },
-  ],
+  days: mealPlanDates.map((date) => ({
+    date,
+    meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }],
+  })),
 };
 
 export const unknownRecipeMealDraft = {
+  days: mealPlanDates.map((date) => ({
+    date,
+    meals: [{ slot: 'breakfast', recipeId: UNKNOWN_RECIPE_ID, servings: 1 }],
+  })),
+};
+
+export const incompleteMealDraft = {
   days: [
+    { date: '2026-12-21', meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }] },
+    { date: '2026-12-21', meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }] },
+    { date: '2026-12-28', meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }] },
+  ],
+};
+
+export const wrongShapeTrainingDraft = {
+  weeks: [
+    validTrainingWeek,
     {
-      date: '2026-12-21',
-      meals: [{ slot: 'breakfast', recipeId: UNKNOWN_RECIPE_ID, servings: 1 }],
+      focus: 'Extra week',
+      plannedLoad: 85,
+      days: [
+        {
+          date: '2027-01-05',
+          sport: 'run',
+          title: 'Outside its week',
+          purpose: 'Show the date check',
+          durationMin: 30,
+          intensity: 'easy',
+          steps: [{ description: 'Easy run', durationMin: 20 }],
+        },
+      ],
     },
   ],
+  rationale: 'Wrong number of weeks and a date outside its week.',
 };
 
 export const validReceiptDraft = {

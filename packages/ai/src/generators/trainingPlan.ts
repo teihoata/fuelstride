@@ -1,4 +1,5 @@
 import {
+  addDays,
   validateTrainingPlan,
   type Goal,
   type PlannedWorkout,
@@ -20,6 +21,17 @@ import {
 
 /** Enough for a multi-week plan with adaptive thinking, streamed to avoid long-request limits. */
 export const TRAINING_PLAN_MAX_TOKENS = 32_000;
+
+export type TrainingPlanGuardrailViolation =
+  | TrainingPlanViolation
+  | { code: 'week_count_mismatch'; expectedWeeks: number; actualWeeks: number }
+  | {
+      code: 'workout_date_outside_week';
+      week: number;
+      date: string;
+      weekStart: string;
+      weekEnd: string;
+    };
 
 function userMessage(input: TrainingPlanInput): AiMessage {
   const context = {
@@ -102,9 +114,51 @@ function buildPlan(
   };
 }
 
+function trainingPlanStructureViolations(
+  plan: TrainingPlan,
+  input: TrainingPlanInput,
+): TrainingPlanGuardrailViolation[] {
+  const violations: TrainingPlanGuardrailViolation[] = [];
+  if (plan.weeks.length !== input.weeks) {
+    violations.push({
+      code: 'week_count_mismatch',
+      expectedWeeks: input.weeks,
+      actualWeeks: plan.weeks.length,
+    });
+  }
+  plan.weeks.forEach((week, index) => {
+    const weekStart = addDays(input.startDate, index * 7);
+    const weekEnd = addDays(weekStart, 6);
+    for (const workout of week.days) {
+      if (workout.date < weekStart || workout.date > weekEnd) {
+        violations.push({
+          code: 'workout_date_outside_week',
+          week: index,
+          date: workout.date,
+          weekStart,
+          weekEnd,
+        });
+      }
+    }
+  });
+  return violations;
+}
+
+function trainingPlanViolations(
+  plan: TrainingPlan,
+  input: TrainingPlanInput,
+  goal: Goal,
+): TrainingPlanGuardrailViolation[] {
+  return [
+    ...validateTrainingPlan(plan, goal, input.history),
+    ...trainingPlanStructureViolations(plan, input),
+  ];
+}
+
 /**
  * Generate a training plan with one structured-output call, validate it with the core
- * `validateTrainingPlan`, and if it has violations send them back for one repair attempt. A plan
+ * `validateTrainingPlan` plus the plan-shape checks (requested week count and workout dates
+ * within their week), and if it has violations send them back for one repair attempt. A plan
  * that still fails returns a typed `guardrail_violations` failure; the plan is never accepted as
  * a proposal until it passes.
  */
@@ -112,7 +166,7 @@ export async function generateTrainingPlan(
   client: AiClient,
   input: TrainingPlanInput,
   options: GeneratorRunOptions = {},
-): Promise<GenerationResult<TrainingPlan, TrainingPlanViolation>> {
+): Promise<GenerationResult<TrainingPlan, TrainingPlanGuardrailViolation>> {
   const context = resolveRunContext(options);
   const system = TRAINING_PLAN_SYSTEM_PROMPT;
   const schema = TrainingPlanDraftSchema;
@@ -130,7 +184,7 @@ export async function generateTrainingPlan(
     return failureFromCall(firstCall);
   }
   const firstPlan = buildPlan(firstCall.value, input, client.model, context.nowIso, context.newId);
-  const firstViolations = validateTrainingPlan(firstPlan, goal, input.history);
+  const firstViolations = trainingPlanViolations(firstPlan, input, goal);
   if (firstViolations.length === 0) {
     return { ok: true, value: firstPlan, model: client.model, repaired: false };
   }
@@ -151,7 +205,7 @@ export async function generateTrainingPlan(
     context.nowIso,
     context.newId,
   );
-  const secondViolations = validateTrainingPlan(repairedPlan, goal, input.history);
+  const secondViolations = trainingPlanViolations(repairedPlan, input, goal);
   if (secondViolations.length === 0) {
     return { ok: true, value: repairedPlan, model: client.model, repaired: true };
   }

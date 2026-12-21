@@ -10,6 +10,7 @@ import {
 import { createFakeAiClient } from '../src/testing/index.js';
 import {
   fakePort,
+  incompleteMealDraft,
   RECIPE_ID,
   unknownRecipeMealDraft,
   USER_ID,
@@ -39,13 +40,13 @@ describe('generateMealPlan', () => {
       userId: USER_ID,
       weekStart: '2026-12-21',
       status: 'proposed',
-      days: [
-        {
-          date: '2026-12-21',
-          meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }],
-        },
-      ],
     });
+    expect(plan.days).toHaveLength(7);
+    expect(plan.days[0]).toEqual({
+      date: '2026-12-21',
+      meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }],
+    });
+    expect(plan.days[6]!.date).toBe('2026-12-27');
     expect(client.requests).toHaveLength(1);
     const request = client.requests[0]!;
     expect(request.system).toBe(MEAL_PLAN_SYSTEM_PROMPT);
@@ -161,6 +162,26 @@ describe('generateMealPlan', () => {
       code: 'upstream_error',
       message: 'Connection reset',
     });
+  });
+
+  it('sends missing, duplicate and extra days back for a repair', async () => {
+    const client = createFakeAiClient({
+      responses: [
+        { type: 'output', output: incompleteMealDraft },
+        { type: 'output', output: validMealDraft },
+      ],
+    });
+    const result = await generateMealPlan(client, await input(), { now: NOW });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.repaired).toBe(true);
+    expect(client.requests).toHaveLength(2);
+    const repair = client.requests[1]!;
+    const repairText = repair.messages[2]!;
+    const content = typeof repairText.content === 'string' ? repairText.content : '';
+    expect(content).toContain('missing_day');
+    expect(content).toContain('duplicate_day');
+    expect(content).toContain('unexpected_day');
   });
 
   it('returns the repair call failure when the repair call itself fails', async () => {
