@@ -103,7 +103,7 @@ struct ShopPantryScreen: View {
                 itemToDelete = nil
             }
         } message: {
-            Text("It will no longer be left off your grocery lists.")
+            SwiftUI.Text("It will no longer be left off your grocery lists.")
         }
         .fuelstrideSensoryFeedback(.warning, trigger: deleteConfirmTrigger)
     }
