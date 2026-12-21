@@ -115,7 +115,7 @@ class SignInViewModel(
         progressRepository.update { it.copy(email = email) }
         mutableState.value = current.copy(
             email = email,
-            phase = SignInPhase.EMAIL,
+            phase = current.phase,
             emailError = null,
             errorMessage = null,
             isLoading = true

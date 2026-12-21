@@ -54,15 +54,15 @@ class AiConsentViewModel(
 
     val state: StateFlow<AiConsentUiState> = mutableState.asStateFlow()
 
-    init {
-        loadOptions()
-    }
-
     fun toggle(source: SourceId, checked: Boolean) {
         val current = mutableState.value
         val next = if (checked) current.selected + source else current.selected - source
         mutableState.value = current.copy(selected = next, errorMessage = null)
         progressRepository.update { it.copy(aiSources = next, aiSourcesTouched = true) }
+    }
+
+    fun refreshOptions() {
+        loadOptions()
     }
 
     fun retryOptions() {

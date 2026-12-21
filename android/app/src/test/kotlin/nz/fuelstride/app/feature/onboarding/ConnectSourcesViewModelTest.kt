@@ -24,7 +24,7 @@ class ConnectSourcesViewModelTest {
     private val healthReader = FakeHealthReader()
 
     private fun viewModel(onNext: () -> Unit = {}): ConnectSourcesViewModel =
-        ConnectSourcesViewModel(gateway, healthReader, onNext)
+        ConnectSourcesViewModel(gateway, healthReader, onNext, encodingDispatcher = mainDispatcherRule.dispatcher)
 
     @Test
     fun loadsHealthAndOnlyAvailableCloudProviders() {

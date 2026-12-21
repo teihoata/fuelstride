@@ -222,6 +222,9 @@ fun OnboardingFlow(dependencies: OnboardingDependencies, onFinished: () -> Unit)
                 }
             )
             val state by aiConsent.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) {
+                aiConsent.refreshOptions()
+            }
             AiConsentScreen(
                 state = state,
                 onToggle = aiConsent::toggle,

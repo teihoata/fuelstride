@@ -25,7 +25,8 @@ class AiConsentViewModelTest {
     private val repository: OnboardingProgressRepository = testRepo.first
     private val store: FakeProgressStore = testRepo.second
 
-    private fun viewModel(onNext: () -> Unit = {}): AiConsentViewModel = AiConsentViewModel(gateway, repository, onNext)
+    private fun viewModel(onNext: () -> Unit = {}): AiConsentViewModel =
+        AiConsentViewModel(gateway, repository, onNext).also { it.refreshOptions() }
 
     private fun withConnectedCloud() {
         gateway.connectionsHandler = {
@@ -89,8 +90,41 @@ class AiConsentViewModelTest {
         viewModel.toggle(SourceId.FILE_IMPORT, false)
 
         val resumed = AiConsentViewModel(gateway, repository) {}
+        resumed.refreshOptions()
 
         assertTrue(resumed.state.value.selected.isEmpty())
+    }
+
+    @Test
+    fun refreshOptionsPicksUpAProviderConnectedAfterTheFirstLook() {
+        val viewModel = viewModel()
+        assertEquals(
+            listOf(SourceId.HEALTH_CONNECT, SourceId.FILE_IMPORT),
+            viewModel.state.value.options.map { it.source }
+        )
+
+        gateway.connectionsHandler = {
+            ApiResult.Success(listOf(connection(SourceId.WHOOP)))
+        }
+        viewModel.refreshOptions()
+
+        assertEquals(
+            listOf(SourceId.HEALTH_CONNECT, SourceId.FILE_IMPORT, SourceId.WHOOP),
+            viewModel.state.value.options.map { it.source }
+        )
+        assertTrue(SourceId.WHOOP in viewModel.state.value.selected)
+    }
+
+    @Test
+    fun refreshOptionsKeepsThePersonsChoices() {
+        val viewModel = viewModel()
+        viewModel.toggle(SourceId.FILE_IMPORT, false)
+        gateway.connectionsHandler = {
+            ApiResult.Success(listOf(connection(SourceId.WHOOP)))
+        }
+        viewModel.refreshOptions()
+
+        assertEquals(setOf(SourceId.HEALTH_CONNECT, SourceId.WHOOP), viewModel.state.value.selected)
     }
 
     @Test

@@ -5,10 +5,13 @@ package nz.fuelstride.app.feature.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.Base64
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionStatus
 import nz.fuelstride.core.model.ImportFormat
@@ -84,7 +87,8 @@ internal fun providerLabel(source: SourceId): String = when (source) {
 class ConnectSourcesViewModel(
     private val gateway: OnboardingGateway,
     private val healthReader: HealthConnectPermissionReader,
-    private val onNext: () -> Unit
+    private val onNext: () -> Unit,
+    private val encodingDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ConnectSourcesUiState())
 
@@ -175,7 +179,9 @@ class ConnectSourcesViewModel(
             importError = null
         )
         viewModelScope.launch {
-            val encoded = Base64.getEncoder().encodeToString(content)
+            val encoded = withContext(encodingDispatcher) {
+                Base64.getEncoder().encodeToString(content)
+            }
             when (val result = gateway.importFile(filename, format, encoded)) {
                 is ApiResult.Success -> mutableState.value = mutableState.value.copy(
                     importState = ImportState.Started(filename)

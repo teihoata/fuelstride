@@ -108,6 +108,28 @@ class FirstPlanViewModelTest {
     }
 
     @Test
+    fun changingTheGoalOrConsentAfterwardsUpdatesTheStep() {
+        val (repository, _) = testRepository(readyProgress())
+        val viewModel = FirstPlanViewModel(gateway, repository) {}
+
+        repository.update {
+            it.copy(goalId = "goal-2", goalTitle = "Cycle Taupo", aiConsentOn = false)
+        }
+        mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Cycle Taupo", viewModel.state.value.goalTitle)
+        assertFalse(viewModel.state.value.aiConsentOn)
+        viewModel.generate()
+        assertTrue(gateway.generatePlanCalls.isEmpty())
+
+        repository.update { it.copy(aiConsentOn = true) }
+        mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+        viewModel.generate()
+
+        assertEquals(listOf("goal-2"), gateway.generatePlanCalls)
+    }
+
+    @Test
     fun finishLeavesOnboarding() {
         val (repository, _) = testRepository(readyProgress())
         var finished = 0

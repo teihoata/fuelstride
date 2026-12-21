@@ -167,6 +167,18 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun failedResendStaysOnTheCodeStep() {
+        val viewModel = signedInToCodePhase()
+        gateway.requestOtpHandler = { ApiResult.Offline }
+
+        viewModel.resendCode()
+
+        assertEquals(SignInPhase.CODE, viewModel.state.value.phase)
+        assertTrue(viewModel.state.value.errorMessage.orEmpty().contains("offline", ignoreCase = true))
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
     fun backToEmailClearsTheCode() {
         val viewModel = signedInToCodePhase()
         viewModel.onCodeChange("482913")
