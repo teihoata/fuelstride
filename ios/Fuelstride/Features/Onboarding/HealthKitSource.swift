@@ -10,11 +10,11 @@ final class HealthKitSource: HealthSource, @unchecked Sendable {
         guard HKHealthStore.isHealthDataAvailable() else {
             return .unavailable
         }
-        let granted = try await store.requestAuthorization(
+        try await store.requestAuthorization(
             toShare: Set<HKSampleType>(),
             read: Self.readTypes
         )
-        return granted ? .allowed : .declined
+        return .allowed
     }
 
     private static var readTypes: Set<HKObjectType> {
