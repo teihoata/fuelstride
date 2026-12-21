@@ -7,6 +7,7 @@ import {
   isProviderConfigured,
   listProviders,
   type ProviderAdapterConfig,
+  type ProviderId,
 } from '../src/index.js';
 
 const baseConfig: ProviderAdapterConfig = {
@@ -29,6 +30,10 @@ describe('provider registry', () => {
       WITHINGS_CLIENT_SECRET: 'withings-secret',
       GOOGLE_HEALTH_CLIENT_ID: 'google-id',
       GOOGLE_HEALTH_CLIENT_SECRET: 'google-secret',
+      GARMIN_CLIENT_ID: 'garmin-id',
+      GARMIN_CLIENT_SECRET: 'garmin-secret',
+      STRAVA_CLIENT_ID: 'strava-id',
+      STRAVA_CLIENT_SECRET: 'strava-secret',
     });
     expect(providers.map((provider) => provider.id)).toEqual([
       'oura',
@@ -36,6 +41,8 @@ describe('provider registry', () => {
       'polar',
       'withings',
       'google_health',
+      'garmin',
+      'strava',
     ]);
     for (const provider of providers) {
       expect(provider.policy).toEqual(policyFor(provider.id));
@@ -65,6 +72,19 @@ describe('provider registry', () => {
       'GOOGLE_HEALTH_CLIENT_SECRET',
     ]);
     expect(googleHealth?.policy.availability).toBe('operator_opt_in');
+    const garmin = providers.find((provider) => provider.id === 'garmin');
+    expect(garmin?.displayName).toBe('Garmin');
+    expect(garmin?.envKeys).toEqual(['GARMIN_CLIENT_ID', 'GARMIN_CLIENT_SECRET']);
+    expect(garmin?.policy.availability).toBe('operator_opt_in');
+    const strava = providers.find((provider) => provider.id === 'strava');
+    expect(strava?.displayName).toBe('Strava');
+    expect(strava?.envKeys).toEqual(['STRAVA_CLIENT_ID', 'STRAVA_CLIENT_SECRET']);
+    expect(strava?.policy).toMatchObject({
+      aiUse: 'forbidden',
+      externalAgents: false,
+      maxRetentionDays: 7,
+      availability: 'operator_opt_in',
+    });
   });
 
   it('reports missing and blank env keys without exposing values', () => {
@@ -91,7 +111,13 @@ describe('provider registry', () => {
       'GOOGLE_HEALTH_CLIENT_ID',
       'GOOGLE_HEALTH_CLIENT_SECRET',
     ]);
-    expect(listProviders()).toHaveLength(5);
+    const garmin = providers.find((provider) => provider.id === 'garmin');
+    expect(garmin?.envKeysSet).toBe(false);
+    expect(garmin?.missingEnvKeys).toEqual(['GARMIN_CLIENT_ID', 'GARMIN_CLIENT_SECRET']);
+    const strava = providers.find((provider) => provider.id === 'strava');
+    expect(strava?.envKeysSet).toBe(false);
+    expect(strava?.missingEnvKeys).toEqual(['STRAVA_CLIENT_ID', 'STRAVA_CLIENT_SECRET']);
+    expect(listProviders()).toHaveLength(7);
   });
 
   it('checks whether a provider is configured', () => {
@@ -132,6 +158,18 @@ describe('provider registry', () => {
         GOOGLE_HEALTH_CLIENT_SECRET: 'client-secret',
       }),
     ).toBe(true);
+    expect(
+      isProviderConfigured('garmin', {
+        GARMIN_CLIENT_ID: 'garmin-client',
+        GARMIN_CLIENT_SECRET: 'garmin-secret',
+      }),
+    ).toBe(true);
+    expect(
+      isProviderConfigured('strava', {
+        STRAVA_CLIENT_ID: 'strava-client',
+        STRAVA_CLIENT_SECRET: 'strava-secret',
+      }),
+    ).toBe(true);
     expect(isProviderConfigured('oura', {})).toBe(false);
     expect(isProviderConfigured('whoop', {})).toBe(false);
     expect(isProviderConfigured('polar', {})).toBe(false);
@@ -158,9 +196,17 @@ describe('provider registry', () => {
     const googleHealth = createRegisteredAdapter('google_health', baseConfig);
     expect(googleHealth.id).toBe('google_health');
     expect(googleHealth.displayName).toBe('Google Health');
-    expect(() => createRegisteredAdapter('strava', baseConfig)).toThrow(ConnectorError);
+    const garmin = createRegisteredAdapter('garmin', baseConfig);
+    expect(garmin.id).toBe('garmin');
+    expect(garmin.displayName).toBe('Garmin');
+    const strava = createRegisteredAdapter('strava', baseConfig);
+    expect(strava.id).toBe('strava');
+    expect(strava.displayName).toBe('Strava');
+    expect(() => createRegisteredAdapter('unknown' as ProviderId, baseConfig)).toThrow(
+      ConnectorError,
+    );
     try {
-      createRegisteredAdapter('strava', baseConfig);
+      createRegisteredAdapter('unknown' as ProviderId, baseConfig);
     } catch (error) {
       expect(error).toBeInstanceOf(ConnectorError);
       expect((error as ConnectorError).code).toBe('missing_configuration');

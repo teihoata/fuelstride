@@ -16,7 +16,7 @@ export interface OAuthTokens {
   accessToken: string;
   /** Oura and Withings rotate this on every refresh; always replace the stored value. */
   refreshToken?: string;
-  /** Provider-side user identifier when the provider returns one (Withings `userid`, Polar `x_user_id`). */
+  /** Provider-side user identifier when the provider returns one (Withings `userid`, Polar `x_user_id`, Strava athlete id, Garmin API user id). */
   providerUserId?: string;
   tokenType: string;
   /** ISO 8601 UTC timestamp; absent when the provider does not say. */

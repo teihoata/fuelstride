@@ -1,0 +1,200 @@
+[
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/activities?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": [
+        {
+          "userId": "garmin-user-1",
+          "activityId": 1001,
+          "activityName": "Morning Run",
+          "activityType": "RUNNING",
+          "startTimeInSeconds": 1797786000,
+          "durationInSeconds": 3000,
+          "movingDurationInSeconds": 2950,
+          "distanceInMeters": 10000,
+          "totalElevationGainInMeters": 120,
+          "activeKilocalories": 350,
+          "averageHeartRateInBeatsPerMinute": 152,
+          "maxHeartRateInBeatsPerMinute": 178,
+          "averageRunCadenceInStepsPerMinute": 176,
+          "avgPowerInWatts": 250,
+          "normalizedPowerInWatts": 265,
+          "deviceName": "Forerunner 965"
+        },
+        {
+          "userId": "garmin-user-1",
+          "activityId": "1002",
+          "activityName": "   ",
+          "sportType": "VIRTUAL_CYCLING",
+          "startTimeInSeconds": 1797793200,
+          "durationInSeconds": 1800,
+          "elevationGainInMeters": 0,
+          "averageBikingCadenceInRevPerMinute": 90,
+          "averagePowerInWatts": 200,
+          "normPowerInWatts": 210
+        },
+        {
+          "userId": "garmin-user-1",
+          "activityId": 1003,
+          "activityName": null,
+          "activityType": "MYSTERY_SPORT",
+          "startTimeInSeconds": 1797804000,
+          "durationInSeconds": 600
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/dailies?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": {
+        "dailies": [
+          {
+            "userId": "garmin-user-1",
+            "summaryId": "daily-1",
+            "calendarDate": "2026-12-20",
+            "startTimeInSeconds": 1797786000,
+            "durationInSeconds": 86400,
+            "steps": 8420,
+            "activeKilocalories": 420,
+            "bmrKilocalories": 1500,
+            "restingHeartRateInBeatsPerMinute": 48,
+            "averageSpo2": 96.4,
+            "averageWakingRespirationValue": 14.5,
+            "bodyBatteryMostRecentValue": 72,
+            "averageStressLevel": 31,
+            "timeOffsetHeartRateSamples": { "60": 65, "0": 58 }
+          },
+          {
+            "userId": "garmin-user-1",
+            "summaryId": "daily-2",
+            "startTimeInSeconds": 1797872400,
+            "totalSteps": 100,
+            "lowestSpo2": 91
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/sleeps?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": [
+        {
+          "userId": "garmin-user-1",
+          "summaryId": "sleep-1",
+          "calendarDate": "2026-12-20",
+          "startTimeInSeconds": 1797757200,
+          "durationInSeconds": 28800,
+          "deepSleepDurationInSeconds": 7200,
+          "lightSleepDurationInSeconds": 14400,
+          "remSleepInSeconds": 5400,
+          "awakeDurationInSeconds": 1800,
+          "averageHeartRate": 54,
+          "lowestHeartRate": 46
+        },
+        {
+          "userId": "garmin-user-1",
+          "summaryId": "sleep-2",
+          "startTimeInSeconds": 1797840000,
+          "durationInSeconds": 1800
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/hrv?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": {
+        "hrv": [
+          {
+            "userId": "garmin-user-1",
+            "summaryId": "hrv-1",
+            "calendarDate": "2026-12-20",
+            "startTimeInSeconds": 1797757200,
+            "durationInSeconds": 3820,
+            "lastNightAvg": 62,
+            "lastNight5MinHigh": 74,
+            "status": "BALANCED"
+          },
+          {
+            "userId": "garmin-user-1",
+            "summaryId": "hrv-2",
+            "calendarDate": "2026-12-19",
+            "lastNightAvg": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/stressDetails?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": [
+        {
+          "userId": "garmin-user-1",
+          "summaryId": "stress-1",
+          "startTimeInSeconds": 1797786000,
+          "durationInSeconds": 900,
+          "timeOffsetStressLevelValues": { "0": 25, "180": 40 },
+          "timeOffsetBodyBatteryValues": { "180": 70, "0": 75 }
+        },
+        {
+          "userId": "garmin-user-1",
+          "summaryId": "stress-2",
+          "startTimeInSeconds": 1797790000,
+          "durationInSeconds": 900,
+          "timeOffsetStressLevelValues": { "0": 30 }
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/bodyComps?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": {
+        "bodyComps": [
+          {
+            "userId": "garmin-user-1",
+            "summaryId": "bodycomp-1",
+            "measurementTimeInSeconds": 1797786000,
+            "weightInGrams": 72400,
+            "bodyFatInPercent": 18.5
+          },
+          {
+            "userId": "garmin-user-1",
+            "summaryId": "bodycomp-2",
+            "measurementTimeInSeconds": 1797790000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://apis.garmin.com/wellness-api/rest/userMetrics?uploadStartTimeInSeconds=1795248000&uploadEndTimeInSeconds=1797840000",
+    "response": {
+      "body": [
+        {
+          "userId": "garmin-user-1",
+          "summaryId": "metrics-1",
+          "calendarDate": "2026-12-20",
+          "startTimeInSeconds": 1797786000,
+          "vo2Max": 49.5
+        },
+        {
+          "userId": "garmin-user-1",
+          "summaryId": "metrics-2",
+          "calendarDate": "2026-12-19",
+          "vo2Max": 47
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "activities": [
+    {
+      "userId": "garmin-user-1",
+      "activityId": 2001,
+      "activityName": "Lunch Ride",
+      "activityType": "CYCLING",
+      "startTimeInSeconds": 1797786000,
+      "durationInSeconds": 2400,
+      "distanceInMeters": 18000,
+      "activeKilocalories": 300,
+      "averageHeartRateInBeatsPerMinute": 140,
+      "maxHeartRateInBeatsPerMinute": 165,
+      "averageBikeCadenceInRoundsPerMinute": 85,
+      "deviceName": "Edge 1040"
+    }
+  ],
+  "dailies": [
+    {
+      "userId": "garmin-user-1",
+      "summaryId": "push-daily-1",
+      "calendarDate": "2026-12-20",
+      "startTimeInSeconds": 1797786000,
+      "durationInSeconds": 86400,
+      "steps": 6000,
+      "activeKilocalories": 250,
+      "restingHeartRateInBeatsPerMinute": 50
+    }
+  ],
+  "sleeps": [
+    {
+      "userId": "garmin-user-1",
+      "summaryId": "push-sleep-1",
+      "startTimeInSeconds": 1797757200,
+      "durationInSeconds": 28800,
+      "deepSleepDurationInSeconds": 7200,
+      "lightSleepDurationInSeconds": 14400,
+      "remSleepInSeconds": 5400
+    }
+  ],
+  "hrv": [
+    {
+      "userId": "garmin-user-1",
+      "summaryId": "push-hrv-1",
+      "calendarDate": "2026-12-20",
+      "lastNightAvg": 60
+    }
+  ],
+  "stressDetails": [
+    {
+      "userId": "garmin-user-1",
+      "summaryId": "push-stress-1",
+      "startTimeInSeconds": 1797786000,
+      "durationInSeconds": 900,
+      "timeOffsetBodyBatteryValues": { "0": 80 }
+    }
+  ],
+  "bodyComps": [
+    {
+      "userId": "garmin-user-1",
+      "summaryId": "push-bodycomp-1",
+      "measurementTimeInSeconds": 1797786000,
+      "weightInGrams": 72000,
+      "bodyFatInPercent": 18
+    }
+  ],
+  "userMetrics": [
+    {
+      "userId": "garmin-user-1",
+      "summaryId": "push-metrics-1",
+      "calendarDate": "2026-12-20",
+      "vo2Max": 50
+    }
+  ]
+}

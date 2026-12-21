@@ -1,0 +1,92 @@
+[
+  {
+    "method": "GET",
+    "url": "https://www.strava.com/api/v3/athlete/activities?after=1795248000&page=1&per_page=100",
+    "response": {
+      "headers": {
+        "x-ratelimit-limit": "200,2000",
+        "x-ratelimit-usage": "10,100",
+        "x-readratelimit-limit": "100,1000",
+        "x-readratelimit-usage": "5,50"
+      },
+      "body": [
+        {
+          "id": 9001,
+          "name": "Morning Run",
+          "distance": 10000,
+          "moving_time": 2950,
+          "elapsed_time": 3000,
+          "total_elevation_gain": 120,
+          "sport_type": "Run",
+          "type": "Run",
+          "start_date": "2026-12-20T17:00:00Z"
+        },
+        {
+          "id": 9002,
+          "name": "Evening Ride",
+          "distance": 30000,
+          "moving_time": 3500,
+          "elapsed_time": 3600,
+          "total_elevation_gain": 0,
+          "sport_type": "VirtualRide",
+          "type": "Ride",
+          "start_date": "2026-12-20T05:00:00Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://www.strava.com/api/v3/activities/9001",
+    "response": {
+      "headers": {
+        "x-ratelimit-limit": "200,2000",
+        "x-ratelimit-usage": "11,101",
+        "x-readratelimit-limit": "100,1000",
+        "x-readratelimit-usage": "6,51"
+      },
+      "body": {
+        "id": 9001,
+        "name": "Morning Run",
+        "distance": 10000,
+        "moving_time": 2950,
+        "elapsed_time": 3000,
+        "total_elevation_gain": 120,
+        "sport_type": "Run",
+        "type": "Run",
+        "start_date": "2026-12-20T17:00:00Z",
+        "average_heartrate": 152,
+        "max_heartrate": 178,
+        "average_cadence": 176,
+        "kilojoules": 1464,
+        "calories": 350,
+        "suffer_score": 85,
+        "device_name": "Garmin Forerunner 965"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "https://www.strava.com/api/v3/activities/9002",
+    "response": {
+      "body": {
+        "id": 9002,
+        "name": "   ",
+        "distance": 30000,
+        "moving_time": 3500,
+        "elapsed_time": 3600,
+        "total_elevation_gain": 0,
+        "sport_type": "VirtualRide",
+        "type": "Ride",
+        "start_date": "2026-12-20T05:00:00Z",
+        "average_heartrate": 0,
+        "max_heartrate": 0,
+        "average_watts": 210,
+        "weighted_average_watts": 230,
+        "average_cadence": 88,
+        "calories": 600,
+        "device_name": "   "
+      }
+    }
+  }
+]
