@@ -312,7 +312,7 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         body = encode(IngestBatchBody.serializer(), request.body),
         auth = AuthMode.SESSION,
         serializer = IngestBatchResponse.serializer(),
-        extraHeaders = idempotencyKey?.let { listOf("Idempotency-Key" to it) }.orEmpty()
+        extraHeaders = idempotencyKey?.let { listOf(IDEMPOTENCY_KEY_HEADER to it) }.orEmpty()
     )
 
     public suspend fun importFile(request: ImportFileRequest): ApiResult<JobAcceptedResponse> = send(
@@ -981,7 +981,12 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
     }
 
     /** Sends one stored offline write with session auth and single-flight refresh. */
-    public suspend fun replay(method: String, path: String, body: String?): ApiResult<Unit> {
+    public suspend fun replay(
+        method: String,
+        path: String,
+        body: String?,
+        idempotencyKey: String? = null
+    ): ApiResult<Unit> {
         val httpMethod = when (method.uppercase()) {
             "GET" -> HttpMethod.Get
 
@@ -998,7 +1003,10 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
                 "Unsupported outbox method $method"
             )
         }
-        return when (val result = execute(httpMethod, path, emptyList(), body, AuthMode.SESSION, null)) {
+        val extraHeaders = idempotencyKey?.let { listOf(IDEMPOTENCY_KEY_HEADER to it) }.orEmpty()
+        return when (
+            val result = execute(httpMethod, path, emptyList(), body, AuthMode.SESSION, null, extraHeaders)
+        ) {
             is ApiResult.Success -> ApiResult.Success(Unit)
             is ApiResult.Error -> result
             is ApiResult.Offline -> ApiResult.Offline
@@ -1028,5 +1036,6 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
 
     private companion object {
         private const val STREAM_TIMEOUT_MS: Long = 300_000
+        private const val IDEMPOTENCY_KEY_HEADER: String = "Idempotency-Key"
     }
 }

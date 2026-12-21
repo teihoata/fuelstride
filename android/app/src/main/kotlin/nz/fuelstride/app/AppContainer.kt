@@ -15,6 +15,8 @@ import nz.fuelstride.core.repository.GroceryRepository
 import nz.fuelstride.core.repository.NutritionRepository
 import nz.fuelstride.core.repository.TrainingRepository
 import nz.fuelstride.core.session.SessionManager
+import nz.fuelstride.core.sync.HealthSyncEngine
+import nz.fuelstride.core.sync.HealthSyncScheduler
 
 /**
  * The app's manual dependency container, created once by [FuelstrideApplication].
@@ -49,4 +51,8 @@ class AppContainer(context: Context, val apiBaseUrl: String) {
     val coachRepository: CoachRepository = core.coachRepository
 
     val connectionsRepository: ConnectionsRepository = core.connectionsRepository
+
+    val healthSyncEngine: HealthSyncEngine = core.healthSyncEngine
+
+    val healthSyncScheduler: HealthSyncScheduler = core.healthSyncScheduler
 }

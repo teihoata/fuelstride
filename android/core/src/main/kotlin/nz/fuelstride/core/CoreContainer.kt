@@ -7,12 +7,16 @@ import io.ktor.client.plugins.HttpTimeout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import nz.fuelstride.core.health.AndroidHealthConnectReader
+import nz.fuelstride.core.health.HealthConnectReader
 import nz.fuelstride.core.local.FuelstrideDatabase
 import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.OutboxReplayer
 import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.local.SyncCursorStore
+import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.network.ApiClient
+import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.AccountRepository
 import nz.fuelstride.core.repository.CoachRepository
 import nz.fuelstride.core.repository.ConnectionsRepository
@@ -23,6 +27,9 @@ import nz.fuelstride.core.session.KeystoreTokenCipher
 import nz.fuelstride.core.session.SessionManager
 import nz.fuelstride.core.session.SessionStore
 import nz.fuelstride.core.session.TokenCipher
+import nz.fuelstride.core.sync.ApiHealthBatchUploader
+import nz.fuelstride.core.sync.HealthSyncEngine
+import nz.fuelstride.core.sync.HealthSyncScheduler
 
 /**
  * Builds and owns every data-layer object the app needs: the Room database and its stores,
@@ -76,6 +83,37 @@ public class CoreContainer internal constructor(
     public val connectionsRepository: ConnectionsRepository =
         ConnectionsRepository(apiClient, responseCache, outbox)
 
+    public val healthConnectReader: HealthConnectReader = AndroidHealthConnectReader(context.applicationContext)
+
+    public val healthSyncEngine: HealthSyncEngine = HealthSyncEngine(
+        reader = healthConnectReader,
+        outbox = outbox,
+        cursorStore = syncCursors,
+        uploader = ApiHealthBatchUploader(apiClient),
+        userIdProvider = { currentUserId() }
+    )
+
+    public val healthSyncScheduler: HealthSyncScheduler =
+        HealthSyncScheduler(context.applicationContext, healthSyncEngine, scope)
+
+    private suspend fun currentUserId(): String? {
+        responseCache.get(ACCOUNT_ME_CACHE_KEY, MeResponse.serializer())?.let { return it.data.user.id }
+        return when (val result = apiClient.getMe()) {
+            is ApiResult.Success -> {
+                responseCache.put(
+                    ACCOUNT_ME_CACHE_KEY,
+                    "account",
+                    result.data,
+                    MeResponse.serializer(),
+                    System.currentTimeMillis()
+                )
+                result.data.user.id
+            }
+
+            else -> null
+        }
+    }
+
     public companion object {
         internal fun defaultHttpClient(): HttpClient = HttpClient(CIO) {
             expectSuccess = false
@@ -89,5 +127,6 @@ public class CoreContainer internal constructor(
         private const val CONNECT_TIMEOUT_MS: Long = 15_000
         private const val REQUEST_TIMEOUT_MS: Long = 30_000
         private const val SOCKET_TIMEOUT_MS: Long = 30_000
+        private const val ACCOUNT_ME_CACHE_KEY: String = "account:me"
     }
 }

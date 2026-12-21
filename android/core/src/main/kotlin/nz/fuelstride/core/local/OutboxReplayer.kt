@@ -29,7 +29,7 @@ public class OutboxReplayer(private val outbox: Outbox, private val api: ApiClie
         while (index < pending.size && stopped == null) {
             val entry = pending[index]
             outbox.markAttempt(entry.id)
-            when (val result = api.replay(entry.method, entry.path, entry.body)) {
+            when (val result = api.replay(entry.method, entry.path, entry.body, entry.idempotencyKey)) {
                 is ApiResult.Success -> {
                     outbox.remove(entry.id)
                     applied += 1

@@ -152,3 +152,22 @@ the server-computed `DailySummary.load` using the documented Banister EWMA formu
 unit-tested `TrainingLoadTrend` helper in `FuelstrideKit`. Nothing else reads it: no plan,
 readiness score or recommendation uses it, and it is replaced by the server series when the
 contract adds them.
+
+## D-21 Health Connect total calories are not uploaded (21/12/2026)
+
+Health Connect exposes `TotalCaloriesBurnedRecord` alongside `ActiveCaloriesBurnedRecord`.
+Fuelstride's core metric model has `active_energy_kj` and `resting_energy_kj`, but no total-energy
+metric type, and total calories include both active and resting energy, so mapping them to
+`resting_energy_kj` would misreport them. The Android app requests the total-calories permission
+and reads the record type, but the mapper deliberately does not emit a sample for it until core has
+a total-energy metric type (the same approach as D-16 for absolute skin temperature).
+
+## D-22 Health Connect deletions use the ingest deletions array (21/12/2026)
+
+A Health Connect changes page can contain `DeletionChange` entries that carry only a record ID,
+not its data type. The sync engine removes deleted records from any ingest batch still waiting in
+the outbox and remembers each mapped record's ingest kind and synthetic sample IDs in a small
+JSON index in `SyncCursorStore`. Once a record has been uploaded, a later deletion is sent in
+`IngestBatchBody.deletions` as `{ kind: workout|sample|sleep, sourceRecordId }`, using the
+deletions field and `Idempotency-Key` header added by the ingest contract change. Heart-rate
+records map to multiple samples, so their parent record ID expands to each synthetic sample ID.

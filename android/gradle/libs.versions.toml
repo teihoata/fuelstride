@@ -26,6 +26,9 @@ detekt = "1.23.8"
 haze = "1.7.2"
 ktlintGradle = "15.0.1"
 ktlint = "1.8.0"
+healthConnect = "1.1.0"
+# WorkManager 2.12.0 is the current stable release; it builds with compile SDK 35 and up.
+work = "2.12.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -64,6 +67,9 @@ datastore-preferences = { module = "androidx.datastore:datastore-preferences", v
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
+androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
