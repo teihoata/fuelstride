@@ -72,6 +72,7 @@ Found during the build:
 - [x] F01 Fix ZoneBar zero zone crash (the zone bar crashed when a zone had zero seconds)
 - [x] F02 Fix flaky app shell screenshot (the shell test rendered a live load)
 - [ ] F03 Android glass app shell (the shell still used the stock navigation bar; A10 waits for it)
+- [ ] F04 Fix iOS double token refresh (concurrent requests could refresh the session twice; I10 waits for it)
 
 ## Screen specifications
 
