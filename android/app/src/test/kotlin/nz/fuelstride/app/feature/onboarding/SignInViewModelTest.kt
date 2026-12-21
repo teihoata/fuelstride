@@ -21,8 +21,7 @@ class SignInViewModelTest {
     private val repository: OnboardingProgressRepository = testRepo.first
     private val store: FakeProgressStore = testRepo.second
 
-    private fun viewModel(onNext: () -> Unit = {}): SignInViewModel =
-        SignInViewModel(gateway, repository, onNext)
+    private fun viewModel(onNext: () -> Unit = {}): SignInViewModel = SignInViewModel(gateway, repository, onNext)
 
     @Test
     fun invalidEmailShowsAnErrorAndDoesNotCallTheApi() {

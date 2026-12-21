@@ -15,8 +15,7 @@ class FirstSyncViewModelTest {
 
     private val runner = FakeSyncRunner()
 
-    private fun viewModel(onNext: () -> Unit = {}): FirstSyncViewModel =
-        FirstSyncViewModel(runner, onNext)
+    private fun viewModel(onNext: () -> Unit = {}): FirstSyncViewModel = FirstSyncViewModel(runner, onNext)
 
     @Test
     fun emitsProgressThenDone() {

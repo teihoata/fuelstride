@@ -68,6 +68,7 @@ class OnboardingScreenshotTest {
 private fun OnboardingScreenshotScreen(index: Int) {
     when (index) {
         0 -> WelcomeScreen(onGetStarted = {})
+
         1 -> SignInScreen(
             state = SignInUiState(email = "alex.tane@example.test"),
             onEmailChange = {},

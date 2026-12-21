@@ -25,8 +25,7 @@ class AiConsentViewModelTest {
     private val repository: OnboardingProgressRepository = testRepo.first
     private val store: FakeProgressStore = testRepo.second
 
-    private fun viewModel(onNext: () -> Unit = {}): AiConsentViewModel =
-        AiConsentViewModel(gateway, repository, onNext)
+    private fun viewModel(onNext: () -> Unit = {}): AiConsentViewModel = AiConsentViewModel(gateway, repository, onNext)
 
     private fun withConnectedCloud() {
         gateway.connectionsHandler = {
