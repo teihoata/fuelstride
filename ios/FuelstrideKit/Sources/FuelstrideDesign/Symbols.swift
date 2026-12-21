@@ -143,6 +143,6 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
         .error: "Error",
         .info: "Information",
         .success: "Success",
-        .toast: "Notification",
+        .toast: "Notification"
     ]
 }

@@ -1,0 +1,69 @@
+import SwiftUI
+
+struct PrimitiveGallerySection: View {
+    var body: some View {
+        GallerySection("Primitives") {
+            GalleryEntry("Screen") { ScreenSample() }
+            GalleryEntry("GlassSurface") { GlassSurfaceSample() }
+            GalleryEntry("Surface") { SurfaceSample() }
+            GalleryEntry("Text") { TextSample() }
+            GalleryEntry("Icon") { IconSample() }
+            GalleryEntry("Divider") { DividerSample() }
+            GalleryEntry("Skeleton") { SkeletonSample() }
+        }
+    }
+}
+
+struct ActionGallerySection: View {
+    var body: some View {
+        GallerySection("Actions") {
+            GalleryEntry("Button") { ButtonSample() }
+            GalleryEntry("IconButton") { IconButtonSample() }
+            GalleryEntry("Fab") { FabSample() }
+            GalleryEntry("ActionCluster") { ActionClusterSample() }
+            GalleryEntry("Chip") { ChipSample() }
+        }
+    }
+}
+
+struct ControlGallerySection: View {
+    var body: some View {
+        GallerySection("Inputs") {
+            GalleryEntry("TextField") { TextFieldSample() }
+            GalleryEntry("Switch") { SwitchSample() }
+            GalleryEntry("Slider") { SliderSample() }
+            GalleryEntry("SegmentedControl") { SegmentedControlSample() }
+            GalleryEntry("Picker") { PickerSample() }
+            GalleryEntry("DatePicker") { DatePickerSample() }
+            GalleryEntry("Stepper") { StepperSample() }
+        }
+    }
+}
+
+struct ContainerGallerySection: View {
+    var body: some View {
+        GallerySection("Containers") {
+            GalleryEntry("Card") { CardSample() }
+            GalleryEntry("ListGroup") { ListGroupSample() }
+            GalleryEntry("ListRow") { ListRowSample() }
+            GalleryEntry("Sheet") { SheetSample() }
+            GalleryEntry("Banner") { BannerSample() }
+            GalleryEntry("Toast") { ToastSample() }
+            GalleryEntry("EmptyState") { EmptyStateSample() }
+            GalleryEntry("ErrorState") { ErrorStateSample() }
+        }
+    }
+}
+
+struct DataGallerySection: View {
+    var body: some View {
+        GallerySection("Data") {
+            GalleryEntry("MetricTile") { MetricTileSample() }
+            GalleryEntry("Ring") { RingSample() }
+            GalleryEntry("TrendChart") { TrendChartSample() }
+            GalleryEntry("ZoneBar") { ZoneBarSample() }
+            GalleryEntry("MacroBar") { MacroBarSample() }
+            GalleryEntry("WeekStrip") { WeekStripSample() }
+        }
+    }
+}

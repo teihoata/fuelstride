@@ -9,7 +9,7 @@ import Testing
         .surfaceContainerLow,
         .surfaceContainer,
         .surfaceContainerHigh,
-        .surfaceContainerHighest,
+        .surfaceContainerHighest
     ]
 
     private let textPairs: [(foreground: ColorRole, background: ColorRole)] = [
@@ -33,7 +33,7 @@ import Testing
         (.onSurface, .surfaceContainerHigh),
         (.onSurfaceVariant, .surfaceContainerHigh),
         (.onSurface, .surfaceContainerHighest),
-        (.onSurfaceVariant, .surfaceContainerHighest),
+        (.onSurfaceVariant, .surfaceContainerHighest)
     ]
 
     private let graphicRoles: [ColorRole] = [.primary, .secondary, .tertiary, .error, .outline]

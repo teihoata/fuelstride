@@ -23,7 +23,7 @@ import Testing
             "figure.run",
             "fork.knife",
             "cart",
-            "bubble.left.and.bubble.right",
+            "bubble.left.and.bubble.right"
         ])
         #expect(tabs.map(\.defaultLabel) == ["Today", "Train", "Fuel", "Shop", "Coach"])
     }

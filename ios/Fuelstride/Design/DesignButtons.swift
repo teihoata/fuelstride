@@ -1,0 +1,157 @@
+import FuelstrideDesign
+import SwiftUI
+
+/// The four Material 3 button emphases.
+enum ButtonVariant: String, CaseIterable, Sendable {
+    case filled
+    case tonal
+    case outlined
+    case text
+}
+
+/// A themed action button. It takes a variant rather than a colour.
+struct Button<Label: View>: View {
+    private let variant: ButtonVariant
+    private let shape: ShapeScale
+    private let fillsWidth: Bool
+    private let accessibilityText: String?
+    private let action: () -> Void
+    private let label: Label
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        variant: ButtonVariant = .filled,
+        shape: ShapeScale = .full,
+        fillsWidth: Bool = false,
+        accessibilityLabel: String? = nil,
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) {
+        self.variant = variant
+        self.shape = shape
+        self.fillsWidth = fillsWidth
+        self.accessibilityText = accessibilityLabel
+        self.action = action
+        self.label = label()
+    }
+
+    var body: some View {
+        SwiftUI.Button(action: action) {
+            label
+                .font(DesignFont.font(for: .labelLarge, step: dynamicTypeSize.typeSizeStep))
+        }
+        .buttonStyle(DesignButtonStyle(
+            variant: variant,
+            shape: shape,
+            fillsWidth: fillsWidth,
+            scheme: scheme
+        ))
+        .modifier(OptionalAccessibilityLabel(label: accessibilityText))
+    }
+}
+
+extension Button where Label == Text {
+    init(
+        _ title: LocalizedStringKey,
+        variant: ButtonVariant = .filled,
+        shape: ShapeScale = .full,
+        fillsWidth: Bool = false,
+        accessibilityLabel: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.init(
+            variant: variant,
+            shape: shape,
+            fillsWidth: fillsWidth,
+            accessibilityLabel: accessibilityLabel,
+            action: action
+        ) {
+            Text(title, role: .labelLarge)
+        }
+    }
+
+    init<S: StringProtocol>(
+        _ title: S,
+        variant: ButtonVariant = .filled,
+        shape: ShapeScale = .full,
+        fillsWidth: Bool = false,
+        accessibilityLabel: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.init(
+            variant: variant,
+            shape: shape,
+            fillsWidth: fillsWidth,
+            accessibilityLabel: accessibilityLabel,
+            action: action
+        ) {
+            Text(title, role: .labelLarge)
+        }
+    }
+}
+
+private struct DesignButtonStyle: SwiftUI.ButtonStyle {
+    let variant: ButtonVariant
+    let shape: ShapeScale
+    let fillsWidth: Bool
+    let scheme: Scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        DesignButtonChrome(
+            configuration: configuration,
+            variant: variant,
+            shape: shape,
+            fillsWidth: fillsWidth,
+            scheme: scheme
+        )
+    }
+}
+
+private struct DesignButtonChrome: View {
+    let configuration: SwiftUI.ButtonStyleConfiguration
+    let variant: ButtonVariant
+    let shape: ShapeScale
+    let fillsWidth: Bool
+    let scheme: Scheme
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .foregroundStyle(foreground)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, GeneratedTokens.Spacing.sm)
+            .frame(minWidth: 44, minHeight: 44)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .background(background, in: shape.roundedRectangle)
+            .overlay {
+                if variant == .outlined {
+                    shape.roundedRectangle.stroke(scheme.color(.outline), lineWidth: 1)
+                }
+            }
+            .contentShape(shape.roundedRectangle)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.38)
+    }
+
+    private var horizontalPadding: CGFloat {
+        variant == .text ? GeneratedTokens.Spacing.sm : GeneratedTokens.Spacing.xl
+    }
+
+    private var foreground: Color {
+        switch variant {
+        case .filled: scheme.color(.onPrimary)
+        case .tonal: scheme.color(.onSecondaryContainer)
+        case .outlined, .text: scheme.color(.primary)
+        }
+    }
+
+    private var background: Color {
+        switch variant {
+        case .filled: scheme.color(.primary)
+        case .tonal: scheme.color(.secondaryContainer)
+        case .outlined, .text: Color.clear
+        }
+    }
+}

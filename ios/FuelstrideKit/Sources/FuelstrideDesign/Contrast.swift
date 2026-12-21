@@ -1,13 +1,20 @@
 import Foundation
 
+/// The linear sRGB channels of a packed ARGB colour, each in the range 0...1.
+public struct ColorChannels: Sendable, Equatable {
+    public let red: Double
+    public let green: Double
+    public let blue: Double
+}
+
 /// WCAG contrast helpers used to check the generated schemes.
 public enum Contrast {
     /// Splits a packed ARGB colour into its sRGB components in the range 0...1.
-    public static func components(of argb: UInt32) -> (red: Double, green: Double, blue: Double) {
+    public static func components(of argb: UInt32) -> ColorChannels {
         let red = Double((argb >> 16) & 0xFF) / 255.0
         let green = Double((argb >> 8) & 0xFF) / 255.0
         let blue = Double(argb & 0xFF) / 255.0
-        return (red, green, blue)
+        return ColorChannels(red: red, green: green, blue: blue)
     }
 
     /// The WCAG relative luminance of an sRGB colour.

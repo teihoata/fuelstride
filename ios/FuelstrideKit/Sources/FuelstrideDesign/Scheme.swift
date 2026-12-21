@@ -32,6 +32,7 @@ public enum ColorRole: String, CaseIterable, Sendable {
     case inverseSurface
     case inverseOnSurface
 
+    // swiftlint:disable cyclomatic_complexity
     /// Reads this role from a generated palette.
     public func resolve(in palette: GeneratedTokens.ColorScheme) -> UInt32 {
         switch self {
@@ -66,6 +67,7 @@ public enum ColorRole: String, CaseIterable, Sendable {
         case .inverseOnSurface: palette.inverseOnSurface
         }
     }
+    // swiftlint:enable cyclomatic_complexity
 }
 
 /// The tonal levels content sits on, from `docs/DESIGN_LANGUAGE.md` §2.

@@ -1,3 +1,5 @@
+import FuelstrideDesign
+
 /// The five top-level destinations, in tab order.
 enum AppTab: String, CaseIterable, Identifiable {
     case today
@@ -18,14 +20,19 @@ enum AppTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The SF Symbol for each tab.
-    var systemImage: String {
+    /// The symbol from the shared SF Symbols mapping.
+    var symbol: FuelstrideSymbol {
         switch self {
-        case .today: "sun.max"
-        case .train: "figure.run"
-        case .fuel: "fork.knife"
-        case .shop: "cart"
-        case .coach: "bubble.left.and.bubble.right"
+        case .today: .today
+        case .train: .train
+        case .fuel: .fuel
+        case .shop: .shop
+        case .coach: .coach
         }
+    }
+
+    /// The SF Symbol name for each tab.
+    var systemImage: String {
+        symbol.systemName
     }
 }
