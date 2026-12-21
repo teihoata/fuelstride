@@ -1,0 +1,24 @@
+{
+  "id": "01936c8e-1c2a-7000-8000-000000000002",
+  "userId": "01936c8e-1c2a-7000-8000-000000000001",
+  "kind": "event",
+  "title": "Auckland Half Marathon",
+  "sport": "run",
+  "targetDate": "2027-04-18",
+  "availability": {
+    "daysPerWeek": 4,
+    "minutesPerDay": [
+      45,
+      0,
+      60,
+      0,
+      45,
+      90,
+      0
+    ]
+  },
+  "constraints": [
+    "No running on Mondays"
+  ],
+  "status": "achieved"
+}

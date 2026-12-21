@@ -1,0 +1,31 @@
+{
+  "user": {
+    "id": "01936c8e-1c2a-7000-8000-000000000001",
+    "email": "alex.tane@example.test",
+    "createdAt": "2026-12-01T08:00:00Z"
+  },
+  "profile": {
+    "userId": "01936c8e-1c2a-7000-8000-000000000001",
+    "displayName": "Alex Tane",
+    "birthYear": 1990,
+    "sex": "unspecified",
+    "heightCm": 175,
+    "weightKg": 72.5,
+    "timeZone": "Pacific/Auckland",
+    "locale": "en-NZ",
+    "energyUnit": "kJ",
+    "dietary": {
+      "pattern": "omnivore",
+      "allergens": [
+        "peanuts"
+      ],
+      "dislikes": [
+        "coriander"
+      ],
+      "cookingSkill": "confident",
+      "maxWeeknightMinutes": 30
+    },
+    "householdSize": 2,
+    "weeklyGroceryBudgetCents": 18000
+  }
+}

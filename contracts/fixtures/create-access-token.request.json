@@ -1,0 +1,9 @@
+{
+  "body": {
+    "name": "Training agent",
+    "scopes": [
+      "read:training",
+      "read:recovery"
+    ]
+  }
+}

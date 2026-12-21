@@ -1,0 +1,9 @@
+{
+  "body": {
+    "aiProcessing": true,
+    "aiSources": [
+      "apple_health",
+      "oura"
+    ]
+  }
+}

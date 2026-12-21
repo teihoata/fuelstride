@@ -1,0 +1,16 @@
+{
+  "from": "2026-12-21",
+  "to": "2026-12-21",
+  "targets": [
+    {
+      "date": "2026-12-21",
+      "dayType": "hard",
+      "energyKJ": 11500,
+      "proteinG": 135,
+      "carbsG": 420,
+      "fatG": 95,
+      "fibreG": 35,
+      "fluidMl": 3000
+    }
+  ]
+}

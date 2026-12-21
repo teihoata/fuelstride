@@ -1,0 +1,38 @@
+{
+  "from": "2026-12-20",
+  "to": "2026-12-20",
+  "days": [
+    {
+      "date": "2026-12-20",
+      "sleepS": 28800,
+      "restingHr": 48,
+      "hrvMs": 62,
+      "steps": 8420,
+      "activeEnergyKJ": 3200,
+      "weightKg": 72.4,
+      "load": 85,
+      "readiness": {
+        "status": "ok",
+        "score": 78,
+        "drivers": [
+          {
+            "key": "hrv",
+            "contribution": 15
+          },
+          {
+            "key": "resting_hr",
+            "contribution": 10
+          },
+          {
+            "key": "sleep",
+            "contribution": 8
+          },
+          {
+            "key": "load",
+            "contribution": -5
+          }
+        ]
+      }
+    }
+  ]
+}

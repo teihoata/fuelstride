@@ -1,0 +1,15 @@
+{
+  "listId": "01936c8e-1c2a-7000-8000-000000000010",
+  "totalCents": 450,
+  "items": [
+    {
+      "itemId": "01936c8e-1c2a-7000-8000-000000000011",
+      "estimate": {
+        "cents": 450,
+        "basis": "own_price",
+        "observedAt": "2026-12-12T10:30:00Z",
+        "retailer": "woolworths_nz"
+      }
+    }
+  ]
+}

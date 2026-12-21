@@ -1,0 +1,4 @@
+{
+  "authorizationUrl": "https://example.test/oauth/authorize?state=example-state",
+  "state": "example-state"
+}
