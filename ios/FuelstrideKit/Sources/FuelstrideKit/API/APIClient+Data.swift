@@ -1,8 +1,20 @@
 import Foundation
 
 extension APIClient {
-    public func ingestBatch(_ body: IngestBatchBody) async -> APIResult<IngestBatchResponse> {
-        await perform(.post, path: "/v1/ingest/batch", bodyData: encodeBody(body))
+    public func ingestBatch(
+        _ body: IngestBatchBody,
+        idempotencyKey: String? = nil
+    ) async -> APIResult<IngestBatchResponse> {
+        var headers: [String: String] = [:]
+        if let idempotencyKey {
+            headers["Idempotency-Key"] = idempotencyKey
+        }
+        return await perform(
+            .post,
+            path: "/v1/ingest/batch",
+            bodyData: encodeBody(body),
+            extraHeaders: headers
+        )
     }
 
     public func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse> {
