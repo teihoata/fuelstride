@@ -190,6 +190,28 @@ import Testing
         #expect(try await outbox.items().isEmpty)
     }
 
+    @Test func enqueueFailureKeepsCursorSoRecordsAreNotLost() async throws {
+        let source = FakeHealthSource([
+            .success(HealthChangeBatch(metrics: [metricRecord(0)], nextCursor: "cursor-1"))
+        ])
+        let outbox = FailingOutboxStore()
+        let cursors = InMemoryCursorStore()
+        let transport = makeTransport([successReply])
+        let engine = HealthSyncEngine(
+            source: source,
+            outbox: outbox,
+            cursorStore: cursors,
+            api: makeTestClient(transport)
+        ) { _ in }
+
+        let result = await engine.sync(userId: syncUserID)
+        #expect(result.fetched == 1)
+        #expect(result.enqueued == 0)
+        #expect(result.skipped == 1)
+        #expect(result.uploaded == 0)
+        #expect(try await cursors.cursor(for: HealthSyncEngine.defaultCursorKey) == nil)
+    }
+
     @Test func corruptOutboxItemIsDiscarded() async throws {
         let outbox = InMemoryOutboxStore(items: [
             OutboxItem(

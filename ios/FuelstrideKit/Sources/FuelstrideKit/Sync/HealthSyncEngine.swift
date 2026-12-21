@@ -50,7 +50,7 @@ public struct HealthSyncEngine: Sendable {
         }
         let mapped = HealthMapper.map(changes, userId: userId)
         let enqueueResult = await enqueue(mapped)
-        if let nextCursor = changes.nextCursor {
+        if let nextCursor = changes.nextCursor, enqueueResult.failed == 0 {
             try? await cursorStore.setCursor(nextCursor, for: cursorKey)
         }
         let upload = await uploadAll()

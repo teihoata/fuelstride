@@ -37,6 +37,24 @@ actor FakeHealthSource: HealthSource {
     }
 }
 
+actor FailingOutboxStore: OutboxStore {
+    struct StoreFailure: Error {}
+
+    func enqueue(_ item: OutboxItem) async throws {
+        throw StoreFailure()
+    }
+
+    func items() async throws -> [OutboxItem] {
+        []
+    }
+
+    func remove(id: String) async throws {}
+
+    func update(_ item: OutboxItem) async throws {
+        throw StoreFailure()
+    }
+}
+
 actor SleepRecorder {
     private var recorded: [Double] = []
 
