@@ -62,6 +62,8 @@ extension AccountExportResponse: FixtureRoundTrip {}
 extension GoalCreateBody: FixtureRoundTrip {}
 extension GoalUpdateBody: FixtureRoundTrip {}
 extension IngestBatchBody: FixtureRoundTrip {}
+extension IngestDeletion: FixtureRoundTrip {}
+extension IngestRecordKind: FixtureRoundTrip {}
 extension IngestBatchResponse: FixtureRoundTrip {}
 extension ImportFileBody: FixtureRoundTrip {}
 extension DailyResponse: FixtureRoundTrip {}

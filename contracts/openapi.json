@@ -2727,6 +2727,17 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -7046,6 +7057,32 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SleepSession"
+            }
+          },
+          "deletions": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "workout",
+                    "sample",
+                    "sleep"
+                  ]
+                },
+                "sourceRecordId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "sourceRecordId"
+              ],
+              "additionalProperties": false
             }
           }
         },

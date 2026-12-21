@@ -29,6 +29,7 @@ import {
   HealthResponseSchema,
   ImportFileBodySchema,
   IngestBatchBodySchema,
+  IngestBatchHeadersSchema,
   JobSchema,
   LogoutBodySchema,
   McpErrorSchema,
@@ -202,11 +203,21 @@ describe('API goals, ingest and data schemas', () => {
     accepts(IngestBatchBodySchema, { workouts: [workoutExample] });
     accepts(IngestBatchBodySchema, { samples: [metricSampleExample] });
     accepts(IngestBatchBodySchema, { sleep: [sleepSessionExample] });
+    accepts(IngestBatchBodySchema, {
+      deletions: [{ kind: 'workout', sourceRecordId: 'hk-workout-1' }],
+    });
     rejects(IngestBatchBodySchema, {});
+    rejects(IngestBatchBodySchema, { deletions: [{ kind: 'meal', sourceRecordId: 'x' }] });
+    accepts(IngestBatchHeadersSchema, { 'Idempotency-Key': 'batch-1' });
+    rejects(IngestBatchHeadersSchema, { 'Idempotency-Key': '' });
     rejects(IngestBatchBodySchema, { workouts: [], samples: [] });
     const manySamples = Array.from({ length: 250 }, () => metricSampleExample);
     const manySleep = Array.from({ length: 251 }, () => sleepSessionExample);
     rejects(IngestBatchBodySchema, { samples: manySamples, sleep: manySleep });
+    rejects(IngestBatchBodySchema, {
+      samples: Array.from({ length: 500 }, () => metricSampleExample),
+      deletions: [{ kind: 'sample', sourceRecordId: 'x' }],
+    });
     rejects(IngestBatchBodySchema, { samples: [], extra: true });
     accepts(ImportFileBodySchema, {
       filename: 'ride.gpx',

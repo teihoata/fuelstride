@@ -6,6 +6,7 @@ import type {
   SleepSession,
   Workout,
 } from '../schemas/health.js';
+import type { IngestDeletion } from '../api/ingest.js';
 import { userExample } from './identity.js';
 
 export const workoutExample = {
@@ -76,6 +77,11 @@ export const readinessExample = {
     { key: 'load', contribution: -5 },
   ],
 } satisfies Readiness;
+
+export const ingestDeletionExample = {
+  kind: 'sample',
+  sourceRecordId: 'oura-sleep-hrv-2026-12-19',
+} satisfies IngestDeletion;
 
 export const dailySummaryExample = {
   date: '2026-12-20',

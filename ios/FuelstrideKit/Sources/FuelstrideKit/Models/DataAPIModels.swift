@@ -1,22 +1,45 @@
 import Foundation
 
+public enum IngestRecordKind: String, Codable, CaseIterable, Sendable {
+    case workout
+    case sample
+    case sleep
+}
+
+public struct IngestDeletion: Codable, Equatable, Sendable {
+    public let kind: IngestRecordKind
+    public let sourceRecordId: String
+
+    public init(kind: IngestRecordKind, sourceRecordId: String) {
+        self.kind = kind
+        self.sourceRecordId = sourceRecordId
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case kind, sourceRecordId
+    }
+}
+
 public struct IngestBatchBody: Codable, Equatable, Sendable {
     public let workouts: [Workout]?
     public let samples: [MetricSample]?
     public let sleep: [SleepSession]?
+    public let deletions: [IngestDeletion]?
 
     public init(
         workouts: [Workout]? = nil,
         samples: [MetricSample]? = nil,
-        sleep: [SleepSession]? = nil
+        sleep: [SleepSession]? = nil,
+        deletions: [IngestDeletion]? = nil
     ) {
         self.workouts = workouts
         self.samples = samples
         self.sleep = sleep
+        self.deletions = deletions
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
-        case workouts, samples, sleep
+        case workouts, samples, sleep, deletions
     }
 }
 

@@ -221,6 +221,7 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
         workouts: [workoutExample],
         samples: [metricSampleExample],
         sleep: [sleepSessionExample],
+        deletions: [{ kind: 'sample', sourceRecordId: 'oura-sleep-hrv-2026-12-19' }],
       },
     },
     response: { workouts: 1, samples: 1, sleep: 1 },
