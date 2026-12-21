@@ -8,6 +8,9 @@ describe('database schema', () => {
     const tableConfigs = Object.values(schema).map((table) => getTableConfig(table));
     expect(tableConfigs.map((config) => config.name).sort()).toEqual([
       'access_tokens',
+      'coach_message_usage',
+      'coach_messages',
+      'coach_threads',
       'consents',
       'goals',
       'grocery_items',

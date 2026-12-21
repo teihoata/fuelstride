@@ -1,0 +1,217 @@
+import type {
+  CoachDataPort,
+  CoachDataRange,
+  CoachProposalDraft,
+  CoachTrainingSummary,
+  CoachWorkoutQuery,
+} from '@fuelstride/ai';
+import {
+  buildDailySummaries,
+  dailyLoadSeries,
+  dedupeWorkouts,
+  type Goal,
+  type GroceryList,
+  type MealPlan,
+  type NutritionTargets,
+  type PantryItem,
+  type Profile,
+  type Proposal,
+  type Recipe,
+  type TrainingPlan,
+  type Workout,
+} from '@fuelstride/core';
+import { and, asc, desc, eq } from 'drizzle-orm';
+
+import { uuidv7 } from '../crypto.js';
+import { selectForAi } from '../data/policy.js';
+import { profileTimeZone } from '../data/store.js';
+import type { Database } from '../db/client.js';
+import {
+  groceryItems,
+  groceryLists,
+  mealPlans,
+  pantryItems,
+  profiles,
+  proposals,
+} from '../db/schema.js';
+import {
+  buildNutritionTargets,
+  loadActiveGoal,
+  loadActiveGoalOrDefault,
+  loadProfile,
+  loadRecipes,
+} from '../jobs/meals/data.js';
+import { loadActiveTrainingPlan } from '../jobs/plans/store.js';
+import {
+  toGroceryList,
+  toMealPlan,
+  toPantryItem,
+  toProfile,
+  toProposal,
+} from '../routes/mappers.js';
+
+/**
+ * The API's `CoachDataPort`: health reads go through `selectForAi` (so only consented, AI-allowed
+ * sources are included) and profile, plan, meal and grocery reads come from their own stores.
+ * Proposal tools write a pending `Proposal` row created by the coach.
+ */
+export function createCoachDataPort(db: Database, userId: string, now: () => Date): CoachDataPort {
+  async function getProfileAndGoal(): Promise<{ profile: Profile | null; goal: Goal | null }> {
+    const profileRows = await db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+    const profileRow = profileRows[0];
+    const profile = profileRow === undefined ? null : toProfile(profileRow);
+    const goal = await loadActiveGoal(db, userId);
+    return { profile, goal };
+  }
+
+  async function getTrainingSummary(range: CoachDataRange): Promise<CoachTrainingSummary> {
+    const at = now();
+    const timeZone = await profileTimeZone(db, userId);
+    const data = await selectForAi(db, userId, {
+      now: at,
+      timeZone,
+      from: range.from,
+      to: range.to,
+    });
+    const dailyLoads = dailyLoadSeries(data.workouts, {
+      timeZone,
+      from: range.from,
+      to: range.to,
+    }).map((day) => ({ date: day.date, load: day.load }));
+    const summaries = buildDailySummaries({
+      workouts: data.workouts,
+      samples: data.samples,
+      sleep: data.sleepSessions,
+      timeZone,
+      from: range.from,
+      to: range.to,
+    });
+    const readiness = summaries[summaries.length - 1]?.readiness ?? {
+      status: 'insufficient_data' as const,
+    };
+    return { from: range.from, to: range.to, dailyLoads, readiness };
+  }
+
+  async function listWorkouts(query: CoachWorkoutQuery = {}): Promise<readonly Workout[]> {
+    const timeZone = await profileTimeZone(db, userId);
+    const data = await selectForAi(db, userId, {
+      now: now(),
+      timeZone,
+      ...(query.from === undefined ? {} : { from: query.from }),
+      ...(query.to === undefined ? {} : { to: query.to }),
+    });
+    const sorted = dedupeWorkouts(data.workouts).sort(
+      (a, b) => b.startTime.localeCompare(a.startTime) || b.id.localeCompare(a.id),
+    );
+    return query.limit === undefined ? sorted : sorted.slice(0, query.limit);
+  }
+
+  async function getRecoveryTrend(range: CoachDataRange) {
+    const timeZone = await profileTimeZone(db, userId);
+    const data = await selectForAi(db, userId, {
+      now: now(),
+      timeZone,
+      from: range.from,
+      to: range.to,
+    });
+    return buildDailySummaries({
+      workouts: data.workouts,
+      samples: data.samples,
+      sleep: data.sleepSessions,
+      timeZone,
+      from: range.from,
+      to: range.to,
+    });
+  }
+
+  async function getActivePlan(): Promise<TrainingPlan | null> {
+    return loadActiveTrainingPlan(db, userId);
+  }
+
+  async function getNutritionTargets(range: CoachDataRange): Promise<readonly NutritionTargets[]> {
+    const profile = await loadProfile(db, userId);
+    const goal = await loadActiveGoalOrDefault(db, userId);
+    const plan = await loadActiveTrainingPlan(db, userId);
+    return buildNutritionTargets(profile, goal, plan, range.from, range.to);
+  }
+
+  async function getMealPlan(): Promise<MealPlan | null> {
+    const rows = await db
+      .select()
+      .from(mealPlans)
+      .where(and(eq(mealPlans.userId, userId), eq(mealPlans.status, 'active')))
+      .orderBy(desc(mealPlans.createdAt), desc(mealPlans.id))
+      .limit(1);
+    const row = rows[0];
+    return row === undefined ? null : toMealPlan(row);
+  }
+
+  async function getGroceryList(): Promise<GroceryList | null> {
+    const rows = await db
+      .select()
+      .from(groceryLists)
+      .where(eq(groceryLists.userId, userId))
+      .orderBy(desc(groceryLists.updatedAt), desc(groceryLists.id))
+      .limit(1);
+    const row = rows[0];
+    if (row === undefined) return null;
+    const items = await db
+      .select()
+      .from(groceryItems)
+      .where(eq(groceryItems.listId, row.id))
+      .orderBy(asc(groceryItems.position), asc(groceryItems.id));
+    return toGroceryList(row, items);
+  }
+
+  async function getPantry(): Promise<readonly PantryItem[]> {
+    const rows = await db
+      .select()
+      .from(pantryItems)
+      .where(eq(pantryItems.userId, userId))
+      .orderBy(asc(pantryItems.name), asc(pantryItems.id));
+    return rows.map(toPantryItem);
+  }
+
+  async function listRecipes(): Promise<readonly Recipe[]> {
+    return loadRecipes(db);
+  }
+
+  async function createProposal(draft: CoachProposalDraft): Promise<Proposal> {
+    const at = now();
+    const rows = await db
+      .insert(proposals)
+      .values({
+        id: uuidv7(at.getTime()),
+        userId,
+        kind: draft.kind,
+        payload: draft.payload,
+        summary: draft.summary,
+        status: 'pending',
+        createdBy: 'coach',
+        createdAt: at,
+        updatedAt: at,
+      })
+      .returning();
+    const row = rows[0];
+    if (row === undefined) throw new Error('The proposal could not be stored');
+    return toProposal(row);
+  }
+
+  return {
+    getProfileAndGoal,
+    getTrainingSummary,
+    listWorkouts,
+    getRecoveryTrend,
+    getActivePlan,
+    getNutritionTargets,
+    getMealPlan,
+    getGroceryList,
+    getPantry,
+    listRecipes,
+    createProposal,
+  };
+}

@@ -1,4 +1,4 @@
-import type { AiClient } from '@fuelstride/ai';
+import type { AiClient, CoachAgent } from '@fuelstride/ai';
 import type { TrainingPlan } from '@fuelstride/core';
 import type { Logger } from 'pino';
 
@@ -15,5 +15,6 @@ export interface AppDeps {
   now: () => Date;
   emailSender: EmailSender | null;
   aiClient: AiClient | null;
+  coachAgent: CoachAgent | null;
   readActivePlan: ActivePlanReader;
 }

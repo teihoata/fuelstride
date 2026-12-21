@@ -1,3 +1,4 @@
+import type { CoachContentBlock } from '@fuelstride/ai';
 import {
   AISLES,
   METRIC_TYPES,
@@ -36,6 +37,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -456,6 +458,60 @@ export const ingestIdempotencyKeys = pgTable(
   ],
 );
 
+export const coachThreads = pgTable(
+  'coach_threads',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    ...timestampColumns,
+  },
+  (table) => [index('coach_threads_user_id_idx').on(table.userId, table.id)],
+);
+
+/**
+ * One stored conversation message. Visible rows are the messages returned by the API; hidden rows
+ * are tool-call and tool-result turns kept so the full content blocks can be replayed to the model.
+ */
+export const coachMessages = pgTable(
+  'coach_messages',
+  {
+    id: uuid('id').primaryKey(),
+    threadId: uuid('thread_id')
+      .notNull()
+      .references(() => coachThreads.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+    content: text('content').notNull(),
+    blocks: jsonb('blocks').$type<CoachContentBlock[]>().notNull(),
+    visible: boolean('visible').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('coach_messages_thread_position_idx').on(table.threadId, table.position),
+    index('coach_messages_user_created_idx').on(table.userId, table.createdAt),
+  ],
+);
+
+/** Per-user local-day count of coach messages sent, including failed or disconnected turns. */
+export const coachMessageUsage = pgTable(
+  'coach_message_usage',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    localDate: date('local_date', { mode: 'string' }).notNull(),
+    count: integer('count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.localDate] })],
+);
+
 export const groceryLists = pgTable(
   'grocery_lists',
   {
@@ -590,6 +646,9 @@ export const schema = {
   plannedWorkouts,
   mealPlans,
   proposals,
+  coachThreads,
+  coachMessages,
+  coachMessageUsage,
   workouts,
   metricSamples,
   sleepSessions,
@@ -615,6 +674,9 @@ export type TrainingPlanRow = typeof trainingPlans.$inferSelect;
 export type PlannedWorkoutRow = typeof plannedWorkouts.$inferSelect;
 export type MealPlanRow = typeof mealPlans.$inferSelect;
 export type ProposalRow = typeof proposals.$inferSelect;
+export type CoachThreadRow = typeof coachThreads.$inferSelect;
+export type CoachMessageRow = typeof coachMessages.$inferSelect;
+export type CoachMessageUsageRow = typeof coachMessageUsage.$inferSelect;
 export type WorkoutRow = typeof workouts.$inferSelect;
 export type MetricSampleRow = typeof metricSamples.$inferSelect;
 export type SleepSessionRow = typeof sleepSessions.$inferSelect;

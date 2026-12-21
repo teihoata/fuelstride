@@ -67,6 +67,8 @@ const EnvSchema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().nonnegative().default(30),
+  COACH_DAILY_MESSAGE_LIMIT: z.coerce.number().int().positive().default(50),
+  SSE_HEARTBEAT_MS: z.coerce.number().int().positive().default(15_000),
 });
 
 function isValidEncryptionKey(value: string): boolean {
@@ -133,6 +135,8 @@ export interface Config {
   trustProxy: boolean;
   otp: { ttlSeconds: number; maxAttempts: number };
   tokens: { accessTtlSeconds: number; refreshTtlDays: number; reuseGraceSeconds: number };
+  coachDailyMessageLimit: number;
+  sseHeartbeatMs: number;
   /** One line per optional feature that is switched off, logged once at startup. */
   warnings: string[];
 }
@@ -236,6 +240,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       refreshTtlDays: data.REFRESH_TOKEN_TTL_DAYS,
       reuseGraceSeconds: data.REFRESH_REUSE_GRACE_SECONDS,
     },
+    coachDailyMessageLimit: data.COACH_DAILY_MESSAGE_LIMIT,
+    sseHeartbeatMs: data.SSE_HEARTBEAT_MS,
     warnings,
   };
 }

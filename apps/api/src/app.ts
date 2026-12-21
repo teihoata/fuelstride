@@ -1,4 +1,4 @@
-import { createAiClient, type AiClient } from '@fuelstride/ai';
+import { createAiClient, createCoachAgent, type AiClient, type CoachAgent } from '@fuelstride/ai';
 import { Hono } from 'hono';
 import type { Logger } from 'pino';
 
@@ -23,6 +23,7 @@ import { createActivePlanReader } from './jobs/meals/activePlan.js';
 import { registerAccessTokenRoutes } from './routes/accessTokens.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerCoachRoutes } from './routes/coach/index.js';
 import { registerDailyRoutes } from './routes/daily.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerGoalRoutes } from './routes/goals.js';
@@ -54,6 +55,8 @@ export interface AppOptions {
   limiter?: FixedWindowRateLimiter;
   /** Test hook: inject a fake AI client, or `null` to keep AI generation off. */
   aiClient?: AiClient | null;
+  /** Test hook: inject a fake coach agent, or `null` to keep the coach off. */
+  coachAgent?: CoachAgent | null;
 }
 
 /** Build the process-wide dependencies shared by the HTTP app and background job handlers. */
@@ -68,6 +71,12 @@ export function createAppDeps(options: AppOptions): AppDeps {
       : config.anthropicApiKey === undefined
         ? null
         : createAiClient({ apiKey: config.anthropicApiKey });
+  const coachAgent =
+    options.coachAgent !== undefined
+      ? options.coachAgent
+      : config.anthropicApiKey === undefined
+        ? null
+        : createCoachAgent({ apiKey: config.anthropicApiKey });
   return {
     config,
     logger,
@@ -75,6 +84,7 @@ export function createAppDeps(options: AppOptions): AppDeps {
     now,
     emailSender,
     aiClient,
+    coachAgent,
     readActivePlan: createActivePlanReader(db),
   };
 }
@@ -149,6 +159,7 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerPlanRoutes(app, deps, guard);
   registerPriceRoutes(app, deps, guard);
   registerProposalRoutes(app, deps, guard);
+  registerCoachRoutes(app, deps, guard);
   registerReceiptRoutes(app, deps, guard);
   registerRetailerRoutes(app, deps, guard);
   registerSystemRoutes(app, deps, guard);
