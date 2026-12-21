@@ -42,9 +42,9 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 ### Android
 - [x] A01 Android design system
 - [x] A02 Android data layer
-- [ ] A03 Android Health Connect sync
+- [x] A03 Android Health Connect sync
 - [x] A04 Android onboarding flow
-- [ ] A05 Android Today and Train
+- [x] A05 Android Today and Train
 - [x] A06 Android Fuel screens
 - [x] A07 Android Shop screens
 - [x] A08 Android Coach chat
