@@ -1,0 +1,220 @@
+import FuelstrideDesign
+import SwiftUI
+
+/// The three icon button emphases.
+enum IconButtonVariant: String, CaseIterable, Sendable {
+    case standard
+    case filled
+    case tonal
+}
+
+/// A circular 44-point icon button. Its accessible name is always supplied by the caller.
+struct IconButton: View {
+    private let symbol: FuelstrideSymbol
+    private let labelText: String
+    private let variant: IconButtonVariant
+    private let action: () -> Void
+
+    @Environment(\.scheme) private var scheme
+
+    init(
+        _ symbol: FuelstrideSymbol,
+        accessibilityLabel: String,
+        variant: IconButtonVariant = .standard,
+        action: @escaping () -> Void
+    ) {
+        self.symbol = symbol
+        self.labelText = accessibilityLabel
+        self.variant = variant
+        self.action = action
+    }
+
+    var body: some View {
+        SwiftUI.Button(action: action) {
+            Icon(symbol, size: 20)
+        }
+        .buttonStyle(IconButtonStyle(variant: variant, scheme: scheme))
+        .accessibilityLabel(labelText)
+    }
+}
+
+private struct IconButtonStyle: SwiftUI.ButtonStyle {
+    let variant: IconButtonVariant
+    let scheme: Scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        IconButtonChrome(configuration: configuration, variant: variant, scheme: scheme)
+    }
+}
+
+private struct IconButtonChrome: View {
+    let configuration: SwiftUI.ButtonStyleConfiguration
+    let variant: IconButtonVariant
+    let scheme: Scheme
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .foregroundStyle(foreground)
+            .frame(width: 44, height: 44)
+            .background(background, in: Circle())
+            .contentShape(Circle())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.38)
+    }
+
+    private var foreground: Color {
+        switch variant {
+        case .standard: scheme.color(.onSurface)
+        case .filled: scheme.color(.onPrimary)
+        case .tonal: scheme.color(.onSecondaryContainer)
+        }
+    }
+
+    private var background: Color {
+        switch variant {
+        case .standard: Color.clear
+        case .filled: scheme.color(.primary)
+        case .tonal: scheme.color(.secondaryContainer)
+        }
+    }
+}
+
+/// The floating action button: a 56-point tonal circle, or an extended pill with a title.
+struct Fab: View {
+    private let symbol: FuelstrideSymbol
+    private let labelText: String
+    private let title: String?
+    private let action: () -> Void
+
+    @Environment(\.scheme) private var scheme
+
+    init(
+        _ symbol: FuelstrideSymbol,
+        accessibilityLabel: String,
+        title: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.symbol = symbol
+        self.labelText = accessibilityLabel
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        SwiftUI.Button(action: action) {
+            HStack(spacing: GeneratedTokens.Spacing.sm) {
+                Icon(symbol, size: 24)
+                if let title {
+                    Text(title, role: .labelLarge)
+                }
+            }
+            .foregroundStyle(scheme.color(.onPrimaryContainer))
+            .padding(.horizontal, title == nil ? GeneratedTokens.Spacing.md : GeneratedTokens.Spacing.lg)
+            .frame(minWidth: 56, minHeight: 56)
+            .background(scheme.color(.primaryContainer), in: ShapeScale.full.roundedRectangle)
+        }
+        .buttonStyle(PressedButtonStyle())
+        .accessibilityLabel(labelText)
+    }
+}
+
+/// A floating group of actions on one glass pill. Actions inside are opaque controls, never glass.
+struct ActionCluster<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        GlassSurface(shape: .full) {
+            HStack(spacing: GeneratedTokens.Spacing.xs) {
+                content
+            }
+            .padding(GeneratedTokens.Spacing.xs)
+        }
+    }
+}
+
+/// A compact rounded chip for filters, selections and tool activity.
+struct Chip: View {
+    private let title: String
+    private let symbol: FuelstrideSymbol?
+    private let isSelected: Bool
+    private let action: (() -> Void)?
+
+    @Environment(\.scheme) private var scheme
+
+    init(
+        _ title: String,
+        systemImage: FuelstrideSymbol? = nil,
+        isSelected: Bool = false,
+        action: (() -> Void)? = nil
+    ) {
+        self.title = title
+        self.symbol = systemImage
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    var body: some View {
+        if let action {
+            SwiftUI.Button(action: action) {
+                content
+            }
+            .buttonStyle(PressedButtonStyle())
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(title)
+                .accessibilityValue(isSelected ? "Selected" : "Not selected")
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: GeneratedTokens.Spacing.xs) {
+            if isSelected {
+                Icon(.check, size: 16)
+            } else if let symbol {
+                Icon(symbol, size: 16)
+            }
+            Text(title, role: .labelLarge)
+        }
+        .foregroundStyle(isSelected ? scheme.color(.onSecondaryContainer) : scheme.color(.onSurfaceVariant))
+        .padding(.horizontal, GeneratedTokens.Spacing.md)
+        .padding(.vertical, GeneratedTokens.Spacing.sm)
+        .frame(minHeight: 44)
+        .background(background, in: ShapeScale.full.roundedRectangle)
+        .overlay {
+            if !isSelected {
+                ShapeScale.full.roundedRectangle.stroke(scheme.color(.outlineVariant), lineWidth: 1)
+            }
+        }
+        .contentShape(ShapeScale.full.roundedRectangle)
+    }
+
+    private var background: Color {
+        isSelected ? scheme.color(.secondaryContainer) : Color.clear
+    }
+}
+
+/// A plain press style used by controls that draw their own background.
+struct PressedButtonStyle: SwiftUI.ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PressedButtonContent(configuration: configuration)
+    }
+}
+
+private struct PressedButtonContent: View {
+    let configuration: SwiftUI.ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.38)
+    }
+}
