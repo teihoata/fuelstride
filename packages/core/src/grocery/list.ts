@@ -23,7 +23,7 @@ interface Accumulator {
   unit: CanonicalUnit;
   quantity: number;
   grams: number;
-  gramsKnown: boolean;
+  allGramsKnown: boolean;
   aisle: Aisle;
   fromRecipeIds: string[];
 }
@@ -73,7 +73,7 @@ export function buildGroceryList(
             unit: canonical.unit,
             quantity: 0,
             grams: 0,
-            gramsKnown: false,
+            allGramsKnown: true,
             aisle: ingredient.category,
             fromRecipeIds: [],
           };
@@ -82,7 +82,8 @@ export function buildGroceryList(
         entry.quantity += canonical.quantity;
         if (ingredient.grams > 0) {
           entry.grams += ingredient.grams * scale;
-          entry.gramsKnown = true;
+        } else {
+          entry.allGramsKnown = false;
         }
         if (!entry.fromRecipeIds.includes(recipe.id)) {
           entry.fromRecipeIds.push(recipe.id);
@@ -115,7 +116,7 @@ export function buildGroceryList(
     let grams: number | undefined;
     if (entry.unit === 'g') {
       grams = quantity;
-    } else if (entry.gramsKnown && entry.quantity > 0) {
+    } else if (entry.allGramsKnown && entry.quantity > 0) {
       grams = roundGrams((entry.grams / entry.quantity) * quantity);
     }
     const item: GroceryListItemDraft = {

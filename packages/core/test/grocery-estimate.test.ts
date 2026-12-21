@@ -252,6 +252,40 @@ describe('estimateItem', () => {
     );
   });
 
+  it('keeps different brands and barcodes apart when choosing the latest product', () => {
+    const brandA = observation({
+      brand: 'Harraways',
+      priceCents: 549,
+      observedAt: '2026-12-20T03:15:00Z',
+    });
+    const brandB = observation({
+      brand: 'Budget',
+      priceCents: 499,
+      observedAt: '2026-12-19T03:15:00Z',
+    });
+    expect(estimateItem(oatsItem, [brandA, brandB], [])).toEqual(
+      expect.objectContaining({ cents: 499 }),
+    );
+
+    const barcodeA = observation({
+      name: 'Milk',
+      packSize: 2,
+      packUnit: 'l',
+      barcode: '9400000000012',
+      priceCents: 500,
+    });
+    const barcodeB = observation({
+      name: 'Milk',
+      packSize: 2,
+      packUnit: 'l',
+      barcode: '9400000000029',
+      priceCents: 450,
+    });
+    expect(
+      estimateItem({ name: 'Milk', quantity: 1000, unit: 'ml' }, [barcodeA, barcodeB], []),
+    ).toEqual(expect.objectContaining({ cents: 450 }));
+  });
+
   it('respects observation validity windows when an asOf date is given', () => {
     const special = observation({
       validFrom: '2026-12-16',

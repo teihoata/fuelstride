@@ -213,6 +213,44 @@ describe('buildGroceryList', () => {
     ]);
   });
 
+  it('omits grams when merged ingredients mix known and unknown gram weights', () => {
+    const recipeM = {
+      id: '01936c8e-1c2a-7000-8000-000000000118',
+      title: 'Milk blend',
+      servings: 1,
+      timeMin: 5,
+      ingredients: [
+        ingredient('Milk', 250, 'ml', 250, 'dairy_eggs'),
+        ingredient('milk', 250, 'ml', 0, 'dairy_eggs'),
+      ],
+      steps: ['Mix.'],
+      perServing: nutrition,
+      tags: [],
+      origin: 'user',
+    } satisfies Recipe;
+    const plan = {
+      id: '01936c8e-1c2a-7000-8000-000000000119',
+      userId: mealPlan.userId,
+      weekStart: '2026-12-21',
+      status: 'proposed',
+      days: [
+        {
+          date: '2026-12-21',
+          meals: [{ slot: 'breakfast', recipeId: recipeM.id, servings: 1 }],
+        },
+      ],
+    } satisfies MealPlan;
+    expect(buildGroceryList(plan, [recipeM], [])).toEqual([
+      {
+        name: 'Milk',
+        quantity: 500,
+        unit: 'ml',
+        aisle: 'dairy_eggs',
+        fromRecipeIds: [recipeM.id],
+      },
+    ]);
+  });
+
   it('falls back to the raw name when an ingredient has no matchable tokens', () => {
     const recipeD = {
       id: '01936c8e-1c2a-7000-8000-000000000115',

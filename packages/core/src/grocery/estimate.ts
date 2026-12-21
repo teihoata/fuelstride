@@ -85,6 +85,17 @@ interface CandidateObservation {
   confidence: number;
 }
 
+function productKey(candidate: CandidateObservation): string {
+  const observation = candidate.observation;
+  const identity =
+    observation.barcode === undefined
+      ? `name:${normalizeNameTokens(observation.name, observation.brand).sort().join(' ')}|brand:${
+          observation.brand === undefined ? '' : normalizeNameTokens(observation.brand).join(' ')
+        }`
+      : `barcode:${observation.barcode}`;
+  return `${identity}|${candidate.pack.unit}|${String(candidate.pack.quantity)}|${observation.retailer}`;
+}
+
 function observationIsValidOn(observation: PriceObservation, asOf: string | undefined): boolean {
   if (asOf === undefined) {
     return true;
@@ -159,8 +170,7 @@ function selectPriceObservation(
 
   const latestPerProduct = new Map<string, CandidateObservation>();
   for (const candidate of matching) {
-    const tokens = normalizeNameTokens(candidate.observation.name, candidate.observation.brand);
-    const key = `${[...tokens].sort().join(' ')}|${candidate.pack.unit}|${String(candidate.pack.quantity)}|${candidate.observation.retailer}`;
+    const key = productKey(candidate);
     const existing = latestPerProduct.get(key);
     if (
       existing === undefined ||

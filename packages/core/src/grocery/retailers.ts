@@ -2,8 +2,10 @@ import type { Retailer } from '../schemas/grocery.js';
 
 /**
  * Display and hand-off details for each NZ retailer in the `Retailer` enum.
- * Search links follow the patterns in docs/research/nz-grocery-data.md §4;
- * retailers without a public product search have no template.
+ * Search links follow the patterns in docs/research/nz-grocery-data.md §4,
+ * including the verified rows added there for FreshChoice, SuperValue, The
+ * Warehouse and Costco NZ. Retailers without a public product search have no
+ * template.
  */
 export interface RetailerInfo {
   id: Retailer;
