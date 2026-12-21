@@ -1,3 +1,5 @@
+@file:Suppress("TooGenericExceptionCaught", "SwallowedException")
+
 package nz.fuelstride.app.feature.onboarding
 
 import androidx.lifecycle.ViewModel

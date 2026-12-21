@@ -92,11 +92,13 @@ class GoalViewModel(
         val current = mutableState.value
         if (current.isLoading) return
         val validated = validated(current)
-        if (validated.titleError != null ||
-            validated.daysError != null ||
-            validated.minutesError != null ||
-            validated.targetDateError != null
-        ) {
+        val errors = listOf(
+            validated.titleError,
+            validated.daysError,
+            validated.minutesError,
+            validated.targetDateError
+        )
+        if (errors.any { it != null }) {
             mutableState.value = validated
             return
         }

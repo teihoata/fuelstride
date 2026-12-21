@@ -109,7 +109,7 @@ class FirstSyncViewModelTest {
         runner.flow = {
             flow {
                 emit(SyncProgress.Running(0.1f, "Starting"))
-                throw IllegalStateException("boom")
+                error("boom")
             }
         }
         val viewModel = viewModel()
@@ -125,7 +125,7 @@ class FirstSyncViewModelTest {
         runner.flow = {
             flow {
                 emit(SyncProgress.Running(0.1f, "Syncing"))
-                throw IllegalStateException("boom")
+                error("boom")
             }
         }
         val viewModel = viewModel { next += 1 }

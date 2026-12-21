@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package nz.fuelstride.app.feature.onboarding
 
 import android.content.Context

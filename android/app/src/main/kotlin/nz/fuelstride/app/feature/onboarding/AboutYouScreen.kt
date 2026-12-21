@@ -1,4 +1,4 @@
-@file:Suppress("LongParameterList")
+@file:Suppress("LongParameterList", "LongMethod")
 
 package nz.fuelstride.app.feature.onboarding
 

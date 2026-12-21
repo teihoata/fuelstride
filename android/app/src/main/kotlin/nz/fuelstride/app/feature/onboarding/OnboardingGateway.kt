@@ -196,6 +196,8 @@ interface OnboardingSyncRunner {
  * Interim first-sync runner used until A03's health sync engine lands: it uploads anything
  * waiting in the outbox and reports what is left, so nothing is faked.
  */
+private const val INITIAL_UPLOAD_FRACTION: Float = 0.1f
+
 class OutboxFirstSyncRunner(private val outbox: Outbox, private val replayer: OutboxReplayer) : OnboardingSyncRunner {
     override fun run(): Flow<SyncProgress> = flow {
         val pending = outbox.pending()
@@ -204,7 +206,12 @@ class OutboxFirstSyncRunner(private val outbox: Outbox, private val replayer: Ou
             emit(SyncProgress.Done(0))
             return@flow
         }
-        emit(SyncProgress.Running(0.1f, "Uploading ${pending.size} queued item" + if (pending.size == 1) "" else "s"))
+        emit(
+            SyncProgress.Running(
+                INITIAL_UPLOAD_FRACTION,
+                "Uploading ${pending.size} queued item" + if (pending.size == 1) "" else "s"
+            )
+        )
         val result = replayer.drain()
         if (result.offline) {
             emit(SyncProgress.Failed("You're offline. We'll sync when you're back online."))

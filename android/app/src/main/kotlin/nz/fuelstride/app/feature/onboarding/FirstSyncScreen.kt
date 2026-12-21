@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod")
+
 package nz.fuelstride.app.feature.onboarding
 
 import androidx.compose.foundation.layout.Arrangement

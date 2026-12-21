@@ -29,14 +29,6 @@ import kotlinx.coroutines.withContext
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.Routes
 
-/** Everything the onboarding flow needs from the app and the data layer. */
-data class OnboardingDependencies(
-    val progressRepository: OnboardingProgressRepository,
-    val gateway: OnboardingGateway,
-    val healthReader: HealthConnectPermissionReader,
-    val syncRunner: OnboardingSyncRunner
-)
-
 fun NavGraphBuilder.onboardingGraph(onFinished: () -> Unit = {}) {
     composable(Routes.ONBOARDING) {
         val context = LocalContext.current
@@ -307,16 +299,13 @@ private fun readUpTo(stream: InputStream, limit: Int): ByteArray {
 }
 
 private fun displayName(context: Context, uri: Uri): String {
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) {
+    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
             val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (index >= 0) {
-                val name = cursor.getString(index)
-                if (!name.isNullOrBlank()) return name
-            }
+            if (index < 0) null else cursor.getString(index)?.takeIf { it.isNotBlank() }
         }
-    }
-    return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "workout-file"
+    return name ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "workout-file"
 }
 
 private const val READ_BUFFER_BYTES: Int = 8192

@@ -78,7 +78,8 @@ class AboutYouViewModel(
         val current = mutableState.value
         if (current.isLoading) return
         val validated = validated(current)
-        if (validated.birthYearError != null || validated.heightError != null || validated.weightError != null) {
+        val errors = listOf(validated.birthYearError, validated.heightError, validated.weightError)
+        if (errors.any { it != null }) {
             mutableState.value = validated
             return
         }
@@ -94,20 +95,20 @@ class AboutYouViewModel(
         )
         if (body == UpdateMeBody()) {
             onNext()
-            return
-        }
-        mutableState.value = validated.copy(isLoading = true, errorMessage = null)
-        viewModelScope.launch {
-            when (val result = gateway.updateProfile(body)) {
-                is ApiResult.Success -> {
-                    mutableState.value = mutableState.value.copy(isLoading = false)
-                    onNext()
-                }
+        } else {
+            mutableState.value = validated.copy(isLoading = true, errorMessage = null)
+            viewModelScope.launch {
+                when (val result = gateway.updateProfile(body)) {
+                    is ApiResult.Success -> {
+                        mutableState.value = mutableState.value.copy(isLoading = false)
+                        onNext()
+                    }
 
-                else -> mutableState.value = mutableState.value.copy(
-                    isLoading = false,
-                    errorMessage = onboardingFailureMessage(result)
-                )
+                    else -> mutableState.value = mutableState.value.copy(
+                        isLoading = false,
+                        errorMessage = onboardingFailureMessage(result)
+                    )
+                }
             }
         }
     }

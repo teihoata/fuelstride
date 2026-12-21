@@ -158,16 +158,16 @@ class ConnectSourcesViewModel(
     fun importFile(filename: String, content: ByteArray) {
         if (mutableState.value.importState is ImportState.Uploading) return
         val format = formatFor(filename)
-        if (format == null) {
-            mutableState.value = mutableState.value.copy(importError = "Choose a FIT, GPX or TCX file.")
-            return
+        val validation = when {
+            format == null -> "Choose a FIT, GPX or TCX file."
+            content.isEmpty() -> "That file is empty."
+            content.size > MAX_IMPORT_BYTES -> "Files must be 25 MB or smaller."
+            else -> null
         }
-        if (content.isEmpty()) {
-            mutableState.value = mutableState.value.copy(importError = "That file is empty.")
-            return
-        }
-        if (content.size > MAX_IMPORT_BYTES) {
-            mutableState.value = mutableState.value.copy(importError = "Files must be 25 MB or smaller.")
+        if (validation != null || format == null) {
+            mutableState.value = mutableState.value.copy(
+                importError = validation ?: "Choose a FIT, GPX or TCX file."
+            )
             return
         }
         mutableState.value = mutableState.value.copy(
