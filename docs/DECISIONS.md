@@ -83,3 +83,12 @@ composition comes from the New Zealand FOODfiles data, used unaltered and attrib
 ## D-12 Name and licence (21/12/2026)
 
 Fuelstride: fuel (meals) and stride (training). MIT licence.
+
+## D-13 Design tokens come from one TypeScript source (21/12/2026)
+
+`design/src/tokens.ts` holds the six seeds, shape, spacing, type scale, motion springs and semantic
+data colours; `npm run tokens` emits `GeneratedTokens.kt` and `GeneratedTokens.swift` so neither app
+computes palettes at run time. Schemes use Material's Tonal Spot variant at standard contrast with
+`@material/material-color-utilities` 0.3.0: 0.4.0 is the latest release, but its published ESM has
+extensionless internal imports and fails under Node 22. Data colours are fixed across seeds and
+carry a light and a dark tone, tested for 3:1 contrast on every surface role in every scheme.
