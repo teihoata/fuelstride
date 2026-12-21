@@ -344,14 +344,17 @@ internal class TrainViewModel(
             status = JobStatus.SUCCEEDED,
             message = "Preparing your proposal…"
         )
-        when (val result = data.pendingTrainingPlanProposal()) {
+        when (val result = data.pendingTrainingPlanProposals()) {
             is ApiResult.Success -> {
-                val proposal = result.data
+                val proposals = result.data
+                val proposal = selectNewestTrainingPlanProposal(proposals)
                 if (proposal == null) {
-                    _planFlow.value = PlanFlowUi.Failed(
-                        message = "The plan finished but no proposal was waiting.",
-                        goal = goal
-                    )
+                    val message = if (proposals.isEmpty()) {
+                        "The plan finished but no proposal was waiting."
+                    } else {
+                        "The plan proposal could not be read."
+                    }
+                    _planFlow.value = PlanFlowUi.Failed(message = message, goal = goal)
                     return
                 }
                 val plan = decodeProposalPlan(proposal)
@@ -528,3 +531,16 @@ internal fun decodeProposalPlan(proposal: Proposal): TrainingPlan? = try {
 } catch (e: IllegalArgumentException) {
     null
 }
+
+/**
+ * Picks the newest readable training-plan proposal, independent of the order the API returns.
+ * The job that just finished writes the latest [TrainingPlan.generatedBy] time; the proposal id
+ * breaks ties so two proposals with the same timestamp still resolve deterministically.
+ */
+internal fun selectNewestTrainingPlanProposal(proposals: List<Proposal>): Proposal? =
+    proposals.mapNotNull { proposal -> decodeProposalPlan(proposal)?.let { plan -> proposal to plan } }
+        .maxWithOrNull(
+            compareBy<Pair<Proposal, TrainingPlan>> { it.second.generatedBy.at }
+                .thenBy { it.first.id }
+        )
+        ?.first

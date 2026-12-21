@@ -8,6 +8,7 @@ import nz.fuelstride.app.feature.train.SampleData
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.DailySummary
+import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.MealPlan
@@ -255,6 +256,55 @@ class TodayViewModelTest {
         val readiness = (vm.uiState.value as TodayUiState.Content).data.readiness as ReadinessUi.NotEnough
         assertTrue(readiness.missing.isEmpty())
         assertTrue(readiness.needsSevenDays)
+    }
+
+    @Test
+    fun otherDatesAreNotShownAsToday() {
+        val data = FakeTodayDataSource()
+        data.dailyFlow = flowOf(
+            content(
+                DailyResponse(
+                    from = "2026-12-20",
+                    to = "2026-12-20",
+                    days = listOf(
+                        DailySummary(
+                            date = "2026-12-20",
+                            sleepS = 28800.0,
+                            restingHr = 48.0,
+                            hrvMs = 62.0,
+                            load = 85.0,
+                            readiness = Readiness.Ok(78, emptyList())
+                        )
+                    )
+                )
+            )
+        )
+        data.targetsFlow = flowOf(
+            content(
+                NutritionTargetsResponse(
+                    from = "2026-12-20",
+                    to = "2026-12-20",
+                    targets = listOf(
+                        nz.fuelstride.core.model.NutritionTargets(
+                            date = "2026-12-20",
+                            dayType = DayType.HARD,
+                            energyKJ = 11500.0,
+                            proteinG = 135.0,
+                            carbsG = 420.0,
+                            fatG = 95.0,
+                            fibreG = 35.0,
+                            fluidMl = 3000.0
+                        )
+                    )
+                )
+            )
+        )
+        val vm = viewModel(data)
+        val content = (vm.uiState.value as TodayUiState.Content).data
+        val readiness = content.readiness as ReadinessUi.NotEnough
+        assertEquals(listOf("sleep", "HRV", "resting heart rate", "recent load"), readiness.missing)
+        assertNull(content.fuel.targets)
+        assertEquals(null, content.fuel.dayType)
     }
 
     @Test

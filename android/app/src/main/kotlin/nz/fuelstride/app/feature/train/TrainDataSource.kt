@@ -34,7 +34,7 @@ internal interface TrainDataSource {
     fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
     suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse>
     suspend fun getJob(jobId: String): ApiResult<Job>
-    suspend fun pendingTrainingPlanProposal(): ApiResult<Proposal?>
+    suspend fun pendingTrainingPlanProposals(): ApiResult<List<Proposal>>
     suspend fun acceptProposal(proposalId: String): ApiResult<Proposal>
     suspend fun rejectProposal(proposalId: String): ApiResult<Proposal>
 }
@@ -77,7 +77,7 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
 
     override suspend fun getJob(jobId: String): ApiResult<Job> = api.getJob(GetJobRequest(IdParams(jobId)))
 
-    override suspend fun pendingTrainingPlanProposal(): ApiResult<Proposal?> {
+    override suspend fun pendingTrainingPlanProposals(): ApiResult<List<Proposal>> {
         val result = api.listProposals(
             ListProposalsRequest(
                 ProposalListQuery(
@@ -88,8 +88,14 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
             )
         )
         return when (result) {
-            is ApiResult.Success -> ApiResult.Success(result.data.items.firstOrNull())
+            is ApiResult.Success -> ApiResult.Success(
+                result.data.items.filter {
+                    it.kind == ProposalKind.TRAINING_PLAN && it.status == ProposalStatus.PENDING
+                }
+            )
+
             is ApiResult.Error -> result
+
             is ApiResult.Offline -> result
         }
     }

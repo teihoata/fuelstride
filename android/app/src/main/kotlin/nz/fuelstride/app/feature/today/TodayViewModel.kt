@@ -262,7 +262,6 @@ internal class TodayViewModel(
         val connectionList = b.connections.contentOrNull()
 
         val daySummary = dailyResponse?.days?.firstOrNull { it.date == dateKey }
-            ?: dailyResponse?.days?.firstOrNull()
         val plannedWorkout = plan?.weeks?.flatMap { it.days }?.firstOrNull { it.date == dateKey }
         val completedToday = workoutList?.items?.filter { workoutLocalDate(it, zone) == date }.orEmpty()
         val matchedWorkout = plannedWorkout?.completedWorkoutId?.let { id ->
@@ -273,7 +272,6 @@ internal class TodayViewModel(
             null
         }
         val todayTargets = targetsResponse?.targets?.firstOrNull { it.date == dateKey }
-            ?: targetsResponse?.targets?.firstOrNull()
         val mealDay = mealPlanValue?.days?.firstOrNull { it.date == dateKey }
         val recipeTitles = recipeList?.items?.associate { it.id to it.title }.orEmpty()
         val meals = mealDay?.meals?.map { meal ->

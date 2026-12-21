@@ -5,8 +5,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import nz.fuelstride.core.model.ApiError
 import nz.fuelstride.core.model.ErrorCode
+import nz.fuelstride.core.model.FuelstrideJson
+import nz.fuelstride.core.model.GeneratedBy
 import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
@@ -48,7 +51,7 @@ private class FakeTrainDataSource : TrainDataSource {
     var jobHandler: suspend (String) -> ApiResult<Job> = { id ->
         ApiResult.Success(sampleJob(id, JobStatus.SUCCEEDED))
     }
-    var proposalResult: ApiResult<Proposal?> = ApiResult.Success(SampleData.proposal)
+    var proposalResult: ApiResult<List<Proposal>> = ApiResult.Success(listOf(SampleData.proposal))
     var acceptResult: ApiResult<Proposal> =
         ApiResult.Success(SampleData.proposal.copy(status = ProposalStatus.ACCEPTED))
     var rejectResult: ApiResult<Proposal> =
@@ -83,7 +86,7 @@ private class FakeTrainDataSource : TrainDataSource {
         return jobHandler(jobId)
     }
 
-    override suspend fun pendingTrainingPlanProposal(): ApiResult<Proposal?> = proposalResult
+    override suspend fun pendingTrainingPlanProposals(): ApiResult<List<Proposal>> = proposalResult
 
     override suspend fun acceptProposal(proposalId: String): ApiResult<Proposal> {
         acceptedProposalIds += proposalId
@@ -356,7 +359,7 @@ class TrainViewModelTest {
     @Test
     fun finishedJobWithoutProposalFails() {
         val data = FakeTrainDataSource()
-        data.proposalResult = ApiResult.Success(null)
+        data.proposalResult = ApiResult.Success(emptyList())
         val vm = viewModel(data)
         vm.startGenerate()
         vm.confirmGenerate()
@@ -367,12 +370,63 @@ class TrainViewModelTest {
     @Test
     fun unreadableProposalFails() {
         val data = FakeTrainDataSource()
-        data.proposalResult = ApiResult.Success(SampleData.proposal.copy(payload = JsonPrimitive("bad")))
+        data.proposalResult = ApiResult.Success(
+            listOf(SampleData.proposal.copy(payload = JsonPrimitive("bad")))
+        )
         val vm = viewModel(data)
         vm.startGenerate()
         vm.confirmGenerate()
         val failed = vm.planFlow.value as PlanFlowUi.Failed
         assertEquals("The plan proposal could not be read.", failed.message)
+    }
+
+    @Test
+    fun newestProposalIsReviewedEvenWhenAnOlderPendingProposalComesFirst() {
+        val data = FakeTrainDataSource()
+        val olderPlan = SampleData.plan.copy(
+            id = "older-plan",
+            generatedBy = GeneratedBy(
+                model = "claude-opus-5-5",
+                at = "2026-12-19T09:00:00Z"
+            )
+        )
+        val newerPlan = SampleData.plan.copy(
+            id = "newer-plan",
+            generatedBy = GeneratedBy(
+                model = "claude-opus-5-5",
+                at = "2026-12-21T09:00:00Z"
+            )
+        )
+        val older = SampleData.proposal.copy(
+            id = "01936c8e-1c2a-7000-8000-000000000010",
+            payload = FuelstrideJson.encodeToJsonElement(TrainingPlan.serializer(), olderPlan)
+        )
+        val newer = SampleData.proposal.copy(
+            id = "01936c8e-1c2a-7000-8000-000000000020",
+            payload = FuelstrideJson.encodeToJsonElement(TrainingPlan.serializer(), newerPlan)
+        )
+        data.proposalResult = ApiResult.Success(listOf(older, newer))
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val review = vm.planFlow.value as PlanFlowUi.Review
+        assertEquals(newer.id, review.proposal.id)
+        assertEquals("newer-plan", review.plan?.id)
+    }
+
+    @Test
+    fun newestReadableProposalSkipsUnreadableOnes() {
+        val data = FakeTrainDataSource()
+        val unreadable = SampleData.proposal.copy(
+            id = "unreadable",
+            payload = JsonPrimitive("bad")
+        )
+        data.proposalResult = ApiResult.Success(listOf(unreadable, SampleData.proposal))
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val review = vm.planFlow.value as PlanFlowUi.Review
+        assertEquals(SampleData.proposal.id, review.proposal.id)
     }
 
     @Test
