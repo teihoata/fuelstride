@@ -12,6 +12,9 @@ export default defineConfig({
       '@fuelstride/core': fileURLToPath(
         new URL('../../packages/core/src/index.ts', import.meta.url),
       ),
+      '@fuelstride/connectors': fileURLToPath(
+        new URL('../../packages/connectors/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

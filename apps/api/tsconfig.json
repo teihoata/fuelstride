@@ -6,6 +6,7 @@
     "paths": {
       "@fuelstride/ai/testing": ["../../packages/ai/src/testing/index.ts"],
       "@fuelstride/ai": ["../../packages/ai/src/index.ts"],
+      "@fuelstride/connectors": ["../../packages/connectors/src/index.ts"],
       "@fuelstride/core": ["../../packages/core/src/index.ts"]
     }
   },

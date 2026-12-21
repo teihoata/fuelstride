@@ -9,14 +9,18 @@ describe('database schema', () => {
     expect(tableConfigs.map((config) => config.name).sort()).toEqual([
       'consents',
       'goals',
+      'ingest_idempotency_keys',
       'jobs',
       'meal_plans',
+      'metric_samples',
       'otp_codes',
       'profiles',
       'proposals',
       'recipes',
       'refresh_tokens',
+      'sleep_sessions',
       'users',
+      'workouts',
     ]);
 
     const goals = getTableConfig(schema.goals);
@@ -57,5 +61,29 @@ describe('database schema', () => {
 
     const users = getTableConfig(schema.users);
     expect(users.columns.map((column) => column.name)).toEqual(['id', 'email', 'created_at']);
+
+    const workouts = getTableConfig(schema.workouts);
+    expect(
+      workouts.indexes.find((index) => index.config.name === 'workouts_user_source_record_idx')
+        ?.config.unique,
+    ).toBe(true);
+    expect(workouts.indexes.map((index) => index.config.name)).toContain(
+      'workouts_user_start_time_idx',
+    );
+
+    const samples = getTableConfig(schema.metricSamples);
+    expect(
+      samples.indexes.find((index) => index.config.name === 'metric_samples_user_source_record_idx')
+        ?.config.unique,
+    ).toBe(true);
+
+    const sleep = getTableConfig(schema.sleepSessions);
+    expect(
+      sleep.indexes.find((index) => index.config.name === 'sleep_sessions_user_source_record_idx')
+        ?.config.unique,
+    ).toBe(true);
+    expect(sleep.indexes.map((index) => index.config.name)).toContain(
+      'sleep_sessions_user_end_time_idx',
+    );
   });
 });

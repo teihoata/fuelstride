@@ -45,6 +45,7 @@ export const TrainingInsightWeekSchema = z.strictObject({
   load: NonNegativeNumber,
   plannedLoad: NonNegativeNumber.optional(),
 });
+export type TrainingInsightWeek = z.infer<typeof TrainingInsightWeekSchema>;
 
 export const TrainingInsightsResponseSchema = z.strictObject({
   generatedAt: IsoDateTime,

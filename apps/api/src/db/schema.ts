@@ -1,4 +1,6 @@
 import {
+  METRIC_TYPES,
+  SOURCE_IDS,
   SPORTS,
   type DietaryPrefs,
   type ErrorCode,
@@ -225,6 +227,132 @@ export const proposals = pgTable(
   ],
 );
 
+export const workouts = pgTable(
+  'workouts',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: SOURCE_IDS }).notNull(),
+    sourceRecordId: text('source_record_id').notNull(),
+    originApp: text('origin_app'),
+    originDevice: text('origin_device'),
+    sport: text('sport', { enum: SPORTS }).notNull(),
+    startTime: timestamp('start_time', { withTimezone: true, mode: 'date' }).notNull(),
+    endTime: timestamp('end_time', { withTimezone: true, mode: 'date' }).notNull(),
+    durationS: doublePrecision('duration_s').notNull(),
+    movingS: doublePrecision('moving_s'),
+    distanceM: doublePrecision('distance_m'),
+    elevationGainM: doublePrecision('elevation_gain_m'),
+    energyKJ: doublePrecision('energy_kj'),
+    avgHr: doublePrecision('avg_hr'),
+    maxHr: doublePrecision('max_hr'),
+    avgPowerW: doublePrecision('avg_power_w'),
+    normPowerW: doublePrecision('norm_power_w'),
+    avgCadence: doublePrecision('avg_cadence'),
+    hrZoneSeconds: jsonb('hr_zone_seconds').$type<number[]>(),
+    rpe: integer('rpe'),
+    load: doublePrecision('load'),
+    notes: text('notes'),
+    ...timestampColumns,
+  },
+  (table) => [
+    uniqueIndex('workouts_user_source_record_idx').on(
+      table.userId,
+      table.source,
+      table.sourceRecordId,
+    ),
+    index('workouts_user_start_time_idx').on(table.userId, table.startTime),
+    index('workouts_user_source_start_time_idx').on(table.userId, table.source, table.startTime),
+  ],
+);
+
+export const metricSamples = pgTable(
+  'metric_samples',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: SOURCE_IDS }).notNull(),
+    sourceRecordId: text('source_record_id').notNull(),
+    type: text('type', { enum: METRIC_TYPES }).notNull(),
+    value: doublePrecision('value').notNull(),
+    startTime: timestamp('start_time', { withTimezone: true, mode: 'date' }).notNull(),
+    endTime: timestamp('end_time', { withTimezone: true, mode: 'date' }).notNull(),
+    ...timestampColumns,
+  },
+  (table) => [
+    uniqueIndex('metric_samples_user_source_record_idx').on(
+      table.userId,
+      table.source,
+      table.sourceRecordId,
+    ),
+    index('metric_samples_user_start_time_idx').on(table.userId, table.startTime),
+    index('metric_samples_user_type_start_time_idx').on(table.userId, table.type, table.startTime),
+    index('metric_samples_user_source_start_time_idx').on(
+      table.userId,
+      table.source,
+      table.startTime,
+    ),
+  ],
+);
+
+export interface SleepStagesRow {
+  awake: number;
+  light: number;
+  deep: number;
+  rem: number;
+}
+
+export const sleepSessions = pgTable(
+  'sleep_sessions',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: SOURCE_IDS }).notNull(),
+    sourceRecordId: text('source_record_id').notNull(),
+    startTime: timestamp('start_time', { withTimezone: true, mode: 'date' }).notNull(),
+    endTime: timestamp('end_time', { withTimezone: true, mode: 'date' }).notNull(),
+    stagesS: jsonb('stages_s').$type<SleepStagesRow>(),
+    efficiencyPct: doublePrecision('efficiency_pct'),
+    ...timestampColumns,
+  },
+  (table) => [
+    uniqueIndex('sleep_sessions_user_source_record_idx').on(
+      table.userId,
+      table.source,
+      table.sourceRecordId,
+    ),
+    index('sleep_sessions_user_start_time_idx').on(table.userId, table.startTime),
+    index('sleep_sessions_user_end_time_idx').on(table.userId, table.endTime),
+    index('sleep_sessions_user_source_end_time_idx').on(table.userId, table.source, table.endTime),
+  ],
+);
+
+export const ingestIdempotencyKeys = pgTable(
+  'ingest_idempotency_keys',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    response: jsonb('response')
+      .$type<{ workouts: number; samples: number; sleep: number }>()
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('ingest_idempotency_keys_user_key_idx').on(table.userId, table.idempotencyKey),
+    index('ingest_idempotency_keys_user_created_idx').on(table.userId, table.createdAt),
+  ],
+);
+
 export const schema = {
   users,
   profiles,
@@ -236,6 +364,10 @@ export const schema = {
   recipes,
   mealPlans,
   proposals,
+  workouts,
+  metricSamples,
+  sleepSessions,
+  ingestIdempotencyKeys,
 };
 
 export type UserRow = typeof users.$inferSelect;
@@ -248,3 +380,7 @@ export type JobRow = typeof jobs.$inferSelect;
 export type RecipeRow = typeof recipes.$inferSelect;
 export type MealPlanRow = typeof mealPlans.$inferSelect;
 export type ProposalRow = typeof proposals.$inferSelect;
+export type WorkoutRow = typeof workouts.$inferSelect;
+export type MetricSampleRow = typeof metricSamples.$inferSelect;
+export type SleepSessionRow = typeof sleepSessions.$inferSelect;
+export type IngestIdempotencyKeyRow = typeof ingestIdempotencyKeys.$inferSelect;

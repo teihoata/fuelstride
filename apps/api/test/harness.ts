@@ -28,7 +28,7 @@ export const BASE_TEST_ENV: NodeJS.ProcessEnv = {
 };
 
 const TRUNCATE_SQL =
-  'TRUNCATE TABLE recipes, meal_plans, proposals, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users CASCADE';
+  'TRUNCATE TABLE recipes, meal_plans, proposals, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys CASCADE';
 
 interface PooledDatabase {
   client: PGlite;

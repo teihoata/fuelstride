@@ -22,11 +22,16 @@ import { FixedWindowRateLimiter } from './http/rateLimit.js';
 import { createActivePlanReader } from './jobs/meals/activePlan.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerDailyRoutes } from './routes/daily.js';
 import { registerGoalRoutes } from './routes/goals.js';
+import { registerImportRoutes } from './routes/imports.js';
+import { registerIngestRoutes } from './routes/ingest.js';
+import { registerInsightRoutes } from './routes/insights.js';
 import { registerMealPlanRoutes } from './routes/mealPlans.js';
 import { registerNutritionRoutes } from './routes/nutrition.js';
 import { registerRecipeRoutes } from './routes/recipes.js';
 import { registerSystemRoutes } from './routes/system.js';
+import { registerWorkoutRoutes } from './routes/workouts.js';
 
 export interface AppOptions {
   config: Config;
@@ -118,6 +123,11 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerAuthRoutes(app, deps);
   registerAccountRoutes(app, deps, guard);
   registerGoalRoutes(app, deps, guard);
+  registerIngestRoutes(app, deps, guard);
+  registerImportRoutes(app, deps, guard);
+  registerWorkoutRoutes(app, deps, guard);
+  registerDailyRoutes(app, deps, guard);
+  registerInsightRoutes(app, deps, guard);
   registerNutritionRoutes(app, deps, guard);
   registerMealPlanRoutes(app, deps, guard);
   registerRecipeRoutes(app, deps, guard);
