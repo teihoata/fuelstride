@@ -57,7 +57,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] I03 iOS HealthKit sync
 - [ ] I04 iOS onboarding flow
 - [ ] I05 iOS Today and Train
-- [ ] I06 iOS Fuel screens
+- [x] I06 iOS Fuel screens
 - [ ] I07 iOS Shop screens
 - [ ] I08 iOS Coach chat
 - [ ] I09 iOS Settings screens
