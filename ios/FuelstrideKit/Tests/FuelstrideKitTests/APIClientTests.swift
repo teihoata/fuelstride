@@ -11,6 +11,49 @@ private struct ErrorCodeCase: Sendable {
     let code: String
 }
 
+private struct RefreshScenario {
+    let client: APIClient
+    let transport: StubTransport
+    let store: GatedTokenStore
+    let initialResponseGate: AsyncGate
+    let refreshResponseGate: AsyncGate
+    let callerCount: Int
+}
+
+private func makeRefreshScenario() throws -> RefreshScenario {
+    let meData = try FixtureLoader.data(named: "get-me.response.json")
+    let callerCount = 24
+    let initialResponseGate = AsyncGate()
+    let refreshResponseGate = AsyncGate()
+    let refreshed = AuthTokens(accessToken: "new-access", refreshToken: "refresh-2")
+    let refreshData = try JSONEncoder().encode(refreshed)
+    let transport = StubTransport { request in
+        let url = try requireURL(request)
+        if url.path == "/v1/auth/refresh" {
+            await refreshResponseGate.wait()
+            return (refreshData, try makeHTTPResponse(url: url, status: 200))
+        }
+        if request.value(forHTTPHeaderField: "Authorization") == "Bearer old-access" {
+            await initialResponseGate.wait()
+            let error = Data(#"{"error":{"code":"unauthorized","message":"Expired"}}"#.utf8)
+            return (error, try makeHTTPResponse(url: url, status: 401))
+        }
+        return (meData, try makeHTTPResponse(url: url, status: 200))
+    }
+    let store = GatedTokenStore(
+        tokens: AuthTokens(accessToken: "old-access", refreshToken: "refresh-1")
+    )
+    let client = APIClient(baseURL: testBaseURL(), transport: transport, tokenStore: store)
+    return RefreshScenario(
+        client: client,
+        transport: transport,
+        store: store,
+        initialResponseGate: initialResponseGate,
+        refreshResponseGate: refreshResponseGate,
+        callerCount: callerCount
+    )
+}
+
 @Suite struct APIClientTests {
     private let baseURL = testBaseURL()
 
@@ -106,49 +149,6 @@ private struct ErrorCodeCase: Sendable {
             #expect(error.statusCode == status)
             #expect(result.value == nil)
         }
-    }
-
-    private struct RefreshScenario {
-        let client: APIClient
-        let transport: StubTransport
-        let store: GatedTokenStore
-        let initialResponseGate: AsyncGate
-        let refreshResponseGate: AsyncGate
-        let callerCount: Int
-    }
-
-    private func makeRefreshScenario() throws -> RefreshScenario {
-        let meData = try FixtureLoader.data(named: "get-me.response.json")
-        let callerCount = 24
-        let initialResponseGate = AsyncGate()
-        let refreshResponseGate = AsyncGate()
-        let refreshed = AuthTokens(accessToken: "new-access", refreshToken: "refresh-2")
-        let refreshData = try JSONEncoder().encode(refreshed)
-        let transport = StubTransport { request in
-            let url = try requireURL(request)
-            if url.path == "/v1/auth/refresh" {
-                await refreshResponseGate.wait()
-                return (refreshData, try makeHTTPResponse(url: url, status: 200))
-            }
-            if request.value(forHTTPHeaderField: "Authorization") == "Bearer old-access" {
-                await initialResponseGate.wait()
-                let error = Data(#"{"error":{"code":"unauthorized","message":"Expired"}}"#.utf8)
-                return (error, try makeHTTPResponse(url: url, status: 401))
-            }
-            return (meData, try makeHTTPResponse(url: url, status: 200))
-        }
-        let store = GatedTokenStore(
-            tokens: AuthTokens(accessToken: "old-access", refreshToken: "refresh-1")
-        )
-        let client = APIClient(baseURL: baseURL, transport: transport, tokenStore: store)
-        return RefreshScenario(
-            client: client,
-            transport: transport,
-            store: store,
-            initialResponseGate: initialResponseGate,
-            refreshResponseGate: refreshResponseGate,
-            callerCount: callerCount
-        )
     }
 
     @Test func refreshIsSingleFlightAcrossConcurrentRequests() async throws {
