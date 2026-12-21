@@ -249,7 +249,7 @@ private let routeCases: [RouteCase] = [
     },
     RouteCase(name: "get-job", method: "GET", path: "/v1/jobs/:id") { client in
         await client.getJob(id: jobId).value != nil
-    },
+    }
 ]
 
 @Suite struct RouteCoverageTests {
@@ -274,7 +274,7 @@ private let routeCases: [RouteCase] = [
                     let url = try requireURL(request)
                     let lines = [
                         #"data: {"type":"done","messageId":"01936c8e-1c2a-7000-8000-000000000023"}"#,
-                        "",
+                        ""
                     ]
                     let stream = AsyncThrowingStream<String, Error> { continuation in
                         for line in lines {

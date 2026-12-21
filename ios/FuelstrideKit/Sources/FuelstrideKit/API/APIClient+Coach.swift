@@ -71,37 +71,59 @@ extension APIClient {
         content: String,
         continuation: AsyncThrowingStream<CoachStreamEvent, Error>.Continuation
     ) async throws {
+        let (lines, response) = try await openAuthorizedCoachStream(threadId: threadId, content: content)
+        guard (200..<300).contains(response.statusCode) else {
+            throw try await coachError(status: response.statusCode, lines: lines)
+        }
+        try await forwardCoachEvents(lines: lines, continuation: continuation)
+    }
+
+    private func openAuthorizedCoachStream(
+        threadId: String,
+        content: String
+    ) async throws -> (AsyncThrowingStream<String, Error>, HTTPURLResponse) {
         guard let tokens = await authCoordinator.loadTokens() else {
             throw APIError(code: .unauthorized, message: "Not signed in")
         }
-        var (lines, response) = try await openCoachStream(
+        let first = try await openCoachStream(
             threadId: threadId,
             content: content,
             accessToken: tokens.accessToken
         )
-        if response.statusCode == 401 {
-            let refreshed = try await authCoordinator.refresh(failedAccessToken: tokens.accessToken)
-            (lines, response) = try await openCoachStream(
-                threadId: threadId,
-                content: content,
-                accessToken: refreshed.accessToken
-            )
+        guard first.1.statusCode == 401 else {
+            return first
         }
-        guard (200..<300).contains(response.statusCode) else {
-            var body = Data()
-            for try await line in lines {
-                body.append(contentsOf: line.utf8)
-                body.append(0x0A)
-            }
-            if let errorBody = try? decoder.decode(APIErrorBody.self, from: body) {
-                throw APIError(detail: errorBody.error, statusCode: response.statusCode)
-            }
-            throw APIError(
-                code: APIError.code(forStatus: response.statusCode),
-                message: "The coach request failed",
-                statusCode: response.statusCode
-            )
+        let refreshed = try await authCoordinator.refresh(failedAccessToken: tokens.accessToken)
+        return try await openCoachStream(
+            threadId: threadId,
+            content: content,
+            accessToken: refreshed.accessToken
+        )
+    }
+
+    private func coachError(
+        status: Int,
+        lines: AsyncThrowingStream<String, Error>
+    ) async throws -> APIError {
+        var body = Data()
+        for try await line in lines {
+            body.append(contentsOf: line.utf8)
+            body.append(0x0A)
         }
+        if let errorBody = try? decoder.decode(APIErrorBody.self, from: body) {
+            return APIError(detail: errorBody.error, statusCode: status)
+        }
+        return APIError(
+            code: APIError.code(forStatus: status),
+            message: "The coach request failed",
+            statusCode: status
+        )
+    }
+
+    private func forwardCoachEvents(
+        lines: AsyncThrowingStream<String, Error>,
+        continuation: AsyncThrowingStream<CoachStreamEvent, Error>.Continuation
+    ) async throws {
         var dataLines: [String] = []
         for try await line in lines {
             if line.isEmpty {

@@ -136,4 +136,3 @@ struct JSONKeyedContainer<Key: CodingKey>: KeyedDecodingContainerProtocol {
         return JSONSingleValueContainer(value: value, codingPath: codingPath + [key])
     }
 }
-

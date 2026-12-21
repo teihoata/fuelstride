@@ -214,7 +214,7 @@ struct AppDataStores {
         let schema = Schema([
             CachedResponseEntity.self,
             OutboxEntity.self,
-            CursorEntity.self,
+            CursorEntity.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         let container = try ModelContainer(for: schema, configurations: [configuration])

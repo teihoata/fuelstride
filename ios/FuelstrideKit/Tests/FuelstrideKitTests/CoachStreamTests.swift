@@ -25,7 +25,7 @@ import Testing
         )
         let frames = events.map { value -> String in
             let data = try? JSONEncoder().encode(value)
-            return "data: " + String(decoding: data ?? Data(), as: UTF8.self)
+            return "data: " + (String(bytes: data ?? Data(), encoding: .utf8) ?? "")
         }
         let lines = [": heartbeat", ""] + frames.flatMap { [$0, ""] }
         let transport = StubTransport(
@@ -84,7 +84,7 @@ import Testing
             #"data: {"type":"done","messageId":"m1"}"#,
             "",
             #"data: {"type":"text_delta","delta":"Never sent"}"#,
-            "",
+            ""
         ]
         let transport = StubTransport(
             unary: { request in
@@ -109,7 +109,7 @@ import Testing
     @Test func surfacesErrorEvent() async throws {
         let lines = [
             #"data: {"type":"error","error":{"code":"rate_limited","message":"Slow down"}}"#,
-            "",
+            ""
         ]
         let transport = StubTransport(
             unary: { request in
@@ -139,7 +139,7 @@ import Testing
 
     @Test func throwsAPIErrorForHTTPFailure() async throws {
         let errorBody = Data(#"{"error":{"code":"feature_unavailable","message":"AI is off"}}"#.utf8)
-        let lines = [String(decoding: errorBody, as: UTF8.self)]
+        let lines = [String(bytes: errorBody, encoding: .utf8) ?? ""]
         let transport = StubTransport(
             unary: { request in
                 (Data(), try makeHTTPResponse(url: try requireURL(request), status: 200))

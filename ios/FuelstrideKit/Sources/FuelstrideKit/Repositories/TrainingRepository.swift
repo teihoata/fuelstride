@@ -23,10 +23,11 @@ public struct TrainingRepository: Sendable {
     public func goals(query: GoalListQuery = GoalListQuery()) -> AsyncStream<Loadable<GoalListResponse>> {
         loader.stream(
             key: cacheKey("training.goals", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listGoals(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listGoals(query: query)
+            }
+        )
     }
 
     public func workouts(
@@ -34,10 +35,11 @@ public struct TrainingRepository: Sendable {
     ) -> AsyncStream<Loadable<WorkoutListResponse>> {
         loader.stream(
             key: cacheKey("training.workouts", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listWorkouts(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listWorkouts(query: query)
+            }
+        )
     }
 
     public func workout(id: String) -> AsyncStream<Loadable<Workout>> {
@@ -50,19 +52,21 @@ public struct TrainingRepository: Sendable {
         let query = DailyQuery(from: from, to: to)
         return loader.stream(
             key: cacheKey("training.daily", query: query),
-            isEmpty: { $0.days.isEmpty }
-        ) { [api] in
-            await api.getDaily(from: from, to: to)
-        }
+            isEmpty: { $0.days.isEmpty },
+            fetch: { [api] in
+                await api.getDaily(from: from, to: to)
+            }
+        )
     }
 
     public func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>> {
         loader.stream(
             key: "training.insights",
-            isEmpty: { $0.weeks.isEmpty }
-        ) { [api] in
-            await api.getTrainingInsights()
-        }
+            isEmpty: { $0.weeks.isEmpty },
+            fetch: { [api] in
+                await api.getTrainingInsights()
+            }
+        )
     }
 
     public func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {

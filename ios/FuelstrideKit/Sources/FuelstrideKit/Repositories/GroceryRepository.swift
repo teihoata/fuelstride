@@ -25,10 +25,11 @@ public struct GroceryRepository: Sendable {
     ) -> AsyncStream<Loadable<GroceryListsResponse>> {
         loader.stream(
             key: cacheKey("grocery.lists", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listGroceryLists(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listGroceryLists(query: query)
+            }
+        )
     }
 
     public func list(id: String) -> AsyncStream<Loadable<GroceryList>> {
@@ -40,10 +41,11 @@ public struct GroceryRepository: Sendable {
     public func estimate(listId: String) -> AsyncStream<Loadable<GroceryListEstimateResponse>> {
         loader.stream(
             key: "grocery.estimate.\(listId)",
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.getGroceryEstimate(listId: listId)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.getGroceryEstimate(listId: listId)
+            }
+        )
     }
 
     public func pantry(
@@ -51,10 +53,11 @@ public struct GroceryRepository: Sendable {
     ) -> AsyncStream<Loadable<PantryListResponse>> {
         loader.stream(
             key: cacheKey("grocery.pantry", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listPantry(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listPantry(query: query)
+            }
+        )
     }
 
     public func retailers(
@@ -62,10 +65,11 @@ public struct GroceryRepository: Sendable {
     ) -> AsyncStream<Loadable<RetailerListResponse>> {
         loader.stream(
             key: cacheKey("grocery.retailers", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listRetailers(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listRetailers(query: query)
+            }
+        )
     }
 
     public func createList(_ body: GroceryListCreateBody) async -> APIResult<GroceryList> {

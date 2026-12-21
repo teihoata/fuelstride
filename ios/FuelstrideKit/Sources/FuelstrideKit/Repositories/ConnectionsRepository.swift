@@ -21,10 +21,11 @@ public struct ConnectionsRepository: Sendable {
     ) -> AsyncStream<Loadable<ConnectionListResponse>> {
         loader.stream(
             key: cacheKey("connections.list", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listConnections(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listConnections(query: query)
+            }
+        )
     }
 
     public func startConnection(provider: SourceId) async -> APIResult<ConnectionStartResponse> {

@@ -136,4 +136,3 @@ public struct StrictJSONDecoder: Sendable {
         try T(from: JSONValueDecoder(value: value, codingPath: []))
     }
 }
-

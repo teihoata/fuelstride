@@ -20,10 +20,11 @@ public struct NutritionRepository: Sendable {
         let query = NutritionTargetsQuery(from: from, to: to)
         return loader.stream(
             key: cacheKey("nutrition.targets", query: query),
-            isEmpty: { $0.targets.isEmpty }
-        ) { [api] in
-            await api.getNutritionTargets(from: from, to: to)
-        }
+            isEmpty: { $0.targets.isEmpty },
+            fetch: { [api] in
+                await api.getNutritionTargets(from: from, to: to)
+            }
+        )
     }
 
     public func currentMealPlan() -> AsyncStream<Loadable<MealPlan>> {
@@ -43,10 +44,11 @@ public struct NutritionRepository: Sendable {
     ) -> AsyncStream<Loadable<RecipeListResponse>> {
         loader.stream(
             key: cacheKey("nutrition.recipes", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listRecipes(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listRecipes(query: query)
+            }
+        )
     }
 
     public func generateMealPlan(weekStart: String) async -> APIResult<JobAcceptedResponse> {

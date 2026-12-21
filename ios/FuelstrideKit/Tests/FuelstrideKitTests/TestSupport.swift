@@ -135,6 +135,28 @@ final class LockedCounter: @unchecked Sendable {
     }
 }
 
+func makeTestClient(
+    _ transport: StubTransport,
+    tokens: AuthTokens = AuthTokens(accessToken: "access-1", refreshToken: "refresh-1")
+) -> APIClient {
+    APIClient(baseURL: testBaseURL(), transport: transport, tokenStore: InMemoryTokenStore(tokens: tokens))
+}
+
+func collectStates<Value: Sendable>(_ stream: AsyncStream<Loadable<Value>>) async -> [Loadable<Value>] {
+    var values: [Loadable<Value>] = []
+    for await value in stream {
+        values.append(value)
+    }
+    return values
+}
+
+func hasContent<Value: Sendable>(_ states: [Loadable<Value>]) -> Bool {
+    states.contains { state in
+        if case .content = state { return true }
+        return false
+    }
+}
+
 func testBaseURL() -> URL {
     guard let url = URL(string: "http://localhost:8787") else {
         preconditionFailure("Test base URL is invalid")

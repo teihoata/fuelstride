@@ -145,4 +145,3 @@ struct JSONSingleValueContainer: SingleValueDecodingContainer {
         return result
     }
 }
-

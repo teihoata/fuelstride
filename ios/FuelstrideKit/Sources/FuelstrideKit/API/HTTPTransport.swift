@@ -133,7 +133,7 @@ private final class URLSessionStreamDelegate: NSObject, URLSessionDataDelegate, 
             if line.last == 0x0D {
                 line.removeLast()
             }
-            emitted.append(String(decoding: line, as: UTF8.self))
+            emitted.append(String(bytes: line, encoding: .utf8) ?? "")
         }
         lock.unlock()
         for line in emitted {
@@ -158,7 +158,7 @@ private final class URLSessionStreamDelegate: NSObject, URLSessionDataDelegate, 
         finished = true
         var remaining: String?
         if error == nil, !buffer.isEmpty {
-            remaining = String(decoding: buffer, as: UTF8.self)
+            remaining = String(bytes: buffer, encoding: .utf8) ?? ""
             buffer.removeAll()
         }
         failure = error

@@ -22,19 +22,21 @@ public struct CoachRepository: Sendable {
     ) -> AsyncStream<Loadable<CoachThreadListResponse>> {
         loader.stream(
             key: cacheKey("coach.threads", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listCoachThreads(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listCoachThreads(query: query)
+            }
+        )
     }
 
     public func thread(id: String) -> AsyncStream<Loadable<CoachThreadDetail>> {
         loader.stream(
             key: "coach.thread.\(id)",
-            isEmpty: { $0.messages.isEmpty }
-        ) { [api] in
-            await api.getCoachThread(id: id)
-        }
+            isEmpty: { $0.messages.isEmpty },
+            fetch: { [api] in
+                await api.getCoachThread(id: id)
+            }
+        )
     }
 
     public func proposals(
@@ -42,10 +44,11 @@ public struct CoachRepository: Sendable {
     ) -> AsyncStream<Loadable<ProposalListResponse>> {
         loader.stream(
             key: cacheKey("coach.proposals", query: query),
-            isEmpty: { $0.items.isEmpty }
-        ) { [api] in
-            await api.listProposals(query: query)
-        }
+            isEmpty: { $0.items.isEmpty },
+            fetch: { [api] in
+                await api.listProposals(query: query)
+            }
+        )
     }
 
     public func createThread(_ body: CoachThreadCreateBody) async -> APIResult<CoachThread> {

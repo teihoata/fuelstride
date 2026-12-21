@@ -221,7 +221,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "VerifyOtpRequest": VerifyOtpRequest.self,
         "VerifyOtpResponse": VerifyOtpResponse.self,
         "Workout": Workout.self,
-        "WorkoutListResponse": WorkoutListResponse.self,
+        "WorkoutListResponse": WorkoutListResponse.self
     ] }
 
     @Test func registryCoversEveryIndexEntry() throws {

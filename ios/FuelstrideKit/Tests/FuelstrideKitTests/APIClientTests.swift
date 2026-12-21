@@ -5,6 +5,12 @@ import FoundationNetworking
 import Testing
 @testable import FuelstrideKit
 
+private struct ErrorCodeCase: Sendable {
+    let status: Int
+    let expected: APIErrorCode
+    let code: String
+}
+
 @Suite struct APIClientTests {
     private let baseURL = testBaseURL()
 
@@ -65,20 +71,23 @@ import Testing
     }
 
     @Test func mapsAPIErrorCodes() async throws {
-        let cases: [(Int, APIErrorCode, String)] = [
-            (400, .validationError, "validation_error"),
-            (401, .unauthorized, "unauthorized"),
-            (403, .forbidden, "forbidden"),
-            (404, .notFound, "not_found"),
-            (409, .conflict, "conflict"),
-            (413, .payloadTooLarge, "payload_too_large"),
-            (415, .unsupportedMediaType, "unsupported_media_type"),
-            (429, .rateLimited, "rate_limited"),
-            (503, .featureUnavailable, "feature_unavailable"),
-            (502, .upstreamError, "upstream_error"),
-            (500, .internalError, "internal_error"),
+        let cases: [ErrorCodeCase] = [
+            ErrorCodeCase(status: 400, expected: .validationError, code: "validation_error"),
+            ErrorCodeCase(status: 401, expected: .unauthorized, code: "unauthorized"),
+            ErrorCodeCase(status: 403, expected: .forbidden, code: "forbidden"),
+            ErrorCodeCase(status: 404, expected: .notFound, code: "not_found"),
+            ErrorCodeCase(status: 409, expected: .conflict, code: "conflict"),
+            ErrorCodeCase(status: 413, expected: .payloadTooLarge, code: "payload_too_large"),
+            ErrorCodeCase(status: 415, expected: .unsupportedMediaType, code: "unsupported_media_type"),
+            ErrorCodeCase(status: 429, expected: .rateLimited, code: "rate_limited"),
+            ErrorCodeCase(status: 503, expected: .featureUnavailable, code: "feature_unavailable"),
+            ErrorCodeCase(status: 502, expected: .upstreamError, code: "upstream_error"),
+            ErrorCodeCase(status: 500, expected: .internalError, code: "internal_error")
         ]
-        for (status, expected, code) in cases {
+        for item in cases {
+            let status = item.status
+            let expected = item.expected
+            let code = item.code
             let errorJSON = Data(#"{"error":{"code":"\#(code)","message":"Failure message"}}"#.utf8)
             let transport = StubTransport { request in
                 (errorJSON, try makeHTTPResponse(url: try requireURL(request), status: status))

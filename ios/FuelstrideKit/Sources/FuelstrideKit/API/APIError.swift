@@ -100,29 +100,25 @@ extension APIError {
     }
 
     static func code(forStatus status: Int) -> APIErrorCode {
-        switch status {
-        case 400, 422:
-            return .validationError
-        case 401:
-            return .unauthorized
-        case 403:
-            return .forbidden
-        case 404:
-            return .notFound
-        case 409:
-            return .conflict
-        case 413:
-            return .payloadTooLarge
-        case 415:
-            return .unsupportedMediaType
-        case 429:
-            return .rateLimited
-        case 503:
-            return .featureUnavailable
-        case 500...599:
-            return .internalError
-        default:
+        if let known = statusCodes[status] {
+            return known
+        }
+        if (500...599).contains(status) {
             return .internalError
         }
+        return .internalError
     }
+
+    private static let statusCodes: [Int: APIErrorCode] = [
+        400: .validationError,
+        422: .validationError,
+        401: .unauthorized,
+        403: .forbidden,
+        404: .notFound,
+        409: .conflict,
+        413: .payloadTooLarge,
+        415: .unsupportedMediaType,
+        429: .rateLimited,
+        503: .featureUnavailable
+    ]
 }
