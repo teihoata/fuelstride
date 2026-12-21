@@ -1,4 +1,5 @@
 import FuelstrideDesign
+import FuelstrideKit
 import SwiftUI
 
 /// The Today tab: the day's training, recovery and food at a glance.

@@ -214,7 +214,7 @@ extension TrainViewModel {
         } else {
             dailyDays = []
         }
-        let volume = buildVolume(workouts)
+        let volume = buildVolume(workouts: workouts)
         return TrainTrends(
             loadPoints: loadPoints,
             fitnessPoints: ewmaPoints(days: dailyDays, timeConstantDays: 42),
