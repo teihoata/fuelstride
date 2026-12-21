@@ -17,7 +17,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T06 Design token generator
 
 ### Server
-- [ ] T07 API foundation
+- [x] T07 API foundation
 - [x] T08 Training analytics engine
 - [x] T09 Nutrition engine
 - [x] T10 Grocery engine
@@ -27,7 +27,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T14 Garmin and Strava adapters
 - [x] T15 Workout file import
 - [x] T16 AI plan generators
-- [ ] T17 AI coach agent
+- [x] T17 AI coach agent
 - [ ] T18 Ingest and data routes
 - [ ] T19 Provider connections API
 - [ ] T20 Training plan API
@@ -41,7 +41,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 
 ### Android
 - [x] A01 Android design system
-- [ ] A02 Android data layer
+- [x] A02 Android data layer
 - [ ] A03 Android Health Connect sync
 - [ ] A04 Android onboarding flow
 - [ ] A05 Android Today and Train
@@ -53,7 +53,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 
 ### iOS
 - [x] I01 iOS design system
-- [ ] I02 iOS data layer
+- [x] I02 iOS data layer
 - [ ] I03 iOS HealthKit sync
 - [ ] I04 iOS onboarding flow
 - [ ] I05 iOS Today and Train
