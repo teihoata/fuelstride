@@ -41,6 +41,10 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
 - After changing a schema in `packages/core`, run `npm run contracts` and commit the result.
 - After changing `design/`, run `npm run tokens` and commit the generated Kotlin and Swift files.
 - API tests use PGlite (in-process Postgres). No database or Docker is needed to run them.
+- After `npm run db:generate` (drizzle-kit), run `npx prettier --write apps/api/drizzle/meta`:
+  drizzle-kit writes its journal and snapshots unformatted, and `npm run verify` fails on them at
+  its first step, before any test runs. Other tasks add migrations too: after a rebase, renumber
+  yours to follow the ones on `main` and regenerate the snapshot.
 - Claude API code follows `docs/ARCHITECTURE.md` §6. Tests never call the real API: inject the
   client and use the fakes in `packages/ai/src/testing`.
 
