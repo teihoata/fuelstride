@@ -1,0 +1,89 @@
+import Foundation
+import FuelstrideKit
+
+extension TrainViewModel {
+    func reload() async {
+        guard let service else { return }
+        state = .loading
+        planState = nil
+        workoutsState = nil
+        insightsState = nil
+        proposalsState = nil
+        dailyState = nil
+        statusOverrides = [:]
+        activeStreams = 5
+        let today = TrainingFormat.todayLocalDate(now: now())
+        selectedDate = today
+        let fromDate = TrainingFormat.addDays(-41, to: today)
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                await self.consumePlan(service.activePlan())
+            }
+            group.addTask {
+                let query = WorkoutListQuery(limit: 50)
+                await self.consumeWorkouts(service.workouts(query: query))
+            }
+            group.addTask {
+                await self.consumeInsights(service.insights())
+            }
+            group.addTask {
+                let query = ProposalListQuery(limit: 20, kind: .trainingPlan, status: .pending)
+                await self.consumeProposals(service.proposals(query: query))
+            }
+            group.addTask {
+                await self.consumeDaily(service.daily(from: fromDate, to: today))
+            }
+        }
+        recomputeState()
+    }
+
+    private func consumePlan(_ stream: AsyncStream<Loadable<TrainingPlan>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            planState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeWorkouts(_ stream: AsyncStream<Loadable<WorkoutListResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            workoutsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeInsights(_ stream: AsyncStream<Loadable<TrainingInsightsResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            insightsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeProposals(_ stream: AsyncStream<Loadable<ProposalListResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            proposalsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            dailyState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func finishStream() {
+        activeStreams = max(0, activeStreams - 1)
+        recomputeState()
+    }
+}

@@ -1,0 +1,152 @@
+import Foundation
+import FuelstrideKit
+@testable import Fuelstride
+
+struct TodayUpdateCall: Equatable {
+    let planId: String
+    let workoutId: String
+    let body: UpdatePlannedWorkoutBody
+}
+
+final class FakeTodayService: TodayServicing, @unchecked Sendable {
+    var dailyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
+    var planStream: AsyncStream<Loadable<TrainingPlan>> = TestFixtures.stream([.empty])
+    var workoutsStream: AsyncStream<Loadable<WorkoutListResponse>> = TestFixtures.stream([.empty])
+    var proposalsStream: AsyncStream<Loadable<ProposalListResponse>> = TestFixtures.stream([.empty])
+    var targetsStream: AsyncStream<Loadable<NutritionTargetsResponse>> = TestFixtures.stream([.empty])
+    var mealPlanStream: AsyncStream<Loadable<MealPlan>> = TestFixtures.stream([.empty])
+    var profileStream: AsyncStream<Loadable<MeResponse>> = TestFixtures.stream([.empty])
+    var connectionsStream: AsyncStream<Loadable<ConnectionListResponse>> = TestFixtures.stream([.empty])
+    var recipeStreams: [String: [Loadable<Recipe>]] = [:]
+    var updateResult: APIResult<PlannedWorkout> = .offline
+    private(set) var updateCalls: [TodayUpdateCall] = []
+
+    func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>> {
+        dailyStream
+    }
+
+    func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
+        planStream
+    }
+
+    func workouts(query: WorkoutListQuery) -> AsyncStream<Loadable<WorkoutListResponse>> {
+        workoutsStream
+    }
+
+    func pendingProposals() -> AsyncStream<Loadable<ProposalListResponse>> {
+        proposalsStream
+    }
+
+    func nutritionTargets(from: String, to: String) -> AsyncStream<Loadable<NutritionTargetsResponse>> {
+        targetsStream
+    }
+
+    func currentMealPlan() -> AsyncStream<Loadable<MealPlan>> {
+        mealPlanStream
+    }
+
+    func recipe(id: String) -> AsyncStream<Loadable<Recipe>> {
+        TestFixtures.stream(recipeStreams[id] ?? [.empty])
+    }
+
+    func profile() -> AsyncStream<Loadable<MeResponse>> {
+        profileStream
+    }
+
+    func connections() -> AsyncStream<Loadable<ConnectionListResponse>> {
+        connectionsStream
+    }
+
+    func updatePlannedWorkout(
+        planId: String,
+        workoutId: String,
+        body: UpdatePlannedWorkoutBody
+    ) async -> APIResult<PlannedWorkout> {
+        updateCalls.append(TodayUpdateCall(planId: planId, workoutId: workoutId, body: body))
+        return updateResult
+    }
+}
+
+final class FakeTrainService: TrainServicing, @unchecked Sendable {
+    var planStream: AsyncStream<Loadable<TrainingPlan>> = TestFixtures.stream([.empty])
+    var workoutsStream: AsyncStream<Loadable<WorkoutListResponse>> = TestFixtures.stream([.empty])
+    var insightsStream: AsyncStream<Loadable<TrainingInsightsResponse>> = TestFixtures.stream([.empty])
+    var goalsStream: AsyncStream<Loadable<GoalListResponse>> = TestFixtures.stream([.empty])
+    var proposalsStream: AsyncStream<Loadable<ProposalListResponse>> = TestFixtures.stream([.empty])
+    var dailyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
+    var workoutStreams: [String: [Loadable<Workout>]] = [:]
+    var updateResult: APIResult<PlannedWorkout> = .offline
+    var generateResult: APIResult<JobAcceptedResponse> = .offline
+    var jobResponses: [APIResult<Job>] = []
+    var acceptResult: APIResult<Proposal> = .offline
+    var rejectResult: APIResult<Proposal> = .offline
+    var onJob: (@Sendable () async -> Void)?
+    private(set) var generatedGoalIds: [String] = []
+    private(set) var jobIds: [String] = []
+    private(set) var acceptedIds: [String] = []
+    private(set) var rejectedIds: [String] = []
+    private(set) var proposalQueries: [ProposalListQuery] = []
+    private(set) var updateCalls: [TodayUpdateCall] = []
+
+    func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
+        planStream
+    }
+
+    func workouts(query: WorkoutListQuery) -> AsyncStream<Loadable<WorkoutListResponse>> {
+        workoutsStream
+    }
+
+    func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>> {
+        insightsStream
+    }
+
+    func goals() -> AsyncStream<Loadable<GoalListResponse>> {
+        goalsStream
+    }
+
+    func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>> {
+        proposalQueries.append(query)
+        return proposalsStream
+    }
+
+    func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>> {
+        dailyStream
+    }
+
+    func workout(id: String) -> AsyncStream<Loadable<Workout>> {
+        TestFixtures.stream(workoutStreams[id] ?? [.empty])
+    }
+
+    func updatePlannedWorkout(
+        planId: String,
+        workoutId: String,
+        body: UpdatePlannedWorkoutBody
+    ) async -> APIResult<PlannedWorkout> {
+        updateCalls.append(TodayUpdateCall(planId: planId, workoutId: workoutId, body: body))
+        return updateResult
+    }
+
+    func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> {
+        generatedGoalIds.append(goalId)
+        return generateResult
+    }
+
+    func job(id: String) async -> APIResult<Job> {
+        jobIds.append(id)
+        await onJob?()
+        guard !jobResponses.isEmpty else {
+            return .failure(APIError(code: .internalError, message: "No job response queued"))
+        }
+        return jobResponses.removeFirst()
+    }
+
+    func acceptProposal(id: String) async -> APIResult<Proposal> {
+        acceptedIds.append(id)
+        return acceptResult
+    }
+
+    func rejectProposal(id: String) async -> APIResult<Proposal> {
+        rejectedIds.append(id)
+        return rejectResult
+    }
+}

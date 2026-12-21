@@ -1,0 +1,114 @@
+import Foundation
+import FuelstrideKit
+
+/// The live service shared by the Today and Train screens.
+struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
+    let api: APIClient
+    let training: TrainingRepository
+    let nutrition: NutritionRepository
+    let account: AccountRepository
+    let coach: CoachRepository
+    let connections: ConnectionsRepository
+
+    func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>> {
+        training.daily(from: from, to: to)
+    }
+
+    func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
+        training.activePlan()
+    }
+
+    func workouts(query: WorkoutListQuery) -> AsyncStream<Loadable<WorkoutListResponse>> {
+        training.workouts(query: query)
+    }
+
+    func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>> {
+        training.insights()
+    }
+
+    func goals() -> AsyncStream<Loadable<GoalListResponse>> {
+        training.goals(query: GoalListQuery(status: .active))
+    }
+
+    func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>> {
+        coach.proposals(query: query)
+    }
+
+    func pendingProposals() -> AsyncStream<Loadable<ProposalListResponse>> {
+        coach.proposals(query: ProposalListQuery(status: .pending))
+    }
+
+    func nutritionTargets(from: String, to: String) -> AsyncStream<Loadable<NutritionTargetsResponse>> {
+        nutrition.targets(from: from, to: to)
+    }
+
+    func currentMealPlan() -> AsyncStream<Loadable<MealPlan>> {
+        nutrition.currentMealPlan()
+    }
+
+    func recipe(id: String) -> AsyncStream<Loadable<Recipe>> {
+        nutrition.recipe(id: id)
+    }
+
+    func profile() -> AsyncStream<Loadable<MeResponse>> {
+        account.me()
+    }
+
+    func connections() -> AsyncStream<Loadable<ConnectionListResponse>> {
+        connections.connections()
+    }
+
+    func workout(id: String) -> AsyncStream<Loadable<Workout>> {
+        training.workout(id: id)
+    }
+
+    func updatePlannedWorkout(
+        planId: String,
+        workoutId: String,
+        body: UpdatePlannedWorkoutBody
+    ) async -> APIResult<PlannedWorkout> {
+        await training.updatePlannedWorkout(planId: planId, workoutId: workoutId, body: body)
+    }
+
+    func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> {
+        await training.generateTrainingPlan(goalId: goalId)
+    }
+
+    func job(id: String) async -> APIResult<Job> {
+        await api.getJob(id: id)
+    }
+
+    func acceptProposal(id: String) async -> APIResult<Proposal> {
+        await coach.acceptProposal(id: id)
+    }
+
+    func rejectProposal(id: String) async -> APIResult<Proposal> {
+        await coach.rejectProposal(id: id)
+    }
+}
+
+/// Builds the app's API client, SwiftData stores and repositories once for Today and Train.
+@MainActor
+enum LiveTrainingStack {
+    static let shared = LiveTrainingStack()
+
+    let service: LiveTrainingService
+    private let stores: AppDataStores?
+
+    private init() {
+        let baseURL = APIConfiguration.baseURL(in: .main)
+        let api = APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
+        let dataStores = try? AppDataStores.make()
+        let cache: any CacheStore = dataStores?.cache ?? InMemoryCacheStore()
+        let outbox: any OutboxStore = dataStores?.outbox ?? InMemoryOutboxStore()
+        stores = dataStores
+        service = LiveTrainingService(
+            api: api,
+            training: TrainingRepository(api: api, cache: cache, outbox: outbox),
+            nutrition: NutritionRepository(api: api, cache: cache),
+            account: AccountRepository(api: api, cache: cache),
+            coach: CoachRepository(api: api, cache: cache),
+            connections: ConnectionsRepository(api: api, cache: cache)
+        )
+    }
+}
