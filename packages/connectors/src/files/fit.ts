@@ -180,8 +180,6 @@ function draftFromSession(
     const knownDuration = elapsedS ?? timerS;
     if (sessionEnd !== undefined && knownDuration !== undefined) {
       startMs = sessionEnd - knownDuration * 1000;
-    } else {
-      startMs = records[0]?.timeMs;
     }
   }
   if (startMs === undefined) {
@@ -195,11 +193,7 @@ function draftFromSession(
   } else if (sessionEnd !== undefined && sessionEnd >= startMs) {
     endMs = sessionEnd;
   } else {
-    const lastRecord = records[records.length - 1];
-    if (lastRecord === undefined || lastRecord.timeMs < startMs) {
-      throw new FileImportError('malformed_file', 'A FIT session has no duration.');
-    }
-    endMs = lastRecord.timeMs;
+    throw new FileImportError('malformed_file', 'A FIT session has no duration.');
   }
   if (endMs < startMs) {
     throw new FileImportError('malformed_file', 'A FIT session ends before it starts.');

@@ -140,7 +140,7 @@ describe('FIT import', () => {
     expect(virtualRide?.avgCadence).toBe(82);
   });
 
-  it('uses session timestamp, timer time and the last record as fallbacks for the end', () => {
+  it('uses session timestamp and timer time as fallbacks for the end', () => {
     const start = new Date('2026-12-20T06:00:00Z');
     const timerOnly = encodeFit([
       {
@@ -173,15 +173,43 @@ describe('FIT import', () => {
     expect(timestampWorkout.sport).toBe('walk');
     expect(timestampWorkout.durationS).toBe(30);
     expect(timestampWorkout.avgHr).toBe(120);
+  });
 
-    const recordEnd = encodeFit([
+  it('rejects session metadata gaps instead of borrowing records from another session', () => {
+    const start = new Date('2026-12-20T06:00:00Z');
+    const missingStart = encodeFit([
+      {
+        mesgNum: 18,
+        timestamp: new Date(start.getTime() + 60_000),
+        startTime: start,
+        sport: 'running',
+        totalElapsedTime: 60,
+      },
+      {
+        mesgNum: 18,
+        sport: 'cycling',
+        totalElapsedTime: 30,
+      },
+      { mesgNum: 20, timestamp: start, heartRate: 140 },
+      { mesgNum: 20, timestamp: new Date(start.getTime() + 60_000), heartRate: 150 },
+    ]);
+    expect(() => parseFit(missingStart, { userId: USER_ID })).toThrow(FileImportError);
+    try {
+      parseFit(missingStart, { userId: USER_ID });
+    } catch (error) {
+      expect((error as FileImportError).code).toBe('malformed_file');
+    }
+
+    const missingDuration = encodeFit([
       { mesgNum: 18, startTime: start, sport: 'hiking' },
       { mesgNum: 20, timestamp: new Date(start.getTime() + 25_000), heartRate: 125 },
     ]);
-    const recordResult = parseFit(recordEnd, { userId: USER_ID });
-    const recordWorkout = WorkoutSchema.parse(recordResult[0]);
-    expect(recordWorkout.sport).toBe('hike');
-    expect(recordWorkout.durationS).toBe(25);
+    expect(() => parseFit(missingDuration, { userId: USER_ID })).toThrow(FileImportError);
+    try {
+      parseFit(missingDuration, { userId: USER_ID });
+    } catch (error) {
+      expect((error as FileImportError).code).toBe('malformed_file');
+    }
   });
 
   it('falls back to records when a FIT file has no session messages', () => {
