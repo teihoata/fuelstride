@@ -23,8 +23,9 @@ import type { SourceId, Sport, Workout } from '../schemas/health.js';
  * `manual` is not named in §3.2; it sits between the health stores and Strava
  * so the documented order of the named tiers is preserved.
  *
- * Records are compared with the highest-priority member of each group, so
- * matching is anchored rather than transitive. Output order is start time,
+ * A record joins a group when it matches any member of that group, so a chain
+ * of drift across three or more sources remains one session. The highest-
+ * priority member is used for conflicting fields. Output order is start time,
  * then source priority, then id.
  */
 
@@ -104,6 +105,14 @@ export function areDuplicateWorkouts(a: Workout, b: Workout): boolean {
 }
 
 function compareForGrouping(a: Workout, b: Workout): number {
+  const start = Date.parse(a.startTime) - Date.parse(b.startTime);
+  if (start !== 0) return start;
+  const priority = SOURCE_PRIORITY[a.source] - SOURCE_PRIORITY[b.source];
+  if (priority !== 0) return priority;
+  return a.id.localeCompare(b.id);
+}
+
+function compareByPriority(a: Workout, b: Workout): number {
   const priority = SOURCE_PRIORITY[a.source] - SOURCE_PRIORITY[b.source];
   if (priority !== 0) return priority;
   const start = Date.parse(a.startTime) - Date.parse(b.startTime);
@@ -162,8 +171,7 @@ export function dedupeWorkouts(workouts: readonly Workout[]): Workout[] {
   for (const workout of ordered) {
     let matched = false;
     for (const group of groups) {
-      const representative = group[0];
-      if (representative && areDuplicateWorkouts(representative, workout)) {
+      if (group.some((member) => areDuplicateWorkouts(member, workout))) {
         group.push(workout);
         matched = true;
         break;
@@ -172,5 +180,7 @@ export function dedupeWorkouts(workouts: readonly Workout[]): Workout[] {
     if (!matched) groups.push([workout]);
   }
 
-  return groups.map(mergeGroup).sort(compareForOutput);
+  return groups
+    .map((group) => mergeGroup([...group].sort(compareByPriority)))
+    .sort(compareForOutput);
 }

@@ -399,6 +399,28 @@ describe('buildDailySummaries', () => {
     expect(summaries[0]?.readiness).toEqual({ status: 'insufficient_data' });
   });
 
+  it.each([
+    { name: 'invalid startTime without stages', start: 'not-a-date', end: '2026-12-19T20:00:00Z' },
+    { name: 'invalid endTime', start: '2026-12-19T12:00:00Z', end: 'not-a-date' },
+    { name: 'end before start', start: '2026-12-19T20:00:00Z', end: '2026-12-19T12:00:00Z' },
+  ])('rejects a sleep session with $name', ({ start, end }) => {
+    expect(() =>
+      buildDailySummaries({
+        workouts: [],
+        samples: [],
+        sleep: [
+          makeSleep({
+            id: uuid(850),
+            sourceRecordId: 'bad-sleep',
+            startTime: start,
+            endTime: end,
+          }),
+        ],
+        timeZone: 'UTC',
+      }),
+    ).toThrow(RangeError);
+  });
+
   it('validates the time zone and range', () => {
     expect(() =>
       buildDailySummaries({ workouts: [], samples: [], sleep: [], timeZone: 'Not/AZone' }),

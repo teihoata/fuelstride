@@ -330,7 +330,7 @@ describe('dedupeWorkouts', () => {
     ]);
   });
 
-  it('leaves a chain member that does not match the canonical record separate', () => {
+  it('merges a chain of duplicates even when the last only matches a middle record', () => {
     // Differences: 0 s, 100 s, 200 s. First and third are 200 s apart.
     const first = session({
       id: uuid(1),
@@ -346,12 +346,13 @@ describe('dedupeWorkouts', () => {
     });
     const last = session({
       id: uuid(3),
-      source: 'strava',
+      source: 'apple_health',
       sourceRecordId: 'c3',
       startTime: '2026-12-20T06:03:20Z',
     });
     const merged = dedupeWorkouts([middle, last, first]);
-    expect(merged).toHaveLength(2);
-    expect(merged.map((item) => item.sourceRecordId)).toEqual(['c1', 'c3']);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.sourceRecordId).toBe('c1');
+    expect(merged[0]?.source).toBe('garmin');
   });
 });

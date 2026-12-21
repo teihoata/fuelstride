@@ -97,12 +97,22 @@ function mean(values: readonly number[]): number | undefined {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
-function sleepDurationS(session: SleepSession): number {
+function parseSleepInstant(value: string, label: string): number {
+  const ms = Date.parse(value);
+  if (Number.isNaN(ms)) {
+    throw new RangeError(`Sleep session ${label} must be an ISO 8601 instant: ${value}`);
+  }
+  return ms;
+}
+
+function sleepDurationS(session: SleepSession, startMs: number, endMs: number): number {
+  if (endMs < startMs) {
+    throw new RangeError('Sleep session endTime must be on or after startTime');
+  }
   if (session.stagesS) {
     return session.stagesS.light + session.stagesS.deep + session.stagesS.rem;
   }
-  const elapsed = (Date.parse(session.endTime) - Date.parse(session.startTime)) / 1000;
-  return Math.max(0, elapsed);
+  return (endMs - startMs) / 1000;
 }
 
 /**
@@ -168,9 +178,11 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
 
   const sleepByDate = new Map<string, number>();
   for (const session of sleepSessions) {
+    const startMs = parseSleepInstant(session.startTime, 'startTime');
+    const endMs = parseSleepInstant(session.endTime, 'endTime');
     const date = localDateInTimeZone(session.endTime, timeZone);
     dataDates.push(date);
-    sleepByDate.set(date, (sleepByDate.get(date) ?? 0) + sleepDurationS(session));
+    sleepByDate.set(date, (sleepByDate.get(date) ?? 0) + sleepDurationS(session, startMs, endMs));
   }
 
   for (const workout of workouts) {
