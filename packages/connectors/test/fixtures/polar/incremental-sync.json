@@ -1,0 +1,27 @@
+[
+  {
+    "method": "GET",
+    "url": "/v3/exercises",
+    "response": { "body": [] }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/sleep",
+    "response": { "body": { "nights": [] } }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/nightly-recharge",
+    "response": { "body": { "recharges": [] } }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/activities?from=2026-12-20&to=2026-12-21",
+    "response": { "body": [] }
+  },
+  {
+    "method": "GET",
+    "url": "/v3/users/cardio-load",
+    "response": { "body": [] }
+  }
+]

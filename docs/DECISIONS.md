@@ -105,3 +105,12 @@ Withings scales report fat mass, muscle mass and bone mass in kilograms alongsid
 fat percentage. `MetricType` gains `body_fat_mass_kg`, `muscle_mass_kg` and `bone_mass_kg` so the
 Withings adapter can map them as their own samples rather than misreporting them as weight. Oura,
 Google Health and the phone health stores do not emit these types yet.
+
+## D-16 WHOOP absolute skin temperature is not stored as a delta (21/12/2026)
+
+WHOOP's recovery endpoint reports `skin_temp_celsius` as an absolute skin temperature (for example
+33.7 °C), while the core metric type is `skin_temp_delta_c`, a deviation from a personal baseline
+that WHOOP does not provide in the same payload. The WHOOP adapter parses and validates the field
+but deliberately does not emit a sample into `skin_temp_delta_c`, so an absolute temperature is
+never misreported as a delta. When core gains an absolute skin-temperature metric (and the mobile
+models and fixtures are updated with it), the recovery mapping can emit that value directly.
