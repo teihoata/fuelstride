@@ -88,41 +88,23 @@ public enum Readiness: Codable, Equatable, Sendable {
     case insufficientData
     case ok(score: Int, drivers: [ReadinessDriver])
 
-    private enum CodingKeys: String, CodingKey {
-        case status, score, drivers
-    }
-
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let status = try container.decode(String.self, forKey: .status)
+        let container = try decoder.container(keyedBy: DynamicCodingKey.self)
+        let statusKey = DynamicCodingKey("status")
+        let status = try container.decode(String.self, forKey: statusKey)
+        let keys = Set(container.allKeys.map(\.stringValue))
         switch status {
         case "insufficient_data":
-            let unexpected = container.allKeys.filter { $0 != .status }
-            if let first = unexpected.first {
-                throw DecodingError.dataCorrupted(
-                    DecodingError.Context(
-                        codingPath: decoder.codingPath + [first],
-                        debugDescription: "Unexpected field '\(first.stringValue)' for insufficient_data"
-                    )
-                )
-            }
+            try Self.rejectExtraKeys(keys, allowed: ["status"], path: decoder.codingPath)
             self = .insufficientData
         case "ok":
-            let unexpected = container.allKeys.filter { $0 != .status && $0 != .score && $0 != .drivers }
-            if let first = unexpected.first {
-                throw DecodingError.dataCorrupted(
-                    DecodingError.Context(
-                        codingPath: decoder.codingPath + [first],
-                        debugDescription: "Unexpected field '\(first.stringValue)'"
-                    )
-                )
-            }
-            let score = try container.decode(Int.self, forKey: .score)
-            let drivers = try container.decode([ReadinessDriver].self, forKey: .drivers)
+            try Self.rejectExtraKeys(keys, allowed: ["status", "score", "drivers"], path: decoder.codingPath)
+            let score = try container.decode(Int.self, forKey: DynamicCodingKey("score"))
+            let drivers = try container.decode([ReadinessDriver].self, forKey: DynamicCodingKey("drivers"))
             self = .ok(score: score, drivers: drivers)
         default:
             throw DecodingError.dataCorruptedError(
-                forKey: .status,
+                forKey: statusKey,
                 in: container,
                 debugDescription: "Unknown readiness status '\(status)'"
             )
@@ -130,14 +112,25 @@ public enum Readiness: Codable, Equatable, Sendable {
     }
 
     public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
+        var container = encoder.container(keyedBy: DynamicCodingKey.self)
         switch self {
         case .insufficientData:
-            try container.encode("insufficient_data", forKey: .status)
+            try container.encode("insufficient_data", forKey: DynamicCodingKey("status"))
         case .ok(let score, let drivers):
-            try container.encode("ok", forKey: .status)
-            try container.encode(score, forKey: .score)
-            try container.encode(drivers, forKey: .drivers)
+            try container.encode("ok", forKey: DynamicCodingKey("status"))
+            try container.encode(score, forKey: DynamicCodingKey("score"))
+            try container.encode(drivers, forKey: DynamicCodingKey("drivers"))
+        }
+    }
+
+    private static func rejectExtraKeys(_ keys: Set<String>, allowed: Set<String>, path: [CodingKey]) throws {
+        if let extra = keys.subtracting(allowed).sorted().first {
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(
+                    codingPath: path,
+                    debugDescription: "Unexpected field '\(extra)'"
+                )
+            )
         }
     }
 }

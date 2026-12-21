@@ -40,9 +40,10 @@ public struct OutboxUploader: Sendable {
                 try? await store.remove(id: item.id)
                 sent += 1
             case .offline:
+                let remaining = (try? await store.items())?.count ?? (items.count - sent)
                 return OutboxFlushResult(
                     sent: sent,
-                    remaining: items.count - sent,
+                    remaining: remaining,
                     stoppedOffline: true,
                     error: lastError
                 )
@@ -55,17 +56,19 @@ public struct OutboxUploader: Sendable {
                 var updated = item
                 updated.attempts += 1
                 try? await store.update(updated)
+                let remaining = (try? await store.items())?.count ?? (items.count - offset)
                 return OutboxFlushResult(
                     sent: sent,
-                    remaining: items.count - offset,
+                    remaining: remaining,
                     stoppedOffline: false,
                     error: error
                 )
             }
         }
+        let remaining = (try? await store.items())?.count ?? (items.count - sent)
         return OutboxFlushResult(
             sent: sent,
-            remaining: items.count - sent,
+            remaining: remaining,
             stoppedOffline: false,
             error: lastError
         )

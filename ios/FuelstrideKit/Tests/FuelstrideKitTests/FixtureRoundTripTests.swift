@@ -124,7 +124,7 @@ extension APIErrorBody: FixtureRoundTrip {}
 extension EmptyResponse: FixtureRoundTrip {}
 
 @Suite struct FixtureRoundTripTests {
-    static let registry: [String: any FixtureRoundTrip.Type] = [
+    static var registry: [String: any FixtureRoundTrip.Type] { [
         "AcceptProposalRequest": AcceptProposalRequest.self,
         "AccessTokenCreateResponse": AccessTokenCreateResponse.self,
         "AccessTokenListResponse": AccessTokenListResponse.self,
@@ -222,7 +222,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "VerifyOtpResponse": VerifyOtpResponse.self,
         "Workout": Workout.self,
         "WorkoutListResponse": WorkoutListResponse.self,
-    ]
+    ] }
 
     @Test func registryCoversEveryIndexEntry() throws {
         let index = try FixtureLoader.index()

@@ -81,77 +81,79 @@ public enum CoachStreamEvent: Codable, Equatable, Sendable {
     case done(messageId: String)
     case error(APIErrorDetail)
 
-    private enum CodingKeys: String, CodingKey {
-        case type, delta, tool, status, summary, proposal, messageId, error
-    }
-
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let type = try container.decode(String.self, forKey: .type)
-        let keys = Set(container.allKeys)
+        let container = try decoder.container(keyedBy: DynamicCodingKey.self)
+        let type = try container.decode(String.self, forKey: DynamicCodingKey("type"))
+        let keys = Set(container.allKeys.map(\.stringValue))
         switch type {
         case "text_delta":
-            try Self.rejectExtraKeys(keys, allowed: [.type, .delta], path: decoder.codingPath)
-            self = .textDelta(delta: try container.decode(String.self, forKey: .delta))
+            try Self.rejectExtraKeys(keys, allowed: ["type", "delta"], path: decoder.codingPath)
+            let delta = try container.decode(String.self, forKey: DynamicCodingKey("delta"))
+            self = .textDelta(delta: delta)
         case "tool_activity":
-            let allowed: Set<CodingKeys> = [.type, .tool, .status, .summary]
-            try Self.rejectExtraKeys(keys, allowed: allowed, path: decoder.codingPath)
-            self = .toolActivity(
-                tool: try container.decode(String.self, forKey: .tool),
-                status: try container.decode(ToolActivityStatus.self, forKey: .status),
-                summary: try container.decodeIfPresent(String.self, forKey: .summary)
+            try Self.rejectExtraKeys(
+                keys,
+                allowed: ["type", "tool", "status", "summary"],
+                path: decoder.codingPath
             )
+            let tool = try container.decode(String.self, forKey: DynamicCodingKey("tool"))
+            let status = try container.decode(
+                ToolActivityStatus.self,
+                forKey: DynamicCodingKey("status")
+            )
+            let summary = try container.decodeIfPresent(String.self, forKey: DynamicCodingKey("summary"))
+            self = .toolActivity(tool: tool, status: status, summary: summary)
         case "proposal":
-            try Self.rejectExtraKeys(keys, allowed: [.type, .proposal], path: decoder.codingPath)
-            self = .proposal(try container.decode(Proposal.self, forKey: .proposal))
+            try Self.rejectExtraKeys(keys, allowed: ["type", "proposal"], path: decoder.codingPath)
+            let proposal = try container.decode(Proposal.self, forKey: DynamicCodingKey("proposal"))
+            self = .proposal(proposal)
         case "done":
-            try Self.rejectExtraKeys(keys, allowed: [.type, .messageId], path: decoder.codingPath)
-            self = .done(messageId: try container.decode(String.self, forKey: .messageId))
+            try Self.rejectExtraKeys(keys, allowed: ["type", "messageId"], path: decoder.codingPath)
+            let messageId = try container.decode(String.self, forKey: DynamicCodingKey("messageId"))
+            self = .done(messageId: messageId)
         case "error":
-            try Self.rejectExtraKeys(keys, allowed: [.type, .error], path: decoder.codingPath)
-            self = .error(try container.decode(APIErrorDetail.self, forKey: .error))
+            try Self.rejectExtraKeys(keys, allowed: ["type", "error"], path: decoder.codingPath)
+            let error = try container.decode(APIErrorDetail.self, forKey: DynamicCodingKey("error"))
+            self = .error(error)
         default:
-            throw DecodingError.dataCorruptedError(
-                forKey: .type,
-                in: container,
-                debugDescription: "Unknown coach event type '\(type)'"
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(
+                    codingPath: decoder.codingPath,
+                    debugDescription: "Unknown coach event type '\(type)'"
+                )
             )
         }
     }
 
     public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
+        var container = encoder.container(keyedBy: DynamicCodingKey.self)
         switch self {
         case .textDelta(let delta):
-            try container.encode("text_delta", forKey: .type)
-            try container.encode(delta, forKey: .delta)
+            try container.encode("text_delta", forKey: DynamicCodingKey("type"))
+            try container.encode(delta, forKey: DynamicCodingKey("delta"))
         case .toolActivity(let tool, let status, let summary):
-            try container.encode("tool_activity", forKey: .type)
-            try container.encode(tool, forKey: .tool)
-            try container.encode(status, forKey: .status)
-            try container.encodeIfPresent(summary, forKey: .summary)
+            try container.encode("tool_activity", forKey: DynamicCodingKey("type"))
+            try container.encode(tool, forKey: DynamicCodingKey("tool"))
+            try container.encode(status, forKey: DynamicCodingKey("status"))
+            try container.encodeIfPresent(summary, forKey: DynamicCodingKey("summary"))
         case .proposal(let proposal):
-            try container.encode("proposal", forKey: .type)
-            try container.encode(proposal, forKey: .proposal)
+            try container.encode("proposal", forKey: DynamicCodingKey("type"))
+            try container.encode(proposal, forKey: DynamicCodingKey("proposal"))
         case .done(let messageId):
-            try container.encode("done", forKey: .type)
-            try container.encode(messageId, forKey: .messageId)
+            try container.encode("done", forKey: DynamicCodingKey("type"))
+            try container.encode(messageId, forKey: DynamicCodingKey("messageId"))
         case .error(let error):
-            try container.encode("error", forKey: .type)
-            try container.encode(error, forKey: .error)
+            try container.encode("error", forKey: DynamicCodingKey("type"))
+            try container.encode(error, forKey: DynamicCodingKey("error"))
         }
     }
 
-    private static func rejectExtraKeys(
-        _ keys: Set<CodingKeys>,
-        allowed: Set<CodingKeys>,
-        path: [CodingKey]
-    ) throws {
-        if let first = keys.subtracting(allowed).sorted(by: { $0.stringValue < $1.stringValue }).first {
+    private static func rejectExtraKeys(_ keys: Set<String>, allowed: Set<String>, path: [CodingKey]) throws {
+        if let extra = keys.subtracting(allowed).sorted().first {
             throw DecodingError.dataCorrupted(
                 DecodingError.Context(
-                    codingPath: path + [first],
-                    debugDescription: "Unexpected field '\(first.stringValue)'"
+                    codingPath: path,
+                    debugDescription: "Unexpected field '\(extra)'"
                 )
             )
         }

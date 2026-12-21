@@ -60,7 +60,10 @@ func makeHTTPResponse(url: URL, status: Int) throws -> HTTPURLResponse {
 
 final class StubTransport: HTTPTransport, @unchecked Sendable {
     typealias UnaryHandler = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
-    typealias StreamHandler = @Sendable (URLRequest) async throws -> (AsyncThrowingStream<String, Error>, HTTPURLResponse)
+    typealias StreamHandler = @Sendable (URLRequest) async throws -> (
+        AsyncThrowingStream<String, Error>,
+        HTTPURLResponse
+    )
 
     private let lock = NSLock()
     private var recorded: [URLRequest] = []
@@ -112,6 +115,31 @@ final class StubTransport: HTTPTransport, @unchecked Sendable {
         recorded.append(request)
         lock.unlock()
     }
+}
+
+final class LockedCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    func increment() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        return count
+    }
+
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return count
+    }
+}
+
+func testBaseURL() -> URL {
+    guard let url = URL(string: "http://localhost:8787") else {
+        preconditionFailure("Test base URL is invalid")
+    }
+    return url
 }
 
 func requireURL(_ request: URLRequest) throws -> URL {
