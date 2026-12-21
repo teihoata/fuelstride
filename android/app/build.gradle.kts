@@ -42,11 +42,14 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { it.maxHeapSize = "1g" }
         }
     }
 
     lint {
         abortOnError = true
+        // The brief pins compile and target SDK 36, while the newest AndroidX releases need 37.
+        disable += setOf("OldTargetApi", "GradleDependency")
     }
 }
 
