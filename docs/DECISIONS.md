@@ -84,7 +84,13 @@ composition comes from the New Zealand FOODfiles data, used unaltered and attrib
 
 Fuelstride: fuel (meals) and stride (training). MIT licence.
 
-## D-13 Design tokens come from one TypeScript source (21/12/2026)
+## D-13 Heart rate samples are a metric type (21/12/2026)
+
+Oura's heart rate endpoint returns time-series beats-per-minute samples that are not a workout or a
+resting value. `MetricType` gains `heart_rate_bpm` so provider adapters can map them without
+misreporting them as `resting_hr`.
+
+## D-14 Design tokens come from one TypeScript source (21/12/2026)
 
 `design/src/tokens.ts` holds the six seeds, shape, spacing, type scale, motion springs and semantic
 data colours; `npm run tokens` emits `GeneratedTokens.kt` and `GeneratedTokens.swift` so neither app

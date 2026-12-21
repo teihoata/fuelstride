@@ -52,6 +52,7 @@ export const METRIC_TYPES = [
   'active_energy_kj',
   'resting_energy_kj',
   'resting_hr',
+  'heart_rate_bpm',
   'hrv_rmssd_ms',
   'hrv_sdnn_ms',
   'vo2max',
