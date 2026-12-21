@@ -44,7 +44,7 @@ extension CoachLiveService {
     /// Builds the live service from the app's API base URL and local cache.
     @MainActor
     static func make(baseURL: URL) -> CoachLiveService {
-        let api = APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
+        let api = AppServices.apiClient(baseURL: baseURL)
         let cache: any CacheStore
         if let stores = try? AppDataStores.make() {
             cache = stores.cache

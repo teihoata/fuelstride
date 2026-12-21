@@ -15,10 +15,7 @@ enum HealthSyncOutcome: Equatable, Sendable {
 enum HealthSyncService {
     static let lastSyncKey = "fuelstride.health.lastSyncAt"
     private static let source = HealthKitSyncSource()
-    private static let api = APIClient(
-        baseURL: APIConfiguration.baseURL(in: .main),
-        tokenStore: KeychainTokenStore()
-    )
+    private static let api = AppServices.apiClient(baseURL: APIConfiguration.baseURL(in: .main))
     private static var backgroundDeliveryStarted = false
     private static var isSyncing = false
 
@@ -30,6 +27,9 @@ enum HealthSyncService {
 
     /// Registers the background refresh handler. Call once from app launch.
     static func registerBackgroundTasks() {
+        #if DEBUG
+        if UITestSupport.isActive { return }
+        #endif
         _ = HealthBackgroundScheduler.register {
             await Self.runBackgroundSync()
         }
@@ -39,6 +39,9 @@ enum HealthSyncService {
     /// Starts HealthKit background delivery once, then runs a foreground sync.
     @discardableResult
     static func syncNow() async -> HealthSyncOutcome {
+        #if DEBUG
+        if UITestSupport.isActive { return .skipped }
+        #endif
         let outcome = await syncOnce(startDelivery: true)
         HealthBackgroundScheduler.schedule()
         return outcome
@@ -46,6 +49,9 @@ enum HealthSyncService {
 
     /// Runs one sync from a background delivery callback or app refresh task.
     static func runBackgroundSync() async {
+        #if DEBUG
+        if UITestSupport.isActive { return }
+        #endif
         _ = await syncOnce(startDelivery: false)
         HealthBackgroundScheduler.schedule()
     }

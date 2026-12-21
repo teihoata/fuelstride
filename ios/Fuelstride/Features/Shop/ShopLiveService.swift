@@ -27,7 +27,7 @@ final class LiveShopService: ShopService {
             cache = InMemoryCacheStore()
             outbox = InMemoryOutboxStore()
         }
-        let api = APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
+        let api = AppServices.apiClient(baseURL: baseURL)
         let repository = GroceryRepository(api: api, cache: cache, outbox: outbox)
         return LiveShopService(repository: repository, api: api, outbox: outbox)
     }

@@ -1,0 +1,44 @@
+import XCTest
+
+/// Checks the main screens and Settings fit on an iPad in portrait and landscape.
+@MainActor
+final class iPadLayoutUITests: FuelstrideUITestCase {
+    func testMainScreensOnIPad() {
+        let app = launchApp()
+
+        waitFor(app.staticTexts["Readiness"])
+        waitFor(app.staticTexts["Threshold intervals"])
+        capture("40-ipad-today-portrait", app: app)
+
+        tapTab("Train", app: app)
+        waitFor(app.staticTexts["Plan calendar"])
+        capture("41-ipad-train-portrait", app: app)
+
+        tapTab("Fuel", app: app)
+        waitFor(app.staticTexts["Targets"])
+        capture("42-ipad-fuel-portrait", app: app)
+
+        tapTab("Shop", app: app)
+        waitFor(app.staticTexts["Estimated total"])
+        capture("43-ipad-shop-portrait", app: app)
+
+        tapTab("Coach", app: app)
+        waitFor(app.staticTexts["For race week, keep the easy runs short."])
+        capture("44-ipad-coach-portrait", app: app)
+
+        tapTab("Today", app: app)
+        openSettings(app: app)
+        waitFor(app.staticTexts["Appearance"])
+        capture("45-ipad-settings-portrait", app: app)
+        app.buttons["Done"].firstMatch.tap()
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        waitFor(app.staticTexts["Readiness"])
+        capture("46-ipad-today-landscape", app: app)
+        tapTab("Fuel", app: app)
+        waitFor(app.staticTexts["Targets"])
+        XCTAssertTrue(app.staticTexts["Overnight oats with berries"].exists)
+        capture("47-ipad-fuel-landscape", app: app)
+        XCUIDevice.shared.orientation = .portrait
+    }
+}

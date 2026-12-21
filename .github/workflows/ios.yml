@@ -28,6 +28,9 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v5
+        with:
+          # Tags and history give the app version and build number.
+          fetch-depth: 0
 
       - name: Select Xcode 26.6
         if: runner.environment == 'github-hosted'
@@ -40,10 +43,37 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
+      - name: Read version from git tags
+        run: |
+          set -eu
+          read -r version build <<< "$(scripts/version.sh)"
+          echo "MARKETING_VERSION=$version" >> "$GITHUB_ENV"
+          echo "CURRENT_PROJECT_VERSION=$build" >> "$GITHUB_ENV"
+          echo "App version $version ($build)"
+
       - name: Install XcodeGen and SwiftLint
         run: |
-          for tool in xcodegen swiftlint; do
-            command -v "$tool" >/dev/null || brew install "$tool"
+          if command -v xcodegen >/dev/null; then
+            brew upgrade xcodegen || true
+          else
+            brew install xcodegen
+          fi
+          xcodegen --version
+          command -v swiftlint >/dev/null || brew install swiftlint
+
+      - name: Check release configuration
+        run: |
+          plutil -lint Config/Info-Debug.plist Config/Info-Release.plist Fuelstride/Resources/PrivacyInfo.xcprivacy
+          if /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" Config/Info-Release.plist >/dev/null 2>&1; then
+            echo "Release Info.plist must not carry App Transport Security exceptions" >&2
+            exit 1
+          fi
+          if /usr/libexec/PlistBuddy -c "Print :NSHealthUpdateUsageDescription" Config/Info-Release.plist >/dev/null 2>&1; then
+            echo "The app only reads Apple Health, so the write usage string must be absent" >&2
+            exit 1
+          fi
+          for key in NSHealthShareUsageDescription NSCameraUsageDescription; do
+            /usr/libexec/PlistBuddy -c "Print :$key" Config/Info-Release.plist >/dev/null
           done
 
       - name: Lint Swift
@@ -58,16 +88,108 @@ jobs:
       - name: Test the app
         run: |
           set -o pipefail
-          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
           if [ -z "$DEVICE_ID" ] || [ "$DEVICE_ID" = "null" ]; then
             echo "No iPhone simulator is available on this runner." >&2
             exit 1
           fi
           echo "Testing on simulator $DEVICE_ID"
+          rm -rf build/UITests.xcresult
           xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme Fuelstride \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -resultBundlePath build/UITests.xcresult \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
+      - name: Check iPad layout
+        run: |
+          set -o pipefail
+          IPAD_ID=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | test("^iPad"))][0].udid')
+          if [ -z "$IPAD_ID" ] || [ "$IPAD_ID" = "null" ]; then
+            echo "No iPad simulator is available on this runner." >&2
+            exit 1
+          fi
+          echo "Testing iPad layout on simulator $IPAD_ID"
+          rm -rf build/iPadTests.xcresult
+          xcodebuild test \
+            -project Fuelstride.xcodeproj \
+            -scheme Fuelstride \
+            -destination "platform=iOS Simulator,id=$IPAD_ID" \
+            -only-testing:FuelstrideUITests/iPadLayoutUITests \
+            -resultBundlePath build/iPadTests.xcresult \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Export UI test screenshots
+        if: always()
+        run: |
+          rm -rf build/screenshots
+          mkdir -p build/screenshots
+          python3 scripts/export-screenshots.py build/UITests.xcresult build/screenshots || true
+          python3 scripts/export-screenshots.py build/iPadTests.xcresult build/screenshots || true
+          ls -la build/screenshots
+
+      - name: Upload UI test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ui-screenshots
+          path: ios/build/screenshots
+          if-no-files-found: warn
+
+      - name: Build unsigned archive
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -o pipefail
+          rm -rf build/Fuelstride.xcarchive
+          xcodebuild archive \
+            -project Fuelstride.xcodeproj \
+            -scheme Fuelstride \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/Fuelstride.xcarchive \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Check the unsigned archive
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -eu
+          APP=build/Fuelstride.xcarchive/Products/Applications/Fuelstride.app
+          test -d "$APP"
+          version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+          test "$version" = "$MARKETING_VERSION"
+          test "$build" = "$CURRENT_PROJECT_VERSION"
+          if /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" "$APP/Info.plist" >/dev/null 2>&1; then
+            echo "Release archive must not carry App Transport Security exceptions" >&2
+            exit 1
+          fi
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/Assets.car"
+          /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$APP/Info.plist" >/dev/null
+          /usr/libexec/PlistBuddy -c "Print :NSHealthShareUsageDescription" "$APP/Info.plist" >/dev/null
+          if /usr/libexec/PlistBuddy -c "Print :NSHealthUpdateUsageDescription" "$APP/Info.plist" >/dev/null 2>&1; then
+            echo "Unexpected Apple Health write usage string in the archive" >&2
+            exit 1
+          fi
+          echo "Archive version $version ($build) has no ATS exceptions and includes the privacy manifest"
+
+      - name: Upload unsigned archive
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-archive
+          path: ios/build/Fuelstride.xcarchive
+          if-no-files-found: error

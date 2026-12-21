@@ -5,13 +5,12 @@ import FuelstrideKit
 @MainActor
 enum OnboardingLiveDependencies {
     static func makeFlowModel(environment: AppEnvironment) -> OnboardingFlowModel {
-        let tokenStore = KeychainTokenStore()
-        let api = APIClient(baseURL: environment.apiBaseURL, tokenStore: tokenStore)
+        let api = AppServices.apiClient(baseURL: environment.apiBaseURL)
         let services = OnboardingServices(api: api)
         let syncRunner = OnboardingSetupCheckRunner(account: api, connections: api)
         return OnboardingFlowModel(
             services: services,
-            healthSource: HealthKitSource(),
+            healthSource: AppServices.healthSource(),
             syncRunner: syncRunner,
             store: UserDefaultsOnboardingProgressStore(),
             onFinish: environment.completeOnboarding

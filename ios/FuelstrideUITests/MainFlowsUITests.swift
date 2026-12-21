@@ -1,0 +1,150 @@
+import XCTest
+
+/// Walks each main tab and Settings against the stubbed API and captures store screenshots.
+@MainActor
+final class MainFlowsUITests: FuelstrideUITestCase {
+    // swiftlint:disable:next function_body_length
+    func testTodayAndSettingsFlow() {
+        let app = launchApp()
+
+        waitFor(app.staticTexts["Readiness"])
+        waitFor(app.staticTexts["78 of 100"])
+        waitFor(app.staticTexts["Threshold intervals"])
+        waitFor(app.staticTexts["Today's meals"])
+        capture("10-today", app: app)
+
+        openSettings(app: app)
+        waitFor(app.staticTexts["Account"])
+        waitFor(app.staticTexts["Connections"])
+        waitFor(app.staticTexts["Privacy and data"])
+        waitFor(app.staticTexts["Agents"])
+        waitFor(app.staticTexts["Appearance"])
+        waitFor(app.staticTexts["About"])
+        capture("19-settings", app: app)
+
+        app.staticTexts["Account"].firstMatch.tap()
+        waitFor(app.navigationBars["Account"])
+        waitFor(app.staticTexts["alex.tane@example.test"])
+        waitFor(app.buttons["Edit profile"])
+        capture("20-settings-account", app: app)
+        tapBack(app: app)
+
+        app.staticTexts["Connections"].firstMatch.tap()
+        waitFor(app.navigationBars["Connections"])
+        waitFor(app.staticTexts["Apple Health"])
+        waitFor(app.buttons["Sync now"])
+        waitFor(app.staticTexts["Oura"])
+        capture("21-settings-connections", app: app)
+        tapBack(app: app)
+
+        app.staticTexts["Privacy and data"].firstMatch.tap()
+        waitFor(app.navigationBars["Privacy and data"])
+        waitFor(app.switches["Use AI features"])
+        waitFor(app.buttons["Export my data"])
+        capture("22-settings-privacy", app: app)
+        tapBack(app: app)
+
+        app.staticTexts["Agents"].firstMatch.tap()
+        waitFor(app.navigationBars["Agents"])
+        waitFor(app.staticTexts["Connect an AI agent"])
+        waitFor(app.staticTexts["Training agent"])
+        capture("23-settings-agents", app: app)
+        tapBack(app: app)
+
+        app.staticTexts["Appearance"].firstMatch.tap()
+        waitFor(app.navigationBars["Appearance"])
+        waitFor(app.staticTexts["Colour"])
+        waitFor(app.staticTexts["Energy units"])
+        capture("24-settings-appearance", app: app)
+        tapBack(app: app)
+
+        app.staticTexts["About"].firstMatch.tap()
+        waitFor(app.navigationBars["About"])
+        waitFor(app.staticTexts["Fuelstride"])
+        waitFor(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Version '")).firstMatch)
+        capture("25-settings-about", app: app)
+    }
+
+    func testTrainFlow() {
+        let app = launchApp()
+        tapTab("Train", app: app)
+
+        waitFor(app.staticTexts["This week"])
+        waitFor(app.staticTexts["Plan calendar"])
+        waitFor(app.staticTexts["Threshold intervals"])
+        capture("11-train", app: app)
+
+        app.staticTexts["Threshold intervals"].firstMatch.tap()
+        waitFor(app.navigationBars["Planned workout"])
+        waitFor(app.staticTexts["Build lactate threshold"])
+        waitFor(app.staticTexts["Steps"])
+        capture("11b-planned-workout", app: app)
+    }
+
+    // swiftlint:disable:next function_body_length
+    func testFuelFlow() {
+        let app = launchApp()
+        tapTab("Fuel", app: app)
+
+        waitFor(app.staticTexts["Targets"])
+        waitFor(app.staticTexts["Meals"])
+        waitFor(app.staticTexts["Overnight oats with berries"])
+        capture("12-fuel", app: app)
+
+        app.staticTexts["Overnight oats with berries"].firstMatch.tap()
+        waitFor(app.staticTexts["Ingredients"])
+        waitFor(app.staticTexts["Steps"])
+        capture("12b-recipe", app: app)
+        tapBack(app: app)
+
+        waitFor(app.buttons["Add the week to a grocery list"])
+        waitFor(app.buttons["Generate a new week"])
+    }
+
+    func testShopFlow() {
+        let app = launchApp()
+        tapTab("Shop", app: app)
+
+        waitFor(app.staticTexts["Estimated total"])
+        waitFor(app.staticTexts["Rolled oats"])
+        waitFor(app.buttons["Pantry"])
+        waitFor(app.buttons["Price book"])
+        capture("13-shop", app: app)
+
+        let tick = app.buttons["Mark Rolled oats as bought"]
+        waitFor(tick)
+        tick.tap()
+        waitFor(app.buttons["Mark Rolled oats as not bought"])
+        capture("13b-shop-ticked", app: app)
+
+        app.buttons["Pantry"].tap()
+        waitFor(app.navigationBars["Pantry"])
+        waitFor(app.staticTexts["Rolled oats"])
+        capture("14-pantry", app: app)
+        app.buttons["Done"].firstMatch.tap()
+
+        waitFor(app.buttons["Price book"])
+        app.buttons["Price book"].tap()
+        waitFor(app.navigationBars["Price book"])
+        waitFor(app.buttons["Add a price by hand"])
+        waitFor(app.buttons["Scan a receipt"])
+        capture("15-price-book", app: app)
+    }
+
+    func testCoachFlow() {
+        let app = launchApp()
+        tapTab("Coach", app: app)
+
+        waitFor(app.staticTexts["For race week, keep the easy runs short."])
+        capture("16-coach", app: app)
+
+        let composer = app.textFields["Message the coach"].firstMatch
+        waitFor(composer)
+        composer.tap()
+        composer.typeText("How should I taper?")
+        app.buttons["Send message"].tap()
+
+        waitFor(app.staticTexts["Here is your plan."], timeout: 20)
+        capture("16b-coach-reply", app: app)
+    }
+}

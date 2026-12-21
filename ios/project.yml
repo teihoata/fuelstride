@@ -7,6 +7,7 @@ options:
   createIntermediateGroups: true
   groupSortPosition: top
   defaultConfig: Debug
+  minimumXcodeGenVersion: "2.45.1"
 
 configs:
   Debug: debug
@@ -33,6 +34,10 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Fuelstride
+        excludes:
+          - "Resources/AppIcon.icon"
+      - path: Fuelstride/Resources/AppIcon.icon
+        buildPhase: resources
     configFiles:
       Debug: Config/Debug.xcconfig
       Release: Config/Release.xcconfig
@@ -41,35 +46,6 @@ targets:
         products:
           - FuelstrideKit
           - FuelstrideDesign
-    info:
-      path: Support/Info.plist
-      properties:
-        CFBundleDisplayName: Fuelstride
-        UILaunchScreen: {}
-        APIBaseURL: $(API_BASE_URL)
-        ITSAppUsesNonExemptEncryption: false
-        NSHealthShareUsageDescription: >-
-          Fuelstride reads your workouts, sleep, heart rate and recovery from
-          Apple Health to build your training plan.
-        NSHealthUpdateUsageDescription: >-
-          Fuelstride saves the workouts you complete to Apple Health.
-        CFBundleURLTypes:
-          - CFBundleURLName: nz.fuelstride.app
-            CFBundleURLSchemes:
-              - fuelstride
-        UIBackgroundModes:
-          - fetch
-        BGTaskSchedulerPermittedIdentifiers:
-          - nz.fuelstride.app.health-sync
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
     entitlements:
       path: Support/Fuelstride.entitlements
       properties:
@@ -84,8 +60,15 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: nz.fuelstride.app
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
         ENABLE_PREVIEWS: YES
         CODE_SIGN_STYLE: Automatic
+      configs:
+        Debug:
+          INFOPLIST_FILE: Config/Info-Debug.plist
+        Release:
+          INFOPLIST_FILE: Config/Info-Release.plist
 
   FuelstrideTests:
     type: bundle.unit-test
@@ -105,18 +88,34 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Fuelstride.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Fuelstride
         BUNDLE_LOADER: $(TEST_HOST)
 
+  FuelstrideUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FuelstrideUITests
+    dependencies:
+      - target: Fuelstride
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.fuelstride.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Fuelstride
+
 schemes:
   Fuelstride:
     build:
       targets:
         Fuelstride: all
         FuelstrideTests: [test]
+        FuelstrideUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - FuelstrideTests
+        - FuelstrideUITests
     profile:
       config: Release
     analyze:
