@@ -12,7 +12,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -24,6 +28,8 @@ import nz.fuelstride.app.R
 import nz.fuelstride.app.feature.coach.coachGraph
 import nz.fuelstride.app.feature.fuel.fuelGraph
 import nz.fuelstride.app.feature.onboarding.onboardingGraph
+import nz.fuelstride.app.feature.settings.SettingsRoutes
+import nz.fuelstride.app.feature.settings.parseConnectionCallback
 import nz.fuelstride.app.feature.settings.settingsGraph
 import nz.fuelstride.app.feature.shop.shopGraph
 import nz.fuelstride.app.feature.today.todayGraph
@@ -34,9 +40,23 @@ import nz.fuelstride.app.feature.train.trainGraph
  * navigation bar shown only on the tabs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("LongMethod")
 @Composable
-fun FuelstrideApp(navController: NavHostController = rememberNavController()) {
+fun FuelstrideApp(
+    navController: NavHostController = rememberNavController(),
+    deepLinkUri: String? = null,
+    onDeepLinkHandled: () -> Unit = {}
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
+    var pendingConnectionCallback by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(deepLinkUri) {
+        val uri = deepLinkUri ?: return@LaunchedEffect
+        if (parseConnectionCallback(uri) != null) {
+            pendingConnectionCallback = uri
+            navController.navigate(SettingsRoutes.CONNECTIONS) { launchSingleTop = true }
+        }
+        onDeepLinkHandled()
+    }
     val currentTab = TopLevelDestination.entries.firstOrNull { entry ->
         entry.route == backStackEntry?.destination?.route
     }
@@ -89,7 +109,11 @@ fun FuelstrideApp(navController: NavHostController = rememberNavController()) {
             shopGraph()
             coachGraph()
             onboardingGraph(onFinished = navController::finishOnboarding)
-            settingsGraph()
+            settingsGraph(
+                navController = navController,
+                connectionCallback = pendingConnectionCallback,
+                onConnectionCallbackConsumed = { pendingConnectionCallback = null }
+            )
         }
     }
 }

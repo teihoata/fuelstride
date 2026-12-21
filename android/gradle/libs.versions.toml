@@ -12,6 +12,8 @@ turbine = "1.2.1"
 # (2026.08.00 and later require compileSdk 37.)
 composeBom = "2026.06.01"
 activityCompose = "1.13.1"
+# androidx.browser 1.10.0 is the current stable release (25/03/2026).
+browser = "1.10.0"
 coreKtx = "1.18.0"
 lifecycleRuntimeCompose = "2.10.0"
 navigationCompose = "2.9.8"
@@ -33,6 +35,7 @@ work = "2.12.0"
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeCompose" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }

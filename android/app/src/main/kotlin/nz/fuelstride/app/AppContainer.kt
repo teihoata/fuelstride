@@ -20,6 +20,7 @@ import nz.fuelstride.app.feature.today.TodayDataSource
 import nz.fuelstride.app.feature.train.CoreTrainDataSource
 import nz.fuelstride.app.feature.train.TrainDataSource
 import nz.fuelstride.core.CoreContainer
+import nz.fuelstride.core.health.HealthConnectReader
 import nz.fuelstride.core.local.FuelstrideDatabase
 import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.OutboxReplayer
@@ -81,6 +82,8 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
     val coachRepository: CoachRepository = core.coachRepository
 
     val connectionsRepository: ConnectionsRepository = core.connectionsRepository
+
+    val healthConnectReader: HealthConnectReader = core.healthConnectReader
 
     val healthSyncEngine: HealthSyncEngine = core.healthSyncEngine
 
