@@ -1,8 +1,6 @@
 package nz.fuelstride.app.feature.train
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,10 +26,12 @@ import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.MetricTile
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.Screen
 import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 import nz.fuelstride.design.ZoneBar
+import nz.fuelstride.design.chromeInsets
 
 @Composable
 internal fun DetailTopBar(title: String, onBack: () -> Unit) {
@@ -60,14 +59,16 @@ internal fun DetailTopBar(title: String, onBack: () -> Unit) {
 @Suppress("LongMethod")
 @Composable
 internal fun PlannedWorkoutDetailScreen(workout: PlannedWorkout, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    val chrome = chromeInsets()
+    Screen(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = chrome.top + 8.dp,
+                end = 16.dp,
+                bottom = chrome.bottom + 32.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "bar") { DetailTopBar(title = "Planned workout", onBack = onBack) }
@@ -136,14 +137,16 @@ internal fun PlannedWorkoutDetailScreen(workout: PlannedWorkout, onBack: () -> U
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 internal fun WorkoutDetailScreen(workout: Workout, zone: ZoneId, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    val chrome = chromeInsets()
+    Screen(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = chrome.top + 8.dp,
+                end = 16.dp,
+                bottom = chrome.bottom + 32.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "bar") { DetailTopBar(title = "Workout", onBack = onBack) }

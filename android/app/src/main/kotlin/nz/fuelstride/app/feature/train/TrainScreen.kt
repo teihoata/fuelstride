@@ -2,10 +2,8 @@
 
 package nz.fuelstride.app.feature.train
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +64,7 @@ import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.ListGroup
 import nz.fuelstride.design.ListRow
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.Screen
 import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
@@ -74,6 +72,7 @@ import nz.fuelstride.design.TextRole
 import nz.fuelstride.design.TrendChart
 import nz.fuelstride.design.WeekDay
 import nz.fuelstride.design.WeekStrip
+import nz.fuelstride.design.chromeInsets
 
 fun NavGraphBuilder.trainGraph() {
     composable(TopLevelDestination.Train.route) {
@@ -167,11 +166,7 @@ internal fun TrainScreen(
     modifier: Modifier = Modifier,
     zone: ZoneId = ZoneId.of("Pacific/Auckland")
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(modifier = modifier) {
         when (state) {
             TrainUiState.Loading -> TrainLoading()
 
@@ -191,9 +186,11 @@ internal fun TrainScreen(
 
 @Composable
 private fun TrainLoading() {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = chrome.top, bottom = chrome.bottom)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -226,17 +223,20 @@ private fun TrainLoading() {
 
 @Composable
 private fun TrainEmpty(onStartGenerate: () -> Unit) {
+    val chrome = chromeInsets()
     EmptyState(
         title = "No training yet",
         message = "Generate a plan from your goal or connect a source to see your training.",
         symbol = FuelstrideSymbols.DirectionsRun,
         actionLabel = "Generate a plan",
-        onAction = onStartGenerate
+        onAction = onStartGenerate,
+        modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
     )
 }
 
 @Composable
 private fun TrainError(state: TrainUiState.Error, onRetry: () -> Unit) {
+    val chrome = chromeInsets()
     val offline = state.kind == LoadErrorKind.OFFLINE
     ErrorState(
         title = if (offline) "You're offline" else "Could not load your training",
@@ -245,15 +245,23 @@ private fun TrainError(state: TrainUiState.Error, onRetry: () -> Unit) {
         } else {
             state.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Try again."
         },
-        onRetry = onRetry
+        onRetry = onRetry,
+        modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
     )
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun TrainContentScreen(content: TrainContent, isStale: Boolean, actions: TrainActions, zone: ZoneId) {
+    val chrome = chromeInsets()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = chrome.top + 16.dp,
+            end = 16.dp,
+            bottom = chrome.bottom + 32.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (isStale) {

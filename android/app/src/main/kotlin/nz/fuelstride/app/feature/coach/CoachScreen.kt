@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +43,7 @@ import nz.fuelstride.design.EmptyState
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.Screen
-import nz.fuelstride.design.rememberGlassState
+import nz.fuelstride.design.chromeInsets
 
 fun NavGraphBuilder.coachGraph() {
     composable(TopLevelDestination.Coach.route) {
@@ -89,9 +91,11 @@ internal fun CoachContent(
 ) {
     when (val screen = state.screen) {
         CoachScreenState.Loading -> Screen(modifier = modifier) {
+            val chrome = chromeInsets()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(top = chrome.top, bottom = chrome.bottom)
                     .padding(16.dp)
             ) {
                 CoachLoadingView()
@@ -145,8 +149,13 @@ private fun CoachGateScreen(
     symbol: ImageVector,
     modifier: Modifier = Modifier
 ) {
+    val chrome = chromeInsets()
     Screen(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = chrome.top, bottom = chrome.bottom)
+        ) {
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -168,12 +177,17 @@ private fun CoachGateScreen(
 
 @Composable
 private fun CoachErrorScreen(error: CoachLoadError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val chrome = chromeInsets()
     val message = when (error) {
         CoachLoadError.Offline -> CoachCopy.LOAD_ERROR_OFFLINE
         is CoachLoadError.Message -> error.message
     }
     Screen(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = chrome.top, bottom = chrome.bottom)
+        ) {
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -201,10 +215,13 @@ private fun CoachConversation(
     onReject: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassState = rememberGlassState()
+    val chrome = chromeInsets()
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val bottomOffset = maxOf(chrome.bottom, imeBottom)
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
+    val bottomInset = bottomOffset + bottomBarHeight
     val listState = rememberLazyListState()
     val lastMessage = state.messages.lastOrNull()
     LaunchedEffect(
@@ -219,7 +236,6 @@ private fun CoachConversation(
     }
     Screen(
         modifier = modifier,
-        glassState = glassState,
         chrome = {
             CoachBottomBar(
                 state = state,
@@ -228,7 +244,7 @@ private fun CoachConversation(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .imePadding()
+                    .padding(bottom = bottomOffset)
                     .onSizeChanged { bottomBarHeightPx = it.height }
             )
         }
@@ -237,7 +253,7 @@ private fun CoachConversation(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = bottomBarHeight)
+                    .padding(top = chrome.top, bottom = bottomInset)
             ) {
                 EmptyState(
                     title = CoachCopy.EMPTY_TITLE,
@@ -252,8 +268,8 @@ private fun CoachConversation(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = 12.dp,
-                    bottom = bottomBarHeight + 12.dp
+                    top = chrome.top + 12.dp,
+                    bottom = bottomInset + 12.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {

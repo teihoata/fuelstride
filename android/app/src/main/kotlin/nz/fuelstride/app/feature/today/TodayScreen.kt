@@ -2,9 +2,7 @@
 
 package nz.fuelstride.app.feature.today
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -65,9 +62,11 @@ import nz.fuelstride.design.Icon
 import nz.fuelstride.design.MacroBar
 import nz.fuelstride.design.Ring
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.Screen
 import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
+import nz.fuelstride.design.chromeInsets
 import nz.fuelstride.design.rememberFuelstrideHaptics
 
 fun NavGraphBuilder.todayGraph() {
@@ -109,11 +108,7 @@ private fun TodayRoute() {
 
 @Composable
 internal fun TodayScreen(state: TodayUiState, actions: TodayActions, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(modifier = modifier) {
         when (state) {
             TodayUiState.Loading -> TodayLoading()
 
@@ -132,9 +127,11 @@ internal fun TodayScreen(state: TodayUiState, actions: TodayActions, modifier: M
 
 @Composable
 private fun TodayLoading() {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = chrome.top, bottom = chrome.bottom)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -174,17 +171,20 @@ private fun TodayLoading() {
 
 @Composable
 private fun TodayEmpty(onRetry: () -> Unit) {
+    val chrome = chromeInsets()
     EmptyState(
         title = "Nothing to show today",
         message = "Connect a health source or generate a training plan to see your day here.",
         symbol = FuelstrideSymbols.Today,
         actionLabel = "Refresh",
-        onAction = onRetry
+        onAction = onRetry,
+        modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
     )
 }
 
 @Composable
 private fun TodayError(state: TodayUiState.Error, onRetry: () -> Unit) {
+    val chrome = chromeInsets()
     val offline = state.kind == LoadErrorKind.OFFLINE
     ErrorState(
         title = if (offline) "You're offline" else "Could not load your day",
@@ -193,15 +193,22 @@ private fun TodayError(state: TodayUiState.Error, onRetry: () -> Unit) {
         } else {
             state.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Try again."
         },
-        onRetry = onRetry
+        onRetry = onRetry,
+        modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
     )
 }
 
 @Composable
 private fun TodayContentScreen(content: TodayContent, isStale: Boolean, actions: TodayActions) {
+    val chrome = chromeInsets()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = chrome.top + 16.dp,
+            end = 16.dp,
+            bottom = chrome.bottom + 32.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "header") { TodayHeader(content.date, content.greeting) }

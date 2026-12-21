@@ -33,6 +33,7 @@ import nz.fuelstride.design.Switch
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextField
 import nz.fuelstride.design.TextRole
+import nz.fuelstride.design.chromeInsets
 
 @Composable
 internal fun PriceBookRoute(onBack: () -> Unit, onScanReceipt: () -> Unit) {
@@ -79,6 +80,7 @@ data class PriceBookCallbacks(
 /** The stateless Price book screen, used by the app and the screenshot tests. */
 @Composable
 fun PriceBookContent(state: PriceBookState, callbacks: PriceBookCallbacks, modifier: Modifier = Modifier) {
+    val chrome = chromeInsets()
     ShopSubScreen(title = "Price book", onBack = callbacks.back, modifier = modifier) {
         Box(modifier = Modifier.fillMaxSize()) {
             when (state) {
@@ -88,7 +90,9 @@ fun PriceBookContent(state: PriceBookState, callbacks: PriceBookCallbacks, modif
             }
             ShopToastOverlay(
                 message = (state as? PriceBookState.Content)?.notice,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = chrome.bottom + 16.dp)
             )
         }
     }
@@ -96,6 +100,7 @@ fun PriceBookContent(state: PriceBookState, callbacks: PriceBookCallbacks, modif
 
 @Composable
 private fun PriceBookError(state: PriceBookState.Error, onRetry: () -> Unit) {
+    val chrome = chromeInsets()
     val message = when (state.kind) {
         LoadErrorKind.OFFLINE -> state.message ?: "You're offline. Connect to open your price book."
         LoadErrorKind.API -> state.message ?: "Something went wrong loading your price book."
@@ -104,15 +109,21 @@ private fun PriceBookError(state: PriceBookState.Error, onRetry: () -> Unit) {
         title = "Couldn't open your price book",
         message = message,
         onRetry = onRetry,
-        modifier = Modifier.padding(top = 24.dp)
+        modifier = Modifier.padding(top = 24.dp, bottom = chrome.bottom)
     )
 }
 
 @Composable
 private fun PriceBookForm(state: PriceBookState.Content, callbacks: PriceBookCallbacks) {
+    val chrome = chromeInsets()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 4.dp,
+            bottom = chrome.bottom + 32.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

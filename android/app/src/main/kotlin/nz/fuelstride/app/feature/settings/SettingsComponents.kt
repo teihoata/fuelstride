@@ -2,9 +2,7 @@
 
 package nz.fuelstride.app.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,20 +26,16 @@ import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.Screen
 import nz.fuelstride.design.Sheet
 import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 
-/** Opaque screen surface for Settings screens; the app shell applies the window insets. */
+/** The shared screen base for Settings screens: opaque surface, glass backdrop and safe insets. */
 @Composable
 internal fun SettingsSurface(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-        content = content
-    )
+    Screen(modifier = modifier, content = content)
 }
 
 /** The back action and title shared by the Settings screens. */
