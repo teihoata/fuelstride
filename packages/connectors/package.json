@@ -1,0 +1,23 @@
+{
+  "name": "@fuelstride/connectors",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cloud provider adapters and workout file import for the Fuelstride server.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --coverage"
+  }
+}

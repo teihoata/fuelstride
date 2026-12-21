@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+docs/
+contracts/
+android/
+ios/
+.github/workflows/android.yml
+.github/workflows/ios.yml
