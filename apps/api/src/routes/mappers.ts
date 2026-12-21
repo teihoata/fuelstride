@@ -5,6 +5,7 @@ import type {
   Job,
   MealPlan,
   Profile,
+  Proposal,
   Recipe,
   User,
 } from '@fuelstride/core';
@@ -15,6 +16,7 @@ import type {
   JobRow,
   MealPlanRow,
   ProfileRow,
+  ProposalRow,
   RecipeRow,
   UserRow,
 } from '../db/schema.js';
@@ -119,5 +121,17 @@ export function toMealPlan(row: MealPlanRow): MealPlan {
     weekStart: row.weekStart,
     status: row.status,
     days: row.days,
+  };
+}
+
+export function toProposal(row: ProposalRow): Proposal {
+  return {
+    id: row.id,
+    userId: row.userId,
+    kind: row.kind,
+    payload: row.payload as Proposal['payload'],
+    summary: row.summary,
+    status: row.status,
+    createdBy: row.createdBy,
   };
 }

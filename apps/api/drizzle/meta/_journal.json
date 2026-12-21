@@ -15,6 +15,13 @@
       "when": 1797888646391,
       "tag": "0001_many_mojo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797890799364,
+      "tag": "0002_fine_marvel_boy",
+      "breakpoints": true
     }
   ]
 }

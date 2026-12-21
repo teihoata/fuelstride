@@ -25,8 +25,8 @@ describe('database schema', () => {
 
     const mealPlans = getTableConfig(schema.mealPlans);
     expect(mealPlans.foreignKeys).toHaveLength(1);
-    expect(mealPlans.indexes.map((index) => index.config.name)).toContain(
-      'meal_plans_user_status_idx',
+    expect(mealPlans.indexes.map((index) => index.config.name)).toEqual(
+      expect.arrayContaining(['meal_plans_user_status_idx', 'meal_plans_one_active_per_user_idx']),
     );
 
     const proposals = getTableConfig(schema.proposals);

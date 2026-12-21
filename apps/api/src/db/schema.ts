@@ -188,7 +188,12 @@ export const mealPlans = pgTable(
     days: jsonb('days').$type<MealPlan['days']>().notNull(),
     ...timestampColumns,
   },
-  (table) => [index('meal_plans_user_status_idx').on(table.userId, table.status)],
+  (table) => [
+    index('meal_plans_user_status_idx').on(table.userId, table.status),
+    uniqueIndex('meal_plans_one_active_per_user_idx')
+      .on(table.userId)
+      .where(sql`status = 'active'`),
+  ],
 );
 
 export const proposals = pgTable(

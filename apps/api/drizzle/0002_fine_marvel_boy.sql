@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "meal_plans_one_active_per_user_idx" ON "meal_plans" USING btree ("user_id") WHERE status = 'active';

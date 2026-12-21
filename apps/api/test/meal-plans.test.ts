@@ -321,7 +321,190 @@ describe('POST /v1/meal-plans/generate', () => {
     const jobBody = await readJson<{ status: string; result: { proposalId: string } }>(jobResponse);
     expect(jobBody.status).toBe('succeeded');
     expect(jobBody.result.proposalId).toBe(row.id);
-  });
+  }, 60_000);
+
+  it('accepts a generated proposal, makes it current and archives the previous plan', async () => {
+    const ai = createFakeAiClient();
+    const withAi = await createHarness({ aiClient: ai });
+    harness = withAi;
+    await seedRecipeLibrary(withAi.db, withAi.clock.now());
+    const user = await signUp(withAi);
+    await completeProfileAndConsent(withAi, user);
+    const previousPlanId = await insertActiveMealPlan(withAi, user.userId, [
+      {
+        date: WEEK_START,
+        meals: [{ slot: 'breakfast', recipeId: SEED_RECIPE_LIBRARY[0]!.id, servings: 1 }],
+      },
+    ]);
+    const targets = await targetsForWeek(withAi, user.accessToken);
+    const draft = buildValidDraft(targets, []);
+    ai.push({ type: 'output', output: draft });
+    await apiRequest(withAi.app, '/v1/meal-plans/generate', {
+      method: 'POST',
+      token: user.accessToken,
+      body: { weekStart: WEEK_START },
+    });
+    const finished = await runNextJob(withAi);
+    expect(finished.status).toBe('succeeded');
+    const { proposalId } = finished.result as { proposalId: string };
+    const proposalRows = await withAi.db
+      .select()
+      .from(proposals)
+      .where(eq(proposals.id, proposalId));
+    const planned = MealPlanSchema.parse(proposalRows[0]?.payload);
+
+    const accepted = await apiRequest(withAi.app, `/v1/proposals/${proposalId}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(accepted.status).toBe(200);
+    const acceptedBody = ProposalSchema.parse(await readJson(accepted));
+    expect(acceptedBody.status).toBe('accepted');
+
+    const current = await apiRequest(withAi.app, '/v1/meal-plans/current', {
+      token: user.accessToken,
+    });
+    expect(current.status).toBe(200);
+    const currentBody = MealPlanSchema.parse(await readJson(current));
+    expect(currentBody.id).toBe(planned.id);
+    expect(currentBody.status).toBe('active');
+    const archivedRows = await withAi.db
+      .select()
+      .from(mealPlans)
+      .where(eq(mealPlans.id, previousPlanId));
+    expect(archivedRows[0]?.status).toBe('archived');
+
+    const again = await apiRequest(withAi.app, `/v1/proposals/${proposalId}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(again.status).toBe(409);
+    expect((await readJson<ErrorBody>(again)).error.code).toBe('conflict');
+  }, 60_000);
+
+  it('accepts only pending, valid meal plan proposals owned by the user', async () => {
+    harness = await createHarness();
+    const user = await signUp(harness);
+    const other = await signUp(harness, 'proposal-other@example.test');
+    const now = harness.clock.now();
+    const validPlan = MealPlanSchema.parse({
+      id: uuidv7(now.getTime()),
+      userId: user.userId,
+      weekStart: WEEK_START,
+      status: 'proposed',
+      days: [
+        {
+          date: WEEK_START,
+          meals: [{ slot: 'breakfast', recipeId: SEED_RECIPE_LIBRARY[0]!.id, servings: 1 }],
+        },
+      ],
+    });
+    const ids = {
+      training: uuidv7(now.getTime()),
+      invalid: uuidv7(now.getTime()),
+      wrongUser: uuidv7(now.getTime()),
+      valid: uuidv7(now.getTime()),
+    };
+    await harness.db.insert(proposals).values([
+      {
+        id: ids.training,
+        userId: user.userId,
+        kind: 'training_plan',
+        payload: {},
+        summary: 'Training plan',
+        status: 'pending',
+        createdBy: 'generator',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: ids.invalid,
+        userId: user.userId,
+        kind: 'meal_plan',
+        payload: { not: 'a plan' },
+        summary: 'Bad meal plan',
+        status: 'pending',
+        createdBy: 'generator',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: ids.wrongUser,
+        userId: user.userId,
+        kind: 'meal_plan',
+        payload: { ...validPlan, userId: other.userId },
+        summary: 'Someone else plan',
+        status: 'pending',
+        createdBy: 'generator',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: ids.valid,
+        userId: user.userId,
+        kind: 'meal_plan',
+        payload: validPlan,
+        summary: 'Good meal plan',
+        status: 'pending',
+        createdBy: 'generator',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    const training = await apiRequest(harness.app, `/v1/proposals/${ids.training}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(training.status).toBe(409);
+
+    const invalid = await apiRequest(harness.app, `/v1/proposals/${ids.invalid}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(invalid.status).toBe(400);
+    expect((await readJson<ErrorBody>(invalid)).error.code).toBe('validation_error');
+
+    const wrongUser = await apiRequest(harness.app, `/v1/proposals/${ids.wrongUser}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(wrongUser.status).toBe(409);
+
+    const otherCannotAccept = await apiRequest(harness.app, `/v1/proposals/${ids.valid}/accept`, {
+      method: 'POST',
+      token: other.accessToken,
+    });
+    expect(otherCannotAccept.status).toBe(404);
+
+    const missing = await apiRequest(harness.app, `/v1/proposals/${uuidv7()}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(missing.status).toBe(404);
+
+    const badId = await apiRequest(harness.app, '/v1/proposals/not-a-uuid/accept', {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(badId.status).toBe(400);
+
+    const noAuth = await apiRequest(harness.app, `/v1/proposals/${ids.valid}/accept`, {
+      method: 'POST',
+    });
+    expect(noAuth.status).toBe(401);
+
+    const accepted = await apiRequest(harness.app, `/v1/proposals/${ids.valid}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(accepted.status).toBe(200);
+    expect(ProposalSchema.parse(await readJson(accepted)).status).toBe('accepted');
+    const current = await apiRequest(harness.app, '/v1/meal-plans/current', {
+      token: user.accessToken,
+    });
+    expect(MealPlanSchema.parse(await readJson(current)).id).toBe(validPlan.id);
+  }, 60_000);
 
   it('sends an allergen violation back for one repair and accepts the repaired plan', async () => {
     const ai = createFakeAiClient();
@@ -551,6 +734,61 @@ describe('GET /v1/meal-plans/current and PATCH /v1/meal-plans/:id/meals', () => 
 
     const noAuth = await apiRequest(harness.app, '/v1/meal-plans/current');
     expect(noAuth.status).toBe(401);
+  });
+
+  it('allows only one active meal plan per user', async () => {
+    await insertActiveMealPlan(harness, user.userId, sampleDays(), 'active');
+    await expect(
+      insertActiveMealPlan(harness, user.userId, sampleDays(), 'active'),
+    ).rejects.toThrow();
+  });
+
+  it('rejects swaps on proposed or archived plans', async () => {
+    for (const status of ['proposed', 'archived'] as const) {
+      const planId = await insertActiveMealPlan(harness, user.userId, sampleDays(), status);
+      const response = await apiRequest(harness.app, `/v1/meal-plans/${planId}/meals`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { date: '2026-12-21', slot: 'lunch', servings: 2 },
+      });
+      expect(response.status, status).toBe(409);
+      expect((await readJson<ErrorBody>(response)).error.code).toBe('conflict');
+    }
+  });
+
+  it('persists two concurrent swaps to different slots', async () => {
+    const planId = await insertActiveMealPlan(harness, user.userId, sampleDays());
+    const newLunch = recipeByTitle('Chicken and kumara salad bowl');
+    const newSnack = recipeByTitle('Apple with peanut butter');
+    const [first, second] = await Promise.all([
+      apiRequest(harness.app, `/v1/meal-plans/${planId}/meals`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { date: '2026-12-21', slot: 'lunch', recipeId: newLunch.id, servings: 2 },
+      }),
+      apiRequest(harness.app, `/v1/meal-plans/${planId}/meals`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { date: '2026-12-21', slot: 'snack', recipeId: newSnack.id },
+      }),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const current = await apiRequest(harness.app, '/v1/meal-plans/current', {
+      token: user.accessToken,
+    });
+    const currentBody = MealPlanSchema.parse(await readJson(current));
+    const meals = currentBody.days[0]?.meals;
+    expect(meals?.find((meal) => meal.slot === 'lunch')).toEqual({
+      slot: 'lunch',
+      recipeId: newLunch.id,
+      servings: 2,
+    });
+    expect(meals?.find((meal) => meal.slot === 'snack')).toEqual({
+      slot: 'snack',
+      recipeId: newSnack.id,
+      servings: 1,
+    });
   });
 
   it('swaps an existing meal, updates servings and adds a new slot', async () => {
