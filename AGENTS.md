@@ -57,11 +57,14 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
 - There is no emulator here. Verify UI with Roborazzi screenshots and Robolectric tests.
 - Builds are heavy and other tasks share this 4-core machine. Run one Gradle build at a time, keep
   the Gradle daemon (do not pass `--no-daemon`), and do not raise the JVM heap above 3 GB.
-- Other Android tasks build on this machine at the same time as yours, and several Gradle builds
-  at once run it out of memory ("Daemon disappeared unexpectedly"). Run every Gradle command
-  through the shared lock, so that one build runs at a time across all tasks:
-  `flock ~/.gradle/fuelstride-build.lock ./gradlew <tasks>`. Waiting for the lock can take 20
-  minutes or more: give the command a long timeout and do not start a second build meanwhile.
+- Do not run `./gradlew` directly on this machine: several Gradle builds at once run it out of
+  memory. From `android/`, run `/home/marcus/.local/bin/fs-gradle <tasks and flags>` in its place
+  (for example `fs-gradle check assembleDebug`). It builds on the owner's Mac, which is much
+  faster, and copies back formatted sources, recorded screenshots and the reports under
+  `*/build/reports` and `*/build/test-results`. It takes the same arguments and gives the same
+  exit code. Screenshots recorded there match the ones verified on GitHub. Run one command at a
+  time and do not edit files under `android/` while it runs. If it says the Mac cannot be
+  reached, it builds here under a lock, one build at a time, which can mean a long wait.
 
 ## iOS (`ios/`)
 
