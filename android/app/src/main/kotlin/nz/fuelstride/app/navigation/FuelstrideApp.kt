@@ -94,6 +94,11 @@ fun FuelstrideApp(
     } else {
         null
     }
+    val topBarScrollModifier = if (currentTab != null) {
+        Modifier.nestedScroll(topBarState.nestedScrollConnection)
+    } else {
+        Modifier
+    }
     LaunchedEffect(currentTab) {
         topBarState.expand()
     }
@@ -106,7 +111,7 @@ fun FuelstrideApp(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)
-                .nestedScroll(topBarState.nestedScrollConnection)
+                .then(topBarScrollModifier)
         ) {
             NavHost(
                 navController = navController,
