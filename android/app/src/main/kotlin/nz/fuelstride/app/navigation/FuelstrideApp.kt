@@ -47,7 +47,13 @@ fun FuelstrideApp(navController: NavHostController = rememberNavController()) {
                 TopAppBar(
                     title = { Text(stringResource(currentTab.labelRes)) },
                     actions = {
-                        IconButton(onClick = { navController.navigate(Routes.SETTINGS) }) {
+                        IconButton(
+                            onClick = {
+                                navController.navigate(Routes.SETTINGS) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.Settings,
                                 contentDescription = stringResource(R.string.action_settings)
