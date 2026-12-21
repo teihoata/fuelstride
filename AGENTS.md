@@ -40,7 +40,9 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
 
 ## Android (`android/`)
 
-- On this machine: `export JAVA_HOME=$HOME/opt/jdk-17.0.21.1+2 ANDROID_HOME=$HOME/android-sdk`.
+- On this machine: `export JAVA_HOME=$HOME/opt/jdk-21 ANDROID_HOME=$HOME/android-sdk`. Temurin JDK 21
+  is installed at `~/opt/jdk-21.0.13.1+2` (linked as `~/opt/jdk-21`): Robolectric 4.18 needs Java 21
+  to run against SDK 36.
   Create `android/local.properties` with `sdk.dir=/home/<you>/android-sdk` (it is git-ignored, so
   every new worktree needs it).
 - From `android/`: `./gradlew check assembleDebug` (lint, detekt, ktlint, unit tests, screenshot
