@@ -31,7 +31,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] T18 Ingest and data routes
 - [ ] T19 Provider connections API
 - [ ] T20 Training plan API
-- [ ] T21 Nutrition and meals API
+- [x] T21 Nutrition and meals API
 - [ ] T22 Grocery and prices API
 - [ ] T23 Coach chat API
 - [ ] T24 MCP server and tokens
@@ -43,7 +43,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] A01 Android design system
 - [x] A02 Android data layer
 - [ ] A03 Android Health Connect sync
-- [ ] A04 Android onboarding flow
+- [x] A04 Android onboarding flow
 - [ ] A05 Android Today and Train
 - [ ] A06 Android Fuel screens
 - [ ] A07 Android Shop screens
