@@ -32,7 +32,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] T19 Provider connections API
 - [x] T20 Training plan API
 - [x] T21 Nutrition and meals API
-- [ ] T22 Grocery and prices API
+- [x] T22 Grocery and prices API
 - [ ] T23 Coach chat API
 - [ ] T24 MCP server and tokens
 - [x] T25 Server deploy and ops
