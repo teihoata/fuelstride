@@ -1,0 +1,413 @@
+[
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints?filter=exercise.interval.civil_start_time%20%3E%3D%20%222026-11-21%22%20AND%20exercise.interval.civil_start_time%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "name": "users/me/dataTypes/exercise/dataPoints/ex-1",
+            "dataSource": {
+              "device": {
+                "displayName": "Pixel Watch 4"
+              }
+            },
+            "exercise": {
+              "interval": {
+                "startTime": "2026-12-19T06:00:00Z",
+                "endTime": "2026-12-19T06:50:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "exerciseType": "RUNNING",
+              "displayName": "Running",
+              "activeDuration": "2940s",
+              "notes": "Morning run",
+              "metricsSummary": {
+                "caloriesKcal": 500,
+                "distanceMillimeters": 10000000,
+                "elevationGainMillimeters": 85000,
+                "averageHeartRateBeatsPerMinute": "152",
+                "mobilityMetrics": {
+                  "avgCadenceStepsPerMinute": 176
+                }
+              }
+            }
+          },
+          {
+            "name": "users/me/dataTypes/exercise/dataPoints/ex-2",
+            "exercise": {
+              "interval": {
+                "startTime": "2026-12-20T07:00:00Z",
+                "endTime": "2026-12-20T07:30:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "exerciseType": "MYSTERY_SPORT",
+              "displayName": "Mystery",
+              "notes": "   ",
+              "metricsSummary": {}
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:reconcile?filter=steps.interval.start_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20steps.interval.start_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22&pageToken=steps-page-2",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "dataPointName": "users/me/dataTypes/steps/dataPoints/steps-2",
+            "steps": {
+              "interval": {
+                "startTime": "2026-12-20T01:00:00Z",
+                "endTime": "2026-12-20T02:00:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "count": "80"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:reconcile?filter=steps.interval.start_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20steps.interval.start_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "dataPointName": "users/me/dataTypes/steps/dataPoints/steps-1",
+            "steps": {
+              "interval": {
+                "startTime": "2026-12-20T00:00:00Z",
+                "endTime": "2026-12-20T01:00:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "count": "120"
+            }
+          }
+        ],
+        "nextPageToken": "steps-page-2"
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints:reconcile?filter=sleep.interval.end_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20sleep.interval.end_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "dataPointName": "users/me/dataTypes/sleep/dataPoints/sleep-1",
+            "sleep": {
+              "interval": {
+                "startTime": "2026-12-19T13:00:00Z",
+                "endTime": "2026-12-19T21:00:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "type": "STAGES",
+              "stages": [
+                {
+                  "startTime": "2026-12-19T13:00:00Z",
+                  "endTime": "2026-12-19T13:30:00Z",
+                  "type": "AWAKE"
+                },
+                {
+                  "startTime": "2026-12-19T13:30:00Z",
+                  "endTime": "2026-12-19T17:00:00Z",
+                  "type": "LIGHT"
+                },
+                {
+                  "startTime": "2026-12-19T17:00:00Z",
+                  "endTime": "2026-12-19T19:00:00Z",
+                  "type": "DEEP"
+                },
+                {
+                  "startTime": "2026-12-19T19:00:00Z",
+                  "endTime": "2026-12-19T21:00:00Z",
+                  "type": "REM"
+                }
+              ],
+              "summary": {
+                "minutesInSleepPeriod": "480",
+                "minutesAsleep": "450",
+                "minutesAwake": "30"
+              }
+            }
+          },
+          {
+            "dataPointName": "users/me/dataTypes/sleep/dataPoints/sleep-2",
+            "sleep": {
+              "interval": {
+                "startTime": "2026-12-18T13:00:00Z",
+                "endTime": "2026-12-18T21:00:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "type": "STAGES",
+              "summary": {
+                "minutesInSleepPeriod": "480",
+                "minutesAsleep": "450",
+                "stagesSummary": [
+                  {
+                    "type": "AWAKE",
+                    "minutes": "30",
+                    "count": "1"
+                  },
+                  {
+                    "type": "LIGHT",
+                    "minutes": "210",
+                    "count": "2"
+                  },
+                  {
+                    "type": "DEEP",
+                    "minutes": "120",
+                    "count": "1"
+                  },
+                  {
+                    "type": "REM",
+                    "minutes": "120",
+                    "count": "1"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "dataPointName": "users/me/dataTypes/sleep/dataPoints/sleep-3",
+            "sleep": {
+              "interval": {
+                "startTime": "2026-12-17T13:00:00Z",
+                "endTime": "2026-12-17T21:00:00Z",
+                "startUtcOffset": "0s",
+                "endUtcOffset": "0s"
+              },
+              "type": "CLASSIC",
+              "summary": {
+                "minutesInSleepPeriod": "480",
+                "minutesAsleep": "400",
+                "stagesSummary": [
+                  {
+                    "type": "ASLEEP",
+                    "minutes": "400",
+                    "count": "1"
+                  },
+                  {
+                    "type": "RESTLESS",
+                    "minutes": "20",
+                    "count": "3"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/heart-rate/dataPoints?filter=heart_rate.sample_time.physical_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20heart_rate.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "name": "users/me/dataTypes/heart-rate/dataPoints/hr-1",
+            "heartRate": {
+              "sampleTime": {
+                "physicalTime": "2026-12-20T08:00:00Z",
+                "utcOffset": "0s"
+              },
+              "beatsPerMinute": "58"
+            }
+          },
+          {
+            "dataSource": {
+              "application": {
+                "packageName": "com.google.fitbit"
+              }
+            },
+            "heartRate": {
+              "sampleTime": {
+                "physicalTime": "2026-12-20T08:01:00Z",
+                "utcOffset": "0s"
+              },
+              "beatsPerMinute": "64"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints:reconcile?filter=daily_resting_heart_rate.date%20%3E%3D%20%222026-11-21%22%20AND%20daily_resting_heart_rate.date%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "dataPointName": "users/me/dataTypes/daily-resting-heart-rate/dataPoints/drhr-1",
+            "dailyRestingHeartRate": {
+              "date": {
+                "year": 2026,
+                "month": 12,
+                "day": 20
+              },
+              "beatsPerMinute": "48"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints:reconcile?filter=daily_heart_rate_variability.date%20%3E%3D%20%222026-11-21%22%20AND%20daily_heart_rate_variability.date%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "dataPointName": "users/me/dataTypes/daily-heart-rate-variability/dataPoints/dhrv-1",
+            "dailyHeartRateVariability": {
+              "date": {
+                "year": 2026,
+                "month": 12,
+                "day": 20
+              },
+              "averageHeartRateVariabilityMilliseconds": 62
+            }
+          },
+          {
+            "dataPointName": "users/me/dataTypes/daily-heart-rate-variability/dataPoints/dhrv-2",
+            "dailyHeartRateVariability": {
+              "date": {
+                "year": 2026,
+                "month": 12,
+                "day": 19
+              },
+              "deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds": 55,
+              "nonRemHeartRateBeatsPerMinute": "50"
+            }
+          },
+          {
+            "dataPointName": "users/me/dataTypes/daily-heart-rate-variability/dataPoints/dhrv-3",
+            "dailyHeartRateVariability": {
+              "date": {
+                "year": 2026,
+                "month": 12,
+                "day": 18
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/heart-rate-variability/dataPoints?filter=heart_rate_variability.sample_time.physical_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20heart_rate_variability.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "name": "users/me/dataTypes/heart-rate-variability/dataPoints/hrv-1",
+            "heartRateVariability": {
+              "sampleTime": {
+                "physicalTime": "2026-12-20T02:00:00Z",
+                "utcOffset": "0s"
+              },
+              "rootMeanSquareOfSuccessiveDifferencesMilliseconds": 58,
+              "standardDeviationMilliseconds": 72
+            }
+          },
+          {
+            "name": "users/me/dataTypes/heart-rate-variability/dataPoints/hrv-2",
+            "heartRateVariability": {
+              "sampleTime": {
+                "physicalTime": "2026-12-20T03:00:00Z",
+                "utcOffset": "0s"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/weight/dataPoints?filter=weight.sample_time.physical_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20weight.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "name": "users/me/dataTypes/weight/dataPoints/weight-1",
+            "weight": {
+              "sampleTime": {
+                "physicalTime": "2026-12-20T22:00:00Z",
+                "utcOffset": "0s"
+              },
+              "weightGrams": 72400
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/body-fat/dataPoints?filter=body_fat.sample_time.physical_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20body_fat.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "name": "users/me/dataTypes/body-fat/dataPoints/fat-1",
+            "bodyFat": {
+              "sampleTime": {
+                "physicalTime": "2026-12-20T22:00:00Z",
+                "utcOffset": "0s"
+              },
+              "percentage": 21.5
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/vo2-max/dataPoints?filter=vo2_max.sample_time.physical_time%20%3E%3D%20%222026-11-21T00%3A00%3A00Z%22%20AND%20vo2_max.sample_time.physical_time%20%3C%20%222026-12-22T00%3A00%3A00Z%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "name": "users/me/dataTypes/vo2-max/dataPoints/vo2-1",
+            "vo2Max": {
+              "sampleTime": {
+                "physicalTime": "2026-12-19T06:50:00Z",
+                "utcOffset": "0s"
+              },
+              "vo2Max": 49
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints:reconcile?filter=daily_vo2_max.date%20%3E%3D%20%222026-11-21%22%20AND%20daily_vo2_max.date%20%3C%20%222026-12-22%22",
+    "response": {
+      "body": {
+        "dataPoints": [
+          {
+            "dataPointName": "users/me/dataTypes/daily-vo2-max/dataPoints/dvo2-1",
+            "dailyVo2Max": {
+              "date": {
+                "year": 2026,
+                "month": 12,
+                "day": 20
+              },
+              "vo2Max": 50
+            }
+          }
+        ]
+      }
+    }
+  }
+]
