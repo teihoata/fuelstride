@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import type { AiClient, CoachAgent } from '@fuelstride/ai';
+import type { ProviderAdapter, ProviderId } from '@fuelstride/connectors';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Hono } from 'hono';
@@ -27,7 +28,7 @@ export const BASE_TEST_ENV: NodeJS.ProcessEnv = {
 };
 
 const TRUNCATE_SQL =
-  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys CASCADE';
+  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys, connections, oauth_states CASCADE';
 
 interface PooledDatabase {
   client: PGlite;
@@ -118,6 +119,7 @@ export interface HarnessOptions {
   clock?: MutableClock;
   rateLimits?: Partial<RateLimits>;
   trustProxy?: boolean;
+  adapters?: Partial<Record<ProviderId, ProviderAdapter>>;
 }
 
 export interface TestHarness {
@@ -155,6 +157,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
     rateLimits: options.rateLimits,
     trustProxy: options.trustProxy ?? true,
     limiter,
+    ...(options.adapters === undefined ? {} : { adapters: options.adapters }),
   });
   const app = runtime.app;
   const deps = runtime.deps;

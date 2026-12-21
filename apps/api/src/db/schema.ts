@@ -1,4 +1,5 @@
 import type { CoachContentBlock } from '@fuelstride/ai';
+import { PROVIDER_IDS } from '@fuelstride/connectors';
 import {
   AISLES,
   METRIC_TYPES,
@@ -632,6 +633,64 @@ export const receiptScans = pgTable(
   (table) => [index('receipt_scans_user_id_idx').on(table.userId)],
 );
 
+export const CONNECTION_ROW_STATUSES = [
+  'connected',
+  'disconnected',
+  'error',
+  'needs_reauth',
+] as const;
+export type ConnectionRowStatus = (typeof CONNECTION_ROW_STATUSES)[number];
+
+export const connections = pgTable(
+  'connections',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: PROVIDER_IDS }).notNull(),
+    status: text('status', { enum: CONNECTION_ROW_STATUSES }).notNull().default('connected'),
+    /** Provider-side account identifier, used to route webhooks. Not a secret. */
+    providerUserId: text('provider_user_id'),
+    /** Id of the key that encrypted the token blob, retained so keys can be rotated. */
+    tokenKeyId: text('token_key_id').notNull(),
+    /** AES-256-GCM encrypted OAuth token set; plaintext tokens are never stored. */
+    encryptedTokens: text('encrypted_tokens').notNull(),
+    /** Opaque adapter cursor for the next `fetchSince` call. */
+    cursor: text('cursor'),
+    connectedAt: timestamp('connected_at', { withTimezone: true, mode: 'date' }).notNull(),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'date' }),
+    ...timestampColumns,
+  },
+  (table) => [
+    uniqueIndex('connections_user_provider_idx').on(table.userId, table.provider),
+    index('connections_provider_user_idx').on(table.provider, table.providerUserId),
+  ],
+);
+
+export const oauthStates = pgTable(
+  'oauth_states',
+  {
+    id: uuid('id').primaryKey(),
+    /** SHA-256 of the OAuth state value; the state itself is never stored. */
+    stateHash: text('state_hash').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: PROVIDER_IDS }).notNull(),
+    tokenKeyId: text('token_key_id').notNull(),
+    /** AES-256-GCM encrypted PKCE code verifier. */
+    encryptedCodeVerifier: text('encrypted_code_verifier').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('oauth_states_state_hash_idx').on(table.stateHash),
+    index('oauth_states_user_provider_idx').on(table.userId, table.provider),
+  ],
+);
+
 export const schema = {
   users,
   profiles,
@@ -659,6 +718,8 @@ export const schema = {
   priceObservations,
   nationalAveragePrices,
   receiptScans,
+  connections,
+  oauthStates,
 };
 
 export type UserRow = typeof users.$inferSelect;
@@ -687,3 +748,5 @@ export type PantryItemRow = typeof pantryItems.$inferSelect;
 export type PriceObservationRow = typeof priceObservations.$inferSelect;
 export type NationalAveragePriceRow = typeof nationalAveragePrices.$inferSelect;
 export type ReceiptScanRow = typeof receiptScans.$inferSelect;
+export type ConnectionRow = typeof connections.$inferSelect;
+export type OauthStateRow = typeof oauthStates.$inferSelect;

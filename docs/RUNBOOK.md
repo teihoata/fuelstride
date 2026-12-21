@@ -63,6 +63,10 @@ container. Compose-only settings are replaced by the container environment in `d
 | `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` | no | off | Garmin credentials (operator opt-in; see below). |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | no | off | Strava OAuth credentials (display only; see below). |
 | `GOOGLE_HEALTH_CLIENT_ID`, `GOOGLE_HEALTH_CLIENT_SECRET` | no | off | Google Health credentials (operator opt-in; see below). |
+| `OURA_WEBHOOK_VERIFICATION_TOKEN` | no | off | Oura webhook subscription handshake token. |
+| `POLAR_WEBHOOK_SECRET` | no | off | Polar webhook HMAC signing secret. |
+| `GARMIN_WEBHOOK_TOKEN` | no | off | Garmin push callback token (`?token=`); pushes fail closed without it. |
+| `STRAVA_VERIFY_TOKEN` | no | off | Strava `hub.verify_token` expected on the webhook handshake. |
 | `CORS_ALLOWED_ORIGINS` | no | empty | Comma-separated allowed origins. No browser origin is allowed by default. |
 | `BODY_LIMIT_BYTES` | no | `1048576` | Maximum request body size. |
 | `RATE_LIMIT_WINDOW_MS` | no | `60000` | Rate-limit window in milliseconds. |

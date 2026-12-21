@@ -206,3 +206,14 @@ earlier decisions:
 
 Unchanged: content is Material and chrome is glass, colour only through roles, native controls,
 and every accessibility rule, which outranks the look.
+
+## D-25 Connection callbacks redirect browsers and return JSON to API clients (21/12/2026)
+
+`GET /v1/connections/:provider/callback` answers a browser request (`Accept: text/html`) with a
+302 to `fuelstride://connections/callback?provider=…&status=…`, as the connect flow requires.
+Other callers receive the 200 `Connection` body the route contract and both apps' clients already
+use. Provider tokens are stored per connection as one AES-256-GCM encrypted JSON blob with the
+derived key id beside it, so keys can be rotated later; OAuth state is stored hashed and the PKCE
+verifier encrypted server-side. Webhooks verify the adapter signature, resolve the connection by
+provider user id, and enqueue a `provider_sync` job that refreshes tokens under a per-connection
+lock, upserts through ingest, and marks the connection `needs_reauth` on `auth_expired`.

@@ -1,4 +1,5 @@
 import { createAiClient, createCoachAgent, type AiClient, type CoachAgent } from '@fuelstride/ai';
+import type { ProviderAdapter, ProviderId } from '@fuelstride/connectors';
 import { Hono } from 'hono';
 import type { Logger } from 'pino';
 
@@ -20,10 +21,15 @@ import {
 } from './http/middleware.js';
 import { FixedWindowRateLimiter } from './http/rateLimit.js';
 import { createActivePlanReader } from './jobs/meals/activePlan.js';
+import {
+  createDefaultProviderAdapterRegistry,
+  createProviderAdapterRegistry,
+} from './jobs/sync/providers.js';
 import { registerAccessTokenRoutes } from './routes/accessTokens.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerCoachRoutes } from './routes/coach/index.js';
+import { registerConnectionRoutes } from './routes/connections.js';
 import { registerDailyRoutes } from './routes/daily.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerGoalRoutes } from './routes/goals.js';
@@ -42,6 +48,7 @@ import { registerReceiptRoutes } from './routes/receipts.js';
 import { registerRecipeRoutes } from './routes/recipes.js';
 import { registerRetailerRoutes } from './routes/retailers.js';
 import { registerSystemRoutes } from './routes/system.js';
+import { registerWebhookRoutes } from './routes/webhooks.js';
 import { registerWorkoutRoutes } from './routes/workouts.js';
 
 export interface AppOptions {
@@ -57,6 +64,8 @@ export interface AppOptions {
   aiClient?: AiClient | null;
   /** Test hook: inject a fake coach agent, or `null` to keep the coach off. */
   coachAgent?: CoachAgent | null;
+  /** Test hook: override the configured provider adapters. */
+  adapters?: Partial<Record<ProviderId, ProviderAdapter>>;
 }
 
 /** Build the process-wide dependencies shared by the HTTP app and background job handlers. */
@@ -77,6 +86,10 @@ export function createAppDeps(options: AppOptions): AppDeps {
       : config.anthropicApiKey === undefined
         ? null
         : createCoachAgent({ apiKey: config.anthropicApiKey });
+  const adapters =
+    options.adapters !== undefined
+      ? createProviderAdapterRegistry(options.adapters)
+      : createDefaultProviderAdapterRegistry(config, process.env);
   return {
     config,
     logger,
@@ -86,6 +99,7 @@ export function createAppDeps(options: AppOptions): AppDeps {
     aiClient,
     coachAgent,
     readActivePlan: createActivePlanReader(db),
+    adapters,
   };
 }
 
@@ -148,6 +162,8 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerGoalRoutes(app, deps, guard);
   registerIngestRoutes(app, deps, guard);
   registerImportRoutes(app, deps, guard);
+  registerConnectionRoutes(app, deps, guard);
+  registerWebhookRoutes(app, deps);
   registerWorkoutRoutes(app, deps, guard);
   registerDailyRoutes(app, deps, guard);
   registerInsightRoutes(app, deps, guard);
