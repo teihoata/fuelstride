@@ -228,17 +228,19 @@ internal class GenerateWeekViewModel(
             }
 
             is Loadable.Content -> {
-                val proposal = result.data.items.firstOrNull {
+                val pending = result.data.items.filter {
                     it.kind == ProposalKind.MEAL_PLAN && it.status == ProposalStatus.PENDING
                 }
-                if (proposal == null) {
+                if (pending.isEmpty()) {
                     _state.value = GenerateWeekUiState.Failed(NO_PROPOSAL_MESSAGE)
                 } else {
-                    val plan = decodeMealPlanPayload(proposal.payload)
+                    val decoded = pending.map { proposal -> proposal to decodeMealPlanPayload(proposal.payload) }
+                    val (proposal, plan) = decoded.firstOrNull { (_, candidate) -> candidate?.weekStart == start }
+                        ?: decoded.first()
                     _state.value = GenerateWeekUiState.Review(
                         proposal = proposal,
                         plan = plan,
-                        weekStart = start,
+                        weekStart = plan?.weekStart ?: start,
                         recipeTitles = loadRecipeTitles(plan)
                     )
                 }

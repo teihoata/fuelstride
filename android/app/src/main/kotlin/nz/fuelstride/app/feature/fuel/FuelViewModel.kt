@@ -34,12 +34,19 @@ private const val DEFAULT_RECIPE_ERROR = "Could not load recipes. Try again."
 
 internal data class FuelDay(val date: String, val dayLabel: String, val dateLabel: String, val hasMeals: Boolean)
 
+internal sealed interface MealRecipe {
+    data object Loading : MealRecipe
+    data object Offline : MealRecipe
+    data class Unavailable(val message: String) : MealRecipe
+    data class Ready(val recipe: Recipe) : MealRecipe
+}
+
 internal data class MealCard(
     val slot: MealSlot,
     val slotLabel: String,
     val recipeId: String,
     val servings: Double,
-    val recipe: Recipe?
+    val recipe: MealRecipe
 )
 
 internal sealed interface GroceryAction {
@@ -133,6 +140,7 @@ internal class FuelViewModel(
     private val today: () -> LocalDate = { LocalDate.now(NewZealandZone) }
 ) : ViewModel() {
     private val refreshTrigger = MutableStateFlow(0)
+    private val recipeReload = MutableStateFlow(0)
     private val selectedDate = MutableStateFlow<String?>(null)
     private val actionState = MutableStateFlow(ActionState())
     private val _swap = MutableStateFlow<SwapUiState?>(null)
@@ -152,20 +160,21 @@ internal class FuelViewModel(
         }
     }
 
-    private val recipesFlow: Flow<Map<String, Recipe>> = planFlow.flatMapLatest { plan ->
-        val ids = (plan as? Loadable.Content)?.data?.days
-            ?.flatMap { day -> day.meals }
-            ?.map { meal -> meal.recipeId }
-            ?.distinct()
-            .orEmpty()
-        if (ids.isEmpty()) {
-            flowOf(emptyMap())
-        } else {
-            combine(ids.map { id -> recipeEntry(id) }) { entries ->
-                entries.filterNotNull().toMap()
+    private val recipesFlow: Flow<Map<String, Loadable<Recipe>>> =
+        combine(planFlow, recipeReload) { plan, _ -> plan }.flatMapLatest { plan ->
+            val ids = (plan as? Loadable.Content)?.data?.days
+                ?.flatMap { day -> day.meals }
+                ?.map { meal -> meal.recipeId }
+                ?.distinct()
+                .orEmpty()
+            if (ids.isEmpty()) {
+                flowOf(emptyMap())
+            } else {
+                combine(ids.map { id -> recipeEntry(id) }) { entries ->
+                    entries.toMap()
+                }
             }
         }
-    }
 
     private val inputsFlow = combine(selectedDate, actionState) { date, action -> UiInputs(date, action) }
 
@@ -179,9 +188,8 @@ internal class FuelViewModel(
         buildState(plan, targets, recipes, profile, inputs)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FuelUiState.Loading)
 
-    private fun recipeEntry(id: String): Flow<Pair<String, Recipe>?> = repository.recipe(id).map { loadable ->
-        (loadable as? Loadable.Content)?.data?.let { recipe -> id to recipe }
-    }
+    private fun recipeEntry(id: String): Flow<Pair<String, Loadable<Recipe>>> =
+        repository.recipe(id).map { loadable -> id to loadable }
 
     fun selectDate(date: String) {
         selectedDate.value = date
@@ -191,9 +199,17 @@ internal class FuelViewModel(
         refreshTrigger.update { it + 1 }
     }
 
+    fun retryRecipe() {
+        recipeReload.update { it + 1 }
+    }
+
     fun addWeekToGroceryList() {
         val current = (state.value as? FuelUiState.Content)?.content ?: return
-        if (current.groceryAction is GroceryAction.Submitting) return
+        val action = current.groceryAction
+        val alreadyHandled = action is GroceryAction.Submitting ||
+            action is GroceryAction.Success ||
+            action is GroceryAction.SavedOffline
+        if (alreadyHandled) return
         actionState.value = ActionState(grocery = GroceryAction.Submitting)
         viewModelScope.launch {
             val result = repository.createGroceryList(groceryListTitle(current.weekStart), current.planId)
@@ -304,7 +320,7 @@ internal class FuelViewModel(
     private fun buildState(
         plan: Loadable<MealPlan>,
         targets: Loadable<NutritionTargetsResponse>,
-        recipes: Map<String, Recipe>,
+        recipes: Map<String, Loadable<Recipe>>,
         profile: Loadable<MeResponse>,
         inputs: UiInputs
     ): FuelUiState = when (plan) {
@@ -324,7 +340,7 @@ internal class FuelViewModel(
     private fun contentState(
         plan: Loadable.Content<MealPlan>,
         targets: Loadable<NutritionTargetsResponse>,
-        recipes: Map<String, Recipe>,
+        recipes: Map<String, Loadable<Recipe>>,
         profile: Loadable<MeResponse>,
         inputs: UiInputs
     ): FuelUiState {
@@ -361,7 +377,7 @@ internal class FuelViewModel(
         return FuelUiState.Content(content, isStale)
     }
 
-    private fun mealsFor(plan: MealPlan, date: String, recipes: Map<String, Recipe>): List<MealCard> =
+    private fun mealsFor(plan: MealPlan, date: String, recipes: Map<String, Loadable<Recipe>>): List<MealCard> =
         plan.days.firstOrNull { it.date == date }?.meals.orEmpty()
             .sortedBy { meal -> meal.slot.ordinal }
             .map { meal ->
@@ -370,7 +386,21 @@ internal class FuelViewModel(
                     slotLabel = mealSlotLabel(meal.slot),
                     recipeId = meal.recipeId,
                     servings = meal.servings,
-                    recipe = recipes[meal.recipeId]
+                    recipe = recipeState(recipes[meal.recipeId])
                 )
             }
+
+    private fun recipeState(loadable: Loadable<Recipe>?): MealRecipe = when (loadable) {
+        null, Loadable.Loading -> MealRecipe.Loading
+
+        Loadable.Empty -> MealRecipe.Unavailable("This recipe isn't available.")
+
+        is Loadable.Error -> if (loadable.kind == LoadErrorKind.OFFLINE) {
+            MealRecipe.Offline
+        } else {
+            MealRecipe.Unavailable(loadable.message ?: "Recipe details aren't available right now.")
+        }
+
+        is Loadable.Content -> MealRecipe.Ready(loadable.data)
+    }
 }

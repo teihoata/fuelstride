@@ -164,7 +164,8 @@ private fun FuelTabRoute(navController: NavHostController) {
             onRetrySwap = viewModel::retrySwap,
             onAddToGroceryList = viewModel::addWeekToGroceryList,
             onGenerateWeek = { navController.navigate(FuelRoutes.GENERATE) },
-            onRetry = viewModel::refresh
+            onRetry = viewModel::refresh,
+            onRetryRecipe = viewModel::retryRecipe
         )
     )
 }
@@ -243,7 +244,8 @@ internal data class FuelActions(
     val onRetrySwap: () -> Unit = {},
     val onAddToGroceryList: () -> Unit = {},
     val onGenerateWeek: () -> Unit = {},
-    val onRetry: () -> Unit = {}
+    val onRetry: () -> Unit = {},
+    val onRetryRecipe: () -> Unit = {}
 )
 
 @Composable
@@ -376,16 +378,19 @@ private fun FuelMessageAndActions(content: FuelContent, actions: FuelActions) {
             role = if (content.messageIsError) Role.ErrorContainer else Role.PrimaryContainer
         )
     }
+    val action = content.groceryAction
     Button(
-        text = if (content.groceryAction is GroceryAction.Submitting) {
-            "Adding to grocery list…"
-        } else {
-            "Add week to grocery list"
+        text = when (action) {
+            is GroceryAction.Submitting -> "Adding to grocery list…"
+            is GroceryAction.Success, GroceryAction.SavedOffline -> "Added to grocery list"
+            GroceryAction.Idle -> "Add week to grocery list"
         },
         onClick = actions.onAddToGroceryList,
         modifier = Modifier.fillMaxWidth(),
         symbol = FuelstrideSymbols.ShoppingCart,
-        enabled = content.groceryAction !is GroceryAction.Submitting
+        enabled = action !is GroceryAction.Submitting &&
+            action !is GroceryAction.Success &&
+            action !is GroceryAction.SavedOffline
     )
     Button(
         text = "Generate a new week",
@@ -468,8 +473,30 @@ private fun TargetRow(label: String, value: String) {
 private fun MealCardItem(meal: MealCard, date: String, content: FuelContent, actions: FuelActions) {
     Card(tonalLevel = SurfaceLevel.Low) {
         Text(text = meal.slotLabel, role = TextRole.LabelMedium, colorRole = Role.Primary)
-        val recipe = meal.recipe
-        if (recipe == null) {
+        MealSummary(meal = meal, content = content, onRetry = actions.onRetryRecipe)
+        FlowRow(
+            modifier = Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                text = "View recipe",
+                onClick = { actions.onOpenRecipe(meal.recipeId, meal.servings) },
+                style = ButtonStyle.Text,
+                enabled = meal.recipe is MealRecipe.Ready
+            )
+            Button(
+                text = "Swap",
+                onClick = { actions.onSwap(date, meal.slot) },
+                style = ButtonStyle.Outlined
+            )
+        }
+    }
+}
+
+@Composable
+private fun MealSummary(meal: MealCard, content: FuelContent, onRetry: () -> Unit) {
+    when (val recipeState = meal.recipe) {
+        MealRecipe.Loading -> {
             Skeleton(
                 modifier = Modifier
                     .padding(top = 4.dp)
@@ -483,7 +510,17 @@ private fun MealCardItem(meal: MealCard, date: String, content: FuelContent, act
                     .width(120.dp)
                     .height(14.dp)
             )
-        } else {
+        }
+
+        MealRecipe.Offline -> MealProblem(
+            message = "Recipe details aren't available offline.",
+            onRetry = onRetry
+        )
+
+        is MealRecipe.Unavailable -> MealProblem(message = recipeState.message, onRetry = onRetry)
+
+        is MealRecipe.Ready -> {
+            val recipe = recipeState.recipe
             Text(
                 text = recipe.title,
                 modifier = Modifier.padding(top = 2.dp),
@@ -497,23 +534,23 @@ private fun MealCardItem(meal: MealCard, date: String, content: FuelContent, act
                 colorRole = Role.OnSurfaceVariant
             )
         }
-        FlowRow(
-            modifier = Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                text = "View recipe",
-                onClick = { actions.onOpenRecipe(meal.recipeId, meal.servings) },
-                style = ButtonStyle.Text,
-                enabled = recipe != null
-            )
-            Button(
-                text = "Swap",
-                onClick = { actions.onSwap(date, meal.slot) },
-                style = ButtonStyle.Outlined
-            )
-        }
     }
+}
+
+@Composable
+private fun MealProblem(message: String, onRetry: () -> Unit) {
+    Text(
+        text = message,
+        modifier = Modifier.padding(top = 4.dp),
+        role = TextRole.BodyMedium,
+        colorRole = Role.OnSurfaceVariant
+    )
+    Button(
+        text = "Retry",
+        onClick = onRetry,
+        style = ButtonStyle.Text,
+        symbol = FuelstrideSymbols.Refresh
+    )
 }
 
 @Composable

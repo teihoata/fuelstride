@@ -40,14 +40,14 @@ private val sampleContent = FuelContent(
             slotLabel = "Breakfast",
             recipeId = oatsRecipe.id,
             servings = 1.0,
-            recipe = oatsRecipe
+            recipe = MealRecipe.Ready(oatsRecipe)
         ),
         MealCard(
             slot = MealSlot.SNACK,
             slotLabel = "Snack",
             recipeId = oatsRecipe.id,
             servings = 1.0,
-            recipe = oatsRecipe
+            recipe = MealRecipe.Ready(oatsRecipe)
         )
     ),
     energyUnit = EnergyUnit.KJ
@@ -97,6 +97,20 @@ private val allShots: List<FuelShot> = listOf(
                 sampleContent.copy(
                     groceryAction = GroceryAction.Success("Meal plan week of 21/12/2026"),
                     message = "Added this week to your grocery list."
+                ),
+                isStale = false
+            ),
+            null,
+            FuelActions()
+        )
+    },
+    FuelShot("fuel-recipe-unavailable") {
+        FuelScreen(
+            FuelUiState.Content(
+                sampleContent.copy(
+                    meals = sampleContent.meals.map { meal ->
+                        meal.copy(recipe = MealRecipe.Unavailable("Recipe details aren't available right now."))
+                    }
                 ),
                 isStale = false
             ),

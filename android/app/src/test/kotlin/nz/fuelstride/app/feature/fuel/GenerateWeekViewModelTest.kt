@@ -238,6 +238,51 @@ class GenerateWeekViewModelTest {
     }
 
     @Test
+    fun picksThePendingProposalForTheGeneratedWeek() = runFuelTest {
+        val olderPlan = sampleMealPlan.copy(id = "plan-older", weekStart = "2026-12-14")
+        val repository = FakeFuelRepository().apply {
+            proposalsValue = Loadable.Content(
+                ProposalListResponse(
+                    items = listOf(
+                        sampleProposal(id = "proposal-older", payload = encodePlanPayload(olderPlan)),
+                        sampleProposal(id = "proposal-current")
+                    ),
+                    nextCursor = null
+                ),
+                isStale = false
+            )
+        }
+        val viewModel = GenerateWeekViewModel(repository, today = { testToday })
+        viewModel.generate()
+        advanceUntilIdle()
+        val review = viewModel.state.value as GenerateWeekUiState.Review
+        assertEquals("proposal-current", review.proposal.id)
+        assertEquals("2026-12-21", review.weekStart)
+        assertEquals("plan-1", review.plan?.id)
+    }
+
+    @Test
+    fun fallsBackToAPendingProposalFromAnotherWeekAndShowsItsWeek() = runFuelTest {
+        val olderPlan = sampleMealPlan.copy(id = "plan-older", weekStart = "2026-12-14")
+        val repository = FakeFuelRepository().apply {
+            proposalsValue = Loadable.Content(
+                ProposalListResponse(
+                    items = listOf(sampleProposal(id = "proposal-older", payload = encodePlanPayload(olderPlan))),
+                    nextCursor = null
+                ),
+                isStale = false
+            )
+        }
+        val viewModel = GenerateWeekViewModel(repository, today = { testToday })
+        viewModel.generate()
+        advanceUntilIdle()
+        val review = viewModel.state.value as GenerateWeekUiState.Review
+        assertEquals("proposal-older", review.proposal.id)
+        assertEquals("2026-12-14", review.weekStart)
+        assertEquals("plan-older", review.plan?.id)
+    }
+
+    @Test
     fun reviewsAProposalWithAnUndecodablePayload() = runFuelTest {
         val repository = FakeFuelRepository().apply {
             proposalsValue = Loadable.Content(

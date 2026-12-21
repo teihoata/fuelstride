@@ -89,7 +89,7 @@ class FuelViewModelTest {
         assertEquals(MealSlot.BREAKFAST, content.meals[0].slot)
         assertEquals(MealSlot.SNACK, content.meals[1].slot)
         assertEquals("Breakfast", content.meals[0].slotLabel)
-        assertEquals(oatsRecipe, content.meals[0].recipe)
+        assertEquals(MealRecipe.Ready(oatsRecipe), content.meals[0].recipe)
         assertEquals(1.0, content.meals[0].servings, 0.0001)
         assertEquals(11_500.0, content.targets?.energyKJ ?: 0.0, 0.0001)
         assertEquals(EnergyUnit.KJ, content.energyUnit)
@@ -112,7 +112,7 @@ class FuelViewModelTest {
         val content = (viewModel.state.value as FuelUiState.Content).content
         assertEquals("2026-12-22", content.selectedDate)
         assertEquals(MealSlot.LUNCH, content.meals.single().slot)
-        assertEquals(toastRecipe, content.meals.single().recipe)
+        assertEquals(MealRecipe.Ready(toastRecipe), content.meals.single().recipe)
         assertEquals(2.0, content.meals.single().servings, 0.0001)
         assertEquals(9_000.0, content.targets?.energyKJ ?: 0.0, 0.0001)
     }
@@ -141,14 +141,39 @@ class FuelViewModelTest {
     }
 
     @Test
-    fun keepsRecipeNullWhileItsDetailsLoad() = runFuelTest {
+    fun showsLoadingWhileARecipeLoads() = runFuelTest {
         val repository = FakeFuelRepository().apply {
             recipeValues["recipe-oats"] = Loadable.Loading
         }
         val viewModel = FuelViewModel(repository, today = { testToday })
         val content = (viewModel.state.value as FuelUiState.Content).content
-        assertNull(content.meals[0].recipe)
+        assertEquals(MealRecipe.Loading, content.meals[0].recipe)
         assertNotNull(content.meals[0].recipeId)
+    }
+
+    @Test
+    fun showsARecipeFailureAndRetriesIt() = runFuelTest {
+        val repository = FakeFuelRepository().apply {
+            recipeValues["recipe-oats"] = Loadable.Error(LoadErrorKind.API, message = "Recipes unavailable")
+        }
+        val viewModel = FuelViewModel(repository, today = { testToday })
+        val failed = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(MealRecipe.Unavailable("Recipes unavailable"), failed.meals[0].recipe)
+        repository.recipeValues["recipe-oats"] = Loadable.Content(oatsRecipe, isStale = false)
+        viewModel.retryRecipe()
+        val retried = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(MealRecipe.Ready(oatsRecipe), retried.meals[0].recipe)
+        assertTrue(repository.recipeRequests.count { it == "recipe-oats" } >= 2)
+    }
+
+    @Test
+    fun showsAnOfflineRecipeState() = runFuelTest {
+        val repository = FakeFuelRepository().apply {
+            recipeValues["recipe-oats"] = Loadable.Error(LoadErrorKind.OFFLINE)
+        }
+        val viewModel = FuelViewModel(repository, today = { testToday })
+        val content = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(MealRecipe.Offline, content.meals[0].recipe)
     }
 
     @Test
@@ -187,6 +212,9 @@ class FuelViewModelTest {
         assertEquals(GroceryAction.Success("Meal plan week of 21/12/2026"), content.groceryAction)
         assertEquals("Added this week to your grocery list.", content.message)
         assertFalse(content.messageIsError)
+        viewModel.addWeekToGroceryList()
+        advanceUntilIdle()
+        assertEquals(1, repository.createListCalls.size)
     }
 
     @Test
@@ -212,6 +240,9 @@ class FuelViewModelTest {
         val content = (viewModel.state.value as FuelUiState.Content).content
         assertEquals(GroceryAction.SavedOffline, content.groceryAction)
         assertEquals("Saved offline. Your grocery list will sync when you're back online.", content.message)
+        viewModel.addWeekToGroceryList()
+        advanceUntilIdle()
+        assertEquals(1, repository.createListCalls.size)
     }
 
     @Test
