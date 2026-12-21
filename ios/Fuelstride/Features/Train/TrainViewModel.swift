@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class TrainViewModel {
-    private(set) var state: TrainScreenState
+    var state: TrainScreenState
 
     let service: (any TrainServicing)?
     let now: () -> Date

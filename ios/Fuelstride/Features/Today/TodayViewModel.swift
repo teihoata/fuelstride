@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class TodayViewModel {
-    private(set) var state: TodayScreenState
+    var state: TodayScreenState
     private(set) var actionError: String?
     private(set) var actionNotice: String?
     private(set) var updatingWorkoutId: String?

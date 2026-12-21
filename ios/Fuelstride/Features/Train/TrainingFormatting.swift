@@ -61,7 +61,7 @@ enum TrainingFormat {
     static func addDays(_ days: Int, to localDate: String) -> String {
         guard let date = utcDate(from: localDate) else { return localDate }
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         guard let shifted = calendar.date(byAdding: .day, value: days, to: date) else {
             return localDate
         }
@@ -71,7 +71,7 @@ enum TrainingFormat {
     static func weekStart(of localDate: String) -> String {
         guard let date = utcDate(from: localDate) else { return localDate }
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         let weekday = calendar.component(.weekday, from: date)
         let daysSinceMonday = (weekday + 5) % 7
         guard let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: date) else {
@@ -89,7 +89,7 @@ enum TrainingFormat {
         let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
         guard let date = utcDate(from: localDate) else { return "" }
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         let index = calendar.component(.weekday, from: date) - 1
         return names.indices.contains(index) ? names[index] : ""
     }
@@ -97,7 +97,7 @@ enum TrainingFormat {
     static func dayNumber(_ localDate: String) -> Int {
         guard let date = utcDate(from: localDate) else { return 0 }
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         return calendar.component(.day, from: date)
     }
 
@@ -224,7 +224,7 @@ enum TrainingFormat {
         components.month = month
         components.day = day
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         return calendar.date(from: components)
     }
 
