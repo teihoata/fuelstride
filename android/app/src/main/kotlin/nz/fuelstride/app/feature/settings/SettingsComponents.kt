@@ -51,8 +51,7 @@ import nz.fuelstride.design.rememberFuelstrideHaptics
  * One toast carries every message that applies, so an action's result never hides that the screen
  * is showing saved data, or the other way round.
  */
-internal fun joinNotices(vararg notices: String?): String? =
-    notices.filterNotNull().joinToString(" ").ifEmpty { null }
+internal fun joinNotices(vararg notices: String?): String? = notices.filterNotNull().joinToString(" ").ifEmpty { null }
 
 /** The space a toast takes at the foot of a Settings screen, so content can scroll clear of it. */
 private val LocalToastSpace = compositionLocalOf { 0.dp }

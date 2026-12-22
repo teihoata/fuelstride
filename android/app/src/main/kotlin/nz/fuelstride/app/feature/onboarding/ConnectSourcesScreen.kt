@@ -92,11 +92,10 @@ fun ConnectSourcesScreen(
 }
 
 /** Both failures can stand at once, so the one toast carries each of them. */
-internal fun connectSourcesError(state: ConnectSourcesUiState): String? {
-    val provider = state.providerError ?: return state.importError
-    val imported = state.importError ?: return provider
-    return "$provider Couldn't import that file. $imported"
-}
+internal fun connectSourcesError(state: ConnectSourcesUiState): String? = listOfNotNull(
+    state.providerError,
+    state.importError?.let { if (state.providerError != null) "Couldn't import that file. $it" else it }
+).joinToString(" ").ifEmpty { null }
 
 @Composable
 private fun HealthConnectCard(
