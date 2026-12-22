@@ -313,8 +313,9 @@ the platform wins. Its data is invented.
 - The total is what is still to buy: it counts only unticked items, so it rolls down as items go in
   the trolley and reads $0.00 when everything is ticked. Quantities read as a person would say
   them: 1.2 kg, not 1200 g; 1 L, not 1000 ml.
-- Top: retailer picker as chips, then the `TillTotal` with its estimate label as an `eyebrow`
-  (starting with a capital letter).
+- Top: retailer picker as chips, then the `TillTotal` under one short sentence-case line in a small
+  body style that says where the estimate came from ("Estimate from your prices and national
+  averages, 12/12/2026"). It is not an `eyebrow`: an eyebrow is a few words.
 - The list is one `ReceiptList` with aisle tabs. Ticking follows §6. Ticked items collect under a
   "In the trolley" tab at the end.
 - Pantry, Price book and Scan receipt are a glass action cluster above the tab bar.

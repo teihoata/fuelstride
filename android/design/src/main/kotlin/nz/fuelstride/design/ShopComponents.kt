@@ -475,8 +475,8 @@ public fun TillTotal(
         if (label != null) {
             Text(
                 text = label,
-                role = TextRole.Eyebrow,
-                colorRole = LocalEnergy.current.accentRole()
+                role = TextRole.BodySmall,
+                colorRole = Role.OnSurfaceVariant
             )
         }
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

@@ -90,10 +90,29 @@ fun unitLabel(unit: QuantityUnit): String = when (unit) {
     QuantityUnit.CUP -> "cup"
 }
 
-/** Formats a quantity without a trailing `.0`, for example `500 g` or `1.5 kg`. */
-fun formatQuantity(quantity: Double, unit: QuantityUnit): String {
-    val number = java.math.BigDecimal.valueOf(quantity).stripTrailingZeros().toPlainString()
-    return "$number ${unitLabel(unit)}"
+private const val BASE_UNITS_PER_LARGE_UNIT: Double = 1000.0
+
+private fun plainNumber(value: Double): String =
+    java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+
+/**
+ * A quantity as shown on screen, without a trailing `.0`. From 1000 up, grams read as kilograms and
+ * millilitres as litres (`1.2 kg`, `1 L`); the stored value and unit are unchanged.
+ */
+fun formatQuantity(quantity: Double, unit: QuantityUnit): String = formatAmount(quantity, unitLabel(unit))
+
+/** [formatQuantity] for a unit written as text, such as a receipt line's pack unit. */
+fun formatAmount(quantity: Double, unit: String): String {
+    val large = when (unit) {
+        "g" -> "kg"
+        "ml" -> "L"
+        else -> null
+    }
+    return if (large != null && quantity >= BASE_UNITS_PER_LARGE_UNIT) {
+        "${plainNumber(quantity / BASE_UNITS_PER_LARGE_UNIT)} $large"
+    } else {
+        "${plainNumber(quantity)} $unit"
+    }
 }
 
 /** Formats a contract `observedAt` timestamp as `dd/MM/yyyy` in Pacific/Auckland. */
@@ -127,12 +146,8 @@ private fun shortBasisName(basis: PriceEstimateBasis): String = when (basis) {
     PriceEstimateBasis.NONE -> "no price"
 }
 
-/** Wording for the list total's basis and age across its item estimates. */
-fun estimateTotalLabel(estimates: List<PriceEstimate>): String {
-    val priced = estimates.filter { it.basis != PriceEstimateBasis.NONE }
-    if (priced.isEmpty()) return "no price yet"
-    val bases = priced.map { it.basis }.distinct()
-    val latestDate = priced.mapNotNull { it.observedAt }
+private fun latestObservedDate(estimates: List<PriceEstimate>): String? {
+    val latest = estimates.mapNotNull { it.observedAt }
         .mapNotNull { observed ->
             try {
                 Instant.parse(observed)
@@ -141,10 +156,15 @@ fun estimateTotalLabel(estimates: List<PriceEstimate>): String {
             }
         }
         .maxOrNull()
-        ?.atZone(Auckland)
-        ?.toLocalDate()
-        ?.toString()
-        ?.let { formatDate(it) }
+    return formatObservedDate(latest?.toString())
+}
+
+/** Wording for the list total's basis and age across its item estimates. */
+fun estimateTotalLabel(estimates: List<PriceEstimate>): String {
+    val priced = estimates.filter { it.basis != PriceEstimateBasis.NONE }
+    if (priced.isEmpty()) return "no price yet"
+    val bases = priced.map { it.basis }.distinct()
+    val latestDate = latestObservedDate(priced)
     val basisText = if (bases.size == 1) {
         when (bases.first()) {
             PriceEstimateBasis.OWN_PRICE -> "from your prices"
@@ -157,6 +177,22 @@ fun estimateTotalLabel(estimates: List<PriceEstimate>): String {
         "mixed estimate: $names"
     }
     return if (latestDate == null) basisText else "$basisText, $latestDate"
+}
+
+/** The short sentence over the list total, saying where its prices came from and how new they are. */
+fun estimateSummary(estimates: List<PriceEstimate>): String {
+    val priced = estimates.filter { it.basis != PriceEstimateBasis.NONE }
+    if (priced.isEmpty()) return "No prices yet"
+    val sources = priced.map { it.basis }.distinct().sorted().joinToString(" and ") { basis ->
+        when (basis) {
+            PriceEstimateBasis.OWN_PRICE -> "your prices"
+            PriceEstimateBasis.NATIONAL_AVERAGE -> "national averages"
+            PriceEstimateBasis.FEED -> "the retailer feed"
+            PriceEstimateBasis.NONE -> "no price"
+        }
+    }
+    val date = latestObservedDate(priced) ?: return "Estimate from $sources"
+    return "Estimate from $sources, $date"
 }
 
 /** Label for a unit price basis. */

@@ -441,7 +441,7 @@ private fun ShopTotal(data: ShopListData) {
         } else {
             TillTotal(
                 amountCents = estimate.totalCents,
-                estimateLabel = estimateTotalLabel(estimate.items.map { it.estimate })
+                estimateLabel = estimateSummary(estimate.items.map { it.estimate })
             )
         }
         Text(

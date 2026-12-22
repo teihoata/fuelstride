@@ -366,7 +366,7 @@ private fun ReviewReceipt(lines: List<ReceiptLine>, callbacks: ReceiptCallbacks)
 private fun saveButtonLabel(count: Int): String = if (count == 1) "Save 1 price" else "Save $count prices"
 
 private fun receiptLineNote(line: ReceiptLine): String =
-    "${formatNumberForInput(line.packSize)} ${line.packUnit} · ${retailerDisplayName(line.retailer)}"
+    "${formatAmount(line.packSize, line.packUnit)} · ${retailerDisplayName(line.retailer)}"
 
 @Composable
 private fun ReceiptSaved(count: Int, callbacks: ReceiptCallbacks) {

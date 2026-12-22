@@ -206,4 +206,30 @@ class ShopFormattingTest {
         assertEquals("L", unitPriceBasisLabel(UnitPriceBasis.L))
         assertEquals("each", unitPriceBasisLabel(UnitPriceBasis.EACH))
     }
+
+    @Test
+    fun largeWeightsAndVolumesReadInKilogramsAndLitres() {
+        assertEquals("999 g", formatQuantity(999.0, QuantityUnit.G))
+        assertEquals("1 kg", formatQuantity(1000.0, QuantityUnit.G))
+        assertEquals("1.2 kg", formatQuantity(1200.0, QuantityUnit.G))
+        assertEquals("1 L", formatQuantity(1000.0, QuantityUnit.ML))
+        assertEquals("1.25 L", formatQuantity(1250.0, QuantityUnit.ML))
+        assertEquals("1000 each", formatQuantity(1000.0, QuantityUnit.EACH))
+        assertEquals("1.5 kg", formatAmount(1500.0, "g"))
+        assertEquals("2 L", formatAmount(2.0, "L"))
+    }
+
+    @Test
+    fun theTotalSaysWhereItsPricesCameFromInOneSentence() {
+        val own = sampleEstimate()
+        val national = sampleEstimate(basis = PriceEstimateBasis.NATIONAL_AVERAGE, observedAt = null)
+
+        assertEquals("Estimate from your prices, 12/12/2026", estimateSummary(listOf(own)))
+        assertEquals("Estimate from national averages", estimateSummary(listOf(national)))
+        assertEquals(
+            "Estimate from your prices and national averages, 12/12/2026",
+            estimateSummary(listOf(national, own))
+        )
+        assertEquals("No prices yet", estimateSummary(emptyList()))
+    }
 }

@@ -14,8 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,11 +38,14 @@ import nz.fuelstride.design.LocalChromeInsets
 import nz.fuelstride.design.LocalGlassState
 import nz.fuelstride.design.TabBarItem
 import nz.fuelstride.design.rememberGlassState
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val SWIPES_TO_THE_END = 6
 
 private data class ShopShot(val name: String, val content: @androidx.compose.runtime.Composable () -> Unit)
 
@@ -338,6 +345,22 @@ class ShopScreenshotTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun shellScrolledToTheEndClearsTheClusterAndTabBar() {
+        composeRule.setContent {
+            FuelstrideTheme(darkTheme = true, dynamicColor = false) { InShell() }
+        }
+        repeat(SWIPES_TO_THE_END) { composeRule.onRoot().performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        val clusterTop = composeRule.onNodeWithContentDescription("Scan receipt").getUnclippedBoundsInRoot().top
+        listOf("Share list", "Copy list").forEach { action ->
+            val bottom = composeRule.onNodeWithContentDescription(action).getUnclippedBoundsInRoot().bottom
+            assertTrue("$action ends at $bottom, under the cluster at $clusterTop", bottom <= clusterTop)
+        }
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/shop-list-in-shell-end-dark.png")
     }
 
     private fun captureAll(dark: Boolean, suffix: String, shots: List<ShopShot>, scale: Float = 1f) {

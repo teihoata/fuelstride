@@ -57,7 +57,7 @@ class ShopSemanticsTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, -1f))
         composeRule.onNode(hasContentDescription("\$86.40", substring = true))
-            .assert(hasContentDescription("From your prices", substring = true))
+            .assert(hasContentDescription("Estimate from your prices", substring = true))
     }
 
     @Test
