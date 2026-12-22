@@ -70,7 +70,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 
 ### Release
 - [x] R01 Docs and privacy pack
-- [ ] R02 Release 0.1.0
+- [x] R02 Release 0.1.0
 
 Found during the build:
 
