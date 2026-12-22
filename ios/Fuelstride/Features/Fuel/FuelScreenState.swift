@@ -4,6 +4,7 @@ import FuelstrideKit
 /// Why a Fuel screen could not load its data.
 enum FuelScreenError: Equatable, Sendable {
     case offline
+    case unavailable
     case api(String)
 
     init(_ error: LoadError) {
@@ -11,21 +12,30 @@ enum FuelScreenError: Equatable, Sendable {
         case .offline:
             self = .offline
         case .api(let apiError):
-            self = .api(apiError.message)
+            self = Self(apiError)
         }
+    }
+
+    init(_ error: APIError) {
+        self = error.code == .featureUnavailable ? .unavailable : .api(error.message)
     }
 
     var title: String {
         switch self {
         case .offline: "You're offline"
+        case .unavailable: "No AI connected yet"
         case .api: "Something went wrong"
         }
     }
 
     var message: String {
         switch self {
-        case .offline: "Reconnect to load the latest from Fuelstride."
-        case .api(let message): message
+        case .offline:
+            "Reconnect to load the latest from Fuelstride."
+        case .unavailable:
+            "Add your own Gemini or Claude key to use AI features."
+        case .api(let message):
+            message
         }
     }
 

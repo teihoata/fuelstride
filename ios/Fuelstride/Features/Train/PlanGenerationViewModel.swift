@@ -136,8 +136,9 @@ final class PlanGenerationViewModel {
                     await loadProposal(service: service, goalId: goalId)
                     return
                 case .failed:
+                    let code = job.error?.code ?? .internalError
                     let message = job.error?.message ?? "The plan could not be generated."
-                    state = .error(.api(APIError(code: .internalError, message: message)))
+                    state = .error(.api(APIError(code: code, message: message)))
                     return
                 }
             }

@@ -79,7 +79,7 @@ final class ShopReceiptViewModel {
             state = .error(.offline)
             return
         case .failure(let error):
-            state = .error(.message(error.message))
+            state = .error(error.code == .featureUnavailable ? .unavailable : .message(error.message))
             return
         }
         await poll(jobID: jobID)
@@ -228,7 +228,11 @@ final class ShopReceiptViewModel {
                     state = job.lines.isEmpty ? .empty : .review(job.lines)
                     return
                 case .failed:
-                    state = .error(.message(job.errorMessage ?? "The receipt could not be read."))
+                    if job.errorCode == .featureUnavailable {
+                        state = .error(.unavailable)
+                    } else {
+                        state = .error(.message(job.errorMessage ?? "The receipt could not be read."))
+                    }
                     return
                 case .queued, .running:
                     break
@@ -267,11 +271,13 @@ struct ShopReceiptLineUpdate: Equatable, Sendable {
 
 enum ShopReceiptFailure: Equatable, Sendable {
     case offline
+    case unavailable
     case message(String)
 
     var title: String {
         switch self {
         case .offline: "You're offline"
+        case .unavailable: "No AI connected yet"
         case .message: "Couldn't read the receipt"
         }
     }
@@ -279,6 +285,7 @@ enum ShopReceiptFailure: Equatable, Sendable {
     var message: String {
         switch self {
         case .offline: "Connect to the internet and try the receipt again."
+        case .unavailable: "Add your own Gemini or Claude key to read receipts."
         case .message(let text): text
         }
     }

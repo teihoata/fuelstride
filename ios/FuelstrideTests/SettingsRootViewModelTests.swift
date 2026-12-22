@@ -88,6 +88,7 @@ import Testing
         let model = makeModel(service: service)
         #expect(model.makeAccountModel().state == .loading)
         #expect(model.makeConnectionsModel().state == .loading)
+        #expect(model.makeAiKeyModel().loadState == .loading)
         #expect(model.makePrivacyModel().state == .loading)
         #expect(model.makeAgentsModel().state == .loading)
         #expect(model.makeAppearanceModel().state == .loading)

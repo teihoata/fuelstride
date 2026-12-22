@@ -112,6 +112,12 @@ struct SettingsRootScreen: View {
                 symbol: .connections
             ),
             SettingsRootRow(
+                route: .ai,
+                title: "AI",
+                subtitle: "Gemini, Claude or this server's AI",
+                symbol: .ai
+            ),
+            SettingsRootRow(
                 route: .privacy,
                 title: "Privacy and data",
                 subtitle: "AI consent, export and deletion",
@@ -145,6 +151,8 @@ struct SettingsRootScreen: View {
             SettingsAccountScreen(model: model.makeAccountModel())
         case .connections:
             SettingsConnectionsScreen(model: model.makeConnectionsModel())
+        case .ai:
+            SettingsAiKeyScreen(model: model.makeAiKeyModel())
         case .privacy:
             SettingsPrivacyScreen(model: model.makePrivacyModel())
         case .agents:

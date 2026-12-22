@@ -4,7 +4,7 @@ import FuelstrideKit
 import UIKit
 
 /// Every endpoint the Settings screens use.
-protocol SettingsService: Sendable {
+protocol SettingsService: AiKeyServicing, Sendable {
     func getMe() async -> APIResult<MeResponse>
     func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse>
     func getConsent() async -> APIResult<Consent>

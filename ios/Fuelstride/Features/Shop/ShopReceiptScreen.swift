@@ -11,22 +11,27 @@ struct ShopReceiptScreen: View {
 
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showingPhotoPicker = false
-    @State private var showingCamera = false
+    @State private var activeSheet: ShopReceiptSheet?
     @Environment(\.scheme) private var scheme
 
     var body: some View {
         Sheet("Scan receipt", onClose: onClose) {
             content
         }
-        .sheet(isPresented: $showingCamera) {
-            ShopCameraPicker(
-                onImage: { data in
-                    showingCamera = false
-                    Task { await model.submitImage(data) }
-                },
-                onCancel: { showingCamera = false }
-            )
-            .ignoresSafeArea()
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .camera:
+                ShopCameraPicker(
+                    onImage: { data in
+                        activeSheet = nil
+                        Task { await model.submitImage(data) }
+                    },
+                    onCancel: { activeSheet = nil }
+                )
+                .ignoresSafeArea()
+            case .aiKey:
+                SettingsAiKeySheet()
+            }
         }
         .photosPicker(isPresented: $showingPhotoPicker, selection: $selectedPhoto, matching: .images)
         .onChange(of: selectedPhoto) { _, newItem in
@@ -63,13 +68,27 @@ struct ShopReceiptScreen: View {
         case .saved(let count):
             savedContent(count)
         case .error(let failure):
-            ErrorState(
-                title: failure.title,
-                message: failure.message,
-                systemImage: failure == .offline ? .warning : .error,
-                retryTitle: "Try again"
-            ) {
-                model.reset()
+            if failure == .unavailable {
+                EmptyState(
+                    title: failure.title,
+                    message: failure.message,
+                    systemImage: .receipt,
+                    actionTitle: "Connect an AI"
+                ) {
+                    activeSheet = .aiKey
+                }
+                Button("Try again", variant: .text, fillsWidth: true) {
+                    model.reset()
+                }
+            } else {
+                ErrorState(
+                    title: failure.title,
+                    message: failure.message,
+                    systemImage: failure == .offline ? .warning : .error,
+                    retryTitle: "Try again"
+                ) {
+                    model.reset()
+                }
             }
         }
     }
@@ -94,7 +113,7 @@ struct ShopReceiptScreen: View {
         }
         if cameraAvailable {
             Button(variant: .tonal, fillsWidth: true) {
-                showingCamera = true
+                activeSheet = .camera
             } label: {
                 HStack(spacing: GeneratedTokens.Spacing.xs) {
                     Icon(.camera, size: 18)
@@ -203,6 +222,13 @@ struct ShopReceiptScreen: View {
     private var cameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
     }
+}
+
+private enum ShopReceiptSheet: String, Identifiable {
+    case camera
+    case aiKey
+
+    var id: String { rawValue }
 }
 
 /// One receipt line in the review step, with local text fields for editing.

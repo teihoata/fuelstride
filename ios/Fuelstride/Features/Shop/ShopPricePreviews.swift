@@ -102,6 +102,30 @@ import SwiftUI
     }
 }
 
+#Preview("Receipt scan · AI unavailable · Light") {
+    ShopPreviewShell(.light) {
+        ShopReceiptScreen(
+            model: ShopPreviewSupport.receiptModel(state: .error(.unavailable))
+        ) {}
+    }
+}
+
+#Preview("Receipt scan · AI unavailable · Dark") {
+    ShopPreviewShell(.dark) {
+        ShopReceiptScreen(
+            model: ShopPreviewSupport.receiptModel(state: .error(.unavailable))
+        ) {}
+    }
+}
+
+#Preview("Receipt scan · AI unavailable · Largest text") {
+    ShopPreviewShell(.largestText) {
+        ShopReceiptScreen(
+            model: ShopPreviewSupport.receiptModel(state: .error(.unavailable))
+        ) {}
+    }
+}
+
 #Preview("Receipt scan · Saved") {
     ShopPreviewShell(.light) {
         ShopReceiptScreen(model: ShopPreviewSupport.receiptModel(state: .saved(count: 2))) {}

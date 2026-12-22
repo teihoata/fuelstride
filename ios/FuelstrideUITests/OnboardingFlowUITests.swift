@@ -49,6 +49,11 @@ final class OnboardingFlowUITests: FuelstrideUITestCase {
         capture("06-onboarding-ai-consent", app: app)
         app.buttons["Not now"].tap()
 
+        waitFor(app.staticTexts["Your AI key"])
+        waitFor(app.buttons["Skip for now"])
+        capture("06b-onboarding-ai-key", app: app)
+        app.buttons["Skip for now"].tap()
+
         waitFor(app.staticTexts["Setup complete"])
         capture("07-onboarding-first-sync", app: app)
         app.buttons["Continue"].firstMatch.tap()

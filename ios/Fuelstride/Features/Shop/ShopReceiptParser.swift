@@ -11,7 +11,12 @@ enum ShopReceiptParser {
             return ShopReceiptJob(status: job.status, lines: [])
         case .failed:
             let message = job.error?.message ?? "The receipt could not be read."
-            return ShopReceiptJob(status: .failed, lines: [], errorMessage: message)
+            return ShopReceiptJob(
+                status: .failed,
+                lines: [],
+                errorMessage: message,
+                errorCode: job.error?.code
+            )
         case .succeeded:
             return ShopReceiptJob(status: .succeeded, lines: extractLines(from: job.result))
         }

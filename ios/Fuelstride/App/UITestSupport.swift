@@ -153,6 +153,13 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return (204, Data())
         case ("GET", "/v1/me/consent"):
             return fixture("get-consent.response.json")
+        case ("GET", "/v1/settings/ai"):
+            return fixture("get-ai-settings.response.json")
+        case ("PUT", "/v1/settings/ai"):
+            return fixture("update-ai-settings.response.json")
+        case ("DELETE", "/v1/settings/ai"):
+            return (204, Data())
+
         case ("PUT", "/v1/me/consent"):
             return consentResponse(body: body)
         case ("GET", "/v1/me/export"):

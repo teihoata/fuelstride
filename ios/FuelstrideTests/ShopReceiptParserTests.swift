@@ -84,6 +84,17 @@ import Testing
         #expect(parsed.status == .failed)
         #expect(parsed.lines.isEmpty)
         #expect(parsed.errorMessage == "The receipt could not be read")
+        #expect(parsed.errorCode == .upstreamError)
+
+        let aiOff = try decodeJob(
+            status: "failed",
+            result: nil,
+            error: """
+            { "code": "feature_unavailable", "message": "Receipt reading is not available." }
+            """
+        )
+        let unavailable = ShopReceiptParser.parse(job: aiOff)
+        #expect(unavailable.errorCode == .featureUnavailable)
 
         let queued = try decodeJob(status: "queued", result: nil)
         let pending = ShopReceiptParser.parse(job: queued)

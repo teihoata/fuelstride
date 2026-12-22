@@ -7,11 +7,14 @@ import SwiftUI
 struct CoachRootView: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var model: CoachViewModel?
+    @State private var isShowingAI = false
 
     var body: some View {
         Group {
             if let model {
-                CoachContentView(model: model)
+                CoachContentView(model: model) {
+                    isShowingAI = true
+                }
             } else {
                 stateScreen {
                     CoachLoadingView()
@@ -19,6 +22,9 @@ struct CoachRootView: View {
             }
         }
         .navigationTitle("Coach")
+        .sheet(isPresented: $isShowingAI) {
+            SettingsAiKeySheet()
+        }
         .task {
             await prepareAndStart()
         }
@@ -51,6 +57,7 @@ struct CoachRootView: View {
 /// The Coach screen states: loading, AI off, load error, empty and conversation.
 struct CoachContentView: View {
     @Bindable var model: CoachViewModel
+    var onConnectAI: () -> Void = {}
 
     @Environment(\.scheme) private var scheme
 
@@ -68,15 +75,22 @@ struct CoachContentView: View {
                     + "Nothing is sent to AI until you allow it.",
                 symbol: .privacy,
                 actionTitle: "Check again"
-            )
+            ) {
+                Task { await model.refresh() }
+            }
+
         case .serverUnavailable:
             aiOffScreen(
                 title: "Coach is switched off",
-                message: "The coach isn't set up on this server yet. Ask the person running this server "
-                    + "to configure the AI key, or try again later.",
+                message: "The coach isn't set up on this server yet. Add your own Gemini or Claude "
+                    + "key, or ask the person running this server to set one up.",
                 symbol: .coach,
-                actionTitle: "Try again"
-            )
+                actionTitle: "Connect an AI",
+                action: onConnectAI,
+                retryTitle: "Try again"
+            ) {
+                Task { await model.refresh() }
+            }
         case .error(let error):
             Screen {
                 ErrorState(
@@ -96,7 +110,10 @@ struct CoachContentView: View {
         title: String,
         message: String,
         symbol: FuelstrideSymbol,
-        actionTitle: String
+        actionTitle: String,
+        action: @escaping () -> Void,
+        retryTitle: String? = nil,
+        onRetry: (() -> Void)? = nil
     ) -> some View {
         Screen {
             EmptyState(
@@ -105,7 +122,12 @@ struct CoachContentView: View {
                 systemImage: symbol,
                 actionTitle: actionTitle
             ) {
-                Task { await model.refresh() }
+                action()
+            }
+            if let retryTitle, let onRetry {
+                Button(retryTitle, variant: .text, fillsWidth: true) {
+                    onRetry()
+                }
             }
             CoachDisclaimer()
         }

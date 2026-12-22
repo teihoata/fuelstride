@@ -35,6 +35,17 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("21-settings-connections", app: app)
         tapBack(app: app, to: "Settings")
 
+        tapSettingsRow("AI", app: app)
+        waitFor(app.navigationBars["AI"])
+        waitFor(app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS 'Using your Gemini key (ends WXYZ)'")
+        ).firstMatch)
+        waitFor(app.buttons["Get a free key from Google"])
+        waitFor(app.buttons["Check and save"])
+        waitFor(app.buttons["Remove my key"])
+        capture("21b-settings-ai", app: app)
+        tapBack(app: app, to: "Settings")
+
         tapSettingsRow("Privacy and data", app: app)
         waitFor(app.navigationBars["Privacy and data"])
         waitFor(app.switches["Use AI features"])

@@ -140,6 +140,14 @@ import Testing
         harness.nutrition.generateResult = .failure(apiFailure(.consentRequired, "AI consent needed"))
         await model.generate()
         #expect(model.state == .error(.api("AI consent needed")))
+
+        await model.load()
+        harness.nutrition.generateResult = .failure(apiFailure(
+            .featureUnavailable,
+            "Meal-plan generation is not configured on this server."
+        ))
+        await model.generate()
+        #expect(model.state == .error(.unavailable))
     }
 
     @Test func failedJobShowsItsMessage() async {
@@ -155,6 +163,16 @@ import Testing
         await model.generate()
         #expect(model.state == .error(.api("Plan failed checks")))
         #expect(harness.proposals.proposalQueries.isEmpty)
+
+        await model.load()
+        harness.jobs.results = [
+            .success(FuelTestData.job(
+                status: .failed,
+                error: APIErrorDetail(code: .featureUnavailable, message: "Not configured")
+            ))
+        ]
+        await model.generate()
+        #expect(model.state == .error(.unavailable))
     }
 
     @Test func failedJobWithoutMessageHasFallback() async {

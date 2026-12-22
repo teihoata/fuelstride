@@ -61,6 +61,22 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         XCTAssertLessThan(train.frame.maxY, breakdown.frame.maxY)
     }
 
+    func testAIScreenAccessibilityLabelsAtLargestText() {
+        let app = launchApp(extraEnvironment: accessibilityEnvironment)
+        openSettings(app: app)
+        tapSettingsRow("AI", app: app)
+        waitFor(app.navigationBars["AI"])
+        waitFor(app.buttons["Get a free key from Google"])
+        waitFor(app.buttons["Paste key"])
+        waitFor(app.buttons["Check and save"])
+        waitFor(app.buttons["Remove my key"])
+        let privacy = app.links["Privacy policy"].exists
+            ? app.links["Privacy policy"]
+            : app.buttons["Privacy policy"]
+        XCTAssertTrue(privacy.exists, "Missing Privacy policy link")
+        capture("36-largest-text-ai", app: app)
+    }
+
     func testVoiceOverLabelsOnKeyControls() {
         let app = launchApp()
 

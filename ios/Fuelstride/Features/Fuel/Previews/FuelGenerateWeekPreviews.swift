@@ -198,6 +198,24 @@ import SwiftUI
     }
 }
 
+#Preview("Generate · AI unavailable · Light") {
+    FuelPreviewHost(.light) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(.error(.unavailable)))
+    }
+}
+
+#Preview("Generate · AI unavailable · Dark") {
+    FuelPreviewHost(.dark) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(.error(.unavailable)))
+    }
+}
+
+#Preview("Generate · AI unavailable · Largest text") {
+    FuelPreviewHost(.largestText) {
+        FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(.error(.unavailable)))
+    }
+}
+
 #Preview("Generate · Error · Dark") {
     FuelPreviewHost(.dark) {
         FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(

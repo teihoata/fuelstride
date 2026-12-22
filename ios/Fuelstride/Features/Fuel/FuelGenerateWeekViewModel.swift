@@ -71,7 +71,7 @@ final class FuelGenerateWeekViewModel {
         case .offline:
             state = .error(.offline)
         case .failure(let error):
-            state = .error(.api(error.message))
+            state = .error(FuelScreenError(error))
         }
     }
 
@@ -127,8 +127,11 @@ final class FuelGenerateWeekViewModel {
                     await loadProposal(requestedWeekStart: requestedWeekStart)
                     return
                 case .failed:
-                    let message = job.error?.message ?? "The meal plan could not be generated."
-                    state = .error(.api(message))
+                    if let error = job.error {
+                        state = .error(FuelScreenError(error))
+                    } else {
+                        state = .error(.api("The meal plan could not be generated."))
+                    }
                     return
                 case .queued, .running:
                     break
