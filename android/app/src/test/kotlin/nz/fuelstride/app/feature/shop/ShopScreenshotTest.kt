@@ -32,11 +32,11 @@ import nz.fuelstride.core.model.Retailer
 import nz.fuelstride.core.model.UnitPriceBasis
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.design.ChromeInsets
+import nz.fuelstride.design.FloatingTabBar
+import nz.fuelstride.design.FloatingTabItem
 import nz.fuelstride.design.FuelstrideTheme
-import nz.fuelstride.design.GlassTabBar
 import nz.fuelstride.design.LocalChromeInsets
 import nz.fuelstride.design.LocalGlassState
-import nz.fuelstride.design.TabBarItem
 import nz.fuelstride.design.rememberGlassState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -334,18 +334,19 @@ class ShopScreenshotTest {
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 ShopContent(listContent(), ShopCallbacks())
-                GlassTabBar(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
-                    glassState = glass,
-                    items = TopLevelDestination.entries.map { destination ->
-                        TabBarItem(
-                            label = stringResource(destination.labelRes),
-                            symbol = destination.icon,
-                            selected = destination == TopLevelDestination.Shop,
-                            onClick = {}
-                        )
-                    }
-                )
+                Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                    FloatingTabBar(
+                        items = TopLevelDestination.entries.map { destination ->
+                            FloatingTabItem(
+                                label = stringResource(destination.labelRes),
+                                energy = destination.energy,
+                                glyph = destination.glyph,
+                                selected = destination == TopLevelDestination.Shop,
+                                onClick = {}
+                            )
+                        }
+                    )
+                }
             }
         }
     }
