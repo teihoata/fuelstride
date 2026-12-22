@@ -13,6 +13,8 @@ struct GoogleSignInButton: View {
     static let title = "Continue with Google"
     static let fontName = "GoogleSans-Medium"
     private static let scale: CGFloat = 1.25
+    /// A pill on one line; still the same corners when large text wraps to two.
+    private static let shape = RoundedRectangle(cornerRadius: 22 * scale, style: .continuous)
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
@@ -28,18 +30,23 @@ struct GoogleSignInButton: View {
                 SwiftUI.Text(Self.title)
                     .font(.custom(Self.fontName, size: 14 * Self.scale, relativeTo: .body))
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color(argb: scheme.isDark ? 0xFF1F_1F1F : 0xFFE3_E3E3))
             }
-            .padding(.horizontal, 16 * Self.scale)
+            .padding(.horizontal, 16)
             .padding(.vertical, GeneratedTokens.Spacing.sm)
             .frame(maxWidth: .infinity, minHeight: 44 * Self.scale)
-            .background(Color(argb: scheme.isDark ? 0xFFFF_FFFF : 0xFF13_1314), in: Capsule())
+            .background(Color(argb: scheme.isDark ? 0xFFFF_FFFF : 0xFF13_1314), in: Self.shape)
             .overlay {
-                Capsule().strokeBorder(Color(argb: scheme.isDark ? 0xFF74_7775 : 0xFF8E_918F), lineWidth: 1)
+                Self.shape.strokeBorder(Color(argb: scheme.isDark ? 0xFF74_7775 : 0xFF8E_918F), lineWidth: 1)
             }
-            .contentShape(Capsule())
+            .contentShape(Self.shape)
+            // Fades as one piece, or the G's own background would show through when disabled.
+            .compositingGroup()
         }
         .buttonStyle(PressedButtonStyle())
-        .opacity(isEnabled ? 1 : 0.38)
+        .opacity(isEnabled ? 1 : 0.5)
+        // Past twice the size "Continue" no longer fits beside the G and would break in two.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
     }
 }

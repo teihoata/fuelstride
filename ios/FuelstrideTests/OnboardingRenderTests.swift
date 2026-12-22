@@ -40,6 +40,7 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
     case signInExpired
     case signInFailed
     case signInGoogleOffline
+    case signInGoogleOnlyOffline
 
     @MainActor
     // swiftlint:disable:next cyclomatic_complexity
@@ -79,6 +80,7 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
         case .signInExpired: await google(answer: "error=expired", mode)
         case .signInFailed: await google(answer: "error=failed", mode)
         case .signInGoogleOffline: await google(answer: "", isOffline: true, mode)
+        case .signInGoogleOnlyOffline: await google(answer: "", isOffline: true, emailCode: false, mode)
         }
     }
 
@@ -104,8 +106,16 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
 
     /// The page after one Google attempt the browser answered with `answer`; nil leaves it open.
     @MainActor
-    private func google(answer: String?, isOffline: Bool = false, _ mode: PreviewMode) async -> AnyView {
-        let model = OnboardingPreviewFactory.signIn(isOffline: isOffline)
+    private func google(
+        answer: String?,
+        isOffline: Bool = false,
+        emailCode: Bool = true,
+        _ mode: PreviewMode
+    ) async -> AnyView {
+        let model = OnboardingPreviewFactory.signIn(
+            isOffline: isOffline,
+            options: .loaded(google: true, emailCode: emailCode)
+        )
         await model.google.loadOptions()
         let attempt = Task { @MainActor in
             _ = await model.google.signIn { _, _ in

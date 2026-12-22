@@ -75,8 +75,9 @@ struct OnboardingStepScaffold<Content: View>: View {
                 .accessibilityElement(children: .contain)
             }
             .scrollDismissesKeyboard(.interactively)
-            .toast(offlineMessage)
         }
+        // Outside the reader, so a toast shortens the page instead of covering the bottom of it.
+        .toast(offlineMessage)
         .background {
             EnergyField(.dawn, toward: energy, layout: .page)
                 .ignoresSafeArea()
