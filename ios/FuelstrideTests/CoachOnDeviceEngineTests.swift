@@ -106,6 +106,7 @@ private func makeSettings(source: AiKeySource, provider: AiProvider? = .gemini) 
     )
 }
 
+@MainActor
 private func makeEnvironment() -> AppEnvironment {
     AppEnvironment(
         apiBaseURL: URL(string: "http://localhost:8787")
