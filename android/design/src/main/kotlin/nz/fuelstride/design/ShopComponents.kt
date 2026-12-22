@@ -193,8 +193,8 @@ public data class ReceiptRowAction(
 /**
  * One line of the receipt: a tick box, the item name, a dotted leader, then the quantity and the
  * price on the right in tabular figures. Ticking strikes the name through left to right with
- * `bouncy`. When the name has no room beside the figures, or text is large, the figures move under
- * the name. A row with [tickable] off has no box and does [onClick] instead.
+ * `bouncy`. When the name has no room beside the figures, they move under the name. A row with
+ * [tickable] off has no box and does [onClick] instead.
  */
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -384,7 +384,7 @@ private fun ReceiptFigures(quantity: String?, price: String?) {
 
 /**
  * Name, dotted leader and figures on one line, the figures against the right edge. The figures drop
- * to their own line when text is large or the name would get less than [MIN_NAME_WIDTH].
+ * to their own line when the name would get less than [MIN_NAME_WIDTH], or would wrap in large text.
  */
 @Composable
 private fun ReceiptLineLayout(
@@ -409,7 +409,9 @@ private fun ReceiptLineLayout(
         val gap = 8.dp.roundToPx()
         val figure = figureGroups.first().measure(loose)
         val beside = width - figure.width - gap * 2 - MIN_LEADER_WIDTH.roundToPx()
-        val stacked = hasFigures && (large || beside < MIN_NAME_WIDTH.roundToPx())
+        val cramped = beside < MIN_NAME_WIDTH.roundToPx()
+        val wraps = large && names.first().maxIntrinsicWidth(constraints.maxHeight) > beside
+        val stacked = hasFigures && (cramped || wraps)
         val nameWidth = if (stacked || !hasFigures) width else beside
         val label = names.first().measure(loose.copy(maxWidth = nameWidth.coerceAtLeast(0)))
         val under = notes.firstOrNull()?.measure(loose)
