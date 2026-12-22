@@ -99,6 +99,12 @@ class TrainSemanticsTest {
     }
 
     @Test
+    fun sessionDurationIsSpokenAsMinutes() {
+        show()
+        composeRule.onNodeWithContentDescription("40 minutes").assertExists()
+    }
+
+    @Test
     fun aSessionOpensFromTheShapeThatWasTapped() {
         val opened = mutableListOf<String>()
         show(TrainActions(onOpenPlanned = { _, from -> opened += from }))

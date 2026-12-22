@@ -151,7 +151,8 @@ public fun ListRow(
     trailingText: String? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    leadingEnergy: Energy? = null
+    leadingEnergy: Energy? = null,
+    supportingDescription: String? = null
 ) {
     val rowModifier = if (onClick != null) {
         modifier
@@ -178,6 +179,11 @@ public fun ListRow(
             if (supportingText != null) {
                 Text(
                     text = supportingText,
+                    modifier = if (supportingDescription != null) {
+                        Modifier.semantics { contentDescription = supportingDescription }
+                    } else {
+                        Modifier
+                    },
                     role = TextRole.BodySmall,
                     colorRole = Role.OnSurfaceVariant
                 )

@@ -64,13 +64,13 @@ class ShopFormattingTest {
     @Test
     fun formatsEstimateBasisAndAgeInAucklandTime() {
         val ownPrice = sampleEstimate(observedAt = "2026-12-11T20:00:00Z")
-        assertEquals("from your prices, 12/12/2026", estimateBasisLabel(ownPrice))
+        assertEquals("From your prices, 12/12/2026", estimateBasisLabel(ownPrice))
         assertEquals(
-            "national average estimate",
+            "National average estimate",
             estimateBasisLabel(PriceEstimate(cents = 300, basis = PriceEstimateBasis.NATIONAL_AVERAGE))
         )
         assertEquals(
-            "from the retailer feed, 12/12/2026",
+            "From the retailer feed, 12/12/2026",
             estimateBasisLabel(
                 PriceEstimate(
                     cents = 300,
@@ -80,7 +80,7 @@ class ShopFormattingTest {
             )
         )
         assertEquals(
-            "no price yet",
+            "No price yet",
             estimateBasisLabel(PriceEstimate(cents = 0, basis = PriceEstimateBasis.NONE))
         )
     }
@@ -93,20 +93,20 @@ class ShopFormattingTest {
             basis = PriceEstimateBasis.NATIONAL_AVERAGE,
             observedAt = "2026-12-15T00:00:00Z"
         )
-        assertEquals("from your prices, 12/12/2026", estimateTotalLabel(listOf(own, own)))
+        assertEquals("From your prices, 12/12/2026", estimateTotalLabel(listOf(own, own)))
         assertEquals(
-            "national average estimate, 15/12/2026",
+            "National average estimate, 15/12/2026",
             estimateTotalLabel(listOf(national))
         )
         assertEquals(
-            "mixed estimate: your prices and national average, 15/12/2026",
+            "Mixed estimate: your prices and national average, 15/12/2026",
             estimateTotalLabel(listOf(own, national))
         )
         assertEquals(
-            "no price yet",
+            "No price yet",
             estimateTotalLabel(listOf(PriceEstimate(cents = 0, basis = PriceEstimateBasis.NONE)))
         )
-        assertEquals("no price yet", estimateTotalLabel(emptyList()))
+        assertEquals("No price yet", estimateTotalLabel(emptyList()))
     }
 
     @Test
@@ -126,7 +126,7 @@ class ShopFormattingTest {
         )
         val text = shareListText(list, sampleEstimateResponse(totalCents = 450))
         assertTrue(text.startsWith("Week of 21/12/2026 — PAK'nSAVE"))
-        assertTrue(text.contains("Estimated total: $4.50 (from your prices, 12/12/2026)"))
+        assertTrue(text.contains("Estimated total: $4.50 (From your prices, 12/12/2026)"))
         assertTrue(text.contains("Produce\n[x] Apples — 1 each"))
         assertTrue(text.contains("Pantry\n[ ] Rolled oats — 500 g"))
     }

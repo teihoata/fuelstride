@@ -845,7 +845,8 @@ public fun EnergyTile(
     enabled: Boolean = true,
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
-    secondaryText: String? = secondaryLabel
+    secondaryText: String? = secondaryLabel,
+    numberDescription: String? = null
 ) {
     val dark = LocalDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
@@ -933,7 +934,13 @@ public fun EnergyTile(
                 color = content
             )
             Row(
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).then(
+                    if (numberDescription != null) {
+                        Modifier.clearAndSetSemantics { contentDescription = numberDescription }
+                    } else {
+                        Modifier
+                    }
+                ),
                 verticalAlignment = Alignment.Bottom
             ) {
                 M3Text(

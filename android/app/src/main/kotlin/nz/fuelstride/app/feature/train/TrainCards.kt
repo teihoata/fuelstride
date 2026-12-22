@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -23,6 +25,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import nz.fuelstride.core.formatDistance
 import nz.fuelstride.core.formatDuration
+import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.Proposal
@@ -200,23 +203,17 @@ private fun SessionActions(workout: PlannedWorkout, actions: TrainActions, busy:
     }
 }
 
-/** A duration as a hero number: minutes under an hour, hours and minutes from there. */
+/** A duration as a hero number in the same compact format as every other duration. */
 @Composable
 internal fun Duration(minutes: Int, style: HeroNumberStyle, colorRole: Role = Role.OnSurface) {
-    val long = minutes >= MINUTES_IN_HOUR
+    val seconds = minutes * SECONDS_IN_MINUTE.toDouble()
     HeroNumber(
         value = minutes.toLong(),
-        unit = if (long) "h" else "min",
+        modifier = Modifier.clearAndSetSemantics { contentDescription = formatDurationSpoken(seconds) },
         style = style,
         colorRole = colorRole,
         startFromZero = true,
-        formatter = { value ->
-            if (long) {
-                "${value / MINUTES_IN_HOUR}:${(value % MINUTES_IN_HOUR).toString().padStart(2, '0')}"
-            } else {
-                value.toString()
-            }
-        }
+        formatter = { formatDuration(it.toDouble() * SECONDS_IN_MINUTE) }
     )
 }
 
@@ -249,11 +246,13 @@ internal fun PlanCalendar(weekWorkouts: List<PlannedWorkout>, hasPlan: Boolean, 
                     val date = parseLocalDate(workout.date)
                     val day = date?.dayOfWeek?.getDisplayName(TextStyle.SHORT, NewZealand).orEmpty()
                     val label = date?.let(::formatDateLabel) ?: workout.date
+                    val seconds = workout.durationMin * SECONDS_IN_MINUTE
+                    val details = "${intensityLabel(workout.intensity)} · ${statusLabel(workout.status)}"
                     ListRow(
                         headline = workout.title,
                         modifier = Modifier.openAsShape(rowKey(workout.id)),
-                        supportingText = "$day $label · ${formatDuration(workout.durationMin * SECONDS_IN_MINUTE)} · " +
-                            "${intensityLabel(workout.intensity)} · ${statusLabel(workout.status)}",
+                        supportingText = "$day $label · ${formatDuration(seconds)} · $details",
+                        supportingDescription = "$day $label · ${formatDurationSpoken(seconds)} · $details",
                         leadingSymbol = sportSymbol(workout.sport),
                         trailingSymbol = FuelstrideSymbols.ChevronRight,
                         trailingDescription = "Open planned workout",
@@ -340,7 +339,8 @@ private fun VolumeTrend(weeklyVolume: List<WeeklyVolumePoint>) {
             values = weeklyVolume.map { it.minutes.toFloat() },
             modifier = Modifier.padding(top = 12.dp),
             label = "Weekly volume",
-            valueFormatter = { "${it.roundToInt()} min" }
+            valueFormatter = { formatDuration(it.toDouble() * SECONDS_IN_MINUTE) },
+            spokenValueFormatter = { formatDurationSpoken(it.toDouble() * SECONDS_IN_MINUTE) }
         )
         DateRange(
             first = formatDateLabel(weeklyVolume.first().weekStart),
@@ -392,6 +392,7 @@ private fun HistoryRow(workout: Workout, zone: ZoneId, onClick: () -> Unit) {
     val date = workoutLocalDate(workout, zone)?.let(::formatDateLabel) ?: workout.startTime.take(DATE_LENGTH)
     val distance = workout.distanceM?.let { formatDistance(it) }
     val duration = formatDuration(workout.durationS)
+    val spokenDuration = formatDurationSpoken(workout.durationS)
     Row(
         modifier = Modifier
             .openAsShape(historyKey(workout.id))
@@ -409,16 +410,14 @@ private fun HistoryRow(workout: Workout, zone: ZoneId, onClick: () -> Unit) {
             energy = Energy.Stride,
             size = 48.dp
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = sourceAttribution(workout), role = TextRole.Eyebrow, colorRole = Role.OnSurfaceVariant)
-            Text(text = distance ?: duration, role = TextRole.HeadlineSmall, tabularNumbers = true)
-            Text(
-                text = listOfNotNull(sportLabel(workout.sport), date, duration.takeIf { distance != null })
-                    .joinToString(" · "),
-                colorRole = Role.OnSurfaceVariant,
-                tabularNumbers = true
-            )
-        }
+        HistoryTexts(
+            workout = workout,
+            date = date,
+            distance = distance,
+            duration = duration,
+            spokenDuration = spokenDuration,
+            modifier = Modifier.weight(1f)
+        )
         Icon(
             symbol = FuelstrideSymbols.ChevronRight,
             contentDescription = "Open workout",
@@ -427,6 +426,43 @@ private fun HistoryRow(workout: Workout, zone: ZoneId, onClick: () -> Unit) {
     }
 }
 
-private const val MINUTES_IN_HOUR: Int = 60
+@Composable
+private fun HistoryTexts(
+    workout: Workout,
+    date: String,
+    distance: String?,
+    duration: String,
+    spokenDuration: String,
+    modifier: Modifier
+) {
+    Column(modifier = modifier) {
+        Text(text = sourceAttribution(workout), role = TextRole.Eyebrow, colorRole = Role.OnSurfaceVariant)
+        Text(
+            text = distance ?: duration,
+            modifier = if (distance == null) {
+                Modifier.clearAndSetSemantics { contentDescription = spokenDuration }
+            } else {
+                Modifier
+            },
+            role = TextRole.HeadlineSmall,
+            tabularNumbers = true
+        )
+        val parts = listOf(sportLabel(workout.sport), date)
+        val supporting = (parts + listOfNotNull(duration.takeIf { distance != null })).joinToString(" · ")
+        val supportingSpoken = (parts + listOfNotNull(spokenDuration.takeIf { distance != null }))
+            .joinToString(" · ")
+        Text(
+            text = supporting,
+            modifier = if (distance != null) {
+                Modifier.semantics { contentDescription = supportingSpoken }
+            } else {
+                Modifier
+            },
+            colorRole = Role.OnSurfaceVariant,
+            tabularNumbers = true
+        )
+    }
+}
+
 private const val SECONDS_IN_MINUTE: Int = 60
 private const val DATE_LENGTH: Int = 10

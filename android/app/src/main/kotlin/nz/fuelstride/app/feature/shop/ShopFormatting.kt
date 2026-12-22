@@ -126,17 +126,19 @@ fun formatObservedDate(observedAt: String?): String? {
     }
 }
 
-/** Wording for a price estimate's basis and age, for example `from your prices, 12/12/2026`. */
+/** Wording for a price estimate's basis and age, for example `From your prices, 12/12/2026`. */
 @Suppress("ReturnCount")
 fun estimateBasisLabel(estimate: PriceEstimate): String {
-    val basis = when (estimate.basis) {
-        PriceEstimateBasis.OWN_PRICE -> "from your prices"
-        PriceEstimateBasis.NATIONAL_AVERAGE -> "national average estimate"
-        PriceEstimateBasis.FEED -> "from the retailer feed"
-        PriceEstimateBasis.NONE -> return "no price yet"
-    }
+    val basis = basisLabel(estimate.basis)
     val date = formatObservedDate(estimate.observedAt) ?: return basis
     return "$basis, $date"
+}
+
+private fun basisLabel(basis: PriceEstimateBasis): String = when (basis) {
+    PriceEstimateBasis.OWN_PRICE -> "From your prices"
+    PriceEstimateBasis.NATIONAL_AVERAGE -> "National average estimate"
+    PriceEstimateBasis.FEED -> "From the retailer feed"
+    PriceEstimateBasis.NONE -> "No price yet"
 }
 
 private fun shortBasisName(basis: PriceEstimateBasis): String = when (basis) {
@@ -160,21 +162,17 @@ private fun latestObservedDate(estimates: List<PriceEstimate>): String? {
 }
 
 /** Wording for the list total's basis and age across its item estimates. */
+@Suppress("ReturnCount")
 fun estimateTotalLabel(estimates: List<PriceEstimate>): String {
     val priced = estimates.filter { it.basis != PriceEstimateBasis.NONE }
-    if (priced.isEmpty()) return "no price yet"
+    if (priced.isEmpty()) return "No price yet"
     val bases = priced.map { it.basis }.distinct()
     val latestDate = latestObservedDate(priced)
     val basisText = if (bases.size == 1) {
-        when (bases.first()) {
-            PriceEstimateBasis.OWN_PRICE -> "from your prices"
-            PriceEstimateBasis.NATIONAL_AVERAGE -> "national average estimate"
-            PriceEstimateBasis.FEED -> "from the retailer feed"
-            PriceEstimateBasis.NONE -> "no price yet"
-        }
+        basisLabel(bases.first())
     } else {
         val names = bases.map { shortBasisName(it) }.joinToString(" and ")
-        "mixed estimate: $names"
+        "Mixed estimate: $names"
     }
     return if (latestDate == null) basisText else "$basisText, $latestDate"
 }

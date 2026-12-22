@@ -32,6 +32,17 @@ class FormattersTest {
         assertEquals("2s", formatDuration(1.6))
     }
 
+    @Test
+    fun formatsSpokenDurationsForScreenReaders() {
+        assertEquals("0 seconds", formatDurationSpoken(0.0))
+        assertEquals("45 seconds", formatDurationSpoken(45.0))
+        assertEquals("40 minutes", formatDurationSpoken(2400.0))
+        assertEquals("1 minute", formatDurationSpoken(60.0))
+        assertEquals("1 hour 5 minutes", formatDurationSpoken(3900.0))
+        assertEquals("12 minutes 30 seconds", formatDurationSpoken(750.0))
+        assertEquals("2 hours 1 minute 9 seconds", formatDurationSpoken(7269.0))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNegativeDuration() {
         formatDuration(-1.0)

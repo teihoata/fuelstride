@@ -259,7 +259,7 @@ public fun SegmentedControl(
             options.forEachIndexed { index, option ->
                 SegmentedButton(
                     selected = index == selectedIndex,
-                    modifier = Modifier.pressSquash(),
+                    modifier = Modifier.heightIn(min = 48.dp).pressSquash(),
                     onClick = {
                         haptics.selection()
                         onSelect(index)

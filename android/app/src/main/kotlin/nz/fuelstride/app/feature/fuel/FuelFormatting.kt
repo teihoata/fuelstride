@@ -10,6 +10,8 @@ import java.util.Locale
 import kotlin.math.round
 import kotlinx.serialization.json.JsonElement
 import nz.fuelstride.core.formatDate
+import nz.fuelstride.core.formatDuration
+import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.formatEnergy
 import nz.fuelstride.core.model.Aisle
 import nz.fuelstride.core.model.Allergen
@@ -99,6 +101,14 @@ internal fun formatServings(servings: Double): String {
 
 /** Energy in the person's chosen unit with the contract's en-NZ formatting. */
 internal fun formatRecipeEnergy(kilojoules: Double, unit: EnergyUnit): String = formatEnergy(kilojoules, unit)
+
+/** A recipe's time, in the same compact duration format as every other duration (`10m`). */
+internal fun recipeTimeLabel(timeMin: Double): String = formatDuration(timeMin * SECONDS_PER_MINUTE)
+
+/** [recipeTimeLabel] spelled out for TalkBack (`10 minutes`). */
+internal fun recipeTimeSpoken(timeMin: Double): String = formatDurationSpoken(timeMin * SECONDS_PER_MINUTE)
+
+private const val SECONDS_PER_MINUTE: Double = 60.0
 
 /** A plain label for a meal slot. */
 internal fun mealSlotLabel(slot: MealSlot): String = when (slot) {

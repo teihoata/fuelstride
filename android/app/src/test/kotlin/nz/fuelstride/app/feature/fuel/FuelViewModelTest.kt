@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.MeResponse
+import nz.fuelstride.core.model.MealPlanDay
+import nz.fuelstride.core.model.MealPlanMeal
 import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -85,11 +87,19 @@ class FuelViewModelTest {
         assertEquals("21", content.days.first().dateLabel)
         assertTrue(content.days[0].hasMeals)
         assertFalse(content.days[2].hasMeals)
-        assertEquals(2, content.meals.size)
-        assertEquals(MealSlot.BREAKFAST, content.meals[0].slot)
-        assertEquals(MealSlot.SNACK, content.meals[1].slot)
+        assertEquals(4, content.meals.size)
+        assertEquals(
+            listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER, MealSlot.SNACK),
+            content.meals.map { it.slot }
+        )
         assertEquals("Breakfast", content.meals[0].slotLabel)
         assertEquals(MealRecipe.Ready(oatsRecipe), content.meals[0].recipe)
+        assertEquals("Lunch", content.meals[1].slotLabel)
+        assertEquals(MealRecipe.Ready(toastRecipe), content.meals[1].recipe)
+        assertEquals("Dinner", content.meals[2].slotLabel)
+        assertEquals(MealRecipe.Ready(dinnerRecipe), content.meals[2].recipe)
+        assertEquals("Snack", content.meals[3].slotLabel)
+        assertEquals(MealRecipe.Ready(snackRecipe), content.meals[3].recipe)
         assertEquals(1.0, content.meals[0].servings, 0.0001)
         assertEquals(11_500.0, content.targets?.energyKJ ?: 0.0, 0.0001)
         assertEquals(EnergyUnit.KJ, content.energyUnit)
@@ -138,6 +148,34 @@ class FuelViewModelTest {
             targetsValue = Loadable.Content(sampleTargetsResponse, isStale = true)
         }
         assertTrue((FuelViewModel(staleTargets, today = { testToday }).state.value as FuelUiState.Content).isStale)
+    }
+
+    @Test
+    fun keepsEveryMealOfAFullDistinctDay() = runFuelTest {
+        val plan = sampleMealPlan.copy(
+            days = listOf(
+                MealPlanDay(
+                    date = "2026-12-21",
+                    meals = listOf(
+                        MealPlanMeal(slot = MealSlot.SNACK, recipeId = snackRecipe.id, servings = 1.0),
+                        MealPlanMeal(slot = MealSlot.DINNER, recipeId = dinnerRecipe.id, servings = 1.0),
+                        MealPlanMeal(slot = MealSlot.BREAKFAST, recipeId = oatsRecipe.id, servings = 1.0),
+                        MealPlanMeal(slot = MealSlot.LUNCH, recipeId = toastRecipe.id, servings = 1.0)
+                    )
+                )
+            )
+        )
+        val fresh = FakeFuelRepository().apply {
+            mealPlanValue = Loadable.Content(plan, isStale = false)
+        }
+        val viewModel = FuelViewModel(fresh, today = { testToday })
+        val content = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(4, content.meals.size)
+        assertEquals(4, content.meals.map { it.recipeId }.distinct().size)
+        assertEquals(
+            listOf(oatsRecipe.title, toastRecipe.title, dinnerRecipe.title, snackRecipe.title),
+            content.meals.map { (it.recipe as MealRecipe.Ready).recipe.title }
+        )
     }
 
     @Test

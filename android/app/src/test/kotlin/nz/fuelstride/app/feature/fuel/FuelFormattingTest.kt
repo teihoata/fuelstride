@@ -94,6 +94,10 @@ class FuelFormattingTest {
         assertEquals("1 serving", formatServings(1.0))
         assertEquals("2 servings", formatServings(2.0))
         assertEquals("1.5 servings", formatServings(1.5))
+        assertEquals("10m", recipeTimeLabel(10.0))
+        assertEquals("1h 5m", recipeTimeLabel(65.0))
+        assertEquals("10 minutes", recipeTimeSpoken(10.0))
+        assertEquals("1 hour 5 minutes", recipeTimeSpoken(65.0))
     }
 
     @Test

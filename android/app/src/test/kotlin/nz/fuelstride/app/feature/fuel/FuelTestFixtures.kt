@@ -130,7 +130,61 @@ internal val toastRecipe = Recipe(
     origin = RecipeOrigin.AI
 )
 
-internal val sampleRecipes: List<Recipe> = listOf(oatsRecipe, toastRecipe)
+internal val snackRecipe = Recipe(
+    id = "recipe-apple",
+    title = "Apple with almond butter",
+    servings = 1,
+    timeMin = 5.0,
+    ingredients = listOf(
+        Ingredient(
+            name = "Apple",
+            quantity = 1.0,
+            unit = QuantityUnit.EACH,
+            grams = 180.0,
+            category = Aisle.PRODUCE
+        ),
+        Ingredient(
+            name = "Almond butter",
+            quantity = 15.0,
+            unit = QuantityUnit.G,
+            grams = 15.0,
+            category = Aisle.PANTRY
+        )
+    ),
+    steps = listOf("Core and slice the apple.", "Serve with almond butter."),
+    perServing = Nutrition(energyKJ = 780.0, proteinG = 5.0, carbsG = 22.0, fatG = 12.0, fibreG = 5.0),
+    tags = listOf("snack"),
+    origin = RecipeOrigin.LIBRARY
+)
+
+internal val dinnerRecipe = Recipe(
+    id = "recipe-traybake",
+    title = "Kūmara and chickpea traybake",
+    servings = 2,
+    timeMin = 35.0,
+    ingredients = listOf(
+        Ingredient(
+            name = "Kūmara",
+            quantity = 400.0,
+            unit = QuantityUnit.G,
+            grams = 400.0,
+            category = Aisle.PRODUCE
+        ),
+        Ingredient(
+            name = "Chickpeas",
+            quantity = 400.0,
+            unit = QuantityUnit.G,
+            grams = 400.0,
+            category = Aisle.PANTRY
+        )
+    ),
+    steps = listOf("Roast the kūmara and chickpeas.", "Serve with yoghurt dressing."),
+    perServing = Nutrition(energyKJ = 2400.0, proteinG = 22.0, carbsG = 78.0, fatG = 16.0, fibreG = 15.0),
+    tags = listOf("dinner", "vegetarian"),
+    origin = RecipeOrigin.LIBRARY
+)
+
+internal val sampleRecipes: List<Recipe> = listOf(oatsRecipe, toastRecipe, snackRecipe, dinnerRecipe)
 
 internal val sampleMealPlan = MealPlan(
     id = "plan-1",
@@ -141,8 +195,10 @@ internal val sampleMealPlan = MealPlan(
         MealPlanDay(
             date = "2026-12-21",
             meals = listOf(
-                MealPlanMeal(slot = MealSlot.SNACK, recipeId = "recipe-oats", servings = 1.0),
-                MealPlanMeal(slot = MealSlot.BREAKFAST, recipeId = "recipe-oats", servings = 1.0)
+                MealPlanMeal(slot = MealSlot.BREAKFAST, recipeId = "recipe-oats", servings = 1.0),
+                MealPlanMeal(slot = MealSlot.LUNCH, recipeId = "recipe-toast", servings = 1.0),
+                MealPlanMeal(slot = MealSlot.DINNER, recipeId = "recipe-traybake", servings = 1.0),
+                MealPlanMeal(slot = MealSlot.SNACK, recipeId = "recipe-apple", servings = 1.0)
             )
         ),
         MealPlanDay(
@@ -248,7 +304,9 @@ internal class FakeFuelRepository : FuelRepository {
     )
     var recipeValues: MutableMap<String, Loadable<Recipe>> = mutableMapOf(
         "recipe-oats" to Loadable.Content(oatsRecipe, isStale = false),
-        "recipe-toast" to Loadable.Content(toastRecipe, isStale = false)
+        "recipe-toast" to Loadable.Content(toastRecipe, isStale = false),
+        "recipe-apple" to Loadable.Content(snackRecipe, isStale = false),
+        "recipe-traybake" to Loadable.Content(dinnerRecipe, isStale = false)
     )
 
     var updateMealResult: ApiResult<MealPlan> = ApiResult.Success(sampleMealPlan)

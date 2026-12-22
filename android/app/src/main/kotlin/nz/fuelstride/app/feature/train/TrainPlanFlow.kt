@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.ZoneId
+import nz.fuelstride.core.formatDuration
+import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.design.Button
@@ -141,7 +144,9 @@ private fun GoalCard(goal: Goal) {
         if (minutes.isNotBlank()) {
             Text(
                 text = minutes,
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .semantics { contentDescription = availabilityMinutesSpoken(goal) },
                 role = TextRole.BodySmall,
                 colorRole = Role.OnSurfaceVariant,
                 tabularNumbers = true
@@ -167,7 +172,7 @@ private fun GoalCard(goal: Goal) {
 }
 
 @Suppress("MagicNumber")
-private fun availabilityMinutes(goal: Goal): String {
+private fun availabilityMinutes(goal: Goal, spoken: Boolean = false): String {
     val dayNames = mapOf(
         DayOfWeek.MONDAY to "Mon",
         DayOfWeek.TUESDAY to "Tue",
@@ -182,10 +187,16 @@ private fun availabilityMinutes(goal: Goal): String {
             null
         } else {
             val day = DayOfWeek.of((index + 1).coerceIn(1, 7))
-            "${dayNames[day]} $minutes min"
+            val seconds = minutes * SECONDS_PER_MINUTE
+            val duration = if (spoken) formatDurationSpoken(seconds) else formatDuration(seconds)
+            "${dayNames[day]} $duration"
         }
     }.joinToString(" · ")
 }
+
+private fun availabilityMinutesSpoken(goal: Goal): String = availabilityMinutes(goal, spoken = true)
+
+private const val SECONDS_PER_MINUTE: Double = 60.0
 
 @Composable
 private fun ProgressScreen(flow: PlanFlowUi.Progress, actions: PlanFlowActions, modifier: Modifier) {

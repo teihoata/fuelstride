@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.Recipe
@@ -140,7 +142,14 @@ private fun SwapRecipeCard(
                     tabularNumbers = true
                 )
                 Text(
-                    text = if (submitting) "Swapping…" else "${formatQuantity(recipe.timeMin)} min · per serving",
+                    text = if (submitting) "Swapping…" else "${recipeTimeLabel(recipe.timeMin)} · per serving",
+                    modifier = if (submitting) {
+                        Modifier
+                    } else {
+                        Modifier.semantics {
+                            contentDescription = "${recipeTimeSpoken(recipe.timeMin)} · per serving"
+                        }
+                    },
                     role = TextRole.BodySmall,
                     colorRole = Role.OnSurfaceVariant
                 )
