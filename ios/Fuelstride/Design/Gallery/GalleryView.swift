@@ -12,6 +12,8 @@ struct GalleryView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text("Content is Material. Chrome is glass.", role: .bodyMedium, colorRole: .onSurfaceVariant)
             }
+            EnergyGallerySection()
+            ShopCoachGallerySection()
             PrimitiveGallerySection()
             ActionGallerySection()
             ControlGallerySection()

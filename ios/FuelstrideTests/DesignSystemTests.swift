@@ -4,17 +4,12 @@ import Testing
 @testable import Fuelstride
 
 @Suite struct DesignSystemTests {
-    @Test func appTabsUseTheSharedSymbolMapping() {
+    @Test func appTabsUseTheGeneratedGlyphsAndEnergies() {
         #expect(AppTab.allCases.map(\.title) == ["Today", "Train", "Fuel", "Shop", "Coach"])
-        #expect(AppTab.allCases.map(\.systemImage) == [
-            "sun.max",
-            "figure.run",
-            "fork.knife",
-            "cart",
-            "bubble.left.and.bubble.right"
-        ])
-        #expect(AppTab.today.symbol == FuelstrideSymbol.today)
-        #expect(AppTab.coach.symbol.defaultLabel == "Coach")
+        #expect(AppTab.allCases.map(\.glyph.id) == [.today, .train, .fuel, .shop, .coach])
+        #expect(AppTab.allCases.map(\.energy) == [.stride, .stride, .fuel, .fuel, .dusk])
+        #expect(AppTab.train.glyph.label == "Train")
+        #expect(GeneratedTokens.Glyphs.all.count == 6)
     }
 
     @Test func previewModesCoverLightDarkAndLargestText() {
@@ -70,6 +65,9 @@ import Testing
         #expect(NoticeKind.success.label == "Success")
         #expect(NoticeKind.error.containerRole == .errorContainer)
         #expect(NoticeKind.warning.symbol == .warning)
+        #expect(SensoryFeedbackKind.allCases.count == 4)
+        #expect(DesignFormat.grouped(11_200) == "11,200")
+        #expect(DesignFormat.grouped(-950) == "-950")
     }
 
     @Test func weekDayMarkersAllHavePlainLabels() {

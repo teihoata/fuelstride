@@ -127,95 +127,133 @@ struct Toast: View {
     }
 }
 
-/// An empty state with an icon, explanation and optional primary action.
+/// The large shape in a screen's energy used by empty and error states.
+enum EnergyMarkShape: String, CaseIterable, Sendable {
+    case scallop
+    case arc
+    case chevron
+}
+
+/// One large shape in the screen's energy: a scallop, a 270-degree arc or the double chevron.
+private struct EnergyMark: View {
+    let shape: EnergyMarkShape
+    let energy: Energy
+
+    @Environment(\.scheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            switch shape {
+            case .scallop:
+                ScallopShape()
+                    .fill(scheme.containerColor(energy))
+                ScallopShape()
+                    .stroke(scheme.accentColor(energy), lineWidth: 3)
+                Circle()
+                    .fill(scheme.onContainerColor(energy))
+                    .frame(width: 26, height: 26)
+            case .arc:
+                Circle()
+                    .trim(from: 0, to: 0.75)
+                    .stroke(
+                        scheme.accentColor(energy),
+                        style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(135))
+                    .padding(14)
+            case .chevron:
+                TabGlyph(glyph: GeneratedTokens.Glyphs.appMark, isFilled: true, size: 76)
+                    .foregroundStyle(scheme.accentColor(energy))
+            }
+        }
+        .frame(width: 104, height: 104)
+        .accessibilityHidden(true)
+    }
+}
+
+/// An empty state: a statement, one large shape in the screen's energy and one action.
 struct EmptyState: View {
     private let title: String
     private let message: String
-    private let systemImage: FuelstrideSymbol
     private let actionTitle: String?
     private let action: (() -> Void)?
+    private let shape: EnergyMarkShape
 
-    @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
 
     init(
         title: String,
         message: String,
         systemImage: FuelstrideSymbol = .info,
         actionTitle: String? = nil,
+        shape: EnergyMarkShape = .scallop,
         action: (() -> Void)? = nil
     ) {
         self.title = title
         self.message = message
-        self.systemImage = systemImage
         self.actionTitle = actionTitle
         self.action = action
+        self.shape = shape
+        _ = systemImage
     }
 
     var body: some View {
         VStack(spacing: GeneratedTokens.Spacing.lg) {
-            ZStack {
-                Circle()
-                    .fill(scheme.color(.secondaryContainer))
-                    .frame(width: 64, height: 64)
-                Icon(systemImage, size: 28, colorRole: .onSecondaryContainer)
-            }
-            Text(title, role: .titleLarge)
+            EnergyMark(shape: shape, energy: energy)
+            Statement(title)
                 .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
             Text(message, role: .bodyMedium, colorRole: .onSurfaceVariant)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let actionTitle, let action {
                 Button(actionTitle, variant: .filled, action: action)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(GeneratedTokens.Spacing.xl)
+        .padding(.vertical, GeneratedTokens.Spacing.xl)
     }
 }
 
-/// An error state with a retry action.
+/// An error state: a statement, one large shape in the screen's energy and a retry action.
 struct ErrorState: View {
     private let title: String
     private let message: String
-    private let systemImage: FuelstrideSymbol
     private let retryTitle: String
     private let onRetry: (() -> Void)?
+    private let shape: EnergyMarkShape
 
-    @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
 
     init(
         title: String,
         message: String,
         systemImage: FuelstrideSymbol = .warning,
         retryTitle: String = "Try again",
+        shape: EnergyMarkShape = .arc,
         onRetry: (() -> Void)? = nil
     ) {
         self.title = title
         self.message = message
-        self.systemImage = systemImage
         self.retryTitle = retryTitle
         self.onRetry = onRetry
+        self.shape = shape
+        _ = systemImage
     }
 
     var body: some View {
         VStack(spacing: GeneratedTokens.Spacing.lg) {
-            ZStack {
-                Circle()
-                    .fill(scheme.color(.errorContainer))
-                    .frame(width: 64, height: 64)
-                Icon(systemImage, size: 28, colorRole: .onErrorContainer)
-            }
-            Text(title, role: .titleLarge)
+            EnergyMark(shape: shape, energy: energy)
+            Statement(title)
                 .multilineTextAlignment(.center)
                 .accessibilityLabel("Error: \(title)")
-                .accessibilityAddTraits(.isHeader)
             Text(message, role: .bodyMedium, colorRole: .onSurfaceVariant)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let onRetry {
                 Button(retryTitle, variant: .filled, action: onRetry)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(GeneratedTokens.Spacing.xl)
+        .padding(.vertical, GeneratedTokens.Spacing.xl)
     }
 }

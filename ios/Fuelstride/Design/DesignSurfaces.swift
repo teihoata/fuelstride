@@ -69,7 +69,7 @@ struct GlassContainer<Content: View>: View {
 }
 
 /// The chrome surface: Liquid Glass on iOS 26+, ultra-thin material on iOS 17–18, and opaque when
-/// Reduce Transparency is on.
+/// Reduce Transparency is on, in Low Power Mode or in a rendered gallery image.
 struct GlassSurface<Content: View>: View {
     private let shape: ShapeScale
     private let content: Content
@@ -78,6 +78,7 @@ struct GlassSurface<Content: View>: View {
     @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
     @Environment(\.accessibilityOverrides) private var overrides
     @Environment(\.isInGlassContainer) private var isInGlassContainer
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(shape: ShapeScale = .lg, @ViewBuilder content: () -> Content) {
         self.shape = shape
@@ -90,7 +91,7 @@ struct GlassSurface<Content: View>: View {
 
     var body: some View {
         Group {
-            if reduceTransparency {
+            if usesOpaqueChrome {
                 content
                     .background(scheme.color(.surfaceContainerHigh), in: shape.roundedRectangle)
             } else if #available(iOS 26.0, *) {
@@ -110,6 +111,10 @@ struct GlassSurface<Content: View>: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var usesOpaqueChrome: Bool {
+        reduceTransparency || isFrozen || ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 
     @available(iOS 26.0, *)

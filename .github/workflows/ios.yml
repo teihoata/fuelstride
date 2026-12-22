@@ -116,6 +116,7 @@ jobs:
             exit 1
           fi
           echo "Testing unit tests on simulator $DEVICE_ID"
+          rm -rf build/ios-screens
           xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme FuelstrideUnit \
@@ -125,6 +126,15 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
+      - name: Upload rendered screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screens
+          path: ios/build/ios-screens
+          if-no-files-found: warn
+          retention-days: 14
 
   full:
     name: Full (UI tests, screenshots and unsigned archive)

@@ -46,9 +46,21 @@ struct TrendChartSample: View {
     }
 }
 
+struct TrendChartEmptySample: View {
+    var body: some View {
+        TrendChart("Active energy", points: [], unit: "kJ")
+    }
+}
+
 struct ZoneBarSample: View {
     var body: some View {
         ZoneBar([300, 720, 1080, 600, 180], title: "Heart rate zones")
+    }
+}
+
+struct ZoneBarEmptySample: View {
+    var body: some View {
+        ZoneBar([0, 0, 0, 0, 0], title: "Heart rate zones")
     }
 }
 
@@ -61,18 +73,20 @@ struct MacroBarSample: View {
 struct WeekStripSample: View {
     @State private var selectedID = "thu"
     private let days = [
-        WeekDay(id: "mon", weekday: "Mon", dayNumber: 15, marker: .done),
+        WeekDay(id: "mon", weekday: "Mon", dayNumber: 15, marker: .done, plannedEnergy: .stride),
         WeekDay(id: "tue", weekday: "Tue", dayNumber: 16, marker: .rest),
-        WeekDay(id: "wed", weekday: "Wed", dayNumber: 17, marker: .planned),
-        WeekDay(id: "thu", weekday: "Thu", dayNumber: 18, isToday: true, marker: .planned),
-        WeekDay(id: "fri", weekday: "Fri", dayNumber: 19, marker: .skipped),
-        WeekDay(id: "sat", weekday: "Sat", dayNumber: 20, marker: .planned),
-        WeekDay(id: "sun", weekday: "Sun", dayNumber: 21, marker: .rest)
+        WeekDay(id: "wed", weekday: "Wed", dayNumber: 17, marker: .planned, plannedEnergy: .stride),
+        WeekDay(id: "thu", weekday: "Thu", dayNumber: 18, isToday: true, marker: .planned, plannedEnergy: .stride),
+        WeekDay(id: "fri", weekday: "Fri", dayNumber: 19, marker: .skipped, plannedEnergy: .fuel),
+        WeekDay(id: "sat", weekday: "Sat", dayNumber: 20, marker: .planned, plannedEnergy: .fuel),
+        WeekDay(id: "sun", weekday: "Sun", dayNumber: 21, marker: .rest, plannedEnergy: .dusk)
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             WeekStrip(days: days, selectedID: selectedID) { selectedID = $0 }
+            WeekStrip(days: days, selectedID: selectedID) { selectedID = $0 }
+                .energy(.fuel)
             Text("Selected day: \(selectedID)", role: .bodySmall, colorRole: .onSurfaceVariant)
         }
     }

@@ -60,22 +60,23 @@ private struct IconButtonChrome: View {
             .frame(width: 44, height: 44)
             .background(background, in: Circle())
             .contentShape(Circle())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.38)
+            .opacity(isEnabled ? 1 : 0.38)
+            .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
     }
 
     private var foreground: Color {
         switch variant {
         case .standard: scheme.color(.onSurface)
-        case .filled: scheme.color(.onPrimary)
-        case .tonal: scheme.color(.onSecondaryContainer)
+        case .filled: scheme.color(.onPrimaryContainer)
+        case .tonal: scheme.color(.onSurface)
         }
     }
 
     private var background: Color {
         switch variant {
         case .standard: Color.clear
-        case .filled: scheme.color(.primary)
-        case .tonal: scheme.color(.secondaryContainer)
+        case .filled: scheme.color(.primaryContainer)
+        case .tonal: scheme.color(.surfaceContainerHighest)
         }
     }
 }
@@ -145,6 +146,7 @@ struct Chip: View {
     private let action: (() -> Void)?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
 
     init(
         _ title: String,
@@ -183,25 +185,29 @@ struct Chip: View {
             }
             Text(title, role: .labelLarge)
         }
-        .foregroundStyle(isSelected ? scheme.color(.onSecondaryContainer) : scheme.color(.onSurfaceVariant))
+        .foregroundStyle(isSelected ? onContainerColor : scheme.color(.onSurfaceVariant))
         .padding(.horizontal, GeneratedTokens.Spacing.md)
         .padding(.vertical, GeneratedTokens.Spacing.sm)
         .frame(minHeight: 44)
         .background(background, in: ShapeScale.full.roundedRectangle)
-        .overlay {
-            if !isSelected {
-                ShapeScale.full.roundedRectangle.stroke(scheme.color(.outlineVariant), lineWidth: 1)
-            }
-        }
         .contentShape(ShapeScale.full.roundedRectangle)
     }
 
     private var background: Color {
-        isSelected ? scheme.color(.secondaryContainer) : Color.clear
+        isSelected ? containerColor : scheme.color(.surfaceContainerHighest)
+    }
+
+    private var containerColor: Color {
+        scheme.containerColor(energy)
+    }
+
+    private var onContainerColor: Color {
+        scheme.onContainerColor(energy)
     }
 }
 
-/// A plain press style used by controls that draw their own background.
+/// A plain press style used by controls that draw their own background. It squashes to 96% with
+/// the bouncy spring and springs back, or does nothing with Reduce Motion on.
 struct PressedButtonStyle: SwiftUI.ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         PressedButtonContent(configuration: configuration)
@@ -215,6 +221,21 @@ private struct PressedButtonContent: View {
 
     var body: some View {
         configuration.label
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.38)
+            .opacity(isEnabled ? 1 : 0.38)
+            .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
+    }
+}
+
+/// Squashes a pressable view to 96% with the bouncy spring; Reduce Motion keeps it still.
+struct PressSquashModifier: ViewModifier {
+    let isPressed: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let pressed = isPressed && !reduceMotion
+        content
+            .scaleEffect(pressed ? 0.96 : 1)
+            .animation(reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialBouncy), value: isPressed)
     }
 }

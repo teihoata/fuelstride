@@ -132,7 +132,8 @@ private struct DesignButtonChrome: View {
                 }
             }
             .contentShape(shape.roundedRectangle)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.38)
+            .opacity(isEnabled ? 1 : 0.38)
+            .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
     }
 
     private var horizontalPadding: CGFloat {
@@ -141,16 +142,16 @@ private struct DesignButtonChrome: View {
 
     private var foreground: Color {
         switch variant {
-        case .filled: scheme.color(.onPrimary)
-        case .tonal: scheme.color(.onSecondaryContainer)
+        case .filled: scheme.color(.onPrimaryContainer)
+        case .tonal: scheme.color(.onSurface)
         case .outlined, .text: scheme.color(.primary)
         }
     }
 
     private var background: Color {
         switch variant {
-        case .filled: scheme.color(.primary)
-        case .tonal: scheme.color(.secondaryContainer)
+        case .filled: scheme.color(.primaryContainer)
+        case .tonal: scheme.color(.surfaceContainerHighest)
         case .outlined, .text: Color.clear
         }
     }

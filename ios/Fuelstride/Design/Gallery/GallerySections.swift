@@ -61,9 +61,42 @@ struct DataGallerySection: View {
             GalleryEntry("MetricTile") { MetricTileSample() }
             GalleryEntry("Ring") { RingSample() }
             GalleryEntry("TrendChart") { TrendChartSample() }
+            GalleryEntry("TrendChart · empty") { TrendChartEmptySample() }
             GalleryEntry("ZoneBar") { ZoneBarSample() }
+            GalleryEntry("ZoneBar · empty") { ZoneBarEmptySample() }
             GalleryEntry("MacroBar") { MacroBarSample() }
             GalleryEntry("WeekStrip") { WeekStripSample() }
+        }
+    }
+}
+
+struct EnergyGallerySection: View {
+    var body: some View {
+        GallerySection("Energy and hero") {
+            GalleryEntry("EnergyField") { EnergyFieldSample() }
+            GalleryEntry("HeroNumber") { HeroNumberSample() }
+            GalleryEntry("Statement") { StatementSample() }
+            GalleryEntry("ArcGauge") { ArcGaugeSample() }
+            GalleryEntry("ScallopBadge") { ScallopBadgeSample() }
+            GalleryEntry("RollingNumber") { RollingNumberSample() }
+            GalleryEntry("HeroCard") { HeroCardSample() }
+        }
+    }
+}
+
+struct ShopCoachGallerySection: View {
+    var body: some View {
+        GallerySection("Meals, shop and coach") {
+            GalleryEntry("EnergyTile") { EnergyTileSample() }
+            GalleryEntry("LoadSkyline") { LoadSkylineSample() }
+            GalleryEntry("PlateRing") { PlateRingSample() }
+            GalleryEntry("RecipeCover") { RecipeCoverSample() }
+            GalleryEntry("ReceiptList") { ReceiptListSample() }
+            GalleryEntry("ReceiptRow") { ReceiptRowSample() }
+            GalleryEntry("TillTotal") { TillTotalSample() }
+            GalleryEntry("Ticket") { TicketSample() }
+            GalleryEntry("Bubble") { BubbleSample() }
+            GalleryEntry("TabGlyph") { TabGlyphSample() }
         }
     }
 }

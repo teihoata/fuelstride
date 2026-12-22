@@ -20,19 +20,23 @@ enum AppTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The symbol from the shared SF Symbols mapping.
-    var symbol: FuelstrideSymbol {
+    /// The generated custom glyph for this tab.
+    var glyph: GeneratedTokens.Glyph {
         switch self {
-        case .today: .today
-        case .train: .train
-        case .fuel: .fuel
-        case .shop: .shop
-        case .coach: .coach
+        case .today: GeneratedTokens.Glyphs.today
+        case .train: GeneratedTokens.Glyphs.train
+        case .fuel: GeneratedTokens.Glyphs.fuel
+        case .shop: GeneratedTokens.Glyphs.shop
+        case .coach: GeneratedTokens.Glyphs.coach
         }
     }
 
-    /// The SF Symbol name for each tab.
-    var systemImage: String {
-        symbol.systemName
+    /// The energy colour that tints this tab when selected.
+    var energy: Energy {
+        switch self {
+        case .today, .train: .stride
+        case .fuel, .shop: .fuel
+        case .coach: .dusk
+        }
     }
 }

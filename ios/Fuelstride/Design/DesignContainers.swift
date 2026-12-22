@@ -17,6 +17,27 @@ struct Card<Content: View>: View {
     }
 }
 
+/// A hero card with asymmetric continuous corners: `xl` on top-leading and bottom-trailing, `lg`
+/// on the other two. One per screen at most.
+struct HeroCard<Content: View>: View {
+    private let content: Content
+
+    @Environment(\.scheme) private var scheme
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(GeneratedTokens.Spacing.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(scheme.color(.surfaceContainerLow), in: heroCardShape)
+            .foregroundStyle(scheme.color(.onSurface))
+            .accessibilityElement(children: .contain)
+    }
+}
+
 /// A grouped set of list rows. Only the first and last rows carry the card's outer corners.
 struct ListGroup<Content: View>: View {
     private let content: Content

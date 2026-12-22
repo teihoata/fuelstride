@@ -3,10 +3,13 @@ import Testing
 
 @Suite struct MotionTests {
     @Test func motionRolesMatchTheGeneratedSprings() {
-        #expect(MotionRole.allCases.count == 3)
+        #expect(MotionRole.allCases.count == 4)
         #expect(MotionRole.spatialFast.token == GeneratedTokens.Motion.spatialFast)
         #expect(MotionRole.spatialDefault.token == GeneratedTokens.Motion.spatialDefault)
+        #expect(MotionRole.spatialBouncy.token == GeneratedTokens.Motion.spatialBouncy)
         #expect(MotionRole.effectsDefault.token == GeneratedTokens.Motion.effectsDefault)
+        #expect(MotionRole.spatialBouncy.token.dampingRatio == 0.6)
+        #expect(MotionRole.spatialBouncy.token.stiffness == 400)
     }
 
     @Test func resolvesSpringsWhenMotionIsAllowed() {

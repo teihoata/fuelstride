@@ -8,6 +8,7 @@ public enum ShapeScale: String, CaseIterable, Sendable {
     case sm
     case md
     case lg
+    case xl
     case full
 
     /// The corner radius in points.
@@ -17,6 +18,7 @@ public enum ShapeScale: String, CaseIterable, Sendable {
         case .sm: GeneratedTokens.Shape.sm
         case .md: GeneratedTokens.Shape.md
         case .lg: GeneratedTokens.Shape.lg
+        case .xl: GeneratedTokens.Shape.xl
         case .full: GeneratedTokens.Shape.full
         }
     }
