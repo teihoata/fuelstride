@@ -121,8 +121,11 @@ struct WeekStrip: View {
                     "\(day.dayNumber)",
                     role: .titleMedium,
                     colorRole: numberRole(isSelected: isSelected),
-                    monospacedDigits: true
+                    monospacedDigits: true,
+                    lineLimit: 1,
+                    minimumScaleFactor: 0.5
                 )
+                .padding(.horizontal, 7)
                 .environment(\.isOnFieldContent, isOnField && !isSelected)
                 .foregroundStyle(numberColor(isSelected: isSelected))
                 .frame(width: numberSize, height: numberSize)

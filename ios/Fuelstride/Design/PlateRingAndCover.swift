@@ -48,9 +48,10 @@ struct PlateRing: View {
                 value: kilojoules,
                 format: { DesignFormat.grouped($0) },
                 unit: unit,
-                role: .heroSmall
+                role: .heroSmall,
+                alignment: .center
             )
-            .padding(.horizontal, lineWidth + 2)
+            .padding(.horizontal, lineWidth + GeneratedTokens.Spacing.md)
         }
         .frame(width: size, height: size)
         .onAppear { revealed = true }

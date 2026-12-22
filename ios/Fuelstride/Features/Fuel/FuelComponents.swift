@@ -167,10 +167,13 @@ struct FuelMacroKey: View {
     let items: [Item]
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // Wide enough that a label or figure never breaks inside a word at large text.
+        let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 150 : 96
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 96), spacing: GeneratedTokens.Spacing.md, alignment: .leading)],
+            columns: [GridItem(.adaptive(minimum: minimum), spacing: GeneratedTokens.Spacing.md, alignment: .leading)],
             alignment: .leading,
             spacing: GeneratedTokens.Spacing.md
         ) {

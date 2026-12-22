@@ -11,7 +11,7 @@ struct FuelHero: View {
     @Environment(\.heroTopInset) private var topInset
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xl) {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             weekStrip
                 .accessibilitySortPriority(FuelHeroElement.weekStrip.sortPriority)
             Statement(day.statement)
@@ -21,7 +21,7 @@ struct FuelHero: View {
         }
         .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
         .padding(.top, topInset + GeneratedTokens.Spacing.sm)
-        .padding(.bottom, GeneratedTokens.Spacing.xl)
+        .padding(.bottom, GeneratedTokens.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { FuelFieldBackground() }
         .onFieldContent()
@@ -51,8 +51,8 @@ struct FuelHero: View {
                 kilojoules: FuelFormat.displayEnergy(targets.energyKJ, unit: day.energyUnit),
                 eyebrow: "Target",
                 unit: day.energyUnit == .kJ ? "kJ" : "kcal",
-                size: 288,
-                thickness: 28
+                size: 248,
+                thickness: 24
             )
             .frame(maxWidth: .infinity)
         } else if day.targetsUnavailable {
