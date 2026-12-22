@@ -291,6 +291,7 @@ public typealias RequestOtpRequest = RouteRequest<Empty, Empty, RequestOtpBody>
 public typealias ScanReceiptRequest = RouteRequest<Empty, Empty, ReceiptScanBody>
 public typealias SendCoachMessageRequest = RouteRequest<IdParams, Empty, SendCoachMessageBody>
 public typealias StartConnectionRequest = RouteRequest<ProviderParams, Empty, Empty>
+public typealias UpdateAiSettingsRequest = RouteRequest<Empty, Empty, UpdateAiSettingsBody>
 public typealias UpdateConsentRequest = RouteRequest<Empty, Empty, UpdateConsentBody>
 public typealias UpdateGoalRequest = RouteRequest<IdParams, Empty, GoalUpdateBody>
 public typealias UpdateGroceryItemRequest = RouteRequest<GroceryItemParams, Empty, GroceryItemUpdateBody>

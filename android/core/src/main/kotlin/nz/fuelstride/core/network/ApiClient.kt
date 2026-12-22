@@ -264,6 +264,20 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
 
     public suspend fun deleteAccount(): ApiResult<Unit> = sendUnit(HttpMethod.Delete, "/v1/me", AuthMode.SESSION)
 
+    public suspend fun getAiSettings(): ApiResult<AiSettingsResponse> =
+        getSession("/v1/settings/ai", AiSettingsResponse.serializer())
+
+    public suspend fun updateAiSettings(request: UpdateAiSettingsRequest): ApiResult<AiSettingsResponse> = send(
+        method = HttpMethod.Put,
+        path = "/v1/settings/ai",
+        body = encode(UpdateAiSettingsBody.serializer(), request.body),
+        auth = AuthMode.SESSION,
+        serializer = AiSettingsResponse.serializer()
+    )
+
+    public suspend fun deleteAiSettings(): ApiResult<Unit> =
+        sendUnit(HttpMethod.Delete, "/v1/settings/ai", AuthMode.SESSION)
+
     // Goals
 
     public suspend fun listGoals(request: ListGoalsRequest): ApiResult<GoalListResponse> {
