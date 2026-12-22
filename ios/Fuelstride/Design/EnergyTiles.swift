@@ -133,6 +133,8 @@ struct LoadDay: Identifiable, Equatable, Sendable {
     let isToday: Bool
     let isRest: Bool
     let isFuture: Bool
+    /// What VoiceOver calls the day, when the visible letter is not enough.
+    let spokenLabel: String
 
     init(
         id: String,
@@ -140,7 +142,8 @@ struct LoadDay: Identifiable, Equatable, Sendable {
         load: Double,
         isToday: Bool = false,
         isRest: Bool = false,
-        isFuture: Bool = false
+        isFuture: Bool = false,
+        spokenLabel: String? = nil
     ) {
         self.id = id
         self.label = label
@@ -148,6 +151,7 @@ struct LoadDay: Identifiable, Equatable, Sendable {
         self.isToday = isToday
         self.isRest = isRest
         self.isFuture = isFuture
+        self.spokenLabel = spokenLabel ?? label
     }
 }
 
@@ -198,8 +202,7 @@ struct LoadSkyline: View {
             onSelect(day.id)
         } label: {
             VStack(spacing: GeneratedTokens.Spacing.xs) {
-                Text(day.label, role: .labelSmall)
-                    .foregroundStyle(labelColor)
+                dayLabel(day, isSelected: isSelected)
                 if day.isRest {
                     Circle()
                         .fill(scheme.containerColor(.dusk))
@@ -220,6 +223,22 @@ struct LoadSkyline: View {
         .buttonStyle(PressedButtonStyle())
         .accessibilityLabel(accessibilityLabel(for: day))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// The selected day's letter sits in a filled pill, so selection does not rest on colour alone.
+    private func dayLabel(_ day: LoadDay, isSelected: Bool) -> some View {
+        Text(day.label, role: .labelSmall, lineLimit: 1, minimumScaleFactor: 0.5)
+            .foregroundStyle(isSelected ? selectedLetterColor : labelColor)
+            .frame(minWidth: 24, minHeight: 24)
+            .background {
+                if isSelected {
+                    Capsule().fill(accentColor)
+                }
+            }
+    }
+
+    private var selectedLetterColor: Color {
+        isOnField ? Color(argb: scheme.argb(for: .stride)[0]) : scheme.onContainerColor(.stride)
     }
 
     @ViewBuilder
@@ -266,10 +285,10 @@ struct LoadSkyline: View {
     }
 
     private var summaries: [SkylineDaySummary] {
-        days.map { SkylineDaySummary(label: $0.label, load: $0.load, isRest: $0.isRest) }
+        days.map { SkylineDaySummary(label: $0.spokenLabel, load: $0.load, isRest: $0.isRest) }
     }
 
     private func accessibilityLabel(for day: LoadDay) -> String {
-        AccessibilityText.skylineDay(SkylineDaySummary(label: day.label, load: day.load, isRest: day.isRest))
+        AccessibilityText.skylineDay(SkylineDaySummary(label: day.spokenLabel, load: day.load, isRest: day.isRest))
     }
 }

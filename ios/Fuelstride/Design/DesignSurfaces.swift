@@ -7,6 +7,7 @@ struct Screen<Content: View>: View {
     private let content: Content
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(scrolls: Bool = true, @ViewBuilder content: () -> Content) {
         self.scrolls = scrolls
@@ -15,7 +16,7 @@ struct Screen<Content: View>: View {
 
     var body: some View {
         Group {
-            if scrolls {
+            if scrolls && !isFrozen {
                 ScrollView { column }
             } else {
                 column

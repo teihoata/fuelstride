@@ -171,6 +171,7 @@ struct Sheet<Content: View>: View {
     private let content: Content
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(_ title: String, onClose: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -192,16 +193,23 @@ struct Sheet<Content: View>: View {
                 .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
                 .padding(.vertical, GeneratedTokens.Spacing.md)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                    content
-                }
-                .padding(GeneratedTokens.Spacing.screenGutter)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // Rendered images cannot draw a scroll view.
+            if isFrozen {
+                column
+            } else {
+                ScrollView { column }
             }
         }
         .background(scheme.color(.surface).ignoresSafeArea())
         .foregroundStyle(scheme.color(.onSurface))
         .accessibilityElement(children: .contain)
+    }
+
+    private var column: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            content
+        }
+        .padding(GeneratedTokens.Spacing.screenGutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -8,6 +8,7 @@ import UIKit
 /// Every component sample in the gallery, used for rendered images and review.
 enum DesignSample: String, CaseIterable, Sendable {
     case screen
+    case heroScreen
     case glassSurface
     case surface
     case text
@@ -64,6 +65,7 @@ enum DesignSample: String, CaseIterable, Sendable {
     var view: some View {
         switch self {
         case .screen: ScreenSample()
+        case .heroScreen: HeroScreenSample()
         case .glassSurface: GlassSurfaceSample()
         case .surface: SurfaceSample()
         case .text: TextSample()
@@ -150,7 +152,12 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
         for entry in ScreenGallery.entries {
             for mode in PreviewMode.allCases {
                 let name = "screen-\(entry.name)-\(mode.rawValue)"
-                let image = try #require(render(entry.makeView(), mode: mode, phoneSized: true))
+                let image = try #require(render(
+                    entry.makeView(),
+                    mode: mode,
+                    phoneSized: !entry.isFullHeight,
+                    edgeToEdge: true
+                ))
                 #expect(image.size.width == 390)
                 #expect(image.size.height >= 844)
                 #expect(hasVisibleContent(image), "Expected \(name) to render visible content")
@@ -161,9 +168,14 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
 
     /// Renders a view to a PNG with time frozen at iPhone width, in the chosen mode.
     @MainActor
-    func render<Content: View>(_ view: Content, mode: PreviewMode, phoneSized: Bool = false) -> UIImage? {
+    func render<Content: View>(
+        _ view: Content,
+        mode: PreviewMode,
+        phoneSized: Bool = false,
+        edgeToEdge: Bool = false
+    ) -> UIImage? {
         let content = view
-            .padding(phoneSized ? 0 : GeneratedTokens.Spacing.screenGutter)
+            .padding(phoneSized || edgeToEdge ? 0 : GeneratedTokens.Spacing.screenGutter)
             .frame(width: 390, alignment: .topLeading)
             .frame(minHeight: 844, maxHeight: phoneSized ? 844 : nil, alignment: .topLeading)
             .background(mode.scheme.color(.surface))

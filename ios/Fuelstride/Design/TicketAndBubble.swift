@@ -9,7 +9,8 @@ struct Ticket<Summary: View>: View {
     private let accent: Energy
     private let acceptTitle: String
     private let secondaryTitle: String?
-    private let onAccept: () -> Void
+    private let footnote: String?
+    private let onAccept: (() -> Void)?
     private let onSecondary: (() -> Void)?
     private let summary: Summary
 
@@ -21,7 +22,8 @@ struct Ticket<Summary: View>: View {
         accent: Energy = .dusk,
         acceptTitle: String = "Accept",
         secondaryTitle: String? = "Not now",
-        onAccept: @escaping () -> Void,
+        footnote: String? = nil,
+        onAccept: (() -> Void)? = nil,
         onSecondary: (() -> Void)? = nil,
         @ViewBuilder summary: () -> Summary
     ) {
@@ -30,6 +32,7 @@ struct Ticket<Summary: View>: View {
         self.accent = accent
         self.acceptTitle = acceptTitle
         self.secondaryTitle = secondaryTitle
+        self.footnote = footnote
         self.onAccept = onAccept
         self.onSecondary = onSecondary
         self.summary = summary()
@@ -50,7 +53,13 @@ struct Ticket<Summary: View>: View {
             .padding(.top, GeneratedTokens.Spacing.lg)
             .padding(.bottom, GeneratedTokens.Spacing.md)
             TicketTearLine()
-            actions
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                if let footnote {
+                    Text(footnote, role: .bodyMedium, colorRole: .onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                actions
+            }
                 .padding(.horizontal, GeneratedTokens.Spacing.cardPadding)
                 .padding(.vertical, GeneratedTokens.Spacing.md)
         }
@@ -61,15 +70,17 @@ struct Ticket<Summary: View>: View {
 
     private var actions: some View {
         HStack(spacing: GeneratedTokens.Spacing.sm) {
-            SwiftUI.Button(action: onAccept) {
-                Text(acceptTitle, role: .labelLarge, colorRole: nil)
-                    .foregroundStyle(scheme.onContainerColor(accent))
-                    .padding(.horizontal, 22)
-                    .frame(minHeight: 44)
-                    .background(scheme.containerColor(accent), in: ShapeScale.full.roundedRectangle)
+            if let onAccept {
+                SwiftUI.Button(action: onAccept) {
+                    Text(acceptTitle, role: .labelLarge, colorRole: nil)
+                        .foregroundStyle(scheme.onContainerColor(accent))
+                        .padding(.horizontal, 22)
+                        .frame(minHeight: 44)
+                        .background(scheme.containerColor(accent), in: ShapeScale.full.roundedRectangle)
+                }
+                .buttonStyle(PressedButtonStyle())
+                .accessibilityLabel(acceptTitle)
             }
-            .buttonStyle(PressedButtonStyle())
-            .accessibilityLabel(acceptTitle)
             if let secondaryTitle, let onSecondary {
                 SwiftUI.Button(action: onSecondary) {
                     Text(secondaryTitle, role: .labelLarge, colorRole: nil)
@@ -96,7 +107,8 @@ extension Ticket where Summary == EmptyView {
         accent: Energy = .dusk,
         acceptTitle: String = "Accept",
         secondaryTitle: String? = "Not now",
-        onAccept: @escaping () -> Void,
+        footnote: String? = nil,
+        onAccept: (() -> Void)? = nil,
         onSecondary: (() -> Void)? = nil
     ) {
         self.init(
@@ -105,6 +117,7 @@ extension Ticket where Summary == EmptyView {
             accent: accent,
             acceptTitle: acceptTitle,
             secondaryTitle: secondaryTitle,
+            footnote: footnote,
             onAccept: onAccept,
             onSecondary: onSecondary
         ) {

@@ -282,3 +282,18 @@ struct RollingNumberSample: View {
         }
     }
 }
+
+struct HeroScreenSample: View {
+    var body: some View {
+        HeroScreen(.stride) {
+            Text("Week 3 of 12", role: .eyebrow)
+            Statement("Week 3. Build.")
+                .padding(.bottom, GeneratedTokens.Spacing.xl)
+        } content: {
+            Card {
+                Text("Content below the hero.", role: .bodyMedium)
+            }
+        }
+        .frame(height: 420)
+    }
+}
