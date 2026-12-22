@@ -34,25 +34,34 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import kotlinx.coroutines.launch
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.design.Banner
+import nz.fuelstride.design.Button
+import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.EmptyState
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
+import nz.fuelstride.design.Role
 import nz.fuelstride.design.Screen
 import nz.fuelstride.design.chromeInsets
 
-fun NavGraphBuilder.coachGraph() {
+fun NavGraphBuilder.coachGraph(navController: NavHostController) {
     composable(TopLevelDestination.Coach.route) {
-        CoachRoute()
+        CoachRoute(
+            onConnectAi = {
+                navController.navigate(SettingsRoutes.AI) { launchSingleTop = true }
+            }
+        )
     }
 }
 
 @Composable
-internal fun CoachRoute() {
+internal fun CoachRoute(onConnectAi: () -> Unit = {}) {
     val context = LocalContext.current
     val application = context.applicationContext as FuelstrideApplication
     val container = application.container
@@ -72,7 +81,8 @@ internal fun CoachRoute() {
         onRetry = { id -> scope.launch { viewModel.retry(id) } },
         onAccept = { id -> scope.launch { viewModel.acceptProposal(id) } },
         onReject = { id -> scope.launch { viewModel.rejectProposal(id) } },
-        onRefresh = { scope.launch { viewModel.refresh() } }
+        onRefresh = { scope.launch { viewModel.refresh() } },
+        onConnectAi = onConnectAi
     )
 }
 
@@ -87,6 +97,7 @@ internal fun CoachContent(
     onAccept: (String) -> Unit,
     onReject: (String) -> Unit,
     onRefresh: () -> Unit,
+    onConnectAi: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     when (val screen = state.screen) {
@@ -116,8 +127,10 @@ internal fun CoachContent(
         CoachScreenState.ServerUnavailable -> CoachGateScreen(
             title = CoachCopy.SERVER_OFF_TITLE,
             message = CoachCopy.SERVER_OFF_MESSAGE,
-            actionLabel = CoachCopy.SERVER_OFF_ACTION,
-            onAction = onRefresh,
+            actionLabel = CoachCopy.CONNECT_AI_ACTION,
+            onAction = onConnectAi,
+            secondaryActionLabel = CoachCopy.SERVER_OFF_ACTION,
+            onSecondaryAction = onRefresh,
             symbol = FuelstrideSymbols.SmartToy,
             modifier = modifier
         )
@@ -140,6 +153,7 @@ internal fun CoachContent(
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun CoachGateScreen(
     title: String,
@@ -147,7 +161,9 @@ private fun CoachGateScreen(
     actionLabel: String,
     onAction: () -> Unit,
     symbol: ImageVector,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null
 ) {
     val chrome = chromeInsets()
     Screen(modifier = modifier) {
@@ -168,6 +184,15 @@ private fun CoachGateScreen(
                     symbol = symbol,
                     actionLabel = actionLabel,
                     onAction = onAction
+                )
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                Button(
+                    text = secondaryActionLabel,
+                    onClick = onSecondaryAction,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    style = ButtonStyle.Text,
+                    role = Role.Secondary
                 )
             }
             CoachDisclaimer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))

@@ -39,10 +39,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import java.time.LocalDate
 import java.time.ZoneId
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -58,15 +60,19 @@ import nz.fuelstride.design.StateShape
 import nz.fuelstride.design.Toast
 import nz.fuelstride.design.chromeInsets
 
-fun NavGraphBuilder.trainGraph() {
+fun NavGraphBuilder.trainGraph(navController: NavHostController) {
     composable(TopLevelDestination.Train.route) {
-        TrainRoute()
+        TrainRoute(
+            onConnectAi = {
+                navController.navigate(SettingsRoutes.AI) { launchSingleTop = true }
+            }
+        )
     }
 }
 
 @Suppress("LongMethod")
 @Composable
-private fun TrainRoute() {
+private fun TrainRoute(onConnectAi: () -> Unit = {}) {
     val container = (LocalContext.current.applicationContext as FuelstrideApplication).container
     val factory = remember(container) {
         object : ViewModelProvider.Factory {
@@ -82,7 +88,7 @@ private fun TrainRoute() {
         }
     }
     val viewModel: TrainViewModel = viewModel(factory = factory)
-    TrainHost(viewModel = viewModel, zone = container.clock.zone)
+    TrainHost(viewModel = viewModel, zone = container.clock.zone, onConnectAi = onConnectAi)
 }
 
 /** The detail on screen: a planned session or a completed workout, and the shape it opened from. */
@@ -91,7 +97,7 @@ private data class Opened(val planned: String? = null, val workout: String? = nu
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
-private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId) {
+private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val flow by viewModel.planFlow.collectAsStateWithLifecycle()
     var selectedPlannedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -108,7 +114,8 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId) {
         onConfirm = viewModel::confirmGenerate,
         onRetry = viewModel::retryGenerate,
         onAccept = viewModel::acceptProposal,
-        onReject = viewModel::rejectProposal
+        onReject = viewModel::rejectProposal,
+        onConnectAi = onConnectAi
     )
     LaunchedEffect(flow == PlanFlowUi.Idle) {
         if (flow == PlanFlowUi.Idle) reviewInSheet = false

@@ -105,6 +105,7 @@ internal object CoachCopy {
         "The coach isn't set up on this server yet. Ask the person running this server to " +
             "configure the AI key, or try again later."
     const val SERVER_OFF_ACTION: String = "Try again"
+    const val CONNECT_AI_ACTION: String = "Connect an AI"
     const val LOAD_ERROR_TITLE: String = "Couldn't load the coach"
     const val LOAD_ERROR_OFFLINE: String =
         "You're offline. Connect to the internet to see your conversation."

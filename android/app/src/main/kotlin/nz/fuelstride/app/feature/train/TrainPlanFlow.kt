@@ -223,7 +223,22 @@ private fun FailedScreen(flow: PlanFlowUi.Failed, actions: PlanFlowActions, modi
     val statement = if (flow.offline) "You're offline." else "Could not generate your plan."
     FlowScreen("Generate plan", statement, actions.onBack, modifier) {
         Text(text = flow.message, role = TextRole.TitleMedium)
-        Button(text = "Try again", onClick = actions.onRetry, modifier = Modifier.fillMaxWidth())
+        if (flow.aiUnavailable) {
+            Button(
+                text = "Connect an AI",
+                onClick = actions.onConnectAi,
+                modifier = Modifier.fillMaxWidth(),
+                symbol = FuelstrideSymbols.SmartToy
+            )
+            Button(
+                text = "Try again",
+                onClick = actions.onRetry,
+                modifier = Modifier.fillMaxWidth(),
+                style = ButtonStyle.Text
+            )
+        } else {
+            Button(text = "Try again", onClick = actions.onRetry, modifier = Modifier.fillMaxWidth())
+        }
         Button(text = "Close", onClick = actions.onBack, modifier = Modifier.fillMaxWidth(), style = ButtonStyle.Text)
     }
 }

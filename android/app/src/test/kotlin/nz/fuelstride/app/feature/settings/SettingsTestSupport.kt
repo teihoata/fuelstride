@@ -17,6 +17,9 @@ import nz.fuelstride.core.model.AccessTokenCreateResponse
 import nz.fuelstride.core.model.AccessTokenListResponse
 import nz.fuelstride.core.model.AccessTokenScope
 import nz.fuelstride.core.model.AccountExportResponse
+import nz.fuelstride.core.model.AiKeySource
+import nz.fuelstride.core.model.AiProvider
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.Allergen
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionListResponse
@@ -82,6 +85,31 @@ internal fun sampleSettingsProfile(energyUnit: EnergyUnit = EnergyUnit.KJ): Prof
     ),
     householdSize = 2,
     weeklyGroceryBudgetCents = 18000
+)
+
+internal fun sampleAiSettings(
+    provider: AiProvider? = null,
+    keySet: Boolean = false,
+    keyHint: String? = null,
+    source: AiKeySource = AiKeySource.NONE,
+    updatedAt: String? = null
+): AiSettingsResponse = AiSettingsResponse(
+    provider = provider,
+    keySet = keySet,
+    keyHint = keyHint,
+    source = source,
+    updatedAt = updatedAt
+)
+
+internal fun samplePersonalAiSettings(
+    provider: AiProvider = AiProvider.GEMINI,
+    keyHint: String = "1a2b"
+): AiSettingsResponse = sampleAiSettings(
+    provider = provider,
+    keySet = true,
+    keyHint = keyHint,
+    source = AiKeySource.PERSONAL,
+    updatedAt = "2026-12-21T00:00:00Z"
 )
 
 internal fun sampleMe(energyUnit: EnergyUnit = EnergyUnit.KJ): MeResponse = MeResponse(
@@ -234,6 +262,13 @@ internal class FakeSettingsGateway : SettingsGateway {
             )
         }
     var revokeAccessTokenHandler: suspend (String) -> ApiResult<Unit> = { ApiResult.Success(Unit) }
+    var aiSettingsHandler: suspend () -> ApiResult<AiSettingsResponse> = {
+        ApiResult.Success(sampleAiSettings())
+    }
+    var updateAiKeyHandler: suspend (AiProvider, String) -> ApiResult<AiSettingsResponse> = { provider, apiKey ->
+        ApiResult.Success(samplePersonalAiSettings(provider = provider, keyHint = apiKey.takeLast(4)))
+    }
+    var removeAiKeyHandler: suspend () -> ApiResult<Unit> = { ApiResult.Success(Unit) }
 
     override val mcpEndpoint: String = "https://api.fuelstride.test/mcp"
 
@@ -251,6 +286,11 @@ internal class FakeSettingsGateway : SettingsGateway {
     val updateConsentCalls: MutableList<UpdateConsentBody> = mutableListOf()
     val createTokenCalls: MutableList<Pair<String, List<AccessTokenScope>>> = mutableListOf()
     val revokeCalls: MutableList<String> = mutableListOf()
+    val updateAiKeyCalls: MutableList<Pair<AiProvider, String>> = mutableListOf()
+    var aiSettingsCalls: Int = 0
+        private set
+    var removeAiKeyCalls: Int = 0
+        private set
     var deleteAccountCalls: Int = 0
         private set
     var exportCalls: Int = 0
@@ -335,5 +375,20 @@ internal class FakeSettingsGateway : SettingsGateway {
     override suspend fun revokeAccessToken(id: String): ApiResult<Unit> {
         revokeCalls += id
         return revokeAccessTokenHandler(id)
+    }
+
+    override suspend fun aiSettings(): ApiResult<AiSettingsResponse> {
+        aiSettingsCalls += 1
+        return aiSettingsHandler()
+    }
+
+    override suspend fun updateAiKey(provider: AiProvider, apiKey: String): ApiResult<AiSettingsResponse> {
+        updateAiKeyCalls += provider to apiKey
+        return updateAiKeyHandler(provider, apiKey)
+    }
+
+    override suspend fun removeAiKey(): ApiResult<Unit> {
+        removeAiKeyCalls += 1
+        return removeAiKeyHandler()
     }
 }

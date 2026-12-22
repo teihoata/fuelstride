@@ -45,9 +45,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import nz.fuelstride.app.AppDependencies
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.formatMoney
 import nz.fuelstride.core.model.Aisle
@@ -89,9 +91,13 @@ import nz.fuelstride.design.energyGlow
 import nz.fuelstride.design.slideOnMove
 
 /** The Shop tab's navigation graph: the list, pantry, price book and receipt scan. */
-fun NavGraphBuilder.shopGraph() {
+fun NavGraphBuilder.shopGraph(navController: NavHostController) {
     composable(TopLevelDestination.Shop.route) {
-        ShopFlow()
+        ShopFlow(
+            onConnectAi = {
+                navController.navigate(SettingsRoutes.AI) { launchSingleTop = true }
+            }
+        )
     }
 }
 
@@ -103,7 +109,7 @@ private enum class ShopDestination {
 }
 
 @Composable
-private fun ShopFlow() {
+private fun ShopFlow(onConnectAi: () -> Unit = {}) {
     var destinationName by rememberSaveable { mutableStateOf(ShopDestination.LIST.name) }
     var receiptReturnName by rememberSaveable { mutableStateOf(ShopDestination.LIST.name) }
     val destination = ShopDestination.valueOf(destinationName)
@@ -139,7 +145,8 @@ private fun ShopFlow() {
 
         ShopDestination.RECEIPT -> ReceiptRoute(
             onBack = { goBack() },
-            onDone = { goBack() }
+            onDone = { goBack() },
+            onConnectAi = onConnectAi
         )
     }
 }

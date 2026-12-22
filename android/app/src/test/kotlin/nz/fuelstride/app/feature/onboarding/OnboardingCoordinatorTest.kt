@@ -71,6 +71,18 @@ class OnboardingCoordinatorTest {
     }
 
     @Test
+    fun aiKeyStepFollowsAiConsentAndCanBeSkipped() {
+        val (repository, _) = testRepository(OnboardingProgress(step = OnboardingStep.AI_CONSENT))
+        val coordinator = OnboardingCoordinator(repository)
+
+        coordinator.next()
+        assertEquals(OnboardingStep.AI_KEY, coordinator.step.value)
+
+        coordinator.next()
+        assertEquals(OnboardingStep.FIRST_SYNC, coordinator.step.value)
+    }
+
+    @Test
     fun welcomeViewModelContinues() {
         var continued = 0
         val viewModel = WelcomeViewModel { continued += 1 }

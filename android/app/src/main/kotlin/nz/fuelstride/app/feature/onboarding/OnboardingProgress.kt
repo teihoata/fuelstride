@@ -16,6 +16,7 @@ enum class OnboardingStep {
     GOAL,
     CONNECT_SOURCES,
     AI_CONSENT,
+    AI_KEY,
     FIRST_SYNC,
     FIRST_PLAN
 }

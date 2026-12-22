@@ -5,6 +5,7 @@ package nz.fuelstride.app.feature.fuel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.serialization.json.JsonPrimitive
+import nz.fuelstride.core.model.ApiError
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.JobStatus
@@ -154,9 +155,32 @@ class GenerateWeekViewModelTest {
         viewModel.generate()
         advanceUntilIdle()
         assertEquals(
-            GenerateWeekUiState.Failed("AI features are off."),
+            GenerateWeekUiState.Failed("AI features are off.", aiUnavailable = true),
             viewModel.state.value
         )
+    }
+
+    @Test
+    fun failedJobWithFeatureUnavailableMarksTheStateAsNeedingAi() = runFuelTest {
+        val repository = FakeFuelRepository().apply {
+            jobResults = ArrayDeque(
+                listOf(
+                    ApiResult.Success(
+                        sampleJob(status = JobStatus.FAILED).copy(
+                            error = ApiError(
+                                ErrorCode.FEATURE_UNAVAILABLE,
+                                "Meal-plan generation is not configured."
+                            )
+                        )
+                    )
+                )
+            )
+        }
+        val viewModel = GenerateWeekViewModel(repository, today = { testToday })
+        viewModel.generate()
+        advanceUntilIdle()
+        val failed = viewModel.state.value as GenerateWeekUiState.Failed
+        assertTrue(failed.aiUnavailable)
     }
 
     @Test

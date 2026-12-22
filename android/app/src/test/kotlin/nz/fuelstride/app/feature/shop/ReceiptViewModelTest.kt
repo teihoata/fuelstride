@@ -126,6 +126,37 @@ class ReceiptViewModelTest {
     }
 
     @Test
+    fun featureUnavailableWhileStartingMarksTheErrorAsNeedingAi() = runTest(mainRule.dispatcher) {
+        val gateway = FakeShopGateway()
+        gateway.scanReceiptHandler = {
+            ApiResult.Error(ErrorCode.FEATURE_UNAVAILABLE, "Receipt reading is not available.")
+        }
+        val viewModel = ReceiptViewModel(gateway, pollIntervalMillis = 10L)
+        viewModel.onImageChosen("aGVsbG8=", ReceiptMediaType.JPEG)
+        advanceUntilIdle()
+        val error = viewModel.state.value as ReceiptState.Error
+        assertTrue(error.aiUnavailable)
+        assertTrue(error.canRetry)
+    }
+
+    @Test
+    fun featureUnavailableInAFailedJobMarksTheErrorAsNeedingAi() = runTest(mainRule.dispatcher) {
+        val gateway = FakeShopGateway()
+        gateway.scanReceiptHandler = { ApiResult.Success(JobAcceptedResponse("job-1")) }
+        gateway.queueJobs(
+            job(
+                status = JobStatus.FAILED,
+                error = ApiError(ErrorCode.FEATURE_UNAVAILABLE, "Receipt reading is not available.")
+            )
+        )
+        val viewModel = ReceiptViewModel(gateway, pollIntervalMillis = 10L)
+        viewModel.onImageChosen("aGVsbG8=", ReceiptMediaType.JPEG)
+        advanceUntilIdle()
+        val error = viewModel.state.value as ReceiptState.Error
+        assertTrue(error.aiUnavailable)
+    }
+
+    @Test
     fun offlineScanShowsOfflineErrorAndRetryUploadsAgain() = runTest(mainRule.dispatcher) {
         val gateway = FakeShopGateway()
         var scans = 0

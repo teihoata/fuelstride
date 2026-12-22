@@ -292,9 +292,9 @@ toolkit. Shared structure:
 | UI | Compose screens in `app/feature/<name>` | SwiftUI views in `Fuelstride/Features/<Name>` |
 | Design | `:design` module | `FuelstrideKit/Design` tokens + `Fuelstride/Design` views |
 
-- **Screens**: onboarding (welcome, sign-in, goal, connect sources, AI consent), five tabs (Today,
-  Train, Fuel, Shop, Coach), and Settings (account, connections, privacy and data, agents,
-  appearance). `docs/PLAN.md` lists what each shows.
+- **Screens**: onboarding (welcome, sign-in, goal, connect sources, AI consent, optional AI key),
+  five tabs (Today, Train, Fuel, Shop, Coach), and Settings (account, connections, AI, privacy and
+  data, agents, appearance). `docs/PLAN.md` lists what each shows.
 - **One state shape per screen**: `Loading | Content(data, isStale) | Empty | Error(kind)`. Every
   screen handles all four plus offline, and works with a screen reader, largest text and reduced
   motion.

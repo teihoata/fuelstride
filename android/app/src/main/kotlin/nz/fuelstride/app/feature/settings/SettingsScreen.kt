@@ -36,6 +36,7 @@ import kotlinx.coroutines.withContext
 import nz.fuelstride.app.BuildConfig
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.Routes
+import nz.fuelstride.core.ai.AI_KEY_PRIVACY_URL
 import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Divider
 import nz.fuelstride.design.FuelstrideSymbols
@@ -49,6 +50,7 @@ internal object SettingsRoutes {
     const val ACCOUNT: String = "settings/account"
     const val ACCOUNT_EDIT: String = "settings/account/edit"
     const val CONNECTIONS: String = "settings/connections"
+    const val AI: String = "settings/ai"
     const val PRIVACY: String = "settings/privacy"
     const val AGENTS: String = "settings/agents"
     const val APPEARANCE: String = "settings/appearance"
@@ -59,6 +61,7 @@ internal data class SettingsHomeActions(
     val onBack: () -> Unit = {},
     val onOpenAccount: () -> Unit = {},
     val onOpenConnections: () -> Unit = {},
+    val onOpenAi: () -> Unit = {},
     val onOpenPrivacy: () -> Unit = {},
     val onOpenAgents: () -> Unit = {},
     val onOpenAppearance: () -> Unit = {},
@@ -85,6 +88,7 @@ fun NavGraphBuilder.settingsGraph(
                 onBack = { navController.popBackStack() },
                 onOpenAccount = { navController.navigate(SettingsRoutes.ACCOUNT) },
                 onOpenConnections = { navController.navigate(SettingsRoutes.CONNECTIONS) },
+                onOpenAi = { navController.navigate(SettingsRoutes.AI) },
                 onOpenPrivacy = { navController.navigate(SettingsRoutes.PRIVACY) },
                 onOpenAgents = { navController.navigate(SettingsRoutes.AGENTS) },
                 onOpenAppearance = { navController.navigate(SettingsRoutes.APPEARANCE) },
@@ -153,6 +157,9 @@ fun NavGraphBuilder.settingsGraph(
             connectionCallback = connectionCallback,
             onConnectionCallbackConsumed = onConnectionCallbackConsumed
         )
+    }
+    composable(SettingsRoutes.AI) {
+        AiKeyRoute(navController)
     }
     composable(SettingsRoutes.PRIVACY) {
         PrivacyRoute(navController)
@@ -228,6 +235,46 @@ private fun ConnectionsRoute(
             onConfirmDisconnect = viewModel::confirmDisconnect,
             onPickFile = { picker.launch(arrayOf("*/*")) }
         )
+    )
+}
+
+@Composable
+private fun AiKeyRoute(navController: NavHostController) {
+    val gateway = rememberSettingsGateway()
+    val viewModel: AiKeyViewModel = viewModel(
+        factory = viewModelFactory { initializer { AiKeyViewModel(gateway) } }
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val systemActions = rememberSettingsSystemActions()
+    val pasteAvailable = rememberAppReturnedToForeground()
+    val clipboard = remember(systemActions) {
+        AiKeyClipboard { systemActions.readClipboardText() }
+    }
+    AiKeyScreen(
+        state = state,
+        actions = AiKeyActions(
+            onRetry = viewModel::retry,
+            onProviderChange = viewModel::selectProvider,
+            onKeyChange = viewModel::onKeyChange,
+            onPasteKey = viewModel::pasteKey,
+            onCheckAndSave = viewModel::checkAndSave,
+            onOpenUrl = { url ->
+                if (!systemActions.openCustomTab(url)) viewModel.onBrowserOpenFailed(url)
+            },
+            onBrowserOpenFailed = viewModel::onBrowserOpenFailed,
+            onRequestRemove = viewModel::requestRemove,
+            onDismissRemove = viewModel::dismissRemove,
+            onConfirmRemove = viewModel::confirmRemove,
+            onPrivacy = {
+                if (!systemActions.openCustomTab(AI_KEY_PRIVACY_URL)) {
+                    viewModel.onBrowserOpenFailed(AI_KEY_PRIVACY_URL)
+                }
+            },
+            onBack = { navController.popBackStack() }
+        ),
+        mode = AiKeyScreenMode.Settings,
+        pasteAvailable = pasteAvailable,
+        clipboard = clipboard
     )
 }
 
@@ -413,6 +460,15 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open connections",
                     onClick = actions.onOpenConnections
+                )
+                Divider()
+                ListRow(
+                    headline = "AI",
+                    supportingText = "Use your own Gemini or Claude key",
+                    leadingSymbol = FuelstrideSymbols.SmartToy,
+                    trailingSymbol = FuelstrideSymbols.ChevronRight,
+                    trailingDescription = "Open AI",
+                    onClick = actions.onOpenAi
                 )
                 Divider()
                 ListRow(
