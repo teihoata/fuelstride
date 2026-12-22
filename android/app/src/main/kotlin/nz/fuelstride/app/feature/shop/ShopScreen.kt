@@ -420,7 +420,6 @@ private fun RetailerChips(data: ShopListData, onSelect: (Retailer) -> Unit) {
 @Composable
 private fun ShopTotal(data: ShopListData) {
     val estimate = data.estimate
-    val left = data.list.items.count { !it.checked }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -440,12 +439,12 @@ private fun ShopTotal(data: ShopListData) {
             )
         } else {
             TillTotal(
-                amountCents = estimate.totalCents,
+                amountCents = stillToBuyCents(estimate, data.list.items),
                 estimateLabel = estimateSummary(estimate.items.map { it.estimate })
             )
         }
         Text(
-            text = "${if (estimate == null) "" else "Estimated total · "}${itemsLeftLabel(left)}",
+            text = itemsLeftLine(data.list.items, hasEstimate = estimate != null),
             modifier = Modifier.padding(top = 2.dp),
             role = TextRole.TitleMedium
         )
@@ -453,8 +452,6 @@ private fun ShopTotal(data: ShopListData) {
 }
 
 internal const val SHOP_TOTAL_TAG: String = "shop-total"
-
-private fun itemsLeftLabel(left: Int): String = if (left == 1) "1 item left" else "$left items left"
 
 private fun itemCountLabel(list: GroceryList): String {
     val total = list.items.size

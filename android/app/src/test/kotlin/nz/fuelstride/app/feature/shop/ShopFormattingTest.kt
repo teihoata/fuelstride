@@ -232,4 +232,31 @@ class ShopFormattingTest {
         )
         assertEquals("No prices yet", estimateSummary(emptyList()))
     }
+
+    @Test
+    fun theTotalIsWhatIsStillToBuy() {
+        val oats = sampleItem()
+        val apples = sampleItem(id = SECOND_ITEM_ID, name = "Apples")
+        val estimate = sampleEstimateResponse(totalCents = 900, items = listOf(oats, apples))
+        val applesCents = estimate.items.first { it.itemId == SECOND_ITEM_ID }.estimate.cents
+
+        assertEquals(900L, stillToBuyCents(estimate, listOf(oats, apples)))
+        assertEquals(900L - applesCents, stillToBuyCents(estimate, listOf(oats, apples.copy(checked = true))))
+        assertEquals(0L, stillToBuyCents(estimate, listOf(oats.copy(checked = true), apples.copy(checked = true))))
+        assertEquals(
+            0L,
+            stillToBuyCents(estimate.copy(totalCents = 1), listOf(oats, apples.copy(checked = true)))
+        )
+    }
+
+    @Test
+    fun theLineUnderTheTotalCountsWhatIsLeft() {
+        val item = sampleItem()
+        val ticked = item.copy(checked = true)
+
+        assertEquals("Estimated total · 2 items left", itemsLeftLine(listOf(item, item, ticked), true))
+        assertEquals("Estimated total · 1 item left", itemsLeftLine(listOf(item, ticked), true))
+        assertEquals("Estimated total · all ticked off", itemsLeftLine(listOf(ticked), true))
+        assertEquals("All ticked off", itemsLeftLine(listOf(ticked), false))
+    }
 }

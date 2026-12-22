@@ -152,6 +152,9 @@ class ShopScreenshotTest {
             )
         },
         ShopShot("list-content") { ShopContent(listContent(), ShopCallbacks()) },
+        ShopShot("list-all-ticked") {
+            ShopContent(listContent(checkedIds = listItems.map { it.id }.toSet()), ShopCallbacks())
+        },
         ShopShot("list-offline") {
             ShopContent(
                 listContent(

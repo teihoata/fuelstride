@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,14 @@ class ShopSemanticsTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, -1f))
         composeRule.onNode(hasContentDescription("\$86.40", substring = true))
             .assert(hasContentDescription("Estimate from your prices", substring = true))
+    }
+
+    @Test
+    fun `with everything ticked the total reads nothing left to buy`() {
+        show(sampleItem(checked = true))
+
+        composeRule.onNode(hasContentDescription("\$0.00", substring = true)).assertExists()
+        composeRule.onNodeWithText("Estimated total · all ticked off").assertExists()
     }
 
     @Test

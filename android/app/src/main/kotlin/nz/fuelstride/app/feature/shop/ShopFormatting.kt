@@ -195,6 +195,28 @@ fun estimateSummary(estimates: List<PriceEstimate>): String {
     return listOfNotNull("Estimate from $sources", date).joinToString(", ")
 }
 
+/**
+ * The estimate for what is still to buy: the list's total less the estimates of the ticked items,
+ * and nothing once every item is ticked. Matches the iOS app.
+ */
+fun stillToBuyCents(estimate: GroceryListEstimateResponse, items: List<GroceryItem>): Long {
+    if (items.all { it.checked }) return 0L
+    val ticked = items.filter { it.checked }.map { it.id }.toSet()
+    val inTrolley = estimate.items.filter { it.itemId in ticked }.sumOf { it.estimate.cents }
+    return (estimate.totalCents - inTrolley).coerceAtLeast(0L)
+}
+
+/** The line under the list total. */
+fun itemsLeftLine(items: List<GroceryItem>, hasEstimate: Boolean): String {
+    val left = items.count { !it.checked }
+    val count = when (left) {
+        0 -> "all ticked off"
+        1 -> "1 item left"
+        else -> "$left items left"
+    }
+    return if (hasEstimate) "Estimated total · $count" else count.replaceFirstChar { it.uppercaseChar() }
+}
+
 /** Label for a unit price basis. */
 fun unitPriceBasisLabel(basis: UnitPriceBasis): String = when (basis) {
     UnitPriceBasis.KG -> "kg"
