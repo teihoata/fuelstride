@@ -1,6 +1,15 @@
-import { argbFromHex, hexFromArgb, Hct, SchemeTonalSpot } from '@material/material-color-utilities';
+import { argbFromHex, hexFromArgb, Hct, SchemeFidelity } from '@material/material-color-utilities';
 
-import { SEED_COLOURS, SEED_NAMES, type ColorRole, type SeedName } from './tokens.js';
+import {
+  FIXED_SEEDS,
+  GENERATED_SEED_NAMES,
+  INK,
+  PAPER,
+  resolveSeed,
+  SEED_COLOURS,
+  type ColorRole,
+  type GeneratedSeedName,
+} from './tokens.js';
 
 /** A Material 3 colour scheme as six-digit uppercase hex values, keyed by role. */
 export type ColorSchemeHex = Record<ColorRole, string>;
@@ -10,7 +19,7 @@ export interface SchemePair {
   readonly dark: ColorSchemeHex;
 }
 
-export type SchemesBySeed = Record<SeedName, SchemePair>;
+export type SchemesBySeed = Record<GeneratedSeedName, SchemePair>;
 
 export interface ContrastPair {
   readonly foreground: ColorRole;
@@ -55,56 +64,51 @@ function formatHex(argb: number): string {
 }
 
 /**
- * Builds the Material 3 light or dark scheme for one seed with the standard Tonal Spot variant
- * (the Material You default on Android 12 and 13) and standard contrast level 0.
+ * Builds the Material 3 light or dark scheme for one Stride seed.
+ *
+ * Each energy family is generated from its own seed with the Fidelity variant and assembled into
+ * one scheme: Stride drives `primary`, Dusk drives `secondary` and Fuel drives `tertiary`. The
+ * families are the Fidelity primary family of their own seed, so the container carries the seed
+ * itself, not a greyed tonal cousin. Surfaces come from the ink or warm paper palette in §1.2.
  */
 export function buildScheme(seedHex: string, dark: boolean): ColorSchemeHex {
-  const dynamicScheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(seedHex)), dark, 0);
+  const stride = new SchemeFidelity(Hct.fromInt(argbFromHex(seedHex)), dark, 0);
+  const dusk = new SchemeFidelity(Hct.fromInt(argbFromHex(FIXED_SEEDS.dusk)), dark, 0);
+  const fuel = new SchemeFidelity(Hct.fromInt(argbFromHex(FIXED_SEEDS.fuel)), dark, 0);
+  const surfaces = dark ? INK : PAPER;
   return {
-    primary: formatHex(dynamicScheme.primary),
-    onPrimary: formatHex(dynamicScheme.onPrimary),
-    primaryContainer: formatHex(dynamicScheme.primaryContainer),
-    onPrimaryContainer: formatHex(dynamicScheme.onPrimaryContainer),
-    secondary: formatHex(dynamicScheme.secondary),
-    onSecondary: formatHex(dynamicScheme.onSecondary),
-    secondaryContainer: formatHex(dynamicScheme.secondaryContainer),
-    onSecondaryContainer: formatHex(dynamicScheme.onSecondaryContainer),
-    tertiary: formatHex(dynamicScheme.tertiary),
-    onTertiary: formatHex(dynamicScheme.onTertiary),
-    tertiaryContainer: formatHex(dynamicScheme.tertiaryContainer),
-    onTertiaryContainer: formatHex(dynamicScheme.onTertiaryContainer),
-    error: formatHex(dynamicScheme.error),
-    onError: formatHex(dynamicScheme.onError),
-    errorContainer: formatHex(dynamicScheme.errorContainer),
-    onErrorContainer: formatHex(dynamicScheme.onErrorContainer),
-    surface: formatHex(dynamicScheme.surface),
-    onSurface: formatHex(dynamicScheme.onSurface),
-    onSurfaceVariant: formatHex(dynamicScheme.onSurfaceVariant),
-    surfaceContainerLowest: formatHex(dynamicScheme.surfaceContainerLowest),
-    surfaceContainerLow: formatHex(dynamicScheme.surfaceContainerLow),
-    surfaceContainer: formatHex(dynamicScheme.surfaceContainer),
-    surfaceContainerHigh: formatHex(dynamicScheme.surfaceContainerHigh),
-    surfaceContainerHighest: formatHex(dynamicScheme.surfaceContainerHighest),
-    outline: formatHex(dynamicScheme.outline),
-    outlineVariant: formatHex(dynamicScheme.outlineVariant),
-    scrim: formatHex(dynamicScheme.scrim),
-    inverseSurface: formatHex(dynamicScheme.inverseSurface),
-    inverseOnSurface: formatHex(dynamicScheme.inverseOnSurface),
+    primary: formatHex(stride.primary),
+    onPrimary: formatHex(stride.onPrimary),
+    primaryContainer: formatHex(stride.primaryContainer),
+    onPrimaryContainer: formatHex(stride.onPrimaryContainer),
+    secondary: formatHex(dusk.primary),
+    onSecondary: formatHex(dusk.onPrimary),
+    secondaryContainer: formatHex(dusk.primaryContainer),
+    onSecondaryContainer: formatHex(dusk.onPrimaryContainer),
+    tertiary: formatHex(fuel.primary),
+    onTertiary: formatHex(fuel.onPrimary),
+    tertiaryContainer: formatHex(fuel.primaryContainer),
+    onTertiaryContainer: formatHex(fuel.onPrimaryContainer),
+    error: formatHex(stride.error),
+    onError: formatHex(stride.onError),
+    errorContainer: formatHex(stride.errorContainer),
+    onErrorContainer: formatHex(stride.onErrorContainer),
+    ...surfaces,
   };
 }
 
-/** Builds light and dark schemes for every seed, in `SEED_NAMES` order. */
+/** Builds light and dark schemes for every generated seed, in version 1 display order. */
 export function buildSchemes(): SchemesBySeed {
-  const entries = SEED_NAMES.map(
-    (seed) =>
-      [
-        seed,
-        {
-          light: buildScheme(SEED_COLOURS[seed], false),
-          dark: buildScheme(SEED_COLOURS[seed], true),
-        },
-      ] as const,
-  );
+  const entries = GENERATED_SEED_NAMES.map((seed) => {
+    const colour = SEED_COLOURS[resolveSeed(seed)];
+    return [
+      seed,
+      {
+        light: buildScheme(colour, false),
+        dark: buildScheme(colour, true),
+      },
+    ] as const;
+  });
   return Object.fromEntries(entries) as SchemesBySeed;
 }
 
@@ -136,4 +140,27 @@ export function contrastRatio(first: string, second: string): number {
   const lighter = Math.max(relativeLuminance(first), relativeLuminance(second));
   const darker = Math.min(relativeLuminance(first), relativeLuminance(second));
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Composites a translucent overlay colour over an opaque base colour, in sRGB. */
+export function compositeHex(overlay: string, opacity: number, base: string): string {
+  if (opacity < 0 || opacity > 1) {
+    throw new Error(`Expected an opacity from 0 to 1, got ${String(opacity)}`);
+  }
+  const top = parseHex(overlay);
+  const bottom = parseHex(base);
+  const channel = (over: number, under: number): string =>
+    Math.round(over * opacity + under * (1 - opacity))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  return `#${channel(top.red, bottom.red)}${channel(top.green, bottom.green)}${channel(top.blue, bottom.blue)}`;
+}
+
+/** Circular hue distance in degrees between two hex colours in HCT. */
+export function hueDistance(first: string, second: string): number {
+  const a = Hct.fromInt(argbFromHex(first)).hue;
+  const b = Hct.fromInt(argbFromHex(second)).hue;
+  const difference = Math.abs(a - b) % 360;
+  return difference > 180 ? 360 - difference : difference;
 }

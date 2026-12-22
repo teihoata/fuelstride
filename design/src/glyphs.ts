@@ -1,0 +1,109 @@
+/**
+ * Fuelstride's custom tab glyphs and app mark, from `docs/DESIGN_LANGUAGE.md` §7.
+ *
+ * Every glyph is drawn on a 24-unit grid as two SVG path strings: `outline` is a centre-line
+ * drawn with 2-unit rounded strokes, and `filled` is the solid form. Path data uses absolute
+ * M/L/C/Q/Z commands only so both platform generators can turn it into native paths.
+ */
+export const GLYPH_NAMES = ['today', 'train', 'fuel', 'shop', 'coach', 'appMark'] as const;
+
+export type GlyphName = (typeof GLYPH_NAMES)[number];
+
+export interface GlyphToken {
+  readonly name: GlyphName;
+  readonly label: string;
+  /** 2-unit rounded stroke centre-lines on a 24x24 grid. */
+  readonly outline: readonly string[];
+  /** Solid silhouette paths on the same 24x24 grid. */
+  readonly filled: readonly string[];
+}
+
+const TODAY_OUTLINE = [
+  'M3.5 19 L20.5 19',
+  'M5.8 19 C5.8 15.58 8.58 12.8 12 12.8 C15.42 12.8 18.2 15.58 18.2 19',
+  'M12 4.2 L12 8',
+  'M6.1 6.6 L8.6 9.1',
+  'M17.9 6.6 L15.4 9.1',
+] as const;
+
+const TODAY_FILLED = [
+  'M5.8 19 C5.8 15.58 8.58 12.8 12 12.8 C15.42 12.8 18.2 15.58 18.2 19 Z',
+  'M4 18 L20 18 C20.55 18 21 18.45 21 19 C21 19.55 20.55 20 20 20 L4 20 C3.45 20 3 19.55 3 19 C3 18.45 3.45 18 4 18 Z',
+  'M10.90 4.20 L10.90 8.00 C10.90 9.47 13.10 9.47 13.10 8.00 L13.10 4.20 C13.10 2.73 10.90 2.73 10.90 4.20 Z',
+  'M5.32 7.38 L7.82 9.88 C8.86 10.91 10.41 9.36 9.38 8.32 L6.88 5.82 C5.84 4.79 4.29 6.34 5.32 7.38 Z',
+  'M17.12 5.82 L14.62 8.32 C13.59 9.36 15.14 10.91 16.18 9.88 L18.68 7.38 C19.71 6.34 18.16 4.79 17.12 5.82 Z',
+] as const;
+
+const TRAIN_OUTLINE = ['M5.6 6.8 L10.8 12 L5.6 17.2', 'M13.2 6.8 L18.4 12 L13.2 17.2'] as const;
+
+const TRAIN_FILLED = [
+  'M4.26 8.14 L9.46 13.34 C11.25 15.13 13.93 12.45 12.14 10.66 L6.94 5.46 C5.15 3.67 2.47 6.35 4.26 8.14 Z',
+  'M9.46 10.66 L4.26 15.86 C2.47 17.65 5.15 20.33 6.94 18.54 L12.14 13.34 C13.93 11.55 11.25 8.87 9.46 10.66 Z',
+  'M11.86 8.14 L17.06 13.34 C18.85 15.13 21.53 12.45 19.74 10.66 L14.54 5.46 C12.75 3.67 10.07 6.35 11.86 8.14 Z',
+  'M17.06 10.66 L11.86 15.86 C10.07 17.65 12.75 20.33 14.54 18.54 L19.74 13.34 C21.53 11.55 18.85 8.87 17.06 10.66 Z',
+] as const;
+
+const FLAME_OUTER =
+  'M12.8 2.6 C12.7 4.8 11.1 6 9.7 7.3 C8.9 8 8.3 8.7 7.8 9.5 ' +
+  'C7.1 8.9 6.5 8 6.2 6.9 C4.7 9.2 4.6 12.4 6.0 14.9 C7.4 17.5 10.0 19.4 12.9 19.7 ' +
+  'C16.3 20.0 19.3 17.4 19.6 14 C19.8 11.7 18.7 9.5 17.0 8 ' +
+  'C15.7 6.8 14.4 5.3 14.0 3.6 C13.9 3.2 13.5 2.8 12.8 2.6 Z';
+
+const FLAME_INNER =
+  'M12.5 12.2 C11.2 13.4 10.5 14.8 11.0 16.2 C11.5 17.4 13.0 17.5 13.6 16.3 ' +
+  'C14.2 15.0 13.7 13.6 12.5 12.2 Z';
+
+const SHOP_OUTLINE = [
+  'M4.5 9.5 L19.5 9.5 L17.5 19.5 L6.5 19.5 Z',
+  'M8 9.5 C8 6.4 9.7 4.8 12 4.8 C14.3 4.8 16 6.4 16 9.5',
+  'M10 13 L10 16.5',
+  'M14 13 L14 16.5',
+] as const;
+
+const SHOP_FILLED = [
+  'M5.2 9.5 L18.8 9.5 C19.6 9.5 20.1 10.3 19.9 11.1 L18.4 18.6 C18.2 19.5 17.5 20.2 16.5 20.2 L7.5 20.2 C6.5 20.2 5.8 19.5 5.6 18.6 L4.1 11.1 C3.9 10.3 4.4 9.5 5.2 9.5 Z',
+  'M7 10 C7 6.3 9.0 3.8 12 3.8 C15 3.8 17 6.3 17 10 L15 10 C15 7.2 13.7 5.8 12 5.8 C10.3 5.8 9 7.2 9 10 Z',
+] as const;
+
+const SPARK =
+  'M12 3.5 C12.8 8.2 15.8 11.2 20.5 12 C15.8 12.8 12.8 15.8 12 20.5 ' +
+  'C11.2 15.8 8.2 12.8 3.5 12 C8.2 11.2 11.2 8.2 12 3.5 Z';
+
+export const GLYPHS = {
+  today: {
+    name: 'today',
+    label: 'Today',
+    outline: TODAY_OUTLINE,
+    filled: TODAY_FILLED,
+  },
+  train: {
+    name: 'train',
+    label: 'Train',
+    outline: TRAIN_OUTLINE,
+    filled: TRAIN_FILLED,
+  },
+  fuel: {
+    name: 'fuel',
+    label: 'Fuel',
+    outline: [FLAME_OUTER, FLAME_INNER],
+    filled: [FLAME_OUTER],
+  },
+  shop: {
+    name: 'shop',
+    label: 'Shop',
+    outline: SHOP_OUTLINE,
+    filled: SHOP_FILLED,
+  },
+  coach: {
+    name: 'coach',
+    label: 'Coach',
+    outline: [SPARK],
+    filled: [SPARK],
+  },
+  appMark: {
+    name: 'appMark',
+    label: 'App mark',
+    outline: TRAIN_OUTLINE,
+    filled: TRAIN_FILLED,
+  },
+} as const satisfies Record<GlyphName, GlyphToken>;

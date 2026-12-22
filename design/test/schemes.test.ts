@@ -3,9 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
   buildScheme,
   buildSchemes,
+  compositeHex,
   contrastRatio,
   DATA_COLOURS,
+  FIELDS,
+  FIELD_NAMES,
+  FIELD_SCRIM,
+  FIXED_SEEDS,
+  GENERATED_SEED_NAMES,
   GRAPHIC_CONTRAST_PAIRS,
+  hueDistance,
   relativeLuminance,
   ROLE_NAMES,
   SEED_COLOURS,
@@ -37,11 +44,39 @@ describe('buildScheme', () => {
     expect(buildSchemes().brand.light).toEqual(buildScheme(SEED_COLOURS.brand, false));
   });
 
-  it('gives each seed its own scheme', () => {
+  it('uses ink dark surfaces and warm paper light surfaces', () => {
     const schemes = buildSchemes();
+    expect(schemes.brand.light.surface).toBe('#FBF6EE');
+    expect(schemes.brand.light.surfaceContainerHighest).toBe('#EDE6DA');
+    expect(schemes.brand.dark.surface).toBe('#0A0F0D');
+    expect(schemes.brand.dark.surfaceContainerHighest).toBe('#1C2420');
+  });
+
+  it('gives each seed its own primary family and keeps aliases mapped', () => {
+    const schemes = buildSchemes();
+    expect(Object.keys(schemes)).toEqual([...GENERATED_SEED_NAMES]);
     const primaries = SEED_NAMES.map((seed) => schemes[seed].light.primary);
     expect(new Set(primaries).size).toBe(SEED_NAMES.length);
-    expect(schemes).toHaveProperty('gold.dark.inverseOnSurface');
+    expect(schemes.ember.light).toEqual(schemes.gold.light);
+    expect(schemes.ember.dark).toEqual(schemes.gold.dark);
+    expect(schemes.brand.light.primaryContainer).toBe(SEED_COLOURS.brand);
+    expect(schemes.brand.light.secondaryContainer).toBe(FIXED_SEEDS.dusk);
+    expect(schemes.brand.light.tertiaryContainer).toBe(FIXED_SEEDS.fuel);
+  });
+
+  it('keeps primary, secondary and tertiary recognisably close to their seeds', () => {
+    const schemes = buildSchemes();
+    for (const seed of SEED_NAMES) {
+      for (const mode of ['light', 'dark'] as const) {
+        const scheme = schemes[seed][mode];
+        expect(hueDistance(scheme.primary, SEED_COLOURS[seed])).toBeLessThan(8);
+        expect(hueDistance(scheme.primaryContainer, SEED_COLOURS[seed])).toBeLessThan(8);
+        expect(hueDistance(scheme.secondary, FIXED_SEEDS.dusk)).toBeLessThan(8);
+        expect(hueDistance(scheme.secondaryContainer, FIXED_SEEDS.dusk)).toBeLessThan(8);
+        expect(hueDistance(scheme.tertiary, FIXED_SEEDS.fuel)).toBeLessThan(8);
+        expect(hueDistance(scheme.tertiaryContainer, FIXED_SEEDS.fuel)).toBeLessThan(8);
+      }
+    }
   });
 });
 
@@ -54,9 +89,19 @@ describe('contrast helpers', () => {
     expect(contrastRatio('#1F8A70', '#1F8A70')).toBeCloseTo(1, 5);
   });
 
-  it('rejects malformed hex colours', () => {
+  it('composites a scrim over a colour', () => {
+    expect(compositeHex('#000000', 0, '#FFFFFF')).toBe('#FFFFFF');
+    expect(compositeHex('#000000', 1, '#FFFFFF')).toBe('#000000');
+    expect(compositeHex('#000000', 0.5, '#FFFFFF')).toBe('#808080');
+  });
+
+  it('rejects malformed hex colours and opacities', () => {
     expect(() => relativeLuminance('#12345')).toThrow(/six-digit hex/);
     expect(() => contrastRatio('1F8A70', '#FFFFFF')).toThrow(/six-digit hex/);
+    expect(() => compositeHex('#000000', 1.5, '#FFFFFF')).toThrow(/opacity/);
+    expect(() => compositeHex('#000000', -0.1, '#FFFFFF')).toThrow(/opacity/);
+    expect(hueDistance('#6C4DF4', '#FF6B2C')).toBeLessThan(120);
+    expect(hueDistance('#FF6B2C', '#6C4DF4')).toBeLessThan(120);
   });
 });
 
@@ -65,7 +110,7 @@ describe('generated schemes', () => {
   const failures: string[] = [];
 
   function check(
-    seed: (typeof SEED_NAMES)[number],
+    seed: (typeof GENERATED_SEED_NAMES)[number],
     mode: 'light' | 'dark',
     foreground: string,
     background: string,
@@ -79,7 +124,7 @@ describe('generated schemes', () => {
     }
   }
 
-  for (const seed of SEED_NAMES) {
+  for (const seed of GENERATED_SEED_NAMES) {
     for (const mode of ['light', 'dark'] as const) {
       const scheme = schemes[seed][mode];
       for (const pair of TEXT_CONTRAST_PAIRS) {
@@ -92,6 +137,7 @@ describe('generated schemes', () => {
         ...Object.values(DATA_COLOURS.heartRateZones),
         ...Object.values(DATA_COLOURS.sleepStages),
         ...Object.values(DATA_COLOURS.macros),
+        ...Object.values(DATA_COLOURS.aisles),
       ]) {
         for (const surface of SURFACE_ROLES) {
           check(seed, mode, token[mode], scheme[surface], 3);
@@ -104,5 +150,28 @@ describe('generated schemes', () => {
     expect(failures).toEqual([]);
     expect(TEXT_CONTRAST_PAIRS.length).toBeGreaterThanOrEqual(21);
     expect(GRAPHIC_CONTRAST_PAIRS.length).toBeGreaterThanOrEqual(30);
+  });
+
+  it('keeps onField at 4.5:1 on every field lightest colour under its scrim', () => {
+    const fieldFailures: string[] = [];
+    for (const name of FIELD_NAMES) {
+      const field = FIELDS[name];
+      for (const mode of ['light', 'dark'] as const) {
+        const lightest = [...field[mode]].sort(
+          (first, second) => relativeLuminance(second) - relativeLuminance(first),
+        )[0];
+        if (lightest === undefined) {
+          throw new Error(`Field ${name} has no ${mode} colours`);
+        }
+        const withScrim = compositeHex(FIELD_SCRIM.color, FIELD_SCRIM.opacity, lightest);
+        const ratio = contrastRatio(field.onField, withScrim);
+        if (ratio < 4.5) {
+          fieldFailures.push(
+            `${name} ${mode}: ${field.onField} on ${withScrim} is ${ratio.toFixed(2)}:1`,
+          );
+        }
+      }
+    }
+    expect(fieldFailures).toEqual([]);
   });
 });
