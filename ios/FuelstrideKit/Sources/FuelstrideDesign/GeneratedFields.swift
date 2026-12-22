@@ -12,29 +12,36 @@ extension GeneratedTokens {
     public struct FieldScrim: Sendable, Equatable {
         public let color: UInt32
         public let opacity: Double
+        public let topOpacity: Double
+        public let bottomOpacity: Double
     }
 
     public enum Fields {
         public static let stride = FieldToken(
-            light: [0xFF005E47, 0xFF00A87A, 0xFF00C48C, 0xFF9EE85A],
-            dark: [0xFF003D2E, 0xFF007A5C, 0xFF00C48C, 0xFFB7F26B],
+            light: [0xFF004D3A, 0xFF007A5C, 0xFF00C48C, 0xFFC6F56B],
+            dark: [0xFF003326, 0xFF005A44, 0xFF00C48C, 0xFFB7F26B],
             onField: 0xFFFFFFFF
         )
         public static let fuel = FieldToken(
-            light: [0xFF7A1600, 0xFFD93400, 0xFFFF6B2C, 0xFFFFC44D],
-            dark: [0xFF4D0D00, 0xFFA82400, 0xFFFF6B2C, 0xFFFFCF66],
+            light: [0xFF5C1200, 0xFF9A2B00, 0xFFFF6B2C, 0xFFFFD166],
+            dark: [0xFF3D0B00, 0xFF801F00, 0xFFFF6B2C, 0xFFFFD166],
             onField: 0xFFFFFFFF
         )
         public static let dusk = FieldToken(
-            light: [0xFF1D1670, 0xFF3925B8, 0xFF6C4DF4, 0xFFE86AA6],
-            dark: [0xFF100B47, 0xFF2A1A8C, 0xFF6C4DF4, 0xFFF07DB5],
+            light: [0xFF17105A, 0xFF3523A8, 0xFF6C4DF4, 0xFFF28AB5],
+            dark: [0xFF100A3D, 0xFF2B1B8A, 0xFF6C4DF4, 0xFFF07DB5],
             onField: 0xFFFFFFFF
         )
         public static let dawn = FieldToken(
-            light: [0xFF007F5F, 0xFF58B96A, 0xFFFFB24D, 0xFFFF6B2C],
-            dark: [0xFF004D39, 0xFF2E8A63, 0xFFFF8A3D, 0xFFFF5A1F],
+            light: [0xFF004D3A, 0xFF007A5C, 0xFFFFA53D, 0xFFFF6B2C],
+            dark: [0xFF003326, 0xFF005A44, 0xFFFF9F2E, 0xFFFF6B2C],
             onField: 0xFFFFFFFF
         )
-        public static let scrim = FieldScrim(color: 0xFF000000, opacity: 0.55)
+        public static let scrim = FieldScrim(
+            color: 0xFF000000,
+            opacity: 0.35,
+            topOpacity: 0,
+            bottomOpacity: 0.35
+        )
     }
 }

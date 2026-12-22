@@ -168,34 +168,44 @@ export interface FieldToken {
 }
 
 /**
- * Field stops tuned for vividness while keeping `onField` at 4.5:1 against the lightest stop
- * under the scrim (`docs/DESIGN_LANGUAGE.md` §1.3 and §10).
+ * Field stops in order deep, mid, vivid and highlight, from `docs/DESIGN_LANGUAGE.md` §1.3.
+ * `onField` measures 4.5:1 against deep and mid with no scrim, and 3:1 against vivid under the
+ * scrim. The highlight is a small top-trailing lick and never carries text.
  */
 export const FIELDS = {
   stride: {
-    light: ['#005E47', '#00A87A', '#00C48C', '#9EE85A'],
-    dark: ['#003D2E', '#007A5C', '#00C48C', '#B7F26B'],
+    light: ['#004D3A', '#007A5C', '#00C48C', '#C6F56B'],
+    dark: ['#003326', '#005A44', '#00C48C', '#B7F26B'],
     onField: FIELD_ON,
   },
   fuel: {
-    light: ['#7A1600', '#D93400', '#FF6B2C', '#FFC44D'],
-    dark: ['#4D0D00', '#A82400', '#FF6B2C', '#FFCF66'],
+    light: ['#5C1200', '#9A2B00', '#FF6B2C', '#FFD166'],
+    dark: ['#3D0B00', '#801F00', '#FF6B2C', '#FFD166'],
     onField: FIELD_ON,
   },
   dusk: {
-    light: ['#1D1670', '#3925B8', '#6C4DF4', '#E86AA6'],
-    dark: ['#100B47', '#2A1A8C', '#6C4DF4', '#F07DB5'],
+    light: ['#17105A', '#3523A8', '#6C4DF4', '#F28AB5'],
+    dark: ['#100A3D', '#2B1B8A', '#6C4DF4', '#F07DB5'],
     onField: FIELD_ON,
   },
   dawn: {
-    light: ['#007F5F', '#58B96A', '#FFB24D', '#FF6B2C'],
-    dark: ['#004D39', '#2E8A63', '#FF8A3D', '#FF5A1F'],
+    light: ['#004D3A', '#007A5C', '#FFA53D', '#FF6B2C'],
+    dark: ['#003326', '#005A44', '#FF9F2E', '#FF6B2C'],
     onField: FIELD_ON,
   },
 } as const satisfies Record<FieldName, FieldToken>;
 
-/** The scrim laid under text on an energy field, so white text always measures 4.5:1. */
-export const FIELD_SCRIM = { color: '#000000', opacity: 0.55 } as const;
+/**
+ * The smooth vertical scrim behind large text on an energy field, from `docs/DESIGN_LANGUAGE.md`
+ * §1.3: black from `topOpacity` at the top of the text block to `bottomOpacity` (at most 0.35) at
+ * its bottom. `opacity` is kept as the version 1 name for the bottom stop.
+ */
+export const FIELD_SCRIM = {
+  color: '#000000',
+  opacity: 0.35,
+  topOpacity: 0,
+  bottomOpacity: 0.35,
+} as const;
 
 /** Corner radii in dp/pt, from `docs/DESIGN_LANGUAGE.md` §3. */
 export const SHAPE = {

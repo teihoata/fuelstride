@@ -199,7 +199,12 @@ function renderKotlinFields(): string[] {
     '    public data class FieldToken(public val light: List<Long>, public val dark: List<Long>, public val onField: Long)',
   );
   lines.push('');
-  lines.push('    public data class FieldScrim(public val color: Long, public val opacity: Float)');
+  lines.push('    public data class FieldScrim(');
+  lines.push('        public val color: Long,');
+  lines.push('        public val opacity: Float,');
+  lines.push('        public val topOpacity: Float,');
+  lines.push('        public val bottomOpacity: Float');
+  lines.push('    )');
   lines.push('');
   lines.push('    public object Fields {');
   FIELD_NAMES.forEach((fieldName) => {
@@ -210,9 +215,12 @@ function renderKotlinFields(): string[] {
     lines.push(`            onField = ${kotlinArgb(field.onField)}`);
     lines.push('        )');
   });
-  lines.push(
-    `        public val scrim: FieldScrim = FieldScrim(color = ${kotlinArgb(FIELD_SCRIM.color)}, opacity = ${kotlinFloat(FIELD_SCRIM.opacity)})`,
-  );
+  lines.push('        public val scrim: FieldScrim = FieldScrim(');
+  lines.push(`            color = ${kotlinArgb(FIELD_SCRIM.color)},`);
+  lines.push(`            opacity = ${kotlinFloat(FIELD_SCRIM.opacity)},`);
+  lines.push(`            topOpacity = ${kotlinFloat(FIELD_SCRIM.topOpacity)},`);
+  lines.push(`            bottomOpacity = ${kotlinFloat(FIELD_SCRIM.bottomOpacity)}`);
+  lines.push('        )');
   lines.push('    }');
   lines.push('');
   return lines;
@@ -618,6 +626,8 @@ function renderSwiftFields(): string {
     '    public struct FieldScrim: Sendable, Equatable {',
     '        public let color: UInt32',
     '        public let opacity: Double',
+    '        public let topOpacity: Double',
+    '        public let bottomOpacity: Double',
     '    }',
     '',
     '    public enum Fields {',
@@ -630,9 +640,12 @@ function renderSwiftFields(): string {
     lines.push(`            onField: ${swiftArgb(field.onField)}`);
     lines.push('        )');
   });
-  lines.push(
-    `        public static let scrim = FieldScrim(color: ${swiftArgb(FIELD_SCRIM.color)}, opacity: ${formatNumber(FIELD_SCRIM.opacity)})`,
-  );
+  lines.push('        public static let scrim = FieldScrim(');
+  lines.push(`            color: ${swiftArgb(FIELD_SCRIM.color)},`);
+  lines.push(`            opacity: ${formatNumber(FIELD_SCRIM.opacity)},`);
+  lines.push(`            topOpacity: ${formatNumber(FIELD_SCRIM.topOpacity)},`);
+  lines.push(`            bottomOpacity: ${formatNumber(FIELD_SCRIM.bottomOpacity)}`);
+  lines.push('        )');
   lines.push('    }');
   lines.push('}');
   lines.push('');

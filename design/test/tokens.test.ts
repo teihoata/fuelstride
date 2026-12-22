@@ -177,8 +177,10 @@ describe('energy fields', () => {
       }
     }
     expect(FIELD_SCRIM.color).toBe('#000000');
-    expect(FIELD_SCRIM.opacity).toBeGreaterThan(0);
-    expect(FIELD_SCRIM.opacity).toBeLessThan(1);
+    expect(FIELD_SCRIM.topOpacity).toBe(0);
+    expect(FIELD_SCRIM.bottomOpacity).toBeGreaterThan(0);
+    expect(FIELD_SCRIM.bottomOpacity).toBeLessThanOrEqual(0.35);
+    expect(FIELD_SCRIM.opacity).toBe(FIELD_SCRIM.bottomOpacity);
   });
 });
 

@@ -235,30 +235,40 @@ public object GeneratedTokens {
 
     public data class FieldToken(public val light: List<Long>, public val dark: List<Long>, public val onField: Long)
 
-    public data class FieldScrim(public val color: Long, public val opacity: Float)
+    public data class FieldScrim(
+        public val color: Long,
+        public val opacity: Float,
+        public val topOpacity: Float,
+        public val bottomOpacity: Float
+    )
 
     public object Fields {
         public val stride: FieldToken = FieldToken(
-            light = listOf(0xFF005E47L, 0xFF00A87AL, 0xFF00C48CL, 0xFF9EE85AL),
-            dark = listOf(0xFF003D2EL, 0xFF007A5CL, 0xFF00C48CL, 0xFFB7F26BL),
+            light = listOf(0xFF004D3AL, 0xFF007A5CL, 0xFF00C48CL, 0xFFC6F56BL),
+            dark = listOf(0xFF003326L, 0xFF005A44L, 0xFF00C48CL, 0xFFB7F26BL),
             onField = 0xFFFFFFFFL
         )
         public val fuel: FieldToken = FieldToken(
-            light = listOf(0xFF7A1600L, 0xFFD93400L, 0xFFFF6B2CL, 0xFFFFC44DL),
-            dark = listOf(0xFF4D0D00L, 0xFFA82400L, 0xFFFF6B2CL, 0xFFFFCF66L),
+            light = listOf(0xFF5C1200L, 0xFF9A2B00L, 0xFFFF6B2CL, 0xFFFFD166L),
+            dark = listOf(0xFF3D0B00L, 0xFF801F00L, 0xFFFF6B2CL, 0xFFFFD166L),
             onField = 0xFFFFFFFFL
         )
         public val dusk: FieldToken = FieldToken(
-            light = listOf(0xFF1D1670L, 0xFF3925B8L, 0xFF6C4DF4L, 0xFFE86AA6L),
-            dark = listOf(0xFF100B47L, 0xFF2A1A8CL, 0xFF6C4DF4L, 0xFFF07DB5L),
+            light = listOf(0xFF17105AL, 0xFF3523A8L, 0xFF6C4DF4L, 0xFFF28AB5L),
+            dark = listOf(0xFF100A3DL, 0xFF2B1B8AL, 0xFF6C4DF4L, 0xFFF07DB5L),
             onField = 0xFFFFFFFFL
         )
         public val dawn: FieldToken = FieldToken(
-            light = listOf(0xFF007F5FL, 0xFF58B96AL, 0xFFFFB24DL, 0xFFFF6B2CL),
-            dark = listOf(0xFF004D39L, 0xFF2E8A63L, 0xFFFF8A3DL, 0xFFFF5A1FL),
+            light = listOf(0xFF004D3AL, 0xFF007A5CL, 0xFFFFA53DL, 0xFFFF6B2CL),
+            dark = listOf(0xFF003326L, 0xFF005A44L, 0xFFFF9F2EL, 0xFFFF6B2CL),
             onField = 0xFFFFFFFFL
         )
-        public val scrim: FieldScrim = FieldScrim(color = 0xFF000000L, opacity = 0.55f)
+        public val scrim: FieldScrim = FieldScrim(
+            color = 0xFF000000L,
+            opacity = 0.35f,
+            topOpacity = 0f,
+            bottomOpacity = 0.35f
+        )
     }
 
     public data class Scallop(public val lobes: Int, public val depth: Float)

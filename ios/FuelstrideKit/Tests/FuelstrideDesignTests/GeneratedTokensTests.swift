@@ -41,7 +41,9 @@ import Testing
         #expect(GeneratedTokens.Motion.spatialBouncy.response == 0.3142)
         #expect(GeneratedTokens.Aisles.meatSeafood.light == 0xFFA9432A)
         #expect(GeneratedTokens.Fields.stride.onField == 0xFFFFFFFF)
-        #expect(GeneratedTokens.Fields.scrim.opacity == 0.55)
+        #expect(GeneratedTokens.Fields.scrim.opacity == 0.35)
+        #expect(GeneratedTokens.Fields.scrim.topOpacity == 0)
+        #expect(GeneratedTokens.Fields.scrim.bottomOpacity == 0.35)
         #expect(GeneratedTokens.Glyphs.all.count == 6)
         #expect(GeneratedTokens.Glyphs.appMark.id.label == "App mark")
     }

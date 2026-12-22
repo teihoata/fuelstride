@@ -152,23 +152,28 @@ describe('generated schemes', () => {
     expect(GRAPHIC_CONTRAST_PAIRS.length).toBeGreaterThanOrEqual(30);
   });
 
-  it('keeps onField at 4.5:1 on every field lightest colour under its scrim', () => {
+  it('keeps field text readable over deep, mid, vivid and puts no text on the highlight', () => {
     const fieldFailures: string[] = [];
     for (const name of FIELD_NAMES) {
       const field = FIELDS[name];
       for (const mode of ['light', 'dark'] as const) {
-        const lightest = [...field[mode]].sort(
-          (first, second) => relativeLuminance(second) - relativeLuminance(first),
-        )[0];
-        if (lightest === undefined) {
-          throw new Error(`Field ${name} has no ${mode} colours`);
-        }
-        const withScrim = compositeHex(FIELD_SCRIM.color, FIELD_SCRIM.opacity, lightest);
-        const ratio = contrastRatio(field.onField, withScrim);
-        if (ratio < 4.5) {
-          fieldFailures.push(
-            `${name} ${mode}: ${field.onField} on ${withScrim} is ${ratio.toFixed(2)}:1`,
-          );
+        const [deep, mid, vivid] = field[mode];
+        const pairs = [
+          ['deep', deep, 4.5],
+          ['mid', mid, 4.5],
+          [
+            'vivid with scrim',
+            compositeHex(FIELD_SCRIM.color, FIELD_SCRIM.bottomOpacity, vivid),
+            3,
+          ],
+        ] as const;
+        for (const [label, background, minimum] of pairs) {
+          const ratio = contrastRatio(field.onField, background);
+          if (ratio < minimum) {
+            fieldFailures.push(
+              `${name} ${mode} ${label}: ${field.onField} on ${background} is ${ratio.toFixed(2)}:1, needs ${String(minimum)}:1`,
+            );
+          }
         }
       }
     }

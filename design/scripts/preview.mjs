@@ -245,7 +245,7 @@ function renderFieldsSheet() {
   const margin = 56;
   const gap = 20;
   const panelWidth = (width - margin * 2 - 56 - gap * 3) / 4;
-  const panelHeight = 250;
+  const panelHeight = 270;
   const samples = {
     stride: 'Train. Then recover.',
     fuel: 'Hard day. Eat for it.',
@@ -253,10 +253,10 @@ function renderFieldsSheet() {
     dawn: 'Stride meets fuel.',
   };
   const methods = {
-    stride: 'deep green → lime',
-    fuel: 'deep orange → gold',
-    dusk: 'indigo → rose',
-    dawn: 'stride → fuel',
+    stride: 'deep green → electric green → lime lick',
+    fuel: 'deep red → ember → gold lick',
+    dusk: 'indigo → violet → rose lick',
+    dawn: 'deep green → warm middle → fuel',
   };
   const sectionHeight = 86 + panelHeight + 60;
   const height = margin + 92 + sectionHeight * 2 + 20;
@@ -302,7 +302,7 @@ function renderFieldsSheet() {
     );
     parts.push(
       text(
-        `onField ${FIELDS.stride.onField} on a ${Math.round(FIELD_SCRIM.opacity * 100)}% scrim`,
+        `onField ${FIELDS.stride.onField} · small text on deep + mid · smooth scrim 0 → ${Math.round(FIELD_SCRIM.bottomOpacity * 100)}%`,
         width - margin - 28,
         top + 40,
         `font-size="12" fill="${scheme.onSurfaceVariant}" text-anchor="end"`,
@@ -311,35 +311,44 @@ function renderFieldsSheet() {
 
     FIELD_NAMES.forEach((fieldName, index) => {
       const field = FIELDS[fieldName];
+      const [deep, mid, vivid, highlight] = field[mode];
       const x = margin + 28 + index * (panelWidth + gap);
       const y = top + 62;
-      const gradientId = `field-${mode}-${fieldName}`;
-      const stops = field[mode]
-        .map(
-          (colour, stopIndex) =>
-            `<stop offset="${(stopIndex / (field[mode].length - 1)).toFixed(3)}" stop-color="${colour}"/>`,
-        )
-        .join('');
+      const baseId = `field-base-${mode}-${fieldName}`;
+      const highlightId = `field-highlight-${mode}-${fieldName}`;
+      const scrimId = `field-scrim-${mode}-${fieldName}`;
       const clipId = `clip-${mode}-${fieldName}`;
       parts.push(
-        `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>` +
-          `<linearGradient id="scrim-${mode}-${fieldName}" x1="0" y1="0" x2="0" y2="1">` +
-          `<stop offset="0.42" stop-color="${FIELD_SCRIM.color}" stop-opacity="0"/>` +
-          `<stop offset="0.62" stop-color="${FIELD_SCRIM.color}" stop-opacity="${FIELD_SCRIM.opacity}"/>` +
-          `<stop offset="1" stop-color="${FIELD_SCRIM.color}" stop-opacity="${FIELD_SCRIM.opacity}"/></linearGradient>` +
+        `<defs>` +
+          `<linearGradient id="${baseId}" x1="0" y1="1" x2="1" y2="0">` +
+          `<stop offset="0" stop-color="${deep}"/>` +
+          `<stop offset="0.44" stop-color="${mid}"/>` +
+          `<stop offset="0.8" stop-color="${vivid}"/>` +
+          `<stop offset="1" stop-color="${vivid}"/>` +
+          '</linearGradient>' +
+          `<radialGradient id="${highlightId}" gradientUnits="userSpaceOnUse" cx="${x + panelWidth}" cy="${y}" r="${panelWidth * 0.5}">` +
+          `<stop offset="0" stop-color="${highlight}" stop-opacity="0.95"/>` +
+          `<stop offset="0.5" stop-color="${highlight}" stop-opacity="0.45"/>` +
+          `<stop offset="1" stop-color="${highlight}" stop-opacity="0"/>` +
+          '</radialGradient>' +
+          `<linearGradient id="${scrimId}" x1="0" y1="0" x2="0" y2="1">` +
+          `<stop offset="0" stop-color="${FIELD_SCRIM.color}" stop-opacity="${FIELD_SCRIM.topOpacity}"/>` +
+          `<stop offset="1" stop-color="${FIELD_SCRIM.color}" stop-opacity="${FIELD_SCRIM.bottomOpacity}"/>` +
+          '</linearGradient>' +
           `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${panelWidth}" height="${panelHeight}" rx="28"/></clipPath></defs>`,
       );
       parts.push(
         `<g clip-path="url(#${clipId})">` +
-          swatch(x, y, panelWidth, panelHeight, `url(#${gradientId})`) +
-          swatch(x, y, panelWidth, panelHeight, `url(#scrim-${mode}-${fieldName})`) +
+          swatch(x, y, panelWidth, panelHeight, `url(#${baseId})`) +
+          swatch(x, y, panelWidth, panelHeight, `url(#${highlightId})`) +
+          swatch(x, y + panelHeight * 0.38, panelWidth, panelHeight * 0.62, `url(#${scrimId})`) +
           '</g>',
       );
       parts.push(
         text(
           `FIELD.${fieldName.toUpperCase()}`,
           x + 20,
-          y + panelHeight - 62,
+          y + 30,
           `font-size="11" font-weight="700" letter-spacing="2" fill="${field.onField}"`,
         ),
       );
@@ -347,7 +356,7 @@ function renderFieldsSheet() {
         text(
           samples[fieldName],
           x + 20,
-          y + panelHeight - 28,
+          y + panelHeight - 26,
           `font-size="21" font-weight="800" fill="${field.onField}"`,
         ),
       );
@@ -551,67 +560,81 @@ function renderTypeSheet() {
     ),
   );
 
-  // Hero banner on the Stride field.
-  const field = FIELDS.stride;
+  // Hero banner on the Fuel field, where a hard day belongs.
+  const field = FIELDS.fuel;
+  const [deep, mid, vivid, highlight] = field.light;
+  const bannerX = margin;
+  const bannerWidth = width - margin * 2;
   const bannerY = 128;
-  const gradientId = 'type-hero-field';
-  const stops = field.light
-    .map((colour, index) => `<stop offset="${(index / 3).toFixed(3)}" stop-color="${colour}"/>`)
-    .join('');
+  const baseId = 'type-hero-base';
+  const highlightId = 'type-hero-highlight';
+  const scrimId = 'type-hero-scrim';
   parts.push(
-    `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>` +
-      `<clipPath id="type-hero-clip"><rect x="${margin}" y="${bannerY}" width="${width - margin * 2}" height="${heroHeight}" rx="40"/></clipPath></defs>`,
+    `<defs>` +
+      `<linearGradient id="${baseId}" x1="0" y1="1" x2="1" y2="0">` +
+      `<stop offset="0" stop-color="${deep}"/>` +
+      `<stop offset="0.44" stop-color="${mid}"/>` +
+      `<stop offset="0.8" stop-color="${vivid}"/>` +
+      `<stop offset="1" stop-color="${vivid}"/>` +
+      '</linearGradient>' +
+      `<radialGradient id="${highlightId}" gradientUnits="userSpaceOnUse" cx="${bannerX + bannerWidth}" cy="${bannerY}" r="${bannerWidth * 0.36}">` +
+      `<stop offset="0" stop-color="${highlight}" stop-opacity="0.95"/>` +
+      `<stop offset="0.5" stop-color="${highlight}" stop-opacity="0.45"/>` +
+      `<stop offset="1" stop-color="${highlight}" stop-opacity="0"/>` +
+      '</radialGradient>' +
+      `<linearGradient id="${scrimId}" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="${FIELD_SCRIM.color}" stop-opacity="${FIELD_SCRIM.topOpacity}"/>` +
+      `<stop offset="1" stop-color="${FIELD_SCRIM.color}" stop-opacity="${FIELD_SCRIM.bottomOpacity}"/>` +
+      '</linearGradient>' +
+      `<clipPath id="type-hero-clip"><rect x="${bannerX}" y="${bannerY}" width="${bannerWidth}" height="${heroHeight}" rx="40"/></clipPath></defs>`,
   );
   parts.push(
     `<g clip-path="url(#type-hero-clip)">` +
-      swatch(margin, bannerY, width - margin * 2, heroHeight, `url(#${gradientId})`) +
-      swatch(
-        margin,
-        bannerY + 100,
-        width - margin * 2,
-        heroHeight - 100,
-        '#000000',
-        0,
-        'opacity="0.18"',
-      ) +
+      swatch(bannerX, bannerY, bannerWidth, heroHeight, `url(#${baseId})`) +
+      swatch(bannerX, bannerY, bannerWidth, heroHeight, `url(#${highlightId})`) +
+      swatch(bannerX, bannerY, bannerWidth, heroHeight, `url(#${scrimId})`) +
       '</g>',
   );
   parts.push(
     text(
-      'TODAY · READINESS',
+      'TARGET · TODAY',
       margin + 36,
-      bannerY + 44,
+      bannerY + 48,
       `font-size="12" font-weight="700" letter-spacing="0.96" fill="${field.onField}"`,
     ),
   );
   parts.push(
     text(
-      '86',
+      '12,480',
       margin + 32,
-      bannerY + 168,
-      `font-size="116" font-weight="800" fill="${field.onField}"`,
+      bannerY + 178,
+      `font-size="96" font-weight="800" fill="${field.onField}"`,
     ),
   );
+  const heroWidth = [...'12,480'].reduce((sum, character) => {
+    if (character === ',') return sum + 96 * 0.32 * 1.1;
+    return sum + 96 * 0.7 * 1.1;
+  }, 0);
   parts.push(
     text(
-      'READINESS',
-      margin + 228,
-      bannerY + 162,
-      `font-size="18" font-weight="600" fill="${field.onField}"`,
+      'kJ',
+      margin + 32 + heroWidth + 12,
+      bannerY + 168,
+      `font-size="16" font-weight="600" fill="${field.onField}"`,
     ),
   );
   parts.push(
     text(
       'Hard day. Eat for it.',
       margin + 36,
-      bannerY + 244,
-      `font-size="38" font-weight="800" fill="${field.onField}"`,
+      bannerY + 254,
+      `font-size="40" font-weight="800" fill="${field.onField}"`,
     ),
   );
   parts.push(
     text(
       'hero 96/92 · 800 · expanded   +   titleMedium unit',
-      width - margin - 36,
+      bannerX + bannerWidth - 36,
       bannerY + heroHeight - 24,
       `font-size="12" fill="${field.onField}" text-anchor="end"`,
     ),

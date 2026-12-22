@@ -68,6 +68,8 @@ describe('renderGeneratedFiles', () => {
     expect(kotlin).toContain('public object Fields {');
     expect(kotlin).toContain('public val onField: Long');
     expect(kotlin).toContain('public val scrim: FieldScrim');
+    expect(kotlin).toContain('topOpacity = 0f');
+    expect(kotlin).toContain('bottomOpacity = 0.35f');
     expect(kotlin).toContain('public object Shape {');
     expect(kotlin).toContain('public val xl: Float = 40f');
     expect(kotlin).toContain('Scallop(lobes = 12, depth = 0.12f)');
@@ -129,6 +131,8 @@ describe('renderGeneratedFiles', () => {
     expect(swiftFields).toContain('public enum Fields {');
     expect(swiftFields).toContain('public static let stride = FieldToken(');
     expect(swiftFields).toContain('public static let scrim = FieldScrim(');
+    expect(swiftFields).toContain('topOpacity: 0,');
+    expect(swiftFields).toContain('bottomOpacity: 0.35');
     expect(swiftFields).toContain('0xFFFFFFFF');
 
     expect(swiftGlyphs).toContain('import Foundation');
