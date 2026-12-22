@@ -33,6 +33,16 @@ import Testing
         #expect(ShopToastStack.visibleNotice(repeated, status: nil) == repeated)
     }
 
+    @Test func aRepeatedNoticeDoesNotComeBackOnceTheListIsInSync() {
+        let shown = ShopPreviewSupport.listModel(
+            state: .content(ShopPreviewData.list, isStale: false),
+            pending: [ShopPreviewData.oatsID: true],
+            notice: ShopNotice(kind: .warning, title: "Saved on this phone", repeatsStatus: true)
+        )
+        shown.pendingCount = 0
+        #expect(shown.notice == nil)
+    }
+
     @Test func rowsKeepTheirActionNamesAndReadTheirPriceBasis() throws {
         let lines = model(ShopPreviewData.list).receiptSections.flatMap(\.lines)
         let oats = try #require(lines.first { $0.id == ShopPreviewData.oatsID })
