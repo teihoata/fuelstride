@@ -201,8 +201,9 @@ struct ChipLabel: View {
             } else if let symbol {
                 Icon(symbol, size: 16)
             }
-            Text(title, role: .labelLarge, colorRole: nil)
-                .foregroundStyle(foreground)
+            // The chip colours its own title; on a field, `Text` would otherwise force `onField`.
+            Text(title, role: .labelLarge)
+                .onFieldContent(false)
         }
         .foregroundStyle(foreground)
         .padding(.horizontal, GeneratedTokens.Spacing.md)

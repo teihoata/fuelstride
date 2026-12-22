@@ -52,7 +52,10 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
             .fuelstrideScheme(renderCase.mode.scheme)
             .dynamicTypeSize(renderCase.mode.dynamicTypeSize)
             .designFrozen()
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        // A window with no scene draws nothing, so it joins the test host's.
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
         window.overrideUserInterfaceStyle = renderCase.mode.scheme.isDark ? .dark : .light
         window.rootViewController = UIHostingController(rootView: root)
         window.makeKeyAndVisible()
@@ -62,12 +65,36 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                window.layer.render(in: UIGraphicsGetCurrentContext() ?? $0.cgContext)
+            }
         }
         window.isHidden = true
         let data = try #require(image.pngData())
-        #expect(data.count > 4_000, "Expected \(renderCase.description) to show something")
+        #expect(showsSomething(image), "Expected \(renderCase.description) to show something")
         try data.write(to: outputDirectory().appendingPathComponent("\(renderCase.description).png"))
+    }
+
+    /// Whether the image holds more than a handful of colours, so a blank render fails.
+    private func showsSomething(_ image: UIImage) -> Bool {
+        guard let cgImage = image.cgImage,
+              let data = cgImage.dataProvider?.data,
+              let bytes = CFDataGetBytePtr(data)
+        else {
+            return false
+        }
+        let bytesPerPixel = cgImage.bitsPerPixel / 8
+        var colours: Set<[UInt8]> = []
+        for row in stride(from: 0, to: cgImage.height, by: 8) {
+            for column in stride(from: 0, to: cgImage.width, by: 8) {
+                let offset = row * cgImage.bytesPerRow + column * bytesPerPixel
+                colours.insert((0..<bytesPerPixel).map { bytes[offset + $0] })
+                if colours.count > 4 {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     private func outputDirectory() throws -> URL {
