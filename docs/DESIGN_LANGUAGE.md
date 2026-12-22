@@ -57,6 +57,11 @@ Colour is expressed only as **roles**. Screens never use a raw hex value.
 - **Light is paper, not white.** `surface` near `#FBF6EE` (warm), containers stepping down to about
   `#EDE6DA`. No pure white surfaces and no grey-green.
 - Elevation is tone, never shadow.
+- **Paper on ink, ink on paper.** Two things are meant to look like an object lying on the screen:
+  the Shop tile on Today and the receipt. In the dark scheme they are paper (the light `surface`
+  colour with dark text). In the light scheme the Shop tile is ink (`inverseSurface` with
+  `inverseOnSurface` text), and the receipt is `surfaceContainerLowest` with an `outlineVariant`
+  hairline following its edge, perforations included, so neither disappears into the page.
 
 ### 1.3 Energy fields
 
