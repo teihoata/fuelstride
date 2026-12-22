@@ -44,13 +44,13 @@ struct CachedCoachLocalDataProvider: CoachLocalDataProvider {
             return left.key < right.key
         }
         return CoachLocalData(
-            consent: first(ordered, where: { $0.key == "account.consent" }, as: Consent.self),
+            consent: first(ordered, where: { $0 == "account.consent" }, as: Consent.self),
             now: now,
             daily: mergedDaily(ordered),
             workouts: mergedWorkouts(ordered),
             activePlan: selectedPlan(ordered),
             nutritionTargets: mergedTargets(ordered),
-            mealPlan: first(ordered, where: { $0.key == "nutrition.mealPlan.current" }, as: MealPlan.self),
+            mealPlan: first(ordered, where: { $0 == "nutrition.mealPlan.current" }, as: MealPlan.self),
             recipeTitles: mergedRecipeTitles(ordered),
             groceryList: selectedGroceryList(ordered),
             connectedSources: connectedSources(ordered)
@@ -110,8 +110,8 @@ struct CachedCoachLocalDataProvider: CoachLocalDataProvider {
     private func selectedPlan(
         _ entries: [(key: String, value: CachedEntry)]
     ) -> TrainingPlan? {
-        first(entries, where: { $0.key == "training.plan.active" }, as: TrainingPlan.self)
-            ?? first(entries, where: { $0.key.hasPrefix("training.plan.") }, as: TrainingPlan.self)
+        first(entries, where: { $0 == "training.plan.active" }, as: TrainingPlan.self)
+            ?? first(entries, where: { $0.hasPrefix("training.plan.") }, as: TrainingPlan.self)
     }
 
     private func mergedTargets(

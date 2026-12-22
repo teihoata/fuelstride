@@ -136,6 +136,29 @@ import Testing
         #expect(runtime.tokenCountCalls > 0)
     }
 
+    @Test func aFreshSessionWithShortHistoryKeepsItWithoutARestartNotice() async throws {
+        let runtime = FakeCoachRuntime(contextSize: 4000)
+        let history = [
+            OnDeviceCoachMessage(id: "1", role: .user, text: "How was my week?"),
+            OnDeviceCoachMessage(id: "2", role: .assistant, text: "You ran three times.")
+        ]
+        let plan = try await OnDeviceCoachPromptBuilder().plan(
+            input: OnDeviceCoachPromptInput(
+                question: "What should I eat today?",
+                dataContext: "Today is 22/12/2026.",
+                history: history,
+                hasActiveSession: false,
+                sessionTranscript: []
+            ),
+            runtime: runtime
+        )
+        #expect(!plan.usesExistingSession)
+        #expect(plan.restartNotice == nil)
+        #expect(!plan.summarizedEarlierHistory)
+        #expect(plan.prompt.contains("Person: How was my week?"))
+        #expect(plan.prompt.contains("Coach: You ran three times."))
+    }
+
     @Test func trimsHistoryAtTheMeasuredContextSizeWithASummaryAndNotice() async throws {
         let runtime = FakeCoachRuntime(contextSize: 320)
         var history: [OnDeviceCoachMessage] = []
