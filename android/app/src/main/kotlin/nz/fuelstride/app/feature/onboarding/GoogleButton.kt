@@ -64,8 +64,6 @@ internal fun GoogleButton(onClick: () -> Unit, enabled: Boolean, modifier: Modif
         Spacer(modifier = Modifier.width(14.dp))
         Text(
             text = stringResource(R.string.continue_with_google),
-            // The G stays beside the words when they wrap at large text.
-            modifier = Modifier.weight(1f, fill = false),
             style = GoogleLabel,
             textAlign = TextAlign.Center
         )
