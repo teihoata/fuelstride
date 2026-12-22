@@ -26,7 +26,7 @@ import Testing
         #expect(TextRole.displayLarge.token == GeneratedTokens.TypeScale.displayLarge)
         #expect(TextRole.bodyLarge.token == GeneratedTokens.TypeScale.bodyLarge)
         #expect(TextRole.labelSmall.token == GeneratedTokens.TypeScale.labelSmall)
-        #expect(TextRole.titleMedium.token.weight == 500)
+        #expect(TextRole.titleMedium.token.weight == 600)
         for role in TextRole.allCases {
             #expect(role.token.size > 0)
             #expect(role.token.lineHeight > 0)

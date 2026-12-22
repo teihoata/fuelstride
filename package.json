@@ -26,7 +26,8 @@
     "contracts": "npm run build --workspace=@fuelstride/core --silent && node scripts/contracts.mjs",
     "contracts:check": "npm run build --workspace=@fuelstride/core --silent && node scripts/contracts.mjs --check",
     "tokens": "npm run build --workspace=@fuelstride/design && node scripts/tokens.mjs",
-    "tokens:check": "npm run build --workspace=@fuelstride/design && node scripts/tokens.mjs --check"
+    "tokens:check": "npm run build --workspace=@fuelstride/design && node scripts/tokens.mjs --check",
+    "tokens:preview": "npm run build --workspace=@fuelstride/design && node design/scripts/preview.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
