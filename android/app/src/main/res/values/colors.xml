@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1F8A70</color>
+    <!-- field.dawn (design/src/tokens), for the launcher icon and splash; a test keeps them equal. -->
+    <color name="dawn_deep">#004D3A</color>
+    <color name="dawn_mid">#007A5C</color>
+    <color name="dawn_vivid">#FFA53D</color>
+    <color name="dawn_highlight">#FF6B2C</color>
 </resources>

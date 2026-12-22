@@ -2,7 +2,11 @@ package nz.fuelstride.app.feature.today
 
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import nz.fuelstride.app.feature.shop.sampleEstimateResponse
+import nz.fuelstride.app.feature.shop.sampleItem
+import nz.fuelstride.app.feature.shop.sampleList
 import nz.fuelstride.app.feature.train.MainDispatcherRule
 import nz.fuelstride.app.feature.train.SampleData
 import nz.fuelstride.core.model.ConnectionListResponse
@@ -13,6 +17,7 @@ import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.MealPlan
 import nz.fuelstride.core.model.MealPlanStatus
+import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.model.NutritionTargetsResponse
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.PlannedWorkoutStatus
@@ -44,6 +49,8 @@ internal class FakeTodayDataSource : TodayDataSource {
     var proposalsFlow: Flow<Loadable<ProposalListResponse>> = flowOf(content(SampleData.proposals))
     var connectionsFlow: Flow<Loadable<ConnectionListResponse>> = flowOf(content(SampleData.connections))
 
+    var shopFlow: Flow<ShopSnapshot?> = flowOf(sampleShopSnapshot())
+
     var updateResult: ApiResult<PlannedWorkout> =
         ApiResult.Success(SampleData.plannedToday.copy(status = PlannedWorkoutStatus.DONE))
     val updateRequests = mutableListOf<UpdatePlannedWorkoutRequest>()
@@ -69,6 +76,8 @@ internal class FakeTodayDataSource : TodayDataSource {
     override fun proposals(): Flow<Loadable<ProposalListResponse>> = proposalsFlow
 
     override fun connections(): Flow<Loadable<ConnectionListResponse>> = connectionsFlow
+
+    override fun shop(): Flow<ShopSnapshot?> = shopFlow
 
     override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> {
         updateRequests += request
@@ -137,6 +146,16 @@ internal class FakeTodayDataSource : TodayDataSource {
     }
 }
 
+/** A list with two items still to buy and one in the trolley, each with an estimate. */
+internal fun sampleShopSnapshot(): ShopSnapshot {
+    val items = listOf(
+        sampleItem(id = "item-1"),
+        sampleItem(id = "item-2", name = "Bananas"),
+        sampleItem(id = "item-3", name = "Milk", checked = true)
+    )
+    return ShopSnapshot(sampleList(items = items), sampleEstimateResponse(totalCents = 8640, items = items))
+}
+
 class TodayViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -182,12 +201,49 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun heroStatsAreSleepAndHrvAgainstItsRecentMean() {
+        val data = FakeTodayDataSource()
+        val today = SampleData.daily.days.first()
+        data.dailyFlow = flowOf(
+            Loadable.Content(
+                SampleData.daily.copy(
+                    days = listOf(
+                        today.copy(date = "2026-12-19", hrvMs = 54.0),
+                        today.copy(date = "2026-12-20", hrvMs = 58.0),
+                        today.copy(sleepS = 27_720.0, hrvMs = 62.0)
+                    )
+                ),
+                isStale = false
+            )
+        )
+        val stats = contentOf(viewModel(data)).heroStats
+        assertEquals(listOf("7 h 42", "+6 ms"), stats.map { it.value })
+    }
+
+    @Test
+    fun heroStatsWithoutHistoryShowHrvItselfAndNothingWithoutData() {
+        val data = FakeTodayDataSource()
+        assertEquals(listOf("8 h 00", "62 ms"), contentOf(viewModel(data)).heroStats.map { it.value })
+
+        val bare = SampleData.daily.days.first().copy(sleepS = null, hrvMs = null)
+        data.dailyFlow = flowOf(Loadable.Content(SampleData.daily.copy(days = listOf(bare)), isStale = false))
+        assertEquals(emptyList<HeroStat>(), contentOf(viewModel(data)).heroStats)
+    }
+
+    @Test
     fun contentCombinesReadinessWorkoutFuelProposalsAndSync() {
         val data = FakeTodayDataSource()
         val vm = viewModel(data)
         val state = vm.uiState.value as TodayUiState.Content
         val content = state.data
-        assertEquals("Good morning, Alex Tane", content.greeting)
+        assertEquals("AT", content.initials)
+        // The planned easy run decides the day, not the fuel targets' hard day.
+        assertEquals("Easy day. Keep it easy.", content.statement)
+        assertEquals(DayType.EASY, content.dayType)
+        // The ticked item's price is left out.
+        val perItem = sampleShopSnapshot().estimate!!.items.first().estimate.cents
+        assertEquals(TodayShopUi(itemsLeft = 2, totalCents = perItem * 2), content.shop)
+        assertEquals(MealSlot.BREAKFAST, content.nextMeal?.slot)
         assertEquals(today, content.date)
         val readiness = content.readiness as ReadinessUi.Ready
         assertEquals(78, readiness.score)
@@ -387,20 +443,57 @@ class TodayViewModelTest {
         assertTrue(vm.uiState.value is TodayUiState.Content)
     }
 
+    private fun contentOf(vm: TodayViewModel): TodayContent = (vm.uiState.value as TodayUiState.Content).data
+
     @Test
-    fun greetingChangesByHour() {
+    fun nextMealFollowsTheHour() {
         val data = FakeTodayDataSource()
-        assertEquals(
-            "Good afternoon, Alex Tane",
-            viewModel(data, hour = 14).let {
-                (it.uiState.value as TodayUiState.Content).data.greeting
-            }
+        assertEquals(MealSlot.SNACK, contentOf(viewModel(data, hour = 12)).nextMeal?.slot)
+        assertNull(contentOf(viewModel(data, hour = 18)).nextMeal)
+    }
+
+    @Test
+    fun markingDoneChangesTheStatement() {
+        val vm = viewModel(FakeTodayDataSource())
+        vm.markDone(SampleData.plannedToday.id)
+        assertEquals("Done. Refuel.", contentOf(vm).statement)
+    }
+
+    @Test
+    fun noPlanSaysSo() {
+        val data = FakeTodayDataSource()
+        data.planFlow = flowOf(Loadable.Empty)
+        data.targetsFlow = flowOf(
+            content(NutritionTargetsResponse(SampleData.TODAY, SampleData.TODAY, emptyList()))
         )
-        assertEquals(
-            "Good evening, Alex Tane",
-            viewModel(data, hour = 20).let {
-                (it.uiState.value as TodayUiState.Content).data.greeting
-            }
+        assertEquals("No plan yet. Set a goal.", contentOf(viewModel(data)).statement)
+    }
+
+    @Test
+    fun aMissingShoppingListNeverHoldsBackToday() {
+        val data = FakeTodayDataSource()
+        data.shopFlow = emptyFlow()
+        assertNull(contentOf(viewModel(data)).shop)
+    }
+
+    @Test
+    fun comingBackReadsTheShoppingListAgain() {
+        val data = FakeTodayDataSource()
+        data.shopFlow = flowOf(null)
+        val vm = viewModel(data)
+        data.shopFlow = flowOf(sampleShopSnapshot())
+        vm.refreshShop()
+        assertEquals(2, contentOf(vm).shop?.itemsLeft)
+    }
+
+    @Test
+    fun initialsComeFromTheFirstAndLastNames() {
+        val data = FakeTodayDataSource()
+        data.meFlow = flowOf(
+            content(SampleData.me.copy(profile = SampleData.profile.copy(displayName = "  mere te  aroha ")))
         )
+        assertEquals("MA", contentOf(viewModel(data)).initials)
+        data.meFlow = flowOf(content(SampleData.me.copy(profile = SampleData.profile.copy(displayName = null))))
+        assertNull(contentOf(viewModel(data)).initials)
     }
 }

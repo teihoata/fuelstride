@@ -45,6 +45,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.feature.settings.SettingsRoutes
+import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -281,6 +282,7 @@ private fun TrainContentScreen(
 ) {
     val content = state.data
     val chrome = chromeInsets()
+    HeroUnderTopBar(scrolled = listState.canScrollBackward)
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,

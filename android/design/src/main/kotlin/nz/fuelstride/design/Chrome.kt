@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -235,9 +236,11 @@ public fun FloatingTabBar(
                 .height(BAR_HEIGHT)
         }
         ).testTag(FLOATING_TAB_BAR_TAG)
+    // The rail's corners follow its tabs' own, so the selected blob is never clipped.
+    val barShape = if (rail) RoundedCornerShape(RAIL_CORNER) else FuelstrideTokens.fullShape
     GlassSurface(
-        modifier = barModifier,
-        shape = FuelstrideTokens.fullShape,
+        modifier = barModifier.border(1.dp, colorScheme.outlineVariant, barShape),
+        shape = barShape,
         glassState = glassState
     ) {
         Box(modifier = Modifier.padding(8.dp)) {
@@ -437,6 +440,7 @@ public const val FLOATING_TAB_BAR_TAG: String = "floating-tab-bar"
 
 private val BAR_HEIGHT = 64.dp
 private val RAIL_WIDTH = 128.dp
+private val RAIL_CORNER = 32.dp
 
 /** Default heights for [GlassTopBar], derived from the type and spacing tokens. */
 public object GlassTopBarDefaults {

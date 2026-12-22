@@ -200,6 +200,23 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                         }
                     }
                     Section(title = "Tiles and badges") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatTile(
+                                label = "HRV",
+                                value = "+15",
+                                energy = Energy.Stride,
+                                contentDescription = "HRV +15",
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatTile(
+                                label = "Sleep",
+                                value = "+8",
+                                energy = Energy.Dusk,
+                                contentDescription = "Sleep +8",
+                                modifier = Modifier.weight(1f)
+                            )
+                            AvatarButton(initials = "AT", contentDescription = "Settings", onClick = {})
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             EnergyTile(
                                 eyebrow = "Train",
@@ -476,6 +493,7 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                                     )
                                 }
                                 Toast(message = "Saved to your pantry", symbol = FuelstrideSymbols.CheckCircle)
+                                Toast(message = "Workout marked done.", actionLabel = "Dismiss", onAction = {})
                             }
                         }
                     }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ draws its own splash: the launcher icon, the mark over field.dawn, on this colour. -->
+    <style name="Theme.Fuelstride" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/dawn_deep</item>
+    </style>
+</resources>

@@ -231,7 +231,9 @@ or changed:
 | `Statement` | The spoken headline in `statement`, at most three lines. |
 | `ArcGauge` | A 270° arc, 16 dp thick with round caps, sweeping to a value, with a `HeroNumber` inside. Replaces the thin ring for readiness. |
 | `ScallopBadge` | The scallop shape holding a short value or a glyph; fills on completion. |
-| `EnergyTile` | A square-ish tile filled with an energy's container colour: an `eyebrow`, a big value, one line of text and one action. Used in threes on Today. |
+| `EnergyTile` | A square-ish tile filled with an energy's container colour: an `eyebrow`, a big value, one line of text and one action, with room for a quiet second one (Skip beside Done). Used in threes on Today. |
+| `StatTile` | A small tile with an `eyebrow` and one signed figure in the energy it belongs to: the readiness drivers. |
+| `HeroTopBar`, `AvatarButton` | The top bar over a full-bleed hero, transparent until content scrolls under it, and the person's initials in a glass circle. |
 | `LoadSkyline` | The week as seven rounded bars of training load; today's bar in full Stride, past bars solid, future bars outlined; a rest day is a Dusk dot. Tapping a bar selects the day. |
 | `PlateRing` | Macro split as a thick three-part ring ("the plate") with kilojoules as a `HeroNumber` in the middle. Replaces `MacroBar` as the main macro display; `MacroBar` remains for compact rows. |
 | `RecipeCover` | Generated cover art for a recipe: one of three layouts (stacked arcs, overlapping circles, diagonal bands) chosen by a hash of the recipe id, coloured from the aisle colours of its three heaviest ingredients. Same recipe, same art, on both platforms and in both schemes: a cover is artwork, so it always uses the bright (dark-scheme) aisle colours, never the darker light-scheme ones. Never a stock photo or a grey box. |

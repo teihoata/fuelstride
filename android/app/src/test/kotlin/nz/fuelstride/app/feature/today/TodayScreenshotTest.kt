@@ -3,14 +3,13 @@ package nz.fuelstride.app.feature.today
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
-import nz.fuelstride.app.feature.train.SampleData
-import nz.fuelstride.core.model.DayType
-import nz.fuelstride.core.model.MealSlot
-import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.design.Appearance
 import nz.fuelstride.design.FuelstrideTheme
@@ -21,51 +20,18 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** A phone screen, and one tall enough to show all of Today at once. */
+private const val PHONE: String = "w411dp-h891dp-xxhdpi"
+private const val TALL: String = "w411dp-h1250dp-xxhdpi"
+
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = PHONE)
 class TodayScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun richContent(
-        notice: String? = null,
-        waitingProposals: List<nz.fuelstride.core.model.Proposal> = listOf(SampleData.proposal)
-    ): TodayContent = TodayContent(
-        date = java.time.LocalDate.of(2026, 12, 21),
-        greeting = "Good morning, Alex Tane",
-        energyUnit = nz.fuelstride.core.model.EnergyUnit.KJ,
-        readiness = ReadinessUi.Ready(
-            score = 78,
-            drivers = listOf(
-                DriverUi("HRV", 15.0),
-                DriverUi("Resting heart rate", 10.0),
-                DriverUi("Sleep", 8.0),
-                DriverUi("Recent load", -5.0)
-            )
-        ),
-        workout = TodayWorkoutUi(
-            planId = SampleData.plan.id,
-            planned = SampleData.plannedToday,
-            completed = null,
-            completedToday = listOf(SampleData.workout),
-            isSubmitting = false
-        ),
-        fuel = FuelUi(
-            targets = SampleData.targets.targets.first(),
-            dayType = DayType.HARD,
-            meals = listOf(
-                MealUi(MealSlot.BREAKFAST, "Overnight oats with berries", 1.0),
-                MealUi(MealSlot.SNACK, "Overnight oats with berries", 1.0)
-            ),
-            hasMealPlan = true
-        ),
-        waitingProposals = waitingProposals,
-        lastSyncLabel = "Last synced 21/12/2026 10:00",
-        notice = notice
-    )
-
-    private fun capture(name: String, state: TodayUiState, dark: Boolean = false, fontScale: Float = 1f) {
+    private fun show(state: TodayUiState, dark: Boolean, fontScale: Float = 1f) {
         composeRule.setContent {
             FuelstrideTheme(
                 settings = ThemeSettings(
@@ -84,105 +50,104 @@ class TodayScreenshotTest {
             }
         }
         composeRule.waitForIdle()
+    }
+
+    private fun save(name: String) {
         composeRule.onRoot().captureRoboImage("src/test/screenshots/today-$name.png")
     }
 
-    @Test
-    fun loading() = capture("loading-light", TodayUiState.Loading)
+    private fun capture(name: String, state: TodayUiState, dark: Boolean = false, fontScale: Float = 1f) {
+        show(state, dark, fontScale)
+        save(name)
+    }
+
+    private fun content(value: TodayContent = TodaySamples.hardDay, isStale: Boolean = false) =
+        TodayUiState.Content(value, isStale)
 
     @Test
-    fun empty() = capture("empty-light", TodayUiState.Empty)
+    fun loadingLight() = capture("loading-light", TodayUiState.Loading)
 
     @Test
-    fun errorOffline() = capture(
-        "error-offline-light",
-        TodayUiState.Error(LoadErrorKind.OFFLINE, message = null)
-    )
+    fun loadingDark() = capture("loading-dark", TodayUiState.Loading, dark = true)
 
     @Test
-    fun errorApi() = capture(
-        "error-api-light",
-        TodayUiState.Error(LoadErrorKind.API, "Server error")
-    )
+    fun emptyLight() = capture("empty-light", TodayUiState.Empty)
 
     @Test
-    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
-    fun contentLight() = capture(
-        "content-light",
-        TodayUiState.Content(richContent(), isStale = false)
-    )
+    fun emptyDark() = capture("empty-dark", TodayUiState.Empty, dark = true)
 
     @Test
-    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
-    fun contentDark() = capture(
-        "content-dark",
-        TodayUiState.Content(richContent(), isStale = false),
-        dark = true
-    )
+    fun errorOfflineLight() = capture("error-offline-light", TodayUiState.Error(LoadErrorKind.OFFLINE, null))
 
     @Test
-    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
-    fun contentOffline() = capture(
-        "content-offline-light",
-        TodayUiState.Content(richContent(), isStale = true)
-    )
+    fun errorOfflineDark() = capture("error-offline-dark", TodayUiState.Error(LoadErrorKind.OFFLINE, null), dark = true)
 
     @Test
-    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
-    fun contentCompleted() = capture(
-        "content-completed-light",
-        TodayUiState.Content(
-            richContent(waitingProposals = emptyList()).copy(
-                workout = TodayWorkoutUi(
-                    planId = SampleData.plan.id,
-                    planned = SampleData.plannedToday.copy(
-                        status = PlannedWorkoutStatus.DONE,
-                        completedWorkoutId = SampleData.workout.id
-                    ),
-                    completed = SampleData.workout,
-                    completedToday = listOf(SampleData.workout),
-                    isSubmitting = false
-                ),
-                notice = "Workout marked done."
-            ),
-            isStale = false
-        )
-    )
+    fun errorApiLight() = capture("error-api-light", TodayUiState.Error(LoadErrorKind.API, "Server error"))
 
     @Test
-    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
-    fun contentNotEnoughData() = capture(
-        "content-rest-light",
-        TodayUiState.Content(
-            TodayContent(
-                date = java.time.LocalDate.of(2026, 12, 21),
-                greeting = "Good morning, Alex Tane",
-                energyUnit = nz.fuelstride.core.model.EnergyUnit.KJ,
-                readiness = ReadinessUi.NotEnough(
-                    missing = listOf("sleep", "HRV", "resting heart rate"),
-                    needsSevenDays = false
-                ),
-                workout = TodayWorkoutUi(
-                    planId = null,
-                    planned = null,
-                    completed = null,
-                    completedToday = emptyList(),
-                    isSubmitting = false
-                ),
-                fuel = FuelUi(targets = null, dayType = null, meals = emptyList(), hasMealPlan = false),
-                waitingProposals = emptyList(),
-                lastSyncLabel = "Not synced yet",
-                notice = null
-            ),
-            isStale = false
-        )
-    )
+    fun errorApiDark() = capture("error-api-dark", TodayUiState.Error(LoadErrorKind.API, "Server error"), dark = true)
 
     @Test
-    @Config(qualifiers = "w411dp-h1200dp-xxhdpi")
-    fun contentFont200() = capture(
-        "content-font200",
-        TodayUiState.Content(richContent(), isStale = false),
-        fontScale = 2f
-    )
+    fun firstScreenLight() = capture("first-screen-light", content())
+
+    @Test
+    fun firstScreenDark() = capture("first-screen-dark", content(), dark = true)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun contentLight() = capture("content-light", content())
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun contentDark() = capture("content-dark", content(), dark = true)
+
+    @Test
+    fun contentOfflineLight() = capture("content-offline-light", content(isStale = true))
+
+    @Test
+    fun contentOfflineDark() = capture("content-offline-dark", content(isStale = true), dark = true)
+
+    @Test
+    fun easyDayDark() = capture("easy-day-dark", content(TodaySamples.easyDay), dark = true)
+
+    @Test
+    fun restDayLight() = capture("rest-day-light", content(TodaySamples.restDay))
+
+    @Test
+    fun restDayDark() = capture("rest-day-dark", content(TodaySamples.restDay), dark = true)
+
+    @Test
+    fun doneLight() = capture("done-light", content(TodaySamples.done))
+
+    @Test
+    fun doneDark() = capture("done-dark", content(TodaySamples.done), dark = true)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun nothingYetLight() = capture("nothing-yet-light", content(TodaySamples.nothingYet))
+
+    @Test
+    fun scrolledLight() = scrolled("scrolled-light", dark = false)
+
+    @Test
+    fun scrolledDark() = scrolled("scrolled-dark", dark = true)
+
+    private fun scrolled(name: String, dark: Boolean) {
+        show(content(), dark)
+        composeRule.onNodeWithTag(TODAY_SCROLL_TAG).performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        save(name)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun contentFont200() = capture("content-font200", content(), fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun contentFont200Dark() = capture("content-font200-dark", content(), dark = true, fontScale = 2f)
+
+    @Test
+    fun firstScreenFont200() = capture("first-screen-font200", content(), fontScale = 2f)
 }

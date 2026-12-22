@@ -1,9 +1,20 @@
 package nz.fuelstride.app.feature.today
 
+import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import nz.fuelstride.app.AppContainer
+import nz.fuelstride.app.feature.shop.mergeListWithOutbox
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.DailyResponse
+import nz.fuelstride.core.model.GroceryList
+import nz.fuelstride.core.model.GroceryListEstimateResponse
 import nz.fuelstride.core.model.ListProposalsRequest
 import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.MealPlan
@@ -20,7 +31,11 @@ import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.Loadable
 
+/** The current grocery list and its price estimate, when there is one. */
+data class ShopSnapshot(val list: GroceryList, val estimate: GroceryListEstimateResponse?)
+
 /** Everything the Today screen reads and writes. */
+@Suppress("TooManyFunctions")
 interface TodayDataSource {
     fun me(): Flow<Loadable<MeResponse>>
     fun daily(date: String): Flow<Loadable<DailyResponse>>
@@ -31,10 +46,14 @@ interface TodayDataSource {
     fun recipes(): Flow<Loadable<RecipeListResponse>>
     fun proposals(): Flow<Loadable<ProposalListResponse>>
     fun connections(): Flow<Loadable<ConnectionListResponse>>
+
+    /** The current grocery list with offline ticks applied, or null when there is none. */
+    fun shop(): Flow<ShopSnapshot?>
     suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout>
 }
 
 /** [TodayDataSource] backed by the core repositories and API client. */
+@Suppress("TooManyFunctions")
 internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     private val account = container.accountRepository
     private val training = container.trainingRepository
@@ -43,10 +62,13 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     private val connections = container.connectionsRepository
     private val api = container.apiClient
     private val cache = container.responseCache
+    private val shopGateway = container.shopGateway
 
     override fun me(): Flow<Loadable<MeResponse>> = account.me()
 
-    override fun daily(date: String): Flow<Loadable<DailyResponse>> = training.daily(date, date)
+    // The days before today are the baseline the hero compares HRV with.
+    override fun daily(date: String): Flow<Loadable<DailyResponse>> =
+        training.daily(LocalDate.parse(date).minusDays(HRV_BASELINE_DAYS).toString(), date)
 
     override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
 
@@ -66,10 +88,29 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
 
     override fun connections(): Flow<Loadable<ConnectionListResponse>> = connections.connections()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun shop(): Flow<ShopSnapshot?> = shopGateway.lists()
+        .map { (it as? Loadable.Content)?.data?.items?.firstOrNull() }
+        .distinctUntilChanged()
+        .flatMapLatest { list ->
+            if (list == null) {
+                flowOf(null)
+            } else {
+                combine(
+                    shopGateway.list(list.id).map { (it as? Loadable.Content)?.data ?: list }.onStart { emit(list) },
+                    shopGateway.estimate(list.id)
+                        .map { (it as? Loadable.Content)?.data }
+                        .onStart { emit(null) },
+                    shopGateway.outbox().onStart { emit(emptyList()) }
+                ) { latest, estimate, pending -> ShopSnapshot(mergeListWithOutbox(latest, pending), estimate) }
+            }
+        }
+
     override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> =
         training.updatePlannedWorkout(request)
 
     private companion object {
+        private const val HRV_BASELINE_DAYS: Long = 28
         private const val RECIPE_PAGE_SIZE: Int = 100
         private const val PROPOSAL_PAGE_SIZE: Int = 20
     }

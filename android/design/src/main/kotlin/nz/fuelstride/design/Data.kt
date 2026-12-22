@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
@@ -121,6 +122,37 @@ public fun MetricTile(
                 }
             }
         }
+    }
+}
+
+/**
+ * A small tile for one signed figure in the energy it belongs to, four to a row under a hero
+ * (docs/DESIGN_LANGUAGE.md §9.1). TalkBack reads [contentDescription] as one item.
+ */
+@Composable
+public fun StatTile(
+    label: String,
+    value: String,
+    energy: Energy,
+    contentDescription: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(GeneratedTokens.Shape.lg.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clearAndSetSemantics { this.contentDescription = contentDescription }
+            .padding(horizontal = 12.dp, vertical = 14.dp)
+    ) {
+        Text(text = label, role = TextRole.Eyebrow, colorRole = Role.OnSurfaceVariant, maxLines = 2)
+        Text(
+            text = value,
+            modifier = Modifier.padding(top = 4.dp),
+            role = TextRole.HeadlineMedium,
+            colorRole = energy.accentRole(),
+            maxLines = 1,
+            tabularNumbers = true
+        )
     }
 }
 

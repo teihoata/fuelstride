@@ -7,6 +7,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,8 +49,10 @@ import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.core.repository.Loadable
+import nz.fuelstride.core.todayDayType
+import nz.fuelstride.core.todayStatement
 
-internal data class DriverUi(val label: String, val contribution: Double)
+internal data class DriverUi(val key: ReadinessDriverKey, val label: String, val contribution: Double)
 
 internal sealed interface ReadinessUi {
     data class Ready(val score: Int, val drivers: List<DriverUi>) : ReadinessUi
@@ -73,16 +77,36 @@ internal data class TodayWorkoutUi(
     val isSubmitting: Boolean
 )
 
+/** The current grocery list as the Shop tile shows it. */
+internal data class TodayShopUi(val itemsLeft: Int, val totalCents: Long?)
+
+/** The count and the total cover what is still to buy: unticked items only. */
+private fun shopUi(snapshot: ShopSnapshot): TodayShopUi {
+    val left = snapshot.list.items.filterNot { it.checked }.map { it.id }.toSet()
+    return TodayShopUi(
+        itemsLeft = left.size,
+        totalCents = snapshot.estimate?.items?.filter { it.itemId in left }?.sumOf { it.estimate.cents }
+    )
+}
+
+/** A figure beside the readiness gauge: [value] as shown and [spoken] as TalkBack says it. */
+internal data class HeroStat(val label: String, val value: String, val spoken: String)
+
 internal data class TodayContent(
     val date: LocalDate,
-    val greeting: String,
+    val initials: String?,
+    val statement: String,
+    val dayType: DayType?,
+    val shop: TodayShopUi?,
+    val nextMeal: MealUi?,
     val energyUnit: EnergyUnit,
     val readiness: ReadinessUi,
     val workout: TodayWorkoutUi,
     val fuel: FuelUi,
     val waitingProposals: List<Proposal>,
     val lastSyncLabel: String,
-    val notice: String?
+    val notice: String?,
+    val heroStats: List<HeroStat> = emptyList()
 )
 
 internal sealed interface TodayUiState {
@@ -130,6 +154,10 @@ internal class TodayViewModel(
     private val notice = MutableStateFlow<String?>(null)
     private val submittingWorkoutId = MutableStateFlow<String?>(null)
 
+    // The Shop tile never holds back the screen: it says there is no list until one arrives.
+    private val shop = MutableStateFlow<ShopSnapshot?>(null)
+    private val shopReload = MutableStateFlow(0)
+
     private val _uiState = MutableStateFlow<TodayUiState>(TodayUiState.Loading)
     val uiState: StateFlow<TodayUiState> = _uiState.asStateFlow()
 
@@ -143,6 +171,10 @@ internal class TodayViewModel(
         collectOnReload(recipes) { data.recipes() }
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
+        viewModelScope.launch {
+            combine(reload, shopReload) { all, own -> all to own }
+                .collectLatest { data.shop().collect { value -> shop.value = value } }
+        }
         viewModelScope.launch {
             val groupA =
                 combine(me, daily, activePlan, workouts, targets) {
@@ -158,14 +190,19 @@ internal class TodayViewModel(
                 combine(mealPlan, recipes, proposals, connections) { plan, recipeList, proposalsState, connectionList ->
                     TodayGroupB(plan, recipeList, proposalsState, connectionList)
                 }
-            combine(groupA, groupB, notice, submittingWorkoutId) { a, b, noticeValue, submitting ->
-                buildState(a, b, noticeValue, submitting)
+            combine(groupA, groupB, notice, submittingWorkoutId, shop) { a, b, noticeValue, submitting, list ->
+                buildState(a, b, noticeValue, submitting, list)
             }.collect { _uiState.value = it }
         }
     }
 
     fun refresh() {
         reload.value += 1
+    }
+
+    /** Reads the grocery list again, so ticks made in Shop show when the person comes back. */
+    fun refreshShop() {
+        shopReload.value += 1
     }
 
     fun dismissNotice() {
@@ -234,7 +271,13 @@ internal class TodayViewModel(
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
-    private fun buildState(a: TodayGroupA, b: TodayGroupB, noticeValue: String?, submitting: String?): TodayUiState {
+    private fun buildState(
+        a: TodayGroupA,
+        b: TodayGroupB,
+        noticeValue: String?,
+        submitting: String?,
+        shopSnapshot: ShopSnapshot?
+    ): TodayUiState {
         val all: List<Loadable<*>> = listOf(
             a.me, a.daily, a.plan, a.workouts, a.targets,
             b.mealPlan, b.recipes, b.proposals, b.connections
@@ -285,12 +328,22 @@ internal class TodayViewModel(
         val hasAnyData = daySummary != null || plannedWorkout != null || completedToday.isNotEmpty() ||
             todayTargets != null || mealDay != null || waiting.isNotEmpty()
         if (!hasAnyData) return TodayUiState.Empty
-        val greeting = greeting(meResponse?.profile?.displayName, hour())
+        val dayType = todayDayType(todayTargets?.dayType, plannedWorkout, plan != null)
+        val readinessUi = readiness(daySummary)
         val content = TodayContent(
             date = date,
-            greeting = greeting,
+            initials = initials(meResponse?.profile?.displayName),
+            statement = todayStatement(
+                doneToday = plannedWorkout?.status == PlannedWorkoutStatus.DONE,
+                dayType = dayType,
+                hasPlan = plan != null,
+                readiness = (readinessUi as? ReadinessUi.Ready)?.score
+            ),
+            dayType = dayType,
+            shop = shopSnapshot?.let(::shopUi),
+            nextMeal = nextMeal(meals, hour()),
             energyUnit = meResponse?.profile?.energyUnit ?: EnergyUnit.KJ,
-            readiness = readiness(daySummary),
+            readiness = readinessUi,
             workout = TodayWorkoutUi(
                 planId = plan?.id,
                 planned = plannedWorkout,
@@ -306,16 +359,50 @@ internal class TodayViewModel(
             ),
             waitingProposals = waiting,
             lastSyncLabel = lastSyncLabel(connectionList),
-            notice = noticeValue
+            notice = noticeValue,
+            heroStats = heroStats(daySummary, dailyResponse?.days.orEmpty())
         )
         return TodayUiState.Content(content, isStale)
+    }
+
+    /** Last night's sleep and today's HRV against its recent mean; each left out without data. */
+    private fun heroStats(day: DailySummary?, history: List<DailySummary>): List<HeroStat> = listOfNotNull(
+        day?.sleepS?.let(::sleepStat),
+        day?.hrvMs?.let { hrv ->
+            hrvStat(hrv, history.filter { it.date < day.date }.mapNotNull { it.hrvMs })
+        }
+    )
+
+    private fun sleepStat(seconds: Double): HeroStat {
+        val minutes = (seconds / SECONDS_PER_MINUTE).roundToInt()
+        val hours = minutes / MINUTES_PER_HOUR
+        val rest = minutes % MINUTES_PER_HOUR
+        return HeroStat(
+            label = "Sleep",
+            value = "$hours h ${rest.toString().padStart(2, '0')}",
+            spoken = "Sleep $hours hours $rest minutes."
+        )
+    }
+
+    private fun hrvStat(today: Double, earlier: List<Double>): HeroStat {
+        if (earlier.isEmpty()) {
+            val value = today.roundToInt()
+            return HeroStat("HRV", "$value ms", "HRV $value milliseconds.")
+        }
+        val change = (today - earlier.average()).roundToInt()
+        val spoken = when {
+            change > 0 -> "HRV $change milliseconds above your recent average."
+            change < 0 -> "HRV ${-change} milliseconds below your recent average."
+            else -> "HRV the same as your recent average."
+        }
+        return HeroStat("HRV", if (change > 0) "+$change ms" else "$change ms", spoken)
     }
 
     private fun readiness(day: DailySummary?): ReadinessUi = when (val value = day?.readiness) {
         is Readiness.Ok -> ReadinessUi.Ready(
             score = value.score,
             drivers = value.drivers.map { driver ->
-                DriverUi(label = driverLabel(driver), contribution = driver.contribution)
+                DriverUi(driver.key, label = driverLabel(driver), contribution = driver.contribution)
             }
         )
 
@@ -343,14 +430,22 @@ internal class TodayViewModel(
         ReadinessDriverKey.LOAD -> "Recent load"
     }
 
-    private fun greeting(displayName: String?, hour: Int): String {
-        val part = when {
-            hour < MORNING_END_HOUR -> "Good morning"
-            hour < AFTERNOON_END_HOUR -> "Good afternoon"
-            else -> "Good evening"
-        }
-        val name = displayName?.trim().orEmpty()
-        return if (name.isEmpty()) part else "$part, $name"
+    private fun initials(displayName: String?): String? {
+        val words = displayName.orEmpty().split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return null
+        val ends = if (words.size == 1) words else listOf(words.first(), words.last())
+        return ends.joinToString("") { it.take(1) }.uppercase(Locale.ROOT)
+    }
+
+    /** The first meal of the day whose usual time has not passed at [hour]. */
+    private fun nextMeal(meals: List<MealUi>, hour: Int): MealUi? =
+        meals.filter { hour < mealEndHour(it.slot) }.minByOrNull { mealEndHour(it.slot) }
+
+    private fun mealEndHour(slot: MealSlot): Int = when (slot) {
+        MealSlot.BREAKFAST -> BREAKFAST_END_HOUR
+        MealSlot.LUNCH -> LUNCH_END_HOUR
+        MealSlot.SNACK -> SNACK_END_HOUR
+        MealSlot.DINNER -> DINNER_END_HOUR
     }
 
     private fun lastSyncLabel(connectionList: ConnectionListResponse?): String {
@@ -368,8 +463,12 @@ internal class TodayViewModel(
     private fun <T> Loadable<T>.contentOrNull(): T? = (this as? Loadable.Content)?.data
 
     private companion object {
-        private const val MORNING_END_HOUR: Int = 12
-        private const val AFTERNOON_END_HOUR: Int = 18
+        private const val BREAKFAST_END_HOUR: Int = 10
+        private const val LUNCH_END_HOUR: Int = 14
+        private const val SNACK_END_HOUR: Int = 17
+        private const val DINNER_END_HOUR: Int = 21
         private const val ISO_DATE_LENGTH: Int = 10
+        private const val SECONDS_PER_MINUTE: Int = 60
+        private const val MINUTES_PER_HOUR: Int = 60
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -16,6 +17,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import nz.fuelstride.app.navigation.HeroUnderTopBar
+import nz.fuelstride.app.navigation.heroTopInset
 import nz.fuelstride.core.formatDistance
 import nz.fuelstride.core.formatDuration
 import nz.fuelstride.core.model.PlannedWorkout
@@ -49,13 +52,13 @@ internal fun FieldHero(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val chrome = chromeInsets()
+    val top = heroTopInset()
     EnergyField(energy = Energy.Stride, modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fieldScrim()
-                .padding(top = chrome.top + 4.dp, start = 8.dp, end = 20.dp, bottom = 24.dp)
+                .padding(top = top + 4.dp, start = 8.dp, end = 20.dp, bottom = 24.dp)
         ) {
             IconButton(
                 symbol = FuelstrideSymbols.ArrowBack,
@@ -75,8 +78,11 @@ internal fun FieldHero(
 @Composable
 internal fun FieldScreen(modifier: Modifier = Modifier, hero: @Composable () -> Unit, content: @Composable () -> Unit) {
     val chrome = chromeInsets()
+    val listState = rememberLazyListState()
+    HeroUnderTopBar(scrolled = listState.canScrollBackward)
     Screen(modifier = modifier) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = chrome.bottom + 32.dp)
         ) {
