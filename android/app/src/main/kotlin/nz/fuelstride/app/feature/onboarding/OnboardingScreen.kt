@@ -81,14 +81,26 @@ fun OnboardingFlow(dependencies: OnboardingDependencies, onFinished: () -> Unit)
                         SignInViewModel(
                             gateway = dependencies.gateway,
                             progressRepository = dependencies.progressRepository,
+                            googleSignIn = dependencies.googleSignIn,
                             onNext = coordinator::next
                         )
                     }
                 }
             )
             val state by signIn.state.collectAsStateWithLifecycle()
+            val systemActions = rememberSettingsSystemActions()
+            LaunchedEffect(state.authorizationUrl) {
+                val url = state.authorizationUrl ?: return@LaunchedEffect
+                if (systemActions.openCustomTab(url)) {
+                    signIn.onAuthorizationOpened()
+                } else {
+                    signIn.onAuthorizationOpenFailed()
+                }
+            }
             SignInScreen(
                 state = state,
+                onContinueWithGoogle = signIn::continueWithGoogle,
+                onRetryMethods = signIn::loadMethods,
                 onEmailChange = signIn::onEmailChange,
                 onCodeChange = signIn::onCodeChange,
                 onRequestCode = signIn::requestCode,

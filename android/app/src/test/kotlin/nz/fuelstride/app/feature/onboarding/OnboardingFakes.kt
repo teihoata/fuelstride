@@ -121,6 +121,28 @@ class FakeOnboardingGateway : OnboardingGateway {
         return verifyOtpHandler(email, code)
     }
 
+    var signInMethodsHandler: suspend () -> ApiResult<SignInMethods> = {
+        ApiResult.Success(SignInMethods(google = false, emailCode = true))
+    }
+    var startGoogleHandler: suspend (String) -> ApiResult<GoogleAuthorization> = {
+        ApiResult.Success(GoogleAuthorization("https://accounts.example.test/authorize", "state-1"))
+    }
+    var completeGoogleHandler: suspend (String, String) -> ApiResult<Unit> = { _, _ -> ApiResult.Success(Unit) }
+    val startGoogleCalls: MutableList<String> = mutableListOf()
+    val completeGoogleCalls: MutableList<Pair<String, String>> = mutableListOf()
+
+    override suspend fun signInMethods(): ApiResult<SignInMethods> = signInMethodsHandler()
+
+    override suspend fun startGoogleSignIn(codeChallenge: String): ApiResult<GoogleAuthorization> {
+        startGoogleCalls += codeChallenge
+        return startGoogleHandler(codeChallenge)
+    }
+
+    override suspend fun completeGoogleSignIn(code: String, codeVerifier: String): ApiResult<Unit> {
+        completeGoogleCalls += code to codeVerifier
+        return completeGoogleHandler(code, codeVerifier)
+    }
+
     override suspend fun updateProfile(body: UpdateMeBody): ApiResult<Unit> {
         updateProfileCalls += body
         return updateProfileHandler(body)

@@ -119,6 +119,13 @@ The About screen of each app lists the main components. Licences of dependencies
   Android bundles the variable font in `android/design/src/main/res/font/roboto_flex.ttf` with its
   licence file at `android/design/src/main/assets/licenses/roboto-flex-OFL.txt`, shown in the
   About screen. iOS uses the system San Francisco font.
+- **Google Sans** — SIL Open Font Licence 1.1 (Copyright 2025 The Google Sans Project Authors).
+  Android bundles a Latin subset at Medium weight, used only on the "Continue with Google" button, in
+  `android/app/src/main/res/font/google_sans_medium.ttf`, with its licence file at
+  `android/app/src/main/assets/licenses/google-sans-OFL.txt`.
+- **Google "G" logo** — a trademark of Google LLC, cropped unaltered from Google's sign-in asset
+  bundle and used only on the sign-in button, under Google's
+  [sign-in branding guidelines](https://developers.google.com/identity/branding-guidelines).
 
 When adding a dependency or dataset, add its licence and attribution here and to the app's About
 screen if users see it.

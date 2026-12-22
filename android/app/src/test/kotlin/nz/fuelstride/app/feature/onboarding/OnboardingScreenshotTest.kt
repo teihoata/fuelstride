@@ -5,6 +5,7 @@ package nz.fuelstride.app.feature.onboarding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -58,7 +59,15 @@ class OnboardingScreenshotTest {
         "ai-consent-error",
         "first-sync-done",
         "first-sync-failed",
-        "first-plan-empty"
+        "first-plan-empty",
+        "sign-in-google",
+        "sign-in-google-email",
+        "sign-in-google-signing-in",
+        "sign-in-google-not-allowed",
+        "sign-in-methods-loading",
+        "sign-in-methods-offline",
+        "sign-in-methods-error",
+        "sign-in-not-set-up"
     )
 
     @Test
@@ -93,9 +102,17 @@ class OnboardingScreenshotTest {
             }
         }
         screens.forEachIndexed { index, name ->
-            composeRule.runOnIdle { selected.intValue = index }
-            composeRule.waitForIdle()
+            // The spinner only turns while the test clock is driven by hand.
+            val spinning = name == "sign-in-google-signing-in"
+            composeRule.mainClock.autoAdvance = !spinning
+            composeRule.runOnUiThread {
+                selected.intValue = index
+                // Nothing else announces the change while the clock is stopped.
+                Snapshot.sendApplyNotifications()
+            }
+            if (spinning) composeRule.mainClock.advanceTimeBy(SPINNER_SETTLE_MS) else composeRule.waitForIdle()
             composeRule.onRoot().captureRoboImage("src/test/screenshots/onboarding-$name-$suffix.png")
+            composeRule.mainClock.autoAdvance = true
         }
     }
 }
@@ -107,7 +124,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
         0 -> WelcomeScreen(onGetStarted = {})
 
         1 -> SignInScreen(
-            state = SignInUiState(email = "alex.tane@example.test"),
+            state = SignInUiState(methods = EmailOnly, email = "alex.tane@example.test"),
             onEmailChange = {},
             onCodeChange = {},
             onRequestCode = {},
@@ -119,6 +136,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
 
         2 -> SignInScreen(
             state = SignInUiState(
+                methods = EmailOnly,
                 phase = SignInPhase.CODE,
                 email = "alex.tane@example.test",
                 code = "482913",
@@ -247,7 +265,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
         )
 
         9 -> SignInScreen(
-            state = SignInUiState(email = "alex.tane@example.test", isLoading = true),
+            state = SignInUiState(methods = EmailOnly, email = "alex.tane@example.test", isLoading = true),
             onEmailChange = {},
             onCodeChange = {},
             onRequestCode = {},
@@ -259,6 +277,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
 
         10 -> SignInScreen(
             state = SignInUiState(
+                methods = EmailOnly,
                 email = "alex.tane@example.test",
                 errorMessage = "You're offline. Connect to the internet and try again."
             ),
@@ -324,6 +343,8 @@ private fun OnboardingScreenshotScreen(index: Int) {
             onBack = {}
         )
 
+        19, 20, 21, 22, 23, 24, 25, 26 -> GoogleSignInShot(index)
+
         else -> FirstPlanScreen(
             state = FirstPlanUiState(
                 goalTitle = "Auckland Half Marathon",
@@ -335,4 +356,45 @@ private fun OnboardingScreenshotScreen(index: Int) {
             onBack = {}
         )
     }
+}
+
+private const val SPINNER_SETTLE_MS: Long = 700
+
+private val EmailOnly = SignInMethodsState.Ready(SignInMethods(google = false, emailCode = true))
+
+@Composable
+private fun GoogleSignInShot(index: Int) {
+    val googleOnly = SignInMethodsState.Ready(SignInMethods(google = true, emailCode = false))
+    val both = SignInMethodsState.Ready(SignInMethods(google = true, emailCode = true))
+    SignInScreen(
+        state = when (index) {
+            19 -> SignInUiState(methods = googleOnly)
+
+            20 -> SignInUiState(methods = both)
+
+            21 -> SignInUiState(methods = googleOnly, isCompletingGoogle = true)
+
+            22 -> SignInUiState(
+                methods = both,
+                googleError = googleCallbackMessage("not_allowed")
+            )
+
+            23 -> SignInUiState(methods = SignInMethodsState.Loading)
+
+            24 -> SignInUiState(methods = SignInMethodsState.Failed(offline = true))
+
+            25 -> SignInUiState(methods = SignInMethodsState.Failed(offline = false))
+
+            else -> SignInUiState(
+                methods = SignInMethodsState.Ready(SignInMethods(google = false, emailCode = false))
+            )
+        },
+        onEmailChange = {},
+        onCodeChange = {},
+        onRequestCode = {},
+        onResendCode = {},
+        onVerifyCode = {},
+        onBackToEmail = {},
+        onBack = {}
+    )
 }

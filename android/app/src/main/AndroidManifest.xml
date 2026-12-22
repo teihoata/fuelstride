@@ -63,6 +63,22 @@
         </activity>
 
         <activity
+            android:name=".GoogleRedirectActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="auth"
+                    android:path="/callback"
+                    android:scheme="fuelstride" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".health.PermissionsRationaleActivity"
             android:exported="true"
             android:label="@string/health_rationale_title">
