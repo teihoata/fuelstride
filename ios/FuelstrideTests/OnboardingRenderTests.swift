@@ -203,6 +203,16 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
         #expect(UIImage(named: "GoogleGOnInk") != nil)
     }
 
+    /// Offered too little height, a banner still takes what its words need.
+    @Test func bannersShowTheirWholeTextAtTheLargestSize() {
+        let banner = OnboardingPreviewHost(.largestText) {
+            Banner(GoogleSignInProblem.failed.message, message: GoogleSignInProblem.expired.message, kind: .error)
+        }
+        let host = UIHostingController(rootView: banner)
+        let whole = host.sizeThatFits(in: CGSize(width: 300, height: 10_000)).height
+        #expect(host.sizeThatFits(in: CGSize(width: 300, height: 100)).height == whole)
+    }
+
     @Test(arguments: OnboardingRenderScreen.allCases, PreviewMode.allCases)
     func rendersEveryOnboardingPage(screen: OnboardingRenderScreen, mode: PreviewMode) async throws {
         let view = await screen.view(mode)
