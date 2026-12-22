@@ -58,6 +58,8 @@ extension VerifyOtpResponse: FixtureRoundTrip {}
 extension MeResponse: FixtureRoundTrip {}
 extension UpdateMeBody: FixtureRoundTrip {}
 extension UpdateConsentBody: FixtureRoundTrip {}
+extension UpdateAiSettingsBody: FixtureRoundTrip {}
+extension AiSettingsResponse: FixtureRoundTrip {}
 extension AccountExportResponse: FixtureRoundTrip {}
 extension GoalCreateBody: FixtureRoundTrip {}
 extension GoalUpdateBody: FixtureRoundTrip {}
@@ -129,6 +131,7 @@ extension EmptyResponse: FixtureRoundTrip {}
     static var registry: [String: any FixtureRoundTrip.Type] { [
         "AcceptProposalRequest": AcceptProposalRequest.self,
         "AccessTokenCreateResponse": AccessTokenCreateResponse.self,
+        "AiSettingsResponse": AiSettingsResponse.self,
         "AccessTokenListResponse": AccessTokenListResponse.self,
         "AccountExportResponse": AccountExportResponse.self,
         "AuthTokens": AuthTokens.self,
@@ -212,6 +215,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "StartConnectionRequest": StartConnectionRequest.self,
         "TrainingInsightsResponse": TrainingInsightsResponse.self,
         "TrainingPlan": TrainingPlan.self,
+        "UpdateAiSettingsRequest": UpdateAiSettingsRequest.self,
         "UpdateConsentRequest": UpdateConsentRequest.self,
         "UpdateGoalRequest": UpdateGoalRequest.self,
         "UpdateGroceryItemRequest": UpdateGroceryItemRequest.self,

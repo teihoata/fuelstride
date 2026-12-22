@@ -215,7 +215,11 @@ function createHarnessConfigStub(): Config {
     databaseUrl: 'postgres://test',
     jwtSecret: 'test-jwt-secret-that-is-at-least-32-characters-long',
     tokenEncryptionKey: Buffer.alloc(32),
+    aiProvider: 'anthropic',
     anthropicApiKey: undefined,
+    aiModel: undefined,
+    geminiApiKey: undefined,
+    geminiModel: 'gemini-helium',
     email: { provider: 'log' as const },
     providers: {
       oura: null,

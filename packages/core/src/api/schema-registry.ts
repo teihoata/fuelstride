@@ -60,6 +60,7 @@ import {
   UpdateConsentBodySchema,
   UpdateMeBodySchema,
 } from './account.js';
+import { AiSettingsResponseSchema, UpdateAiSettingsBodySchema } from './settings.js';
 import {
   CoachDoneEventSchema,
   CoachErrorEventSchema,
@@ -179,6 +180,9 @@ export const API_SCHEMAS = {
   UpdateMeBody: UpdateMeBodySchema,
   UpdateConsentBody: UpdateConsentBodySchema,
   AccountExportResponse: AccountExportResponseSchema,
+
+  AiSettingsResponse: AiSettingsResponseSchema,
+  UpdateAiSettingsBody: UpdateAiSettingsBodySchema,
 
   GoalCreateBody: GoalCreateBodySchema,
   GoalUpdateBody: GoalUpdateBodySchema,

@@ -24,6 +24,7 @@ describe('database schema', () => {
       'oauth_states',
       'otp_codes',
       'pantry_items',
+      'personal_ai_keys',
       'planned_workouts',
       'price_observations',
       'profiles',

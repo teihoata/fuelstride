@@ -56,6 +56,17 @@ private let routeCases: [RouteCase] = [
     RouteCase(name: "delete-account", method: "DELETE", path: "/v1/me") { client in
         await client.deleteAccount().value != nil
     },
+    RouteCase(name: "get-ai-settings", method: "GET", path: "/v1/settings/ai") { client in
+        await client.getAiSettings().value != nil
+    },
+    RouteCase(name: "update-ai-settings", method: "PUT", path: "/v1/settings/ai") { client in
+        await client.updateAiSettings(
+            UpdateAiSettingsBody(provider: .gemini, apiKey: "example-gemini-key-WXYZ")
+        ).value != nil
+    },
+    RouteCase(name: "delete-ai-settings", method: "DELETE", path: "/v1/settings/ai") { client in
+        await client.deleteAiSettings().value != nil
+    },
     RouteCase(name: "list-goals", method: "GET", path: "/v1/goals") { client in
         await client.listGoals(query: GoalListQuery(limit: 20)).value != nil
     },
@@ -300,7 +311,7 @@ private let routeCases: [RouteCase] = [
                 "Route \(routeCase.name): \(actualPath) does not match \(routeCase.path)"
             )
         }
-        #expect(routeCases.count == 63)
+        #expect(routeCases.count == 66)
     }
 
     private static func matchFixture(

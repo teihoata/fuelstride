@@ -29,3 +29,21 @@ person's data, change data without permission or leak a secret is.
 
 We will review the report and reply as soon as we can. Only the latest release and the current
 `main` branch receive fixes.
+
+## Personal AI keys
+
+A person can add their own Anthropic or Gemini API key for Fuelstride's AI features
+(`GET/PUT/DELETE /v1/settings/ai`). Keys are secrets and are handled like provider tokens:
+
+- a personal key is checked once with a small models-list request to the provider before it is
+  stored; rejected keys are not stored and provider outages leave the previous state unchanged;
+- it is encrypted at rest with AES-256-GCM under `TOKEN_ENCRYPTION_KEY`, with the derived key id kept
+  beside the ciphertext in `personal_ai_keys` so the key can be rotated later, and one row is kept
+  per person (deleted with the account);
+- no route returns the key: `GET` and `PUT /v1/settings/ai` return only the last four characters as
+  `keyHint`, and keys never appear in error messages, logs, fixtures or exports;
+- the routes require a signed-in session and are not available to personal access tokens or `/mcp`;
+- a personal key is used only for that person's AI calls, after AI consent, and never falls back
+  across people. A stored key does not bypass `aiProcessing` consent.
+
+Report a suspected leak using the private process above; do not include a real key in the report.

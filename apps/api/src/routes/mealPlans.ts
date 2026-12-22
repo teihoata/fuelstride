@@ -36,7 +36,7 @@ export function registerMealPlanRoutes(
   deps: AppDeps,
   guard: MiddlewareHandler<AppEnv>,
 ): void {
-  const { db, now, aiClient } = deps;
+  const { db, now, ai } = deps;
 
   app.post(
     '/v1/meal-plans/generate',
@@ -45,7 +45,7 @@ export function registerMealPlanRoutes(
       'generate-meal-plan',
       async ({ c, body }) => {
         const user = sessionUser(c);
-        if (aiClient === null) {
+        if (!(await ai.hasClientForUser(user.id))) {
           throw new ApiError(
             'feature_unavailable',
             'Meal-plan generation is not configured on this server.',

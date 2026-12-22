@@ -13,6 +13,7 @@ import {
   TRAINING_PLAN_STATUSES,
   WORKOUT_INTENSITIES,
   type AccessTokenScope,
+  type AiProvider,
   type DietaryPrefs,
   type ErrorCode,
   type Ingredient,
@@ -112,6 +113,24 @@ export const consents = pgTable('consents', {
     .notNull()
     .default(sql`'[]'::jsonb`),
   grantedAt: timestamp('granted_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+});
+
+/** One encrypted personal AI provider key per person. */
+export const personalAiKeys = pgTable('personal_ai_keys', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider', { enum: ['anthropic', 'gemini'] })
+    .$type<AiProvider>()
+    .notNull(),
+  /** Id of the key that encrypted the API key, retained so keys can be rotated. */
+  tokenKeyId: text('token_key_id').notNull(),
+  /** AES-256-GCM encrypted API key; the plaintext key is never stored. */
+  encryptedApiKey: text('encrypted_api_key').notNull(),
+  /** Last four characters only, safe to show back to the person. */
+  keyHint: text('key_hint').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
 export const otpCodes = pgTable(
@@ -696,6 +715,7 @@ export const schema = {
   profiles,
   goals,
   consents,
+  personalAiKeys,
   otpCodes,
   refreshTokens,
   accessTokens,
@@ -726,6 +746,7 @@ export type UserRow = typeof users.$inferSelect;
 export type ProfileRow = typeof profiles.$inferSelect;
 export type GoalRow = typeof goals.$inferSelect;
 export type ConsentRow = typeof consents.$inferSelect;
+export type PersonalAiKeyRow = typeof personalAiKeys.$inferSelect;
 export type OtpCodeRow = typeof otpCodes.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
 export type AccessTokenRow = typeof accessTokens.$inferSelect;

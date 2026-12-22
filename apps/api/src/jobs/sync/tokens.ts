@@ -91,6 +91,16 @@ function decryptText(encrypted: string, keyId: string, key: Buffer, aad: string)
   }
 }
 
+/** Encrypt an arbitrary secret with the shared AES-256-GCM scheme and return its key id. */
+export function encryptSecret(plaintext: string, key: Buffer, aad: string): EncryptedTokens {
+  return encryptText(plaintext, key, aad);
+}
+
+/** Decrypt a value written by {@link encryptSecret}. */
+export function decryptSecret(encrypted: string, keyId: string, key: Buffer, aad: string): string {
+  return decryptText(encrypted, keyId, key, aad);
+}
+
 /** Copies only the token fields that are stored at rest (never the Fuelstride user id). */
 export function stripProviderUserId(tokens: OAuthTokens | ProviderTokens): OAuthTokens {
   const stored: OAuthTokens = {

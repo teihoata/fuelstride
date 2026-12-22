@@ -93,6 +93,18 @@ public data class UpdateMeBody(
 public data class UpdateConsentBody(public val aiProcessing: Boolean, public val aiSources: List<SourceId>)
 
 @Serializable
+public data class AiSettingsResponse(
+    public val provider: AiProvider?,
+    public val keySet: Boolean,
+    public val keyHint: String?,
+    public val source: AiKeySource,
+    public val updatedAt: String?
+)
+
+@Serializable
+public data class UpdateAiSettingsBody(public val provider: AiProvider, public val apiKey: String)
+
+@Serializable
 public data class AccountExportResponse(
     public val exportedAt: String,
     public val user: User,
@@ -554,6 +566,9 @@ public data class UpdateMeRequest(public val body: UpdateMeBody)
 
 @Serializable
 public data class UpdateConsentRequest(public val body: UpdateConsentBody)
+
+@Serializable
+public data class UpdateAiSettingsRequest(public val body: UpdateAiSettingsBody)
 
 @Serializable
 public data class ListGoalsRequest(public val query: GoalListQuery)

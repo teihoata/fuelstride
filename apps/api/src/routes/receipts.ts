@@ -82,7 +82,10 @@ function decodeImage(body: ReceiptScanBody): Buffer {
  * injected AI client, returns the lines for confirmation, and deletes the image row whatever
  * happens so images are never kept after reading.
  */
-export function createReceiptJobHandler(db: Database, aiClient: AiClient | null): JobHandler {
+export function createReceiptJobHandler(
+  db: Database,
+  resolveClient: AiClient | null | ((userId: string) => Promise<AiClient | null>),
+): JobHandler {
   return defineJobHandler(ReceiptReadJobPayloadSchema, async (payload, context) => {
     const rows = await db
       .select()
@@ -94,6 +97,8 @@ export function createReceiptJobHandler(db: Database, aiClient: AiClient | null)
       throw new ApiError('not_found', 'Receipt upload not found.');
     }
     try {
+      const aiClient =
+        typeof resolveClient === 'function' ? await resolveClient(scan.userId) : resolveClient;
       if (aiClient === null) {
         throw new ApiError('feature_unavailable', 'Receipt reading is not available.');
       }
@@ -129,7 +134,7 @@ export function registerReceiptRoutes(
   deps: AppDeps,
   guard: MiddlewareHandler<AppEnv>,
 ): void {
-  const { db, now, aiClient } = deps;
+  const { db, now, ai } = deps;
 
   app.post(
     '/v1/receipts',
@@ -137,7 +142,7 @@ export function registerReceiptRoutes(
     defineRoute<undefined, undefined, ReceiptScanBody>('scan-receipt', async ({ c, body }) => {
       const user = sessionUser(c);
       decodeImage(body);
-      if (aiClient === null) {
+      if (!(await ai.hasClientForUser(user.id))) {
         throw new ApiError(
           'feature_unavailable',
           'Receipt reading is not available until the AI service is configured.',

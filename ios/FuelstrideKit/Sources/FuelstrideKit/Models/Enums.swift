@@ -277,6 +277,17 @@ public enum AccessTokenScope: String, Codable, CaseIterable, Sendable {
     case readGrocery = "read:grocery"
 }
 
+public enum AiProvider: String, Codable, CaseIterable, Sendable {
+    case anthropic
+    case gemini
+}
+
+public enum AiKeySource: String, Codable, CaseIterable, Sendable {
+    case personal
+    case operatorKey = "operator"
+    case none
+}
+
 public enum ReadinessDriverKey: String, Codable, CaseIterable, Sendable {
     case hrv
     case restingHr = "resting_hr"

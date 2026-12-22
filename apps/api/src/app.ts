@@ -1,8 +1,9 @@
-import { createAiClient, createCoachAgent, type AiClient, type CoachAgent } from '@fuelstride/ai';
+import type { AiClient, CoachAgent } from '@fuelstride/ai';
 import type { ProviderAdapter, ProviderId } from '@fuelstride/connectors';
 import { Hono } from 'hono';
 import type { Logger } from 'pino';
 
+import { createAiService, type AiKeyVerifier, type AiProviderFactory } from './ai/service.js';
 import type { Config, RateLimits } from './config.js';
 import type { Database } from './db/client.js';
 import { createEmailSender, type EmailSender } from './email.js';
@@ -26,6 +27,7 @@ import {
   createProviderAdapterRegistry,
 } from './jobs/sync/providers.js';
 import { registerAccessTokenRoutes } from './routes/accessTokens.js';
+import { registerAiSettingsRoutes } from './routes/aiSettings.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerCoachRoutes } from './routes/coach/index.js';
@@ -66,6 +68,10 @@ export interface AppOptions {
   coachAgent?: CoachAgent | null;
   /** Test hook: override the configured provider adapters. */
   adapters?: Partial<Record<ProviderId, ProviderAdapter>>;
+  /** Test hook: replace the provider key check used by PUT /v1/settings/ai. */
+  aiKeyVerifier?: AiKeyVerifier;
+  /** Test hook: replace the per-provider AI client and coach factories. */
+  aiFactory?: AiProviderFactory;
 }
 
 /** Build the process-wide dependencies shared by the HTTP app and background job handlers. */
@@ -74,18 +80,19 @@ export function createAppDeps(options: AppOptions): AppDeps {
   const now = options.now ?? (() => new Date());
   const emailSender =
     options.emailSender !== undefined ? options.emailSender : createEmailSender(config, logger);
-  const aiClient =
-    options.aiClient !== undefined
-      ? options.aiClient
-      : config.anthropicApiKey === undefined
-        ? null
-        : createAiClient({ apiKey: config.anthropicApiKey });
-  const coachAgent =
-    options.coachAgent !== undefined
-      ? options.coachAgent
-      : config.anthropicApiKey === undefined
-        ? null
-        : createCoachAgent({ apiKey: config.anthropicApiKey });
+  const ai = createAiService({
+    db,
+    config,
+    overrides: {
+      aiClient: { provided: options.aiClient !== undefined, value: options.aiClient ?? null },
+      coachAgent: {
+        provided: options.coachAgent !== undefined,
+        value: options.coachAgent ?? null,
+      },
+    },
+    ...(options.aiKeyVerifier === undefined ? {} : { keyVerifier: options.aiKeyVerifier }),
+    ...(options.aiFactory === undefined ? {} : { factory: options.aiFactory }),
+  });
   const adapters =
     options.adapters !== undefined
       ? createProviderAdapterRegistry(options.adapters)
@@ -96,8 +103,7 @@ export function createAppDeps(options: AppOptions): AppDeps {
     db,
     now,
     emailSender,
-    aiClient,
-    coachAgent,
+    ai,
     readActivePlan: createActivePlanReader(db),
     adapters,
   };
@@ -158,6 +164,7 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerAccountRoutes(app, deps, guard);
   registerExportRoutes(app, deps, guard);
   registerAccessTokenRoutes(app, deps, guard);
+  registerAiSettingsRoutes(app, deps, guard);
   registerMcpRoutes(app, deps, middlewareOptions);
   registerGoalRoutes(app, deps, guard);
   registerIngestRoutes(app, deps, guard);

@@ -642,6 +642,27 @@ public enum class ToolActivityStatus {
 }
 
 @Serializable
+public enum class AiProvider {
+    @SerialName("anthropic")
+    ANTHROPIC,
+
+    @SerialName("gemini")
+    GEMINI
+}
+
+@Serializable
+public enum class AiKeySource {
+    @SerialName("personal")
+    PERSONAL,
+
+    @SerialName("operator")
+    OPERATOR,
+
+    @SerialName("none")
+    NONE
+}
+
+@Serializable
 public enum class AccessTokenScope {
     @SerialName("read:training")
     READ_TRAINING,

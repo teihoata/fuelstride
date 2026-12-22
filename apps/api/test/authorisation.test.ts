@@ -108,6 +108,14 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
   'export-account': { path: () => '/v1/me/export' },
   'delete-account': { path: () => '/v1/me' },
 
+  // AI settings
+  'get-ai-settings': { path: () => '/v1/settings/ai' },
+  'update-ai-settings': {
+    path: () => '/v1/settings/ai',
+    body: () => ({ provider: 'gemini', apiKey: 'audit-invented-key-WXYZ' }),
+  },
+  'delete-ai-settings': { path: () => '/v1/settings/ai' },
+
   // Goals
   'list-goals': { path: () => '/v1/goals' },
   'create-goal': { path: () => '/v1/goals', body: () => GOAL_BODY },

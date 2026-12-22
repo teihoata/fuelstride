@@ -210,6 +210,14 @@
       "schema": "TrainingPlan"
     },
     {
+      "file": "get-ai-settings.response.json",
+      "route": "get-ai-settings",
+      "method": "GET",
+      "path": "/v1/settings/ai",
+      "kind": "response",
+      "schema": "AiSettingsResponse"
+    },
+    {
       "file": "get-coach-thread.request.json",
       "route": "get-coach-thread",
       "method": "GET",
@@ -744,6 +752,22 @@
       "path": "/v1/connections/:provider/start",
       "kind": "response",
       "schema": "ConnectionStartResponse"
+    },
+    {
+      "file": "update-ai-settings.request.json",
+      "route": "update-ai-settings",
+      "method": "PUT",
+      "path": "/v1/settings/ai",
+      "kind": "request",
+      "schema": "UpdateAiSettingsRequest"
+    },
+    {
+      "file": "update-ai-settings.response.json",
+      "route": "update-ai-settings",
+      "method": "PUT",
+      "path": "/v1/settings/ai",
+      "kind": "response",
+      "schema": "AiSettingsResponse"
     },
     {
       "file": "update-consent.request.json",

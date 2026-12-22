@@ -61,7 +61,10 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
     ...createMealJobHandlers(runtime.deps),
     ...createPlanJobHandlers(runtime.deps),
     ...createDataJobHandlers(database.db),
-    [RECEIPT_JOB_KIND, createReceiptJobHandler(database.db, runtime.deps.aiClient)],
+    [
+      RECEIPT_JOB_KIND,
+      createReceiptJobHandler(database.db, (userId) => runtime.deps.ai.clientForUser(userId)),
+    ],
     ...createSyncJobHandlers(runtime.deps),
     ...(options.handlers ?? []),
   ]);

@@ -70,6 +70,7 @@ import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageRequest
 import nz.fuelstride.core.model.StartConnectionRequest
+import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateGoalRequest
 import nz.fuelstride.core.model.UpdateGroceryItemRequest
@@ -207,6 +208,26 @@ class ApiClientTest {
             assertEquals(ApiResult.Success(Unit), result)
             assertEquals("DELETE", captured?.method?.value)
             assertEquals("/v1/me", captured?.url?.encodedPath)
+            assertEquals("Bearer test-access-token", captured?.headers?.get(HttpHeaders.Authorization))
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun deleteAiSettingsRouteIsCovered() = runTest {
+        var captured: HttpRequestData? = null
+        val engine = MockEngine { request ->
+            captured = request
+            respond(ByteArray(0), HttpStatusCode.NoContent)
+        }
+        val client = HttpClient(engine) { expectSuccess = false }
+        try {
+            val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access-token"))
+            val result = api.deleteAiSettings()
+            assertEquals(ApiResult.Success(Unit), result)
+            assertEquals("DELETE", captured?.method?.value)
+            assertEquals("/v1/settings/ai", captured?.url?.encodedPath)
             assertEquals("Bearer test-access-token", captured?.headers?.get(HttpHeaders.Authorization))
         } finally {
             client.close()
@@ -585,6 +606,10 @@ class ApiClientTest {
         "get-consent" -> api.getConsent()
 
         "update-consent" -> api.updateConsent(decodeRequest<UpdateConsentRequest>(requestText))
+
+        "get-ai-settings" -> api.getAiSettings()
+
+        "update-ai-settings" -> api.updateAiSettings(decodeRequest<UpdateAiSettingsRequest>(requestText))
 
         "export-account" -> api.exportAccount()
 

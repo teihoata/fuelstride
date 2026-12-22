@@ -120,10 +120,10 @@ export async function buildPlanInput(
  * store the validated plan as a pending `training_plan` proposal for the user to accept.
  */
 export function createTrainingPlanJobHandler(deps: AppDeps): JobHandler {
-  const { db, aiClient } = deps;
+  const { db, ai } = deps;
 
   return defineJobHandler(TrainingPlanJobPayloadSchema, async (payload, context) => {
-    if (aiClient === null) {
+    if (!(await ai.hasClientForUser(payload.userId))) {
       throw new ApiError('feature_unavailable', 'Training-plan generation is not configured.');
     }
     const consentRows = await db
@@ -136,6 +136,10 @@ export function createTrainingPlanJobHandler(deps: AppDeps): JobHandler {
         'consent_required',
         'Turn on AI processing before generating a training plan.',
       );
+    }
+    const aiClient = await ai.clientForUser(payload.userId);
+    if (aiClient === null) {
+      throw new ApiError('feature_unavailable', 'Training-plan generation is not configured.');
     }
 
     const goal = await loadGoalForUser(db, payload.userId, payload.goalId);

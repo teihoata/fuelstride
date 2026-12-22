@@ -45,6 +45,7 @@ import nz.fuelstride.core.model.AccessTokenCreateBody
 import nz.fuelstride.core.model.AccessTokenCreateResponse
 import nz.fuelstride.core.model.AccessTokenListResponse
 import nz.fuelstride.core.model.AccountExportResponse
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.ApiError
 import nz.fuelstride.core.model.AuthTokens
 import nz.fuelstride.core.model.CoachStreamEvent
@@ -157,6 +158,8 @@ import nz.fuelstride.core.model.Sport
 import nz.fuelstride.core.model.StartConnectionRequest
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdateAiSettingsBody
+import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentBody
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateGoalRequest
@@ -263,6 +266,20 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         getSession("/v1/me/export", AccountExportResponse.serializer())
 
     public suspend fun deleteAccount(): ApiResult<Unit> = sendUnit(HttpMethod.Delete, "/v1/me", AuthMode.SESSION)
+
+    public suspend fun getAiSettings(): ApiResult<AiSettingsResponse> =
+        getSession("/v1/settings/ai", AiSettingsResponse.serializer())
+
+    public suspend fun updateAiSettings(request: UpdateAiSettingsRequest): ApiResult<AiSettingsResponse> = send(
+        method = HttpMethod.Put,
+        path = "/v1/settings/ai",
+        body = encode(UpdateAiSettingsBody.serializer(), request.body),
+        auth = AuthMode.SESSION,
+        serializer = AiSettingsResponse.serializer()
+    )
+
+    public suspend fun deleteAiSettings(): ApiResult<Unit> =
+        sendUnit(HttpMethod.Delete, "/v1/settings/ai", AuthMode.SESSION)
 
     // Goals
 

@@ -5,10 +5,10 @@
 export type CoachMessageRole = 'user' | 'assistant';
 
 export type CoachContentBlock =
-  | { type: 'text'; text: string }
+  | { type: 'text'; text: string; thoughtSignature?: string }
   | { type: 'thinking'; thinking: string; signature: string }
   | { type: 'redacted_thinking'; data: string }
-  | { type: 'tool_use'; id: string; name: string; input: unknown }
+  | { type: 'tool_use'; id: string; name: string; input: unknown; thoughtSignature?: string }
   | { type: 'tool_result'; tool_use_id: string; content: string; is_error?: true };
 
 export interface CoachConversationMessage {

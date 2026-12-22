@@ -1,6 +1,7 @@
 export * from './common.js';
 export * from './auth.js';
 export * from './account.js';
+export * from './settings.js';
 export * from './goals.js';
 export * from './ingest.js';
 export * from './data.js';
