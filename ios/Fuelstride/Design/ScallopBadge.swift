@@ -44,7 +44,9 @@ struct ScallopBadge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(labelText)
         .accessibilityValue(isFilled ? "Done" : "Not done")
-        .fuelstrideSensoryFeedback(.success, trigger: isFilled)
+        .fuelstrideSensoryFeedback(.success, trigger: isFilled) { oldValue, newValue in
+            !oldValue && newValue
+        }
     }
 
     @ViewBuilder

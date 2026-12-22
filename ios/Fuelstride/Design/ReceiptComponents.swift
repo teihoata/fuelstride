@@ -271,7 +271,9 @@ struct ReceiptList: View {
         .background(scheme.paperSurface, in: PerforatedPaperShape())
         .foregroundStyle(scheme.paperOnSurface)
         .accessibilityElement(children: .contain)
-        .fuelstrideSensoryFeedback(.success, trigger: allTicked)
+        .fuelstrideSensoryFeedback(.success, trigger: allTicked) { oldValue, newValue in
+            !oldValue && newValue
+        }
     }
 
     private var header: some View {

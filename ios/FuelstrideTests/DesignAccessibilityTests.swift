@@ -29,11 +29,15 @@ private let doNothing: @Sendable () -> Void = {}
         let window = UIWindow(frame: frame)
         window.rootViewController = controller
         window.makeKeyAndVisible()
-        controller.view.frame = window.bounds
-        controller.view.setNeedsLayout()
-        controller.view.layoutIfNeeded()
+        guard let rootView = controller.view else {
+            window.isHidden = true
+            return []
+        }
+        rootView.frame = window.bounds
+        rootView.setNeedsLayout()
+        rootView.layoutIfNeeded()
         var elements: [Element] = []
-        collect(from: controller.view, into: &elements)
+        collect(from: rootView, into: &elements)
         window.isHidden = true
         return elements
     }

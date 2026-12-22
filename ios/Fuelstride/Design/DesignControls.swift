@@ -213,6 +213,7 @@ struct DatePicker: View {
                 .tint(scheme.color(.primary))
                 .frame(minHeight: 44)
                 .accessibilityLabel(label)
+                .fuelstrideSensoryFeedback(.selection, trigger: selection)
         }
     }
 }
@@ -241,5 +242,6 @@ struct Stepper: View {
         .frame(minHeight: 44)
         .accessibilityLabel(label)
         .accessibilityValue("\(value)")
+        .fuelstrideSensoryFeedback(.selection, trigger: value)
     }
 }
