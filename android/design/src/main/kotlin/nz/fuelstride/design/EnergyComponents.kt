@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -574,7 +576,7 @@ public fun Statement(
 @Suppress("LongParameterList", "LongMethod")
 @Composable
 public fun ArcGauge(
-    value: Int,
+    value: Int?,
     modifier: Modifier = Modifier,
     maxValue: Int = 100,
     label: String = "Readiness",
@@ -584,9 +586,10 @@ public fun ArcGauge(
     startFromZero: Boolean = false,
     size: Dp = 240.dp,
     icon: ImageVector? = null,
-    iconDescription: String? = null
+    iconDescription: String? = null,
+    caption: String? = null
 ) {
-    val fraction = if (maxValue > 0) (value.toFloat() / maxValue).coerceIn(0f, 1f) else 0f
+    val fraction = if (maxValue > 0 && value != null) (value.toFloat() / maxValue).coerceIn(0f, 1f) else 0f
     val reduceMotion = LocalReduceMotion.current
     val sweep = remember { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(reduceMotion, maxValue) {
@@ -606,7 +609,7 @@ public fun ArcGauge(
     } else {
         colorScheme.surfaceContainerHighest
     }
-    val description = "$label, $value out of $maxValue."
+    val description = if (value != null) "$label, $value out of $maxValue." else "$label, not available."
     Box(
         modifier = modifier
             .size(size)
@@ -643,18 +646,34 @@ public fun ArcGauge(
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            HeroNumber(
-                value = value.toLong(),
-                style = style,
-                colorRole = colorRole,
-                startFromZero = startFromZero
-            )
+            if (value != null) {
+                HeroNumber(
+                    value = value.toLong(),
+                    style = style,
+                    colorRole = colorRole,
+                    startFromZero = startFromZero
+                )
+            } else {
+                Text(text = NO_VALUE, role = TextRole.Hero, colorRole = colorRole)
+            }
+            if (caption != null) {
+                // The caption shares the arc's fixed circle, so it stops growing with the number.
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, minOf(density.fontScale, MAX_HERO_FONT_SCALE))
+                ) {
+                    Text(text = caption, role = TextRole.Eyebrow, colorRole = colorRole)
+                }
+            }
             if (icon != null) {
                 Icon(symbol = icon, contentDescription = iconDescription, tintRole = colorRole)
             }
         }
     }
 }
+
+/** Shown in place of a gauge or tile value there is not enough data for. */
+private const val NO_VALUE: String = "\u2013"
 
 private const val ARC_START: Float = 135f
 private const val ARC_SWEEP: Float = 270f
@@ -758,7 +777,11 @@ public fun EnergyTile(
     energy: Energy = LocalEnergy.current,
     onClick: (() -> Unit)? = null,
     actionText: String = actionLabel,
-    paper: Boolean = false
+    paper: Boolean = false,
+    enabled: Boolean = true,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null,
+    secondaryText: String? = secondaryLabel
 ) {
     val dark = LocalDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
@@ -806,7 +829,9 @@ public fun EnergyTile(
     val requiredWidthDp = with(density) {
         (paddingPx * 2f + floorWidthPx + (if (unit != null) gapPx + unitWidthPx else 0f)).toDp()
     }
-    val minWidth = maxOf(ENERGY_TILE_MIN_WIDTH, requiredWidthDp)
+    // Two actions sit side by side, so a tile with both starts wider.
+    val floorWidth = if (secondaryLabel != null) ENERGY_TILE_TWO_ACTION_WIDTH else ENERGY_TILE_MIN_WIDTH
+    val minWidth = maxOf(floorWidth, requiredWidthDp)
     val outerModifier = modifier
         .width(minWidth)
         .then(
@@ -878,36 +903,64 @@ public fun EnergyTile(
                 style = TextRole.BodySmall.style(MaterialTheme.typography),
                 color = content
             )
-            Box(modifier = Modifier.padding(top = 12.dp)) {
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .pressSquash()
-                        .clip(FuelstrideTokens.fullShape)
-                        .clickable(
-                            role = SemanticsRole.Button,
-                            onClickLabel = actionText,
-                            onClick = onAction
-                        )
-                        .semantics { contentDescription = actionText }
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(FuelstrideTokens.fullShape)
-                            .background(buttonContainer)
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        M3Text(
-                            text = actionLabel,
-                            style = TextRole.LabelLarge.style(MaterialTheme.typography),
-                            color = buttonContent
-                        )
-                    }
+            FlowRow(modifier = Modifier.padding(top = 12.dp)) {
+                TileAction(
+                    label = actionLabel,
+                    description = actionText,
+                    onClick = onAction,
+                    enabled = enabled,
+                    container = buttonContainer,
+                    content = buttonContent
+                )
+                if (secondaryLabel != null && onSecondary != null) {
+                    TileAction(
+                        label = secondaryLabel,
+                        description = secondaryText ?: secondaryLabel,
+                        onClick = onSecondary,
+                        enabled = enabled,
+                        container = Color.Transparent,
+                        content = content
+                    )
                 }
             }
+        }
+    }
+}
+
+/** One pill action on an [EnergyTile], inside a 48 dp touch target. */
+@Suppress("LongParameterList")
+@Composable
+private fun TileAction(
+    label: String,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    container: Color,
+    content: Color
+) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .pressSquash(enabled = enabled)
+            .clip(FuelstrideTokens.fullShape)
+            .clickable(
+                enabled = enabled,
+                role = SemanticsRole.Button,
+                onClickLabel = description,
+                onClick = onClick
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(FuelstrideTokens.fullShape)
+                .background(container)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            M3Text(text = label, style = TextRole.LabelLarge.style(MaterialTheme.typography), color = content)
         }
     }
 }
@@ -935,6 +988,7 @@ private fun chooseTileNumberSize(measurer: TextMeasurer, value: String, style: T
 public const val ENERGY_TILE_TAG: String = "energy-tile"
 
 private val ENERGY_TILE_MIN_WIDTH = 156.dp
+private val ENERGY_TILE_TWO_ACTION_WIDTH = 188.dp
 private const val ENERGY_TILE_MIN_NUMBER_SP: Int = 20
 
 /**

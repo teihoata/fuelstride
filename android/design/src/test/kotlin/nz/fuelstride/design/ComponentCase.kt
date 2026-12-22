@@ -648,6 +648,75 @@ internal val componentCases: List<ComponentCase> = listOf(
         }
     ),
     ComponentCase(
+        name = "arc-gauge-no-data",
+        bleed = true,
+        height = 280.dp,
+        semantics = hasContentDescription("Readiness, not available."),
+        content = {
+            EnergyField(energy = Energy.Stride, modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ArcGauge(value = null, label = "Readiness", caption = "Readiness")
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "hero-top-bar",
+        bleed = true,
+        height = 120.dp,
+        semantics = hasContentDescription("Settings"),
+        content = {
+            EnergyField(energy = Energy.Fuel, modifier = Modifier.fillMaxSize()) {
+                HeroTopBar(title = "Today", glass = false) {
+                    AvatarButton(initials = "AT", contentDescription = "Settings", onClick = {})
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "hero-top-bar-scrolled",
+        glass = true,
+        height = 120.dp,
+        semantics = hasText("Today"),
+        content = {
+            Box(modifier = Modifier.fillMaxSize()) {
+                HeroTopBar(title = "Today", glass = true) {
+                    AvatarButton(initials = null, contentDescription = "Settings", onClick = {}, glass = false)
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "stat-tile",
+        semantics = hasContentDescription("HRV +15"),
+        content = {
+            StatTile(label = "HRV", value = "+15", energy = Energy.Stride, contentDescription = "HRV +15")
+        }
+    ),
+    ComponentCase(
+        name = "toast-action",
+        glass = true,
+        semantics = hasText("Workout marked done."),
+        content = { Toast(message = "Workout marked done.", actionLabel = "Dismiss", onAction = {}) }
+    ),
+    ComponentCase(
+        name = "energy-tile-two-actions",
+        semantics = hasContentDescription("Skip"),
+        content = {
+            EnergyTile(
+                eyebrow = "Train",
+                value = "40",
+                unit = "min",
+                line = "Easy run",
+                actionLabel = "Done",
+                onAction = {},
+                secondaryLabel = "Skip",
+                onSecondary = {},
+                energy = Energy.Stride
+            )
+        }
+    ),
+    ComponentCase(
         name = "energy-tile-paper",
         semantics = hasContentDescription("Open"),
         content = {

@@ -401,7 +401,7 @@ public fun Toast(
                 colorRole = Role.OnSurface
             )
             if (actionLabel != null && onAction != null) {
-                Button(text = actionLabel, onClick = onAction, style = ButtonStyle.Text)
+                Button(text = actionLabel, onClick = onAction, style = ButtonStyle.Text, role = Role.OnSurface)
             }
         }
     }
