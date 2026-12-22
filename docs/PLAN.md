@@ -49,7 +49,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] A07 Android Shop screens
 - [x] A08 Android Coach chat
 - [x] A09 Android Settings screens
-- [ ] A10 Android release readiness
+- [x] A10 Android release readiness
 
 ### iOS
 - [x] I01 iOS design system
