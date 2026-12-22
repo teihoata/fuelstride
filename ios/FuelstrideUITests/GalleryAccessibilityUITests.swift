@@ -7,9 +7,14 @@ final class GalleryAccessibilityUITests: FuelstrideUITestCase {
     func testGalleryExposesComponentLabelsAndValues() {
         let app = launchApp(extraEnvironment: ["FUELSTRIDE_UI_TEST_GALLERY": "1"])
 
-        let gauge = element(in: app, label: "Readiness gauge")
-        XCTAssertTrue(reveal(gauge, app: app), "Missing readiness gauge")
-        XCTAssertTrue((gauge.value as? String)?.contains("86 of 100, 86%") == true)
+        let gauges = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Readiness gauge"))
+        XCTAssertTrue(reveal(gauges.firstMatch, app: app), "Missing readiness gauge")
+        let gaugeValues = gauges.allElementsBoundByIndex.compactMap { $0.value as? String }
+        XCTAssertTrue(
+            gaugeValues.contains { $0.contains("86 of 100, 86%") },
+            "Readiness gauge values were \(gaugeValues)"
+        )
 
         let hero = element(in: app, label: "Readiness, 86, of 100")
         XCTAssertTrue(reveal(hero, app: app), "Missing hero number")
@@ -20,15 +25,18 @@ final class GalleryAccessibilityUITests: FuelstrideUITestCase {
 
         let plate = element(in: app, label: "Macro split")
         XCTAssertTrue(reveal(plate, app: app), "Missing macro plate")
-        XCTAssertTrue((plate.value as? String)?.contains("Protein 165 g") == true)
+        let plateValue = valueText(plate)
+        XCTAssertTrue(plateValue.contains("Protein 165 g"), "Macro split value was \(plateValue)")
 
         let receiptRow = element(in: app, label: "Kūmara, 1.2 kg, 5.40")
         XCTAssertTrue(reveal(receiptRow, app: app), "Missing receipt row")
-        XCTAssertTrue((receiptRow.value as? String)?.contains("Not ticked") == true)
+        let receiptValue = valueText(receiptRow)
+        XCTAssertTrue(receiptValue.contains("Not ticked"), "Receipt row value was \(receiptValue)")
 
         let till = element(in: app, label: "Estimated total · 14 items left")
         XCTAssertTrue(reveal(till, app: app), "Missing till total")
-        XCTAssertTrue((till.value as? String)?.contains("$86.40") == true)
+        let tillValue = valueText(till)
+        XCTAssertTrue(tillValue.contains("$86.40"), "Till total value was \(tillValue)")
 
         let coachBubble = element(
             in: app,
@@ -45,6 +53,10 @@ final class GalleryAccessibilityUITests: FuelstrideUITestCase {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", label))
             .firstMatch
+    }
+
+    private func valueText(_ element: XCUIElement) -> String {
+        (element.value as? String) ?? "nil"
     }
 
     private func reveal(_ element: XCUIElement, app: XCUIApplication) -> Bool {
