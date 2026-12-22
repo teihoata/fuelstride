@@ -209,6 +209,7 @@ struct HeroNumber: View {
     private let unit: String?
     private let role: TextRole
     private let colorRole: ColorRole?
+    private let alignment: HorizontalAlignment
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isOnFieldContent) private var isOnField
@@ -219,8 +220,10 @@ struct HeroNumber: View {
         format: @escaping (Double) -> String = { DesignFormat.number($0) },
         unit: String? = nil,
         role: TextRole = .hero,
-        colorRole: ColorRole? = nil
+        colorRole: ColorRole? = nil,
+        alignment: HorizontalAlignment = .leading
     ) {
+        self.alignment = alignment
         self.eyebrow = eyebrow
         self.value = value
         self.format = format
@@ -230,7 +233,7 @@ struct HeroNumber: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: alignment, spacing: 2) {
             if let eyebrow {
                 Text(eyebrow, role: .eyebrow, colorRole: onFieldRole)
                     .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))

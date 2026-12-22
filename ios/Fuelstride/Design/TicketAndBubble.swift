@@ -69,33 +69,40 @@ struct Ticket<Summary: View>: View {
     }
 
     private var actions: some View {
-        HStack(spacing: GeneratedTokens.Spacing.sm) {
-            if let onAccept {
-                SwiftUI.Button(action: onAccept) {
-                    Text(acceptTitle, role: .labelLarge, colorRole: nil)
-                        .foregroundStyle(scheme.onContainerColor(accent))
-                        .padding(.horizontal, 22)
-                        .frame(minHeight: 44)
-                        .background(scheme.containerColor(accent), in: ShapeScale.full.roundedRectangle)
-                }
-                .buttonStyle(PressedButtonStyle())
-                .accessibilityLabel(acceptTitle)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: GeneratedTokens.Spacing.sm) {
+                actionButtons
+                Spacer(minLength: 0)
             }
-            if let secondaryTitle, let onSecondary {
-                SwiftUI.Button(action: onSecondary) {
-                    Text(secondaryTitle, role: .labelLarge, colorRole: nil)
-                        .foregroundStyle(scheme.color(.onSurface))
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 44)
-                        .background(
-                            scheme.color(.surfaceContainerHighest),
-                            in: ShapeScale.full.roundedRectangle
-                        )
-                }
-                .buttonStyle(PressedButtonStyle())
-                .accessibilityLabel(secondaryTitle)
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                actionButtons
             }
-            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        if let onAccept {
+            SwiftUI.Button(action: onAccept) {
+                Text(acceptTitle, role: .labelLarge, colorRole: nil)
+                    .foregroundStyle(scheme.onContainerColor(accent))
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 44)
+                    .background(scheme.containerColor(accent), in: ShapeScale.full.roundedRectangle)
+            }
+            .buttonStyle(PressedButtonStyle())
+            .accessibilityLabel(acceptTitle)
+        }
+        if let secondaryTitle, let onSecondary {
+            SwiftUI.Button(action: onSecondary) {
+                Text(secondaryTitle, role: .labelLarge, colorRole: nil)
+                    .foregroundStyle(scheme.color(.onSurface))
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 44)
+                    .background(scheme.color(.surfaceContainerHighest), in: ShapeScale.full.roundedRectangle)
+            }
+            .buttonStyle(PressedButtonStyle())
+            .accessibilityLabel(secondaryTitle)
         }
     }
 }

@@ -43,43 +43,46 @@ struct FuelAddWeekSheet: View {
                 }
             }
         }
+        .energy(.fuel)
     }
 
-    @ViewBuilder
     private func readyView(_ summary: FuelWeekSummary) -> some View {
-        Text(summary.title, role: .titleLarge)
-            .accessibilityAddTraits(.isHeader)
-        Text(
-            "Fuelstride will build one grocery list from the \(summary.mealCount) "
-                + "meals in this week, minus what's already in your pantry.",
-            role: .bodyMedium,
-            colorRole: .onSurfaceVariant
+        Ticket(
+            eyebrow: "Grocery list",
+            title: summary.title,
+            acceptTitle: "Add to grocery list",
+            secondaryTitle: nil,
+            onAccept: { Task { await model.add() } },
+            summary: {
+                Text(
+                    "One list from the \(summary.mealCount) meals in this week, "
+                        + "minus what's already in your pantry.",
+                    role: .bodyLarge
+                )
+            }
         )
-        Button("Add to grocery list", variant: .filled, fillsWidth: true) {
-            Task { await model.add() }
-        }
     }
 
     @ViewBuilder
     private func addingView(_ summary: FuelWeekSummary) -> some View {
-        Text(summary.title, role: .titleLarge)
-            .accessibilityAddTraits(.isHeader)
-        FuelLoadingSection(label: "Building your grocery list")
+        Text(summary.title, role: .eyebrow, colorRole: .tertiary)
+        Statement("Building your list.")
         Text(
-            "Fuelstride is putting the week's ingredients into a grocery list.",
-            role: .bodyMedium,
+            "The week's ingredients are going into a grocery list.",
+            role: .bodyLarge,
             colorRole: .onSurfaceVariant
         )
+        FuelLoadingSection(label: "Building your grocery list")
     }
 
-    @ViewBuilder
     private func addedView(_ list: GroceryList) -> some View {
-        Banner(
-            "Added to your grocery list",
+        EmptyState(
+            title: "On the list",
             message: "\(list.title) is ready in Shop.",
-            kind: .success
+            systemImage: .success,
+            actionTitle: "Done",
+            action: onClose
         )
-        Button("Done", variant: .filled, fillsWidth: true, action: onClose)
     }
 
     private var emptyView: some View {

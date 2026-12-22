@@ -33,6 +33,8 @@ struct FuelMealCard: Equatable, Sendable, Identifiable {
     let timeMinutes: Double
     let perServing: Nutrition
     let tags: [String]
+    /// What the recipe's cover art is generated from.
+    var ingredients: [Ingredient]?
 
     var slotTitle: String { slot.fuelTitle }
 }
@@ -46,6 +48,12 @@ struct FuelDayModel: Equatable, Sendable {
     let targetsUnavailable: Bool
     let meals: [FuelMealCard]
     let energyUnit: EnergyUnit
+    /// The next day's type, for the hero's headline.
+    var tomorrowDayType: DayType?
+
+    var statement: String {
+        FuelDayStatement.text(today: targets?.dayType, tomorrow: tomorrowDayType)
+    }
 
     var dateText: String { FuelCalendar.displayDate(selectedDate) }
     var dayTypeTitle: String? { targets.map { FuelCopy.dayTypeTitle($0.dayType) } }
@@ -110,6 +118,7 @@ struct FuelRecipeOption: Equatable, Sendable, Identifiable {
     let energyKJ: Double
     let tags: [String]
     let isCurrent: Bool
+    var ingredients: [Ingredient]?
 }
 
 /// The meal swap screen content.
@@ -160,6 +169,8 @@ struct FuelReviewMeal: Equatable, Sendable, Identifiable {
     let slotTitle: String
     let recipeTitle: String
     let servingsText: String
+    var recipeId: String?
+    var ingredients: [Ingredient]?
 }
 
 /// One day in the proposal review.

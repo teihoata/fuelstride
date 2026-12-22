@@ -194,8 +194,8 @@ final class FuelGenerateWeekViewModel {
             state = .empty
             return
         }
-        let titles = await loadRecipeTitles(for: plan)
-        guard let titles else {
+        let recipes = await loadRecipes(for: plan)
+        guard let recipes else {
             state = .error(.api("A recipe in the proposed week could not be loaded."))
             return
         }
@@ -204,7 +204,7 @@ final class FuelGenerateWeekViewModel {
         for day in sortedDays {
             var reviewMeals: [FuelReviewMeal] = []
             for (index, meal) in day.meals.enumerated() {
-                guard let title = titles[meal.recipeId] else {
+                guard let recipe = recipes[meal.recipeId] else {
                     state = .error(.api("A recipe in the proposed week could not be loaded."))
                     return
                 }
@@ -212,8 +212,10 @@ final class FuelGenerateWeekViewModel {
                 reviewMeals.append(FuelReviewMeal(
                     id: identifier,
                     slotTitle: meal.slot.fuelTitle,
-                    recipeTitle: title,
-                    servingsText: FuelFormat.servings(meal.servings)
+                    recipeTitle: recipe.title,
+                    servingsText: FuelFormat.servings(meal.servings),
+                    recipeId: recipe.id,
+                    ingredients: recipe.ingredients
                 ))
             }
             reviewDays.append(FuelReviewDay(
@@ -232,8 +234,8 @@ final class FuelGenerateWeekViewModel {
         state = .review(review)
     }
 
-    private func loadRecipeTitles(for plan: MealPlan) async -> [String: String]? {
-        var titles: [String: String] = [:]
+    private func loadRecipes(for plan: MealPlan) async -> [String: Recipe]? {
+        var recipes: [String: Recipe] = [:]
         var seen: Set<String> = []
         for day in plan.days {
             for meal in day.meals where seen.insert(meal.recipeId).inserted {
@@ -241,10 +243,10 @@ final class FuelGenerateWeekViewModel {
                 guard case .content(let recipe, _) = loaded else {
                     return nil
                 }
-                titles[meal.recipeId] = recipe.title
+                recipes[meal.recipeId] = recipe
             }
         }
-        return titles
+        return recipes
     }
 
     private func submit(_ decision: FuelProposalDecision, review: FuelWeekReview) async {

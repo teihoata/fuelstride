@@ -82,7 +82,8 @@ final class FuelViewModel {
     private func loadContent(for plan: MealPlan, planStale: Bool) async {
         loadedPlan = plan
         currentStale = planStale
-        let lastDate = FuelCalendar.addDays(6, to: plan.weekStart)
+        // One day past the week, so Sunday's headline knows about Monday's session.
+        let lastDate = FuelCalendar.addDays(7, to: plan.weekStart)
         async let targetsTask = lastLoadableState(
             services.nutrition.targets(from: plan.weekStart, to: lastDate)
         )
@@ -202,6 +203,8 @@ final class FuelViewModel {
             weekStart: plan.weekStart,
             mealCount: totalMeals
         )
+        let tomorrow = FuelCalendar.addDays(1, to: selectedDate)
+        let tomorrowDayType = loadedTargets.first { $0.date == tomorrow }?.dayType
         return FuelDayModel(
             plan: summary,
             selectedDate: selectedDate,
@@ -209,7 +212,8 @@ final class FuelViewModel {
             targets: loadedTargets.first { $0.date == selectedDate },
             targetsUnavailable: targetsUnavailable,
             meals: meals,
-            energyUnit: loadedEnergyUnit
+            energyUnit: loadedEnergyUnit,
+            tomorrowDayType: tomorrowDayType
         )
     }
 
@@ -226,7 +230,8 @@ final class FuelViewModel {
                 title: recipe.title,
                 timeMinutes: recipe.timeMin,
                 perServing: recipe.perServing,
-                tags: recipe.tags
+                tags: recipe.tags,
+                ingredients: recipe.ingredients
             )
         }
     }

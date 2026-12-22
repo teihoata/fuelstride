@@ -1,22 +1,37 @@
 import FuelstrideDesign
 import SwiftUI
 
-/// A screen container: the base surface, screen gutters and a scrolling column.
-struct Screen<Content: View>: View {
+/// A screen container: the base surface, an optional full-bleed hero, screen gutters and a
+/// scrolling column. The hero runs under the status bar and reads `heroTopInset` to clear it.
+struct Screen<Hero: View, Content: View>: View {
     private let scrolls: Bool
+    private let hasHero: Bool
+    private let hero: Hero
     private let content: Content
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isDesignFrozen) private var isFrozen
 
-    init(scrolls: Bool = true, @ViewBuilder content: () -> Content) {
+    init(scrolls: Bool = true, @ViewBuilder hero: () -> Hero, @ViewBuilder content: () -> Content) {
         self.scrolls = scrolls
+        self.hasHero = true
+        self.hero = hero()
         self.content = content()
     }
 
     var body: some View {
         Group {
-            if scrolls && !isFrozen {
+            if isFrozen {
+                TopPinned { column }
+                    .clipped()
+                    .environment(\.heroTopInset, hasHero ? DesignLayout.renderedStatusBar : 0)
+            } else if hasHero {
+                GeometryReader { proxy in
+                    ScrollView { column }
+                        .ignoresSafeArea(.container, edges: .top)
+                        .environment(\.heroTopInset, proxy.safeAreaInsets.top)
+                }
+            } else if scrolls {
                 ScrollView { column }
             } else {
                 column
@@ -28,12 +43,58 @@ struct Screen<Content: View>: View {
     }
 
     private var column: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            content
+        VStack(alignment: .leading, spacing: 0) {
+            hero
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+                content
+            }
+            .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+            .padding(.vertical, GeneratedTokens.Spacing.screenGutter)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
-        .padding(.vertical, GeneratedTokens.Spacing.screenGutter)
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension Screen where Hero == EmptyView {
+    init(scrolls: Bool = true, @ViewBuilder content: () -> Content) {
+        self.scrolls = scrolls
+        self.hasHero = false
+        self.hero = EmptyView()
+        self.content = content()
+    }
+}
+
+/// Layout values the design system needs outside the generated tokens.
+enum DesignLayout {
+    /// The status bar height a rendered image leaves above a full-bleed hero.
+    static let renderedStatusBar: CGFloat = 59
+}
+
+private struct HeroTopInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// The height a full-bleed hero keeps clear for the status bar and top bar.
+    var heroTopInset: CGFloat {
+        get { self[HeroTopInsetKey.self] }
+        set { self[HeroTopInsetKey.self] = newValue }
+    }
+}
+
+/// Lays its content out at its natural height from the top, taking the height it is offered.
+/// Rendered images use it where the app scrolls, because `ImageRenderer` cannot draw scroll views.
+struct TopPinned: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let natural = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        return CGSize(width: proposal.width ?? natural.width, height: proposal.height ?? natural.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: bounds.origin,
+            proposal: ProposedViewSize(width: bounds.width, height: nil)
+        )
     }
 }
 

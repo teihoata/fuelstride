@@ -58,6 +58,7 @@ struct WeekStrip: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.energy) private var energy
     @Environment(\.isDesignFrozen) private var isFrozen
+    @Environment(\.isOnFieldContent) private var isOnField
 
     init(days: [WeekDay], selectedID: String, onSelect: @escaping (String) -> Void) {
         self.days = days
@@ -66,19 +67,29 @@ struct WeekStrip: View {
     }
 
     var body: some View {
-        Group {
+        ViewThatFits(in: .horizontal) {
+            spreadStrip
             if isFrozen {
                 strip
                     .fixedSize(horizontal: true, vertical: false)
-                    .frame(height: stripHeight, alignment: .leading)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     strip
                 }
-                .frame(height: stripHeight)
             }
         }
+        .frame(height: stripHeight)
         .accessibilityElement(children: .contain)
+    }
+
+    private var spreadStrip: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(days) { day in
+                dayCell(day)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.vertical, 2)
     }
 
     private var strip: some View {
@@ -88,6 +99,10 @@ struct WeekStrip: View {
             }
         }
         .padding(.vertical, 2)
+    }
+
+    private var onFieldColor: Color {
+        Color(argb: GeneratedTokens.Fields.fuel.onField)
     }
 
     private var stripHeight: CGFloat {
@@ -101,22 +116,27 @@ struct WeekStrip: View {
         let select = { onSelect(day.id) }
         return SwiftUI.Button(action: select) {
             VStack(spacing: GeneratedTokens.Spacing.xs) {
-                Text(day.weekday, role: .labelSmall, colorRole: .onSurfaceVariant)
+                Text(day.weekday, role: .labelSmall, colorRole: isOnField ? nil : .onSurfaceVariant)
                 Text(
                     "\(day.dayNumber)",
                     role: .titleMedium,
-                    colorRole: isSelected ? energy.role.onContainer : .onSurface,
-                    monospacedDigits: true
+                    colorRole: numberRole(isSelected: isSelected),
+                    monospacedDigits: true,
+                    lineLimit: 1,
+                    minimumScaleFactor: 0.5
                 )
+                .padding(.horizontal, 7)
+                .environment(\.isOnFieldContent, isOnField && !isSelected)
+                .foregroundStyle(numberColor(isSelected: isSelected))
                 .frame(width: numberSize, height: numberSize)
                 .background {
                     if isSelected {
-                        ScallopShape().fill(scheme.containerColor(energy))
+                        ScallopShape().fill(isOnField ? onFieldColor : scheme.containerColor(energy))
                     }
                 }
                 .overlay {
                     if day.isToday && !isSelected {
-                        ScallopShape().stroke(scheme.accentColor(energy), lineWidth: 1.5)
+                        ScallopShape().stroke(isOnField ? onFieldColor : scheme.accentColor(energy), lineWidth: 1.5)
                     }
                 }
                 marker(day.marker, day: day)
@@ -132,6 +152,18 @@ struct WeekStrip: View {
         .fuelstrideSensoryFeedback(.selection, trigger: isSelected)
     }
 
+    private func numberRole(isSelected: Bool) -> ColorRole? {
+        if isOnField {
+            return nil
+        }
+        return isSelected ? energy.role.onContainer : .onSurface
+    }
+
+    private func numberColor(isSelected: Bool) -> Color {
+        guard isOnField else { return scheme.color(isSelected ? energy.role.onContainer : .onSurface) }
+        return isSelected ? scheme.fieldColors(energy)[0] : onFieldColor
+    }
+
     @ViewBuilder
     private func marker(_ marker: WeekDayMarker, day: WeekDay) -> some View {
         let markerEnergy = day.plannedEnergy ?? energy
@@ -139,7 +171,7 @@ struct WeekStrip: View {
         case .none:
             Color.clear.frame(width: 8, height: 8)
         case .planned:
-            Circle().fill(scheme.containerColor(markerEnergy)).frame(width: 8, height: 8)
+            Circle().fill(isOnField ? onFieldColor : scheme.containerColor(markerEnergy)).frame(width: 8, height: 8)
         case .done:
             Image(systemName: FuelstrideSymbol.check.systemName)
                 .font(.system(size: 11, weight: .bold))

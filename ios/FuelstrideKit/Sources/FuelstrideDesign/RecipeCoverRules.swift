@@ -101,7 +101,7 @@ public struct RecipeCoverArt: Equatable, Sendable {
 ///    exist, append the remaining aisles in DesignAisle.allCases order
 ///    (produce, bakery, meat_seafood, dairy_eggs, chilled, frozen, pantry, drinks, health,
 ///    household, other) until there are three.
-/// 3. Drawing on a square of side S, colours [c0, c1, c2] (light or dark aisle tones):
+/// 3. Drawing on a square of side S, colours [c0, c1, c2] (the bright dark-scheme aisle tones in both schemes):
 ///    arcs:   background c0; circle centre (0.5S, 1.10S) radius 0.77S colour c1;
 ///            circle same centre radius 0.50S colour c2; circle same centre radius 0.25S c0.
 ///    circles: background c2; circle centre (0.32S, 0.39S) radius 0.357S colour c0;

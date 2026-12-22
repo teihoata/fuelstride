@@ -213,6 +213,20 @@ struct PlateRingSample: View {
                 PlateRing(proteinG: 120, carbsG: 0, fatG: 0, kilojoules: 8_500, size: 160)
                 PlateRing(proteinG: 0, carbsG: 0, fatG: 0, kilojoules: 0, size: 160)
             }
+            PlateRing(
+                proteinG: 165,
+                carbsG: 420,
+                fatG: 95,
+                kilojoules: 2_983,
+                eyebrow: "Target",
+                unit: "kcal",
+                size: 288,
+                thickness: 28
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, GeneratedTokens.Spacing.md)
+            .background { EnergyField(.fuel, staticFrame: true) }
+            .onFieldContent()
         }
     }
 }

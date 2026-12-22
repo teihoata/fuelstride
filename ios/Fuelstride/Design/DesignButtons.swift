@@ -117,6 +117,7 @@ private struct DesignButtonChrome: View {
     let scheme: Scheme
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.energy) private var energy
 
     var body: some View {
         configuration.label
@@ -142,15 +143,15 @@ private struct DesignButtonChrome: View {
 
     private var foreground: Color {
         switch variant {
-        case .filled: scheme.color(.onPrimaryContainer)
+        case .filled: scheme.onContainerColor(energy)
         case .tonal: scheme.color(.onSurface)
-        case .outlined, .text: scheme.color(.primary)
+        case .outlined, .text: scheme.accentColor(energy)
         }
     }
 
     private var background: Color {
         switch variant {
-        case .filled: scheme.color(.primaryContainer)
+        case .filled: scheme.containerColor(energy)
         case .tonal: scheme.color(.surfaceContainerHighest)
         case .outlined, .text: Color.clear
         }

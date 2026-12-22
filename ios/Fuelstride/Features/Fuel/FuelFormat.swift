@@ -19,15 +19,18 @@ enum FuelFormat {
         return FuelMeasure(value: DesignFormat.number(kilojoules), unit: unit == .kJ ? "kJ" : "kcal")
     }
 
+    /// The number to show for an energy stored in kilojoules.
+    static func displayEnergy(_ kilojoules: Double, unit: EnergyUnit) -> Double {
+        unit == .kJ ? kilojoules : kilojoules / Formatters.kilojoulesPerKilocalorie
+    }
+
     static func grams(_ value: Double) -> FuelMeasure {
         FuelMeasure(value: DesignFormat.number(value), unit: "g")
     }
 
     static func fluid(_ millilitres: Double) -> FuelMeasure {
-        if millilitres >= 1000 {
-            return FuelMeasure(value: DesignFormat.number(millilitres / 1000), unit: "L")
-        }
-        return FuelMeasure(value: DesignFormat.number(millilitres), unit: "ml")
+        let parts = Formatters.formatFluid(millilitres: millilitres).split(separator: " ")
+        return FuelMeasure(value: String(parts.first ?? ""), unit: String(parts.last ?? ""))
     }
 
     static func minutes(_ value: Double) -> String {

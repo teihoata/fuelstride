@@ -47,15 +47,10 @@ public enum AccessibilityText {
         return "\(value)\(suffix), \(AccessibilitySummary.percent(progress))"
     }
 
-    /// The plate ring's spoken macro split and total.
-    public static func plateValue(
-        proteinG: Double,
-        carbsG: Double,
-        fatG: Double,
-        kilojoules: Int
-    ) -> String {
+    /// The plate ring's spoken macro split and total, already formatted in the person's unit.
+    public static func plateValue(proteinG: Double, carbsG: Double, fatG: Double, total: String) -> String {
         AccessibilitySummary.macros(proteinG: proteinG, carbsG: carbsG, fatG: fatG)
-            + " Total \(Statements.kilojoules(kilojoules))."
+            + " Total \(total)."
     }
 
     /// The training-load skyline's week summary.
@@ -73,7 +68,7 @@ public enum AccessibilityText {
 
     /// A receipt row's name, quantity and price.
     public static func receiptRow(name: String, quantity: String, price: String) -> String {
-        "\(name), \(quantity), \(price)"
+        [name, quantity, price].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     /// A receipt row's ticked state.

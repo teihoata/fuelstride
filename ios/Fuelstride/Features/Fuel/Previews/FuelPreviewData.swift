@@ -36,7 +36,8 @@ enum FuelPreviewData {
                     title: recipe.title,
                     timeMinutes: recipe.timeMin,
                     perServing: recipe.perServing,
-                    tags: recipe.tags
+                    tags: recipe.tags,
+                    ingredients: recipe.ingredients
                 )
             }
         }()
@@ -56,7 +57,8 @@ enum FuelPreviewData {
             targets: targetsResponse.targets.first,
             targetsUnavailable: false,
             meals: todayMeals,
-            energyUnit: .kJ
+            energyUnit: .kJ,
+            tomorrowDayType: targetsResponse.targets.dropFirst().first?.dayType
         )
     }()
 
@@ -74,7 +76,8 @@ enum FuelPreviewData {
                 timeMinutes: recipe.timeMin,
                 energyKJ: recipe.perServing.energyKJ,
                 tags: recipe.tags,
-                isCurrent: false
+                isCurrent: false,
+                ingredients: recipe.ingredients
             ),
             FuelRecipeOption(
                 id: beans.id,
@@ -82,7 +85,8 @@ enum FuelPreviewData {
                 timeMinutes: beans.timeMin,
                 energyKJ: beans.perServing.energyKJ,
                 tags: beans.tags,
-                isCurrent: true
+                isCurrent: true,
+                ingredients: beans.ingredients
             )
         ]
     )
@@ -111,13 +115,17 @@ enum FuelPreviewData {
                         id: "review-21-breakfast",
                         slotTitle: "Breakfast",
                         recipeTitle: recipe.title,
-                        servingsText: "1 serving"
+                        servingsText: "1 serving",
+                        recipeId: recipe.id,
+                        ingredients: recipe.ingredients
                     ),
                     FuelReviewMeal(
                         id: "review-21-lunch",
                         slotTitle: "Lunch",
                         recipeTitle: beans.title,
-                        servingsText: "2 servings"
+                        servingsText: "2 servings",
+                        recipeId: beans.id,
+                        ingredients: beans.ingredients
                     )
                 ]
             ),
@@ -129,7 +137,9 @@ enum FuelPreviewData {
                         id: "review-22-dinner",
                         slotTitle: "Dinner",
                         recipeTitle: recipe.title,
-                        servingsText: "1 serving"
+                        servingsText: "1 serving",
+                        recipeId: recipe.id,
+                        ingredients: recipe.ingredients
                     )
                 ]
             )

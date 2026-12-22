@@ -1,8 +1,8 @@
 import FuelstrideDesign
 import SwiftUI
 
-/// The macro split as a thick three-part ring ("the plate") with kilojoules as a hero number in
-/// the middle.
+/// The macro split as a thick three-part ring ("the plate") with the energy as a hero number in
+/// the middle. `kilojoules` is shown as given, beside `unit` (kcal for people who choose it).
 struct PlateRing: View {
     private let proteinG: Double
     private let carbsG: Double
@@ -10,8 +10,11 @@ struct PlateRing: View {
     private let kilojoules: Double
     private let eyebrow: String?
     private let size: CGFloat
+    private let thickness: CGFloat?
+    private let unit: String
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.isOnFieldContent) private var isOnField
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isDesignFrozen) private var isFrozen
 
@@ -23,8 +26,12 @@ struct PlateRing: View {
         fatG: Double,
         kilojoules: Double,
         eyebrow: String? = nil,
-        size: CGFloat = 220
+        unit: String = "kJ",
+        size: CGFloat = 220,
+        thickness: CGFloat? = nil
     ) {
+        self.unit = unit
+        self.thickness = thickness
         self.proteinG = proteinG
         self.carbsG = carbsG
         self.fatG = fatG
@@ -40,10 +47,11 @@ struct PlateRing: View {
                 eyebrow: eyebrow,
                 value: kilojoules,
                 format: { DesignFormat.grouped($0) },
-                unit: "kJ",
-                role: .heroSmall
+                unit: unit,
+                role: .heroSmall,
+                alignment: .center
             )
-            .padding(.horizontal, lineWidth + 2)
+            .padding(.horizontal, lineWidth + GeneratedTokens.Spacing.md)
         }
         .frame(width: size, height: size)
         .onAppear { revealed = true }
@@ -53,12 +61,12 @@ struct PlateRing: View {
             proteinG: proteinG,
             carbsG: carbsG,
             fatG: fatG,
-            kilojoules: Int(kilojoules.rounded())
+            total: "\(DesignFormat.grouped(kilojoules)) \(unit)"
         ))
     }
 
     private var lineWidth: CGFloat {
-        size * (22.0 / 130.0)
+        thickness ?? size * (22.0 / 130.0)
     }
 
     private var ringSegments: some View {
@@ -74,7 +82,7 @@ struct PlateRing: View {
                 Circle()
                     .trim(from: segment.from, to: segment.to)
                     .stroke(
-                        scheme.dataColor(segment.macro.color),
+                        color(for: segment.macro),
                         style: StrokeStyle(lineWidth: width, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
@@ -85,6 +93,10 @@ struct PlateRing: View {
             isFrozen ? nil : (reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialDefault)),
             value: revealed
         )
+    }
+
+    private func color(for macro: Macro) -> Color {
+        isOnField ? Color(argb: macro.color.argb(isDark: true)) : scheme.dataColor(macro.color)
     }
 
     private struct RingSegment: Identifiable {
@@ -117,15 +129,14 @@ struct PlateRing: View {
 struct RecipeCover: View {
     private let art: RecipeCoverArt
 
-    @Environment(\.scheme) private var scheme
-
     init(recipeID: String, ingredients: [RecipeCoverIngredient]) {
         self.art = RecipeCoverRules.art(recipeID: recipeID, ingredients: ingredients)
     }
 
     var body: some View {
         Canvas { context, size in
-            let colors = art.argb(isDark: scheme.isDark).map { Color(argb: $0) }
+            // A cover is artwork: the bright tones in both schemes.
+            let colors = art.argb(isDark: true).map { Color(argb: $0) }
             let side = max(size.width, size.height)
             let origin = CGPoint(x: (size.width - side) / 2, y: (size.height - side) / 2)
             switch art.layout {

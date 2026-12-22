@@ -50,7 +50,7 @@ import Testing
         let kilocalories = FuelFormat.energy(4184, unit: .kcal)
         #expect(kilocalories == FuelMeasure(value: "1,000", unit: "kcal"))
         #expect(FuelFormat.grams(135) == FuelMeasure(value: "135", unit: "g"))
-        #expect(FuelFormat.fluid(3000) == FuelMeasure(value: "3", unit: "L"))
+        #expect(FuelFormat.fluid(3000) == FuelMeasure(value: "3.0", unit: "L"))
         #expect(FuelFormat.fluid(250) == FuelMeasure(value: "250", unit: "ml"))
         #expect(FuelFormat.minutes(10) == "10 min")
         #expect(FuelFormat.servings(1) == "1 serving")

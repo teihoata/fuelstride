@@ -29,8 +29,8 @@ struct FuelGenerateWeekSheet: View {
             switch model.state {
             case .loading:
                 FuelLoadingSection(label: "Loading your preferences")
-            case .preferences(let preferences, let isStale):
-                preferencesView(preferences, isStale: isStale)
+            case .preferences(let preferences, _):
+                preferencesView(preferences)
             case .generating(let preferences):
                 generatingView(preferences)
             case .review(let review):
@@ -51,85 +51,90 @@ struct FuelGenerateWeekSheet: View {
                 }
             }
         }
+        .energy(.fuel)
+        .fuelStaleToast(isStale)
         .task { await model.loadIfNeeded() }
     }
 
-    @ViewBuilder
-    private func preferencesView(_ preferences: FuelWeekPreferences, isStale: Bool) -> some View {
-        if isStale {
-            FuelStaleBanner()
+    private var isStale: Bool {
+        if case .preferences(_, true) = model.state {
+            return true
         }
-        Text(preferences.weekTitle, role: .titleLarge)
-            .accessibilityAddTraits(.isHeader)
-        Text(
-            "Fuelstride builds seven days of meals starting "
-                + "\(FuelCalendar.displayDate(preferences.weekStart)) "
-                + "from these preferences and your training targets.",
-            role: .bodyMedium,
-            colorRole: .onSurfaceVariant
+        return false
+    }
+
+    private func preferencesView(_ preferences: FuelWeekPreferences) -> some View {
+        Ticket(
+            eyebrow: "Seven days of meals",
+            title: preferences.weekTitle,
+            acceptTitle: "Generate the week",
+            secondaryTitle: nil,
+            onAccept: { Task { await model.generate() } },
+            summary: {
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                    Text(
+                        "Meals starting \(FuelCalendar.displayDate(preferences.weekStart)), "
+                            + "built from these preferences and your training targets.",
+                        role: .bodyMedium
+                    )
+                    FuelSummaryRow(label: "Dietary pattern", value: preferences.patternText)
+                    FuelSummaryRow(label: "Allergens", value: preferences.allergensText)
+                    FuelSummaryRow(label: "Dislikes", value: preferences.dislikesText)
+                    FuelSummaryRow(label: "Cooking skill", value: preferences.cookingSkillText)
+                    FuelSummaryRow(label: "Weeknight limit", value: preferences.weeknightText)
+                    FuelSummaryRow(label: "Household size", value: preferences.householdText)
+                }
+            }
         )
-        ListGroup {
-            FuelSummaryRow(label: "Dietary pattern", value: preferences.patternText)
-            FuelSummaryRow(label: "Allergens", value: preferences.allergensText)
-            FuelSummaryRow(label: "Dislikes", value: preferences.dislikesText)
-            FuelSummaryRow(label: "Cooking skill", value: preferences.cookingSkillText)
-            FuelSummaryRow(label: "Weeknight limit", value: preferences.weeknightText)
-            FuelSummaryRow(label: "Household size", value: preferences.householdText, showsDivider: false)
-        }
-        Button("Generate the week", variant: .filled, fillsWidth: true) {
-            Task { await model.generate() }
-        }
     }
 
     @ViewBuilder
     private func generatingView(_ preferences: FuelWeekPreferences) -> some View {
-        Text(preferences.weekTitle, role: .titleLarge)
-            .accessibilityAddTraits(.isHeader)
-        FuelLoadingSection(label: "Generating your week")
+        Text(preferences.weekTitle, role: .eyebrow, colorRole: .tertiary)
+        Statement("Building your week.")
         Text(
-            "Fuelstride is building seven days of meals. This can take up to a minute. "
-                + "Keep this sheet open to review the proposed week.",
-            role: .bodyMedium,
+            "Seven days of meals can take up to a minute. Keep this sheet open to review them.",
+            role: .bodyLarge,
             colorRole: .onSurfaceVariant
         )
+        FuelLoadingSection(label: "Generating your week")
     }
 
     @ViewBuilder
     private func reviewView(_ review: FuelWeekReview) -> some View {
-        Text(review.weekTitle, role: .titleLarge)
-            .accessibilityAddTraits(.isHeader)
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                Text("Proposed week", role: .labelLarge, colorRole: .onSurfaceVariant)
-                Text(review.summary, role: .bodyMedium)
+        Ticket(
+            eyebrow: "Proposed week",
+            title: review.weekTitle,
+            acceptTitle: "Accept week",
+            secondaryTitle: "Reject proposal",
+            onAccept: { Task { await model.accept() } },
+            onSecondary: { Task { await model.reject() } },
+            summary: {
+                Text(review.summary, role: .bodyLarge)
             }
-        }
+        )
         ForEach(review.days) { day in
             reviewDay(day)
         }
-        Button("Accept week", variant: .filled, fillsWidth: true) {
-            Task { await model.accept() }
-        }
-        Button("Reject proposal", variant: .outlined, fillsWidth: true) {
-            Task { await model.reject() }
-        }
     }
 
+    @ViewBuilder
     private func reviewDay(_ day: FuelReviewDay) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                Text(day.dateText, role: .titleMedium)
-                if day.meals.isEmpty {
-                    Text("No meals planned.", role: .bodySmall, colorRole: .onSurfaceVariant)
-                } else {
-                    ForEach(day.meals) { meal in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(meal.slotTitle, role: .labelLarge, colorRole: .onSurfaceVariant)
-                            Text(meal.recipeTitle, role: .bodyLarge)
-                            Text(meal.servingsText, role: .bodySmall, colorRole: .onSurfaceVariant)
-                        }
-                        .accessibilityElement(children: .combine)
+        Text(day.dateText, role: .eyebrow, colorRole: .tertiary)
+            .accessibilityAddTraits(.isHeader)
+        if day.meals.isEmpty {
+            Text("No meals planned.", role: .bodyMedium, colorRole: .onSurfaceVariant)
+        } else {
+            ForEach(day.meals) { meal in
+                FuelCoverCard {
+                    FuelCover(recipeId: meal.recipeId ?? meal.id, ingredients: meal.ingredients ?? [])
+                } details: {
+                    VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                        Text(meal.slotTitle, role: .eyebrow, colorRole: .onSurfaceVariant)
+                        Text(meal.recipeTitle, role: .titleLarge)
+                        Text(meal.servingsText, role: .bodySmall, colorRole: .onSurfaceVariant)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -137,8 +142,9 @@ struct FuelGenerateWeekSheet: View {
 
     @ViewBuilder
     private func submittingView(_ decision: FuelProposalDecision) -> some View {
+        Statement("\(decision.title).")
+        Text("This only takes a moment.", role: .bodyLarge, colorRole: .onSurfaceVariant)
         FuelLoadingSection(label: decision.title)
-        Text("This only takes a moment.", role: .bodyMedium, colorRole: .onSurfaceVariant)
     }
 
     @ViewBuilder
@@ -173,14 +179,14 @@ struct FuelGenerateWeekSheet: View {
         }
     }
 
-    @ViewBuilder
     private func acceptedView(_ plan: MealPlan) -> some View {
-        Banner(
-            "Week accepted",
+        EmptyState(
+            title: "Week accepted",
             message: "The meals starting \(FuelCalendar.displayDate(plan.weekStart)) are now your active plan.",
-            kind: .success
+            systemImage: .success,
+            actionTitle: "Done",
+            action: onClose
         )
-        Button("Done", variant: .filled, fillsWidth: true, action: onClose)
     }
 
     private var rejectedView: some View {
