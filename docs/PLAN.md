@@ -29,7 +29,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T16 AI plan generators
 - [x] T17 AI coach agent
 - [x] T18 Ingest and data routes
-- [ ] T19 Provider connections API
+- [x] T19 Provider connections API
 - [x] T20 Training plan API
 - [x] T21 Nutrition and meals API
 - [x] T22 Grocery and prices API
