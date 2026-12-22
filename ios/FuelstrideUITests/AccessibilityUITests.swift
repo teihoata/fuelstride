@@ -66,15 +66,42 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         openSettings(app: app)
         tapSettingsRow("AI", app: app)
         waitFor(app.navigationBars["AI"])
-        waitFor(app.buttons["Open Google AI Studio"])
-        waitFor(app.buttons["Paste key"])
-        waitFor(app.buttons["Check and save"])
-        waitFor(app.buttons["Remove my key"])
-        let privacy = app.links["Privacy policy"].exists
-            ? app.links["Privacy policy"]
-            : app.buttons["Privacy policy"]
-        XCTAssertTrue(privacy.exists, "Missing Privacy policy link")
+        waitFor(labelled("Using your Gemini key (ends WXYZ)", app: app))
+
+        let openPage = app.buttons["Open Google AI Studio"]
+        scrollTo(openPage, in: app)
+        XCTAssertTrue(openPage.exists, "Missing Open Google AI Studio button")
+
+        let paste = app.buttons["Paste key"]
+        scrollTo(paste, in: app)
+        XCTAssertTrue(paste.exists, "Missing Paste key button")
+
+        let check = app.buttons["Check and save"]
+        scrollTo(check, in: app)
+        XCTAssertTrue(check.exists, "Missing Check and save button")
+
+        let privacyLink = app.links["Privacy policy"]
+        let privacyButton = app.buttons["Privacy policy"]
+        for _ in 0..<8 {
+            if (privacyLink.exists && privacyLink.isHittable)
+                || (privacyButton.exists && privacyButton.isHittable) {
+                break
+            }
+            app.swipeUp()
+        }
+        XCTAssertTrue(privacyLink.exists || privacyButton.exists, "Missing Privacy policy link")
+
+        let remove = app.buttons["Remove my key"]
+        scrollTo(remove, in: app)
+        XCTAssertTrue(remove.exists, "Missing Remove my key button")
         capture("36-largest-text-ai", app: app)
+    }
+
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 8) {
+        for _ in 0..<maxSwipes {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
     }
 
     func testVoiceOverLabelsOnKeyControls() {
