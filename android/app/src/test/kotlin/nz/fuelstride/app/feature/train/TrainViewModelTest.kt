@@ -368,6 +368,33 @@ class TrainViewModelTest {
     }
 
     @Test
+    fun generateFeatureUnavailableMarksTheStateAsNeedingAi() {
+        val data = FakeTrainDataSource()
+        data.generateResult = ApiResult.Error(ErrorCode.FEATURE_UNAVAILABLE, "Not configured")
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertEquals("Plan generation isn't available right now.", failed.message)
+        assertTrue(failed.aiUnavailable)
+    }
+
+    @Test
+    fun failedJobFeatureUnavailableMarksTheStateAsNeedingAi() {
+        val data = FakeTrainDataSource()
+        data.jobHandler = { id ->
+            ApiResult.Success(
+                sampleJob(id, JobStatus.FAILED, ApiError(ErrorCode.FEATURE_UNAVAILABLE, "Not configured"))
+            )
+        }
+        val vm = viewModel(data)
+        vm.startGenerate()
+        vm.confirmGenerate()
+        val failed = vm.planFlow.value as PlanFlowUi.Failed
+        assertTrue(failed.aiUnavailable)
+    }
+
+    @Test
     fun generateOfflineShowsOfflineFailure() {
         val data = FakeTrainDataSource()
         data.generateResult = ApiResult.Offline

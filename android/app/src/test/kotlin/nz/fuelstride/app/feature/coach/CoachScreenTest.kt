@@ -38,11 +38,17 @@ class CoachScreenTest {
 
     @Test
     fun serverOffStateShowsHowToFixIt() {
-        setCoachContent(state = CoachUiState(screen = CoachScreenState.ServerUnavailable))
+        var connectCalls = 0
+        setCoachContent(
+            state = CoachUiState(screen = CoachScreenState.ServerUnavailable),
+            onConnectAi = { connectCalls += 1 }
+        )
 
         composeRule.onNodeWithText("Coach is switched off").assertExists()
         composeRule.onNodeWithText(CoachCopy.SERVER_OFF_MESSAGE).assertExists()
         composeRule.onNodeWithText(CoachCopy.SERVER_OFF_ACTION).assertExists()
+        composeRule.onNodeWithText(CoachCopy.CONNECT_AI_ACTION).performClick()
+        assertEquals(1, connectCalls)
     }
 
     @Test
@@ -144,6 +150,7 @@ class CoachScreenTest {
         assertEquals("a1", retried)
     }
 
+    @Suppress("LongParameterList")
     private fun setCoachContent(
         state: CoachUiState,
         onInputChange: (String) -> Unit = {},
@@ -151,7 +158,8 @@ class CoachScreenTest {
         onRetry: (String) -> Unit = {},
         onAccept: (String) -> Unit = {},
         onReject: (String) -> Unit = {},
-        onRefresh: () -> Unit = {}
+        onRefresh: () -> Unit = {},
+        onConnectAi: () -> Unit = {}
     ) {
         composeRule.setContent {
             FuelstrideTheme(darkTheme = false, dynamicColor = false) {
@@ -162,7 +170,8 @@ class CoachScreenTest {
                     onRetry = onRetry,
                     onAccept = onAccept,
                     onReject = onReject,
-                    onRefresh = onRefresh
+                    onRefresh = onRefresh,
+                    onConnectAi = onConnectAi
                 )
             }
         }

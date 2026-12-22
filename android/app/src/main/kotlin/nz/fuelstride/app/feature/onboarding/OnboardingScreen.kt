@@ -27,7 +27,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.settings.AiKeyActions
+import nz.fuelstride.app.feature.settings.AiKeyClipboard
+import nz.fuelstride.app.feature.settings.AiKeyScreen
+import nz.fuelstride.app.feature.settings.AiKeyScreenMode
+import nz.fuelstride.app.feature.settings.AiKeyViewModel
+import nz.fuelstride.app.feature.settings.rememberAppReturnedToForeground
+import nz.fuelstride.app.feature.settings.rememberSettingsSystemActions
 import nz.fuelstride.app.navigation.Routes
+import nz.fuelstride.core.ai.AI_KEY_PRIVACY_URL
 
 fun NavGraphBuilder.onboardingGraph(onFinished: () -> Unit = {}) {
     composable(Routes.ONBOARDING) {
@@ -38,6 +46,7 @@ fun NavGraphBuilder.onboardingGraph(onFinished: () -> Unit = {}) {
     }
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun OnboardingFlow(dependencies: OnboardingDependencies, onFinished: () -> Unit) {
     val coordinator: OnboardingCoordinator = viewModel(
@@ -218,6 +227,11 @@ fun OnboardingFlow(dependencies: OnboardingDependencies, onFinished: () -> Unit)
             )
         }
 
+        OnboardingStep.AI_KEY -> OnboardingAiKeyStep(
+            dependencies = dependencies,
+            coordinator = coordinator
+        )
+
         OnboardingStep.FIRST_SYNC -> {
             val firstSync: FirstSyncViewModel = viewModel(
                 key = "first-sync",
@@ -262,6 +276,49 @@ fun OnboardingFlow(dependencies: OnboardingDependencies, onFinished: () -> Unit)
             )
         }
     }
+}
+
+@Composable
+private fun OnboardingAiKeyStep(dependencies: OnboardingDependencies, coordinator: OnboardingCoordinator) {
+    val aiKey: AiKeyViewModel = viewModel(
+        key = "ai-key",
+        factory = viewModelFactory {
+            initializer { AiKeyViewModel(dependencies.gateway) }
+        }
+    )
+    val state by aiKey.state.collectAsStateWithLifecycle()
+    val systemActions = rememberSettingsSystemActions()
+    val pasteAvailable = rememberAppReturnedToForeground()
+    val clipboard = remember(systemActions) {
+        AiKeyClipboard { systemActions.readClipboardText() }
+    }
+    AiKeyScreen(
+        state = state,
+        actions = AiKeyActions(
+            onRetry = aiKey::retry,
+            onProviderChange = aiKey::selectProvider,
+            onKeyChange = aiKey::onKeyChange,
+            onPasteKey = aiKey::pasteKey,
+            onCheckAndSave = aiKey::checkAndSave,
+            onOpenUrl = { url ->
+                if (!systemActions.openCustomTab(url)) aiKey.onBrowserOpenFailed(url)
+            },
+            onBrowserOpenFailed = aiKey::onBrowserOpenFailed,
+            onRequestRemove = aiKey::requestRemove,
+            onDismissRemove = aiKey::dismissRemove,
+            onConfirmRemove = aiKey::confirmRemove,
+            onPrivacy = {
+                if (!systemActions.openCustomTab(AI_KEY_PRIVACY_URL)) {
+                    aiKey.onBrowserOpenFailed(AI_KEY_PRIVACY_URL)
+                }
+            },
+            onBack = { coordinator.back() },
+            onSkip = coordinator::next
+        ),
+        mode = AiKeyScreenMode.Onboarding,
+        pasteAvailable = pasteAvailable,
+        clipboard = clipboard
+    )
 }
 
 private fun readPickedFile(context: Context, uri: Uri): Pair<String, ByteArray>? {

@@ -5,5 +5,6 @@ internal data class PlanFlowActions(
     val onConfirm: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onAccept: () -> Unit = {},
-    val onReject: () -> Unit = {}
+    val onReject: () -> Unit = {},
+    val onConnectAi: () -> Unit = {}
 )

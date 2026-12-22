@@ -5,6 +5,9 @@ package nz.fuelstride.app.feature.onboarding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import nz.fuelstride.core.model.AiKeySource
+import nz.fuelstride.core.model.AiProvider
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionStartResponse
 import nz.fuelstride.core.model.ConnectionStatus
@@ -70,6 +73,29 @@ class FakeOnboardingGateway : OnboardingGateway {
     var generatePlanHandler: suspend (String) -> ApiResult<JobAcceptedResponse> = {
         ApiResult.Success(JobAcceptedResponse("job-plan-1"))
     }
+    var aiSettingsHandler: suspend () -> ApiResult<AiSettingsResponse> = {
+        ApiResult.Success(
+            AiSettingsResponse(
+                provider = null,
+                keySet = false,
+                keyHint = null,
+                source = AiKeySource.NONE,
+                updatedAt = null
+            )
+        )
+    }
+    var updateAiKeyHandler: suspend (AiProvider, String) -> ApiResult<AiSettingsResponse> = { provider, apiKey ->
+        ApiResult.Success(
+            AiSettingsResponse(
+                provider = provider,
+                keySet = true,
+                keyHint = apiKey.takeLast(4),
+                source = AiKeySource.PERSONAL,
+                updatedAt = "2026-12-21T08:00:00Z"
+            )
+        )
+    }
+    var removeAiKeyHandler: suspend () -> ApiResult<Unit> = { ApiResult.Success(Unit) }
 
     val requestOtpCalls: MutableList<String> = mutableListOf()
     val verifyOtpCalls: MutableList<Pair<String, String>> = mutableListOf()
@@ -81,6 +107,9 @@ class FakeOnboardingGateway : OnboardingGateway {
     val importFileCalls: MutableList<Triple<String, ImportFormat, String>> = mutableListOf()
     val updateConsentCalls: MutableList<UpdateConsentBody> = mutableListOf()
     val generatePlanCalls: MutableList<String> = mutableListOf()
+    val updateAiKeyCalls: MutableList<Pair<AiProvider, String>> = mutableListOf()
+    var removeAiKeyCalls: Int = 0
+        private set
 
     override suspend fun requestOtp(email: String): ApiResult<Unit> {
         requestOtpCalls += email
@@ -129,6 +158,18 @@ class FakeOnboardingGateway : OnboardingGateway {
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> {
         generatePlanCalls += goalId
         return generatePlanHandler(goalId)
+    }
+
+    override suspend fun aiSettings(): ApiResult<AiSettingsResponse> = aiSettingsHandler()
+
+    override suspend fun updateAiKey(provider: AiProvider, apiKey: String): ApiResult<AiSettingsResponse> {
+        updateAiKeyCalls += provider to apiKey
+        return updateAiKeyHandler(provider, apiKey)
+    }
+
+    override suspend fun removeAiKey(): ApiResult<Unit> {
+        removeAiKeyCalls += 1
+        return removeAiKeyHandler()
     }
 }
 

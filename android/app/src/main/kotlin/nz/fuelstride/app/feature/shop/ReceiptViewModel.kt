@@ -12,6 +12,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobStatus
@@ -87,7 +88,12 @@ sealed interface ReceiptState {
 
     data class Saved(val count: Int) : ReceiptState
 
-    data class Error(val kind: LoadErrorKind, val message: String, val canRetry: Boolean = true) : ReceiptState
+    data class Error(
+        val kind: LoadErrorKind,
+        val message: String,
+        val canRetry: Boolean = true,
+        val aiUnavailable: Boolean = false
+    ) : ReceiptState
 }
 
 /** The view model for scanning a receipt, polling the reading job and reviewing its lines. */
@@ -144,7 +150,8 @@ class ReceiptViewModel(
                     mutableState.value = ReceiptState.Error(
                         kind = LoadErrorKind.API,
                         message = result.message.ifBlank { "Couldn't start reading the receipt." },
-                        canRetry = true
+                        canRetry = true,
+                        aiUnavailable = result.code == ErrorCode.FEATURE_UNAVAILABLE
                     )
                 }
             }
@@ -168,10 +175,12 @@ class ReceiptViewModel(
                         }
 
                         JobStatus.FAILED -> {
+                            val error = result.data.error
                             stateToError(
-                                message = result.data.error?.message?.ifBlank { null }
+                                message = error?.message?.ifBlank { null }
                                     ?: "Couldn't read the receipt. Try another photo.",
-                                canRetry = true
+                                canRetry = true,
+                                aiUnavailable = error?.code == ErrorCode.FEATURE_UNAVAILABLE
                             )
                             return
                         }
@@ -190,7 +199,8 @@ class ReceiptViewModel(
                 is ApiResult.Error -> {
                     stateToError(
                         message = result.message.ifBlank { "Couldn't check the receipt reading." },
-                        canRetry = true
+                        canRetry = true,
+                        aiUnavailable = result.code == ErrorCode.FEATURE_UNAVAILABLE
                     )
                     return
                 }
@@ -253,8 +263,18 @@ class ReceiptViewModel(
         }
     }
 
-    private fun stateToError(message: String, canRetry: Boolean, kind: LoadErrorKind = LoadErrorKind.API) {
-        mutableState.value = ReceiptState.Error(kind = kind, message = message, canRetry = canRetry)
+    private fun stateToError(
+        message: String,
+        canRetry: Boolean,
+        kind: LoadErrorKind = LoadErrorKind.API,
+        aiUnavailable: Boolean = false
+    ) {
+        mutableState.value = ReceiptState.Error(
+            kind = kind,
+            message = message,
+            canRetry = canRetry,
+            aiUnavailable = aiUnavailable
+        )
     }
 
     /** Retries the failed step: the upload if scanning failed, or job polling if reading did. */

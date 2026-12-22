@@ -16,6 +16,9 @@ internal interface SettingsSystemActions {
     fun openCustomTab(url: String): Boolean
 
     fun copy(label: String, text: String)
+
+    /** Reads the clipboard text only when the person taps Paste key. */
+    fun readClipboardText(): String?
 }
 
 @Suppress("SwallowedException")
@@ -40,6 +43,22 @@ private class AndroidSettingsSystemActions(private val context: Context) : Setti
     override fun copy(label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+
+    @Suppress("SwallowedException")
+    override fun readClipboardText(): String? {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = clipboard?.primaryClip
+        val raw = if (clip == null || clip.itemCount == 0) {
+            null
+        } else {
+            try {
+                clip.getItemAt(0).coerceToText(context)?.toString()
+            } catch (e: SecurityException) {
+                null
+            }
+        }
+        return raw?.trim()?.takeIf { it.isNotEmpty() }
     }
 }
 

@@ -57,7 +57,8 @@ internal data class GenerateWeekActions(
     val onReject: () -> Unit = {},
     val onCancelGeneration: () -> Unit = {},
     val onStartAgain: () -> Unit = {},
-    val onDone: () -> Unit = {}
+    val onDone: () -> Unit = {},
+    val onConnectAi: () -> Unit = {}
 )
 
 @Composable
@@ -130,17 +131,42 @@ private fun BoxScope.StateContent(state: GenerateWeekUiState, actions: GenerateW
                 shape = StateShape.Chevron
             )
 
-            is GenerateWeekUiState.Failed -> ErrorState(
-                title = if (state.offline) "You're offline" else "Could not generate your week",
-                message = state.message,
-                modifier = Modifier.padding(top = 24.dp),
-                onRetry = actions.onRetry,
-                retryLabel = "Try again"
-            )
+            is GenerateWeekUiState.Failed -> FailedContent(state, actions)
 
             is GenerateWeekUiState.Preferences,
             is GenerateWeekUiState.Generating,
             is GenerateWeekUiState.Review -> Unit
+        }
+    }
+}
+
+@Composable
+private fun FailedContent(state: GenerateWeekUiState.Failed, actions: GenerateWeekActions) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ErrorState(
+            title = if (state.offline) "You're offline" else "Could not generate your week",
+            message = state.message,
+            modifier = Modifier.padding(top = 24.dp),
+            onRetry = if (state.aiUnavailable) null else actions.onRetry,
+            retryLabel = "Try again"
+        )
+        if (state.aiUnavailable) {
+            Button(
+                text = "Connect an AI",
+                onClick = actions.onConnectAi,
+                modifier = Modifier.fillMaxWidth(),
+                symbol = FuelstrideSymbols.SmartToy
+            )
+            Button(
+                text = "Try again",
+                onClick = actions.onRetry,
+                modifier = Modifier.fillMaxWidth(),
+                style = ButtonStyle.Text
+            )
         }
     }
 }

@@ -112,7 +112,7 @@ private fun readBitmap(resolver: ContentResolver, uri: Uri): Bitmap? = try {
 }
 
 @Composable
-internal fun ReceiptRoute(onBack: () -> Unit, onDone: () -> Unit) {
+internal fun ReceiptRoute(onBack: () -> Unit, onDone: () -> Unit, onConnectAi: () -> Unit = {}) {
     val gateway = rememberShopGateway()
     val viewModel: ReceiptViewModel = viewModel(
         factory = viewModelFactory { initializer { ReceiptViewModel(gateway) } }
@@ -157,7 +157,8 @@ internal fun ReceiptRoute(onBack: () -> Unit, onDone: () -> Unit) {
         updateEditorPackSize = viewModel::updateEditorPackSize,
         updateEditorPackUnit = viewModel::updateEditorPackUnit,
         saveEditor = viewModel::saveEditor,
-        save = viewModel::save
+        save = viewModel::save,
+        connectAi = onConnectAi
     )
     ReceiptContent(state = state, editor = editor, callbacks = callbacks)
 }
@@ -178,7 +179,8 @@ data class ReceiptCallbacks(
     val updateEditorPackSize: (String) -> Unit = {},
     val updateEditorPackUnit: (String) -> Unit = {},
     val saveEditor: () -> Unit = {},
-    val save: () -> Unit = {}
+    val save: () -> Unit = {},
+    val connectAi: () -> Unit = {}
 )
 
 /** The stateless receipt scan screen, used by the app and the screenshot tests. */
@@ -434,9 +436,25 @@ private fun ReceiptError(state: ReceiptState.Error, callbacks: ReceiptCallbacks)
         ErrorState(
             title = title,
             message = state.message,
-            onRetry = if (state.canRetry) callbacks.retry else null,
+            onRetry = if (state.canRetry && !state.aiUnavailable) callbacks.retry else null,
             modifier = Modifier.weight(1f, fill = false)
         )
+        if (state.aiUnavailable) {
+            Button(
+                text = "Connect an AI",
+                onClick = callbacks.connectAi,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                symbol = FuelstrideSymbols.SmartToy
+            )
+            if (state.canRetry) {
+                Button(
+                    text = "Try again",
+                    onClick = callbacks.retry,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = ButtonStyle.Text
+                )
+            }
+        }
         Button(
             text = "Choose another photo",
             onClick = callbacks.reset,

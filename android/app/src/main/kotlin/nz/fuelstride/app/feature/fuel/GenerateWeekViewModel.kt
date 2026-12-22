@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
+import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.JobStatus
 import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.MealPlan
@@ -54,7 +55,8 @@ internal sealed interface GenerateWeekUiState {
 
     data class Accepted(val planId: String?, val savedOffline: Boolean = false) : GenerateWeekUiState
     data object Rejected : GenerateWeekUiState
-    data class Failed(val message: String, val offline: Boolean = false) : GenerateWeekUiState
+    data class Failed(val message: String, val offline: Boolean = false, val aiUnavailable: Boolean = false) :
+        GenerateWeekUiState
 }
 
 @Suppress("TooManyFunctions")
@@ -177,7 +179,10 @@ internal class GenerateWeekViewModel(
             }
 
             is ApiResult.Error -> {
-                _state.value = GenerateWeekUiState.Failed(accepted.message)
+                _state.value = GenerateWeekUiState.Failed(
+                    message = accepted.message,
+                    aiUnavailable = accepted.code == ErrorCode.FEATURE_UNAVAILABLE
+                )
                 return
             }
         }
@@ -190,8 +195,10 @@ internal class GenerateWeekViewModel(
                     }
 
                     JobStatus.FAILED -> {
+                        val error = status.data.error
                         _state.value = GenerateWeekUiState.Failed(
-                            status.data.error?.message ?: FAILED_GENERATE_MESSAGE
+                            message = error?.message ?: FAILED_GENERATE_MESSAGE,
+                            aiUnavailable = error?.code == ErrorCode.FEATURE_UNAVAILABLE
                         )
                         return
                     }
@@ -205,7 +212,10 @@ internal class GenerateWeekViewModel(
                 }
 
                 is ApiResult.Error -> {
-                    _state.value = GenerateWeekUiState.Failed(status.message)
+                    _state.value = GenerateWeekUiState.Failed(
+                        message = status.message,
+                        aiUnavailable = status.code == ErrorCode.FEATURE_UNAVAILABLE
+                    )
                     return
                 }
             }

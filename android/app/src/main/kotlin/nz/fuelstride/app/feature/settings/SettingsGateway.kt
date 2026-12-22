@@ -10,6 +10,8 @@ import nz.fuelstride.core.model.AccessTokenListResponse
 import nz.fuelstride.core.model.AccessTokenParams
 import nz.fuelstride.core.model.AccessTokenScope
 import nz.fuelstride.core.model.AccountExportResponse
+import nz.fuelstride.core.model.AiProvider
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.ConnectionStartResponse
 import nz.fuelstride.core.model.Consent
@@ -23,6 +25,8 @@ import nz.fuelstride.core.model.ListAccessTokensRequest
 import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.PaginationQuery
 import nz.fuelstride.core.model.SourceId
+import nz.fuelstride.core.model.UpdateAiSettingsBody
+import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentBody
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateMeBody
@@ -38,9 +42,18 @@ import nz.fuelstride.core.sync.HealthSyncResult
 
 data class HealthStoreStatus(val availability: HealthConnectAvailability, val granted: Boolean)
 
+/** The personal AI key operations shared by the Settings screen and the onboarding step. */
+interface AiKeyGateway {
+    suspend fun aiSettings(): ApiResult<AiSettingsResponse>
+
+    suspend fun updateAiKey(provider: AiProvider, apiKey: String): ApiResult<AiSettingsResponse>
+
+    suspend fun removeAiKey(): ApiResult<Unit>
+}
+
 /** The data and device operations the Settings screens need, behind an interface for tests. */
 @Suppress("TooManyFunctions")
-interface SettingsGateway {
+interface SettingsGateway : AiKeyGateway {
     fun me(): Flow<Loadable<MeResponse>>
 
     fun consent(): Flow<Loadable<Consent>>
@@ -154,6 +167,13 @@ internal class CoreSettingsGateway(
 
     override suspend fun revokeAccessToken(id: String): ApiResult<Unit> =
         api.deleteAccessToken(DeleteAccessTokenRequest(AccessTokenParams(id)))
+
+    override suspend fun aiSettings(): ApiResult<AiSettingsResponse> = api.getAiSettings()
+
+    override suspend fun updateAiKey(provider: AiProvider, apiKey: String): ApiResult<AiSettingsResponse> =
+        api.updateAiSettings(UpdateAiSettingsRequest(UpdateAiSettingsBody(provider = provider, apiKey = apiKey)))
+
+    override suspend fun removeAiKey(): ApiResult<Unit> = api.deleteAiSettings()
 }
 
 internal fun accessTokenScopesOrdered(scopes: Set<AccessTokenScope>): List<AccessTokenScope> =

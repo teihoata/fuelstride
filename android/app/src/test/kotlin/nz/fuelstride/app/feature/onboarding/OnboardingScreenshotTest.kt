@@ -10,12 +10,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDate
 import java.time.ZoneOffset
+import nz.fuelstride.app.feature.settings.AiKeyActions
+import nz.fuelstride.app.feature.settings.AiKeyLoadState
+import nz.fuelstride.app.feature.settings.AiKeyScreen
+import nz.fuelstride.app.feature.settings.AiKeyScreenMode
+import nz.fuelstride.app.feature.settings.AiKeyUiState
+import nz.fuelstride.app.feature.settings.sampleAiSettings
 import nz.fuelstride.core.model.ConnectionStatus
 import nz.fuelstride.core.model.SourceId
+import nz.fuelstride.design.Appearance
 import nz.fuelstride.design.FuelstrideTheme
+import nz.fuelstride.design.ThemeSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -36,6 +45,7 @@ class OnboardingScreenshotTest {
         "goal",
         "connect-sources",
         "ai-consent",
+        "ai-key",
         "first-sync",
         "first-plan"
     )
@@ -50,9 +60,32 @@ class OnboardingScreenshotTest {
         captureAll(dark = true, suffix = "dark")
     }
 
+    @Test
+    fun aiKeyFontScale200Screenshot() {
+        RuntimeEnvironment.setFontScale(2f)
+        composeRule.setContent {
+            FuelstrideTheme(
+                settings = ThemeSettings(appearance = Appearance.Light, dynamicColor = false),
+                reduceMotion = true,
+                reduceTransparency = true
+            ) {
+                OnboardingScreenshotScreen(7)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/onboarding-ai-key-font200.png")
+    }
+
     private fun captureAll(dark: Boolean, suffix: String) {
         composeRule.setContent {
-            FuelstrideTheme(darkTheme = dark, dynamicColor = false) {
+            FuelstrideTheme(
+                settings = ThemeSettings(
+                    appearance = if (dark) Appearance.Dark else Appearance.Light,
+                    dynamicColor = false
+                ),
+                reduceMotion = true,
+                reduceTransparency = true
+            ) {
                 OnboardingScreenshotScreen(selected.intValue)
             }
         }
@@ -192,7 +225,14 @@ private fun OnboardingScreenshotScreen(index: Int) {
             onBack = {}
         )
 
-        7 -> FirstSyncScreen(
+        7 -> AiKeyScreen(
+            state = AiKeyUiState(load = AiKeyLoadState.Content(sampleAiSettings())),
+            actions = AiKeyActions(),
+            mode = AiKeyScreenMode.Onboarding,
+            pasteAvailable = true
+        )
+
+        8 -> FirstSyncScreen(
             state = FirstSyncUiState(
                 phase = SyncUiPhase.Running(0.65f, "Uploading your workouts")
             ),

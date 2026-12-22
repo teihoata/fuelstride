@@ -114,8 +114,9 @@ empty, error and offline states.
 Goal (kind, title, sport, target date, days per week, minutes per day) → Connect sources (the
 health store permission with a plain rationale first; cloud providers from `GET /v1/connections`,
 showing only those available; file import) → AI consent (what is sent, to whom, a toggle per
-source, and a clear "not now" that leaves AI features off) → first sync with progress → offer to
-generate the first plan.
+source, and a clear "not now" that leaves AI features off) → AI key (optional and skippable: connect
+a free Gemini key from Google AI Studio or a Claude key from the Claude Console) → first sync with
+progress → offer to generate the first plan.
 
 **Today.** Date and greeting; readiness card (score, the drivers behind it: sleep, HRV, resting
 heart rate, recent load; or "not enough data yet" with what is missing); today's workout (the
@@ -149,6 +150,7 @@ that the coach is not medical advice.
 Connections (health store status, last sync, sync now; cloud providers connect and disconnect
 through the system browser with the `fuelstride://connections/callback` deep link; file import;
 each source's policy note, for example Strava "shown to you only, never used by AI, kept 7 days");
+AI (which key is in use, connect a Gemini or Claude key in three steps, remove a personal key);
 Privacy and data (AI consent per source, export my data, delete my data); Agents (personal access
 tokens: create with scopes, shown once, revoke; the MCP endpoint and how to connect an agent);
 Appearance (system, light or dark; seed colour, and dynamic colour on Android 12+; kJ or kcal);

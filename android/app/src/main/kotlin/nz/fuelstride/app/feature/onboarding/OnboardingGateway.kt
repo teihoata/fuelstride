@@ -5,8 +5,11 @@ package nz.fuelstride.app.feature.onboarding
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.last
+import nz.fuelstride.app.feature.settings.AiKeyGateway
 import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.OutboxReplayer
+import nz.fuelstride.core.model.AiProvider
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.AuthTokens
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionStartResponse
@@ -25,6 +28,8 @@ import nz.fuelstride.core.model.PaginationQuery
 import nz.fuelstride.core.model.RequestOtpBody
 import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.SourceId
+import nz.fuelstride.core.model.UpdateAiSettingsBody
+import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentBody
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateMeBody
@@ -40,7 +45,7 @@ import nz.fuelstride.core.repository.Loadable
 import nz.fuelstride.core.session.SessionManager
 
 /** The account and source operations the onboarding steps need. */
-interface OnboardingGateway {
+interface OnboardingGateway : AiKeyGateway {
     suspend fun requestOtp(email: String): ApiResult<Unit>
 
     suspend fun verifyOtp(email: String, code: String): ApiResult<Unit>
@@ -132,6 +137,13 @@ class AppOnboardingGateway(
 
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> =
         api.generateTrainingPlan(GenerateTrainingPlanRequest(GeneratePlanBody(goalId)))
+
+    override suspend fun aiSettings(): ApiResult<AiSettingsResponse> = api.getAiSettings()
+
+    override suspend fun updateAiKey(provider: AiProvider, apiKey: String): ApiResult<AiSettingsResponse> =
+        api.updateAiSettings(UpdateAiSettingsRequest(UpdateAiSettingsBody(provider = provider, apiKey = apiKey)))
+
+    override suspend fun removeAiKey(): ApiResult<Unit> = api.deleteAiSettings()
 
     private fun <T> ApiResult<T>.mapUnit(): ApiResult<Unit> = when (this) {
         is ApiResult.Success -> ApiResult.Success(Unit)

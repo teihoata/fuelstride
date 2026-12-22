@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.decodeFromJsonElement
+import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.GoalListResponse
@@ -96,7 +97,12 @@ internal sealed interface PlanFlowUi {
         val errorMessage: String? = null
     ) : PlanFlowUi
 
-    data class Failed(val message: String, val goal: Goal?, val offline: Boolean = false) : PlanFlowUi
+    data class Failed(
+        val message: String,
+        val goal: Goal?,
+        val offline: Boolean = false,
+        val aiUnavailable: Boolean = false
+    ) : PlanFlowUi
 }
 
 @Suppress("TooManyFunctions", "LargeClass")
@@ -317,7 +323,8 @@ internal class TrainViewModel(
 
             is ApiResult.Error -> _planFlow.value = PlanFlowUi.Failed(
                 message = errorMessage(result.code, result.message),
-                goal = goal
+                goal = goal,
+                aiUnavailable = result.code == ErrorCode.FEATURE_UNAVAILABLE
             )
 
             is ApiResult.Offline -> _planFlow.value = PlanFlowUi.Failed(
@@ -328,7 +335,7 @@ internal class TrainViewModel(
         }
     }
 
-    @Suppress("ReturnCount")
+    @Suppress("LongMethod", "ReturnCount")
     private suspend fun pollJob(jobId: String, goal: Goal) {
         _planFlow.value = PlanFlowUi.Progress(
             jobId = jobId,
@@ -367,7 +374,8 @@ internal class TrainViewModel(
                                 } else {
                                     "Plan generation failed. Try again."
                                 },
-                                goal = goal
+                                goal = goal,
+                                aiUnavailable = error?.code == ErrorCode.FEATURE_UNAVAILABLE
                             )
                             return
                         }
@@ -377,7 +385,8 @@ internal class TrainViewModel(
                 is ApiResult.Error -> {
                     _planFlow.value = PlanFlowUi.Failed(
                         message = errorMessage(result.code, result.message),
-                        goal = goal
+                        goal = goal,
+                        aiUnavailable = result.code == ErrorCode.FEATURE_UNAVAILABLE
                     )
                     return
                 }
@@ -424,7 +433,8 @@ internal class TrainViewModel(
             is ApiResult.Error -> {
                 _planFlow.value = PlanFlowUi.Failed(
                     message = errorMessage(result.code, result.message),
-                    goal = goal
+                    goal = goal,
+                    aiUnavailable = result.code == ErrorCode.FEATURE_UNAVAILABLE
                 )
             }
 

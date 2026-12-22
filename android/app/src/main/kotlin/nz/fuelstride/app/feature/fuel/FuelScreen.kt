@@ -60,6 +60,7 @@ import androidx.navigation.navArgument
 import java.time.Clock
 import java.time.LocalDate
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.formatDate
 import nz.fuelstride.core.formatFluid
@@ -253,7 +254,10 @@ private fun GenerateRoute(navController: NavHostController) {
             onReject = viewModel::reject,
             onCancelGeneration = viewModel::cancelGeneration,
             onStartAgain = viewModel::startAgain,
-            onDone = { navController.popBackStack() }
+            onDone = { navController.popBackStack() },
+            onConnectAi = {
+                navController.navigate(SettingsRoutes.AI) { launchSingleTop = true }
+            }
         )
     )
 }

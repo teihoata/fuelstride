@@ -121,10 +121,10 @@ fun FuelstrideApp(
                 modifier = Modifier.fillMaxSize()
             ) {
                 todayGraph()
-                trainGraph()
+                trainGraph(navController)
                 fuelGraph(navController)
-                shopGraph()
-                coachGraph()
+                shopGraph(navController)
+                coachGraph(navController)
                 onboardingGraph(onFinished = navController::finishOnboarding)
                 settingsGraph(
                     navController = navController,
