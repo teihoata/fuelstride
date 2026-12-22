@@ -77,11 +77,9 @@ class FuelstrideUITestCase: XCTestCase {
                 NSPredicate(format: "label == 'Back' OR identifier == 'BackButton' OR label == 'BackButton'")
             ).firstMatch
         ]
-        for button in candidates {
-            if button.waitForExistence(timeout: 1) {
-                button.tap()
-                return
-            }
+        for button in candidates where button.waitForExistence(timeout: 1) {
+            button.tap()
+            return
         }
         // Some iOS 27 layouts move the system back control outside navigationBars;
         // the edge swipe still pops the pushed screen.
