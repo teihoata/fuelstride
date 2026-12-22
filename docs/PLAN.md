@@ -37,7 +37,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T24 MCP server and tokens
 - [x] T25 Server deploy and ops
 - [x] T26 API authorisation audit
-- [ ] T27 API journey test
+- [x] T27 API journey test
 
 ### Android
 - [x] A01 Android design system
@@ -64,7 +64,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [ ] I10 iOS release readiness
 
 ### Release
-- [ ] R01 Docs and privacy pack
+- [x] R01 Docs and privacy pack
 - [ ] R02 Release 0.1.0
 
 Found during the build:
