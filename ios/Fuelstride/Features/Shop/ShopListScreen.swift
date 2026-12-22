@@ -2,15 +2,23 @@ import FuelstrideDesign
 import SwiftUI
 import UIKit
 
+private struct PantrySheetItem: Identifiable {
+    let model: ShopPantryViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
+}
+
+private struct PriceBookSheetItem: Identifiable {
+    let model: ShopPriceBookViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
+}
+
 /// The current grocery list: grouped by aisle with offline tick-off, estimate,
 /// retailer picker, share, copy, pantry and price book entries.
 struct ShopListScreen: View {
     let model: ShopListViewModel
 
-    @State private var showingPantry = false
-    @State private var showingPriceBook = false
-    @State private var pantryModel: ShopPantryViewModel?
-    @State private var priceBookModel: ShopPriceBookViewModel?
+    @State private var pantrySheet: PantrySheetItem?
+    @State private var priceBookSheet: PriceBookSheetItem?
 
     var body: some View {
         Screen {
@@ -47,8 +55,26 @@ struct ShopListScreen: View {
         .navigationTitle("Shop")
         .toolbar { toolbarContent }
         .refreshable { await model.refresh() }
-        .sheet(isPresented: $showingPantry) { pantrySheet }
-        .sheet(isPresented: $showingPriceBook) { priceBookSheet }
+        .sheet(item: $pantrySheet) { sheet in
+            NavigationStack {
+                ShopPantryScreen(model: sheet.model)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            SwiftUI.Button("Done") { pantrySheet = nil }
+                        }
+                    }
+            }
+        }
+        .sheet(item: $priceBookSheet) { sheet in
+            NavigationStack {
+                ShopPriceBookScreen(model: sheet.model)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            SwiftUI.Button("Done") { priceBookSheet = nil }
+                        }
+                    }
+            }
+        }
         .fuelstrideSensoryFeedback(.selection, trigger: model.toggleTrigger)
         .fuelstrideSensoryFeedback(.success, trigger: model.completionTrigger)
     }
@@ -74,42 +100,12 @@ struct ShopListScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var pantrySheet: some View {
-        if let pantryModel {
-            NavigationStack {
-                ShopPantryScreen(model: pantryModel)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            SwiftUI.Button("Done") { showingPantry = false }
-                        }
-                    }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var priceBookSheet: some View {
-        if let priceBookModel {
-            NavigationStack {
-                ShopPriceBookScreen(model: priceBookModel)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            SwiftUI.Button("Done") { showingPriceBook = false }
-                        }
-                    }
-            }
-        }
-    }
-
     private func openPantry() {
-        pantryModel = ShopPantryViewModel(service: model.shopService)
-        showingPantry = true
+        pantrySheet = PantrySheetItem(model: ShopPantryViewModel(service: model.shopService))
     }
 
     private func openPriceBook() {
-        priceBookModel = ShopPriceBookViewModel(service: model.shopService)
-        showingPriceBook = true
+        priceBookSheet = PriceBookSheetItem(model: ShopPriceBookViewModel(service: model.shopService))
     }
 }
 

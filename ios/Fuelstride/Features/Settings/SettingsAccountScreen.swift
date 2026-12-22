@@ -2,11 +2,15 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
+private struct ProfileEditorSheetItem: Identifiable {
+    let model: SettingsProfileEditorViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
+}
+
 /// The Account screen: email, profile, sign out and account deletion.
 struct SettingsAccountScreen: View {
     @State private var model: SettingsAccountViewModel
-    @State private var editorModel: SettingsProfileEditorViewModel?
-    @State private var isShowingEditor = false
+    @State private var editorSheet: ProfileEditorSheetItem?
 
     init(model: SettingsAccountViewModel) {
         _model = State(initialValue: model)
@@ -38,8 +42,15 @@ struct SettingsAccountScreen: View {
         }
         .navigationTitle("Account")
         .task { await model.loadIfNeeded() }
-        .sheet(isPresented: $isShowingEditor) {
-            editorSheet
+        .sheet(item: $editorSheet) { sheet in
+            SettingsProfileEditorScreen(
+                model: sheet.model,
+                onClose: { editorSheet = nil },
+                onSaved: { response in
+                    model.applySavedProfile(response)
+                    editorSheet = nil
+                }
+            )
         }
         .alert("Delete your account?", isPresented: deleteConfirmation) {
             SwiftUI.Button("Cancel", role: .cancel) {
@@ -135,23 +146,10 @@ struct SettingsAccountScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var editorSheet: some View {
-        if let editorModel {
-            SettingsProfileEditorScreen(
-                model: editorModel,
-                onClose: { isShowingEditor = false },
-                onSaved: { response in
-                    model.applySavedProfile(response)
-                    isShowingEditor = false
-                }
-            )
-        }
-    }
-
     private func openEditor() {
-        editorModel = model.makeProfileEditor()
-        isShowingEditor = editorModel != nil
+        if let editor = model.makeProfileEditor() {
+            editorSheet = ProfileEditorSheetItem(model: editor)
+        }
     }
 
     private var deleteConfirmation: Binding<Bool> {

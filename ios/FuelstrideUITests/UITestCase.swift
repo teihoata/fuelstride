@@ -70,21 +70,41 @@ class FuelstrideUITestCase: XCTestCase {
         row.tap()
     }
 
-    func tapBack(app: XCUIApplication) {
-        let candidates = [
-            app.navigationBars.buttons.firstMatch,
-            app.buttons.matching(
-                NSPredicate(format: "label == 'Back' OR identifier == 'BackButton' OR label == 'BackButton'")
-            ).firstMatch
-        ]
-        for button in candidates where button.waitForExistence(timeout: 1) {
-            button.tap()
-            return
+    func tapBack(app: XCUIApplication, to previousTitle: String) {
+        let labels = ["Back", "BackButton", previousTitle]
+        for label in labels {
+            let button = app.buttons[label].firstMatch
+            if button.exists, button.isHittable {
+                button.tap()
+                if reached(previousTitle, app: app) { return }
+            }
         }
-        // Some iOS 27 layouts move the system back control outside navigationBars;
-        // the edge swipe still pops the pushed screen.
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: end)
+        let barButton = app.navigationBars.buttons.firstMatch
+        if barButton.exists, barButton.isHittable {
+            barButton.tap()
+            if reached(previousTitle, app: app) { return }
+        }
+        let named = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] 'back' OR identifier CONTAINS[c] 'back'")
+        ).firstMatch
+        if named.exists, named.isHittable {
+            named.tap()
+            if reached(previousTitle, app: app) { return }
+        }
+        for fromRight in [false, true] {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: fromRight ? 0.98 : 0.02, dy: 0.5))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: fromRight ? 0.02 : 0.98, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            if reached(previousTitle, app: app) { return }
+        }
+        // iOS 27's wide layout draws the back chevron at the trailing edge.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.915, dy: 0.29)).tap()
+        if reached(previousTitle, app: app) { return }
+        let buttons = app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: ", ")
+        XCTFail("Could not go back to \(previousTitle). Buttons: \(buttons)")
+    }
+
+    private func reached(_ title: String, app: XCUIApplication) -> Bool {
+        app.navigationBars[title].firstMatch.waitForExistence(timeout: 2)
     }
 }
