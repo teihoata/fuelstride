@@ -63,6 +63,10 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] I09 iOS Settings screens
 - [x] I10 iOS release readiness
 
+### Hosting
+
+- [ ] H01 NAS deploy workflow (the server on the owner's Synology NAS, gated by `NAS_DEPLOY`)
+
 ### Release
 - [x] R01 Docs and privacy pack
 - [ ] R02 Release 0.1.0
