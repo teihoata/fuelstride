@@ -406,3 +406,45 @@ people the operator names, so think before using `*`.
 a line that is present but empty lets nobody in, so removing the last address cannot open the
 server. With the line absent, email codes behave as before. The callback is not in the contract's
 route table because no app calls it.
+
+## D-39 iPhone on-device coach with Apple Foundation Models (22/12/2026)
+
+An iPhone with Apple Intelligence can run the coach without any server or personal AI key. The
+coach picks its engine in this order: AI processing consent must be on; then the server coach when
+`GET /v1/settings/ai` says `source` is `personal` or `operator`; then the on-device model when
+`SystemLanguageModel.default.availability` is `.available`; otherwise the Connect an AI state with
+the reason (device not eligible, model not ready/downloading, or Apple Intelligence switched off,
+with Settings › Apple Intelligence & Siri named). The Coach screen's eyebrow names the engine: the
+provider's name for the server or "On this iPhone" for the local model.
+
+The app target wraps Foundation Models behind `OnDeviceCoachRuntime` and `OnDeviceCoachSession`
+in `FuelstrideKit`; the Kit owns the stable instructions (no personal data), the local data block,
+the cannot-do answers, prompt fitting and the conversation state. The framework documentation
+(`managing-the-context-window`) recommends including fixed information directly in the prompt
+rather than tool calling and limiting tools to three to five per request, so the four read-only
+areas (today's readiness and drivers, this week's training, today's fuel targets and meals, and
+the shopping list) are packed into a compact data block in the user prompt instead of tools.
+`SystemLanguageModel.contextSize` (iOS 26+) and `tokenCount(for:)` (iOS 26.4+) measure the context
+window and text; iOS 26.0–26.3 uses a conservative four-characters-per-token estimate. A 400-token
+reply reserve (at most a quarter of the context) is kept. When history does not fit or the active
+session overflows, the Kit creates a fresh session with a short deterministic summary of the
+dropped older turns, keeps the full visible and stored conversation, and adds a visible
+"conversation restarted" notice; a `contextSizeExceeded` error triggers the same restart once.
+No assistant text is ever cut mid-answer.
+
+Read-only requests (changing a plan or list, generating meals, scanning/reading a receipt) are
+recognised deterministically in the Kit, answered in one plain sentence saying it needs a
+connected AI, and given a Connect an AI action; the model is not called. The disclaimer line is
+the same as the server coach and the instructions repeat the no-medical-advice guardrail.
+
+Data comes only from the phone's synced cache (SwiftData response cache); no network request is
+made to answer. The Kit mirrors the server source policy (`SourcePolicies`), requires consent and
+drops unconsented sources; Strava is forbidden and never included. Because the cached daily
+summary has no source tag and cannot be split by source, it is left out while a forbidden or unconsented source (such as a Strava connection or workout) is present. The conversation is stored in a JSON file in the app's Application
+Support directory only; it is never sent to the server and is deleted synchronously on sign-out
+and account deletion, and is not part of the server export. Apple's framework changed its error
+types in iOS 27 (`LanguageModelError` / `SystemLanguageModel.Error`) and `tokenCount(for:)`
+requires iOS 26.4; the adapter uses compiler-version and availability checks so it builds on
+Xcode 26.6 and 27.2 while the app's minimum stays iOS 17. Android is intentionally left out:
+ML Kit's GenAI Prompt API graduated to 1.0.0 (GA) on 08/12/2026, after this task was scoped, so a
+follow-up task can consider it.

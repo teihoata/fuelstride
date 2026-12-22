@@ -30,7 +30,7 @@ We collect only what the features you use need.
 | Plans, meals and proposals | Training plans and planned workouts; nutrition targets; meal plans; recipes used by or saved to your plans; proposals from the coach or generators and whether you accepted or rejected them | Generated for you or created from the built-in recipe library |
 | Groceries and prices | Grocery lists and items (including tick-offs); pantry items; price observations (item, brand, barcode, retailer, store, pack size, prices, member price, multi-buy, special flag, validity dates, observation time and origin); receipt lines you choose to save | You; receipt lines read from a photo you upload |
 | Receipt photos | Image, media type, retailer or store hint if supplied, and upload time, held only while the reading job runs | You |
-| Coach conversations | Messages in your coach thread, including hidden tool-call and tool-result turns kept so the conversation can continue; a daily count of messages sent | You and the coach |
+| Coach conversations | Messages in your server coach thread, including hidden tool-call and tool-result turns kept so the conversation can continue; a daily count of messages sent. On an iPhone that supports Apple Intelligence, on-device coach messages and the short local data summary sent to the on-device model are kept only on your phone and are never sent to our server. | You and the coach |
 | Connections | Provider account identifier, connection status, sync cursor and timestamps; OAuth tokens encrypted with AES-256-GCM; OAuth state hashed and the PKCE verifier encrypted | The provider and the connection flow |
 | AI keys (optional) | If you add your own AI provider key: the provider (`anthropic` or `gemini`), the key encrypted with AES-256-GCM, the last four characters kept as a hint, and the time it changed | You |
 | Agent access | Personal access token name, scopes, creation and last-used times and a SHA-256 hash of the secret (the secret itself is shown once and never stored) | You |
@@ -48,8 +48,10 @@ We use the information only to:
 - create and secure your account and keep you signed in;
 - store and show the health and training data you choose to sync;
 - calculate training load, readiness, nutrition targets and grocery price estimates;
-- produce training plans, meal plans and proposals, and run the coach, only when you turn AI
-  processing on;
+- produce training plans, meal plans and proposals, and run the server coach, only when you turn
+  AI processing on; on an eligible iPhone, run the read-only on-device coach with no key and
+  without sending the conversation or data to our server (still only when you turn AI processing
+  on);
 - read a receipt photo you upload so you can confirm its lines;
 - keep the service reliable and secure (rate limits, error logs, backups); and
 - answer your requests to export or delete your data.
@@ -75,9 +77,19 @@ What reaches the model:
   42 days of daily training load from your consenting sources, and readiness.
 - **Meal plan generation:** your sanitised profile and goal, the nutrition targets calculated for
   the week, and the recipe library.
-- **Coach:** the conversation so far, your message, and the result of each read tool. Health reads
-  go through the same consent and source-policy filter, so the coach sees only the sources you
-  allowed.
+- **Server coach:** the conversation so far, your message, and the result of each read tool.
+  Health reads go through the same consent and source-policy filter, so the coach sees only the
+  sources you allowed.
+- **iPhone on-device coach:** this runs only on an iPhone that supports Apple Intelligence, when
+  no server or personal AI key is configured. Nothing is sent to Anthropic, Google or our server.
+  The phone packs a short summary of your local readiness, training, fuel and shopping-list data
+  and the conversation into a prompt handled by Apple's on-device Foundation Models framework;
+  the conversation and responses stay on your phone. AI processing consent and the same
+  per-source consent and policy filter still apply: unconsented sources and Strava data never
+  reach the model (the aggregate daily summary is also left out while Strava is present). The
+  on-device coach cannot change anything or create proposals, and it refuses plan changes, meal
+  generation and receipt reading. Its conversation is deleted when you sign out or delete your
+  account.
 - **External agents (`/mcp`):** your personal access token must have the needed scope
   (`read:training`, `read:recovery`, `read:nutrition` or `read:grocery`). The server also requires AI
   processing consent and per-source consent, and never serves Garmin or Strava data to an external
@@ -168,8 +180,10 @@ Data you read from a provider is also governed by that provider's own privacy po
 - **Backups:** [owner: state your Postgres backup schedule, location, encryption and retention].
   Deleted data may remain in backups until they are rotated out.
 - **Local device data:** the apps keep a local cache and outbox on your phone and store session
-  tokens in Android Keystore-backed encrypted storage (Android) or the Keychain (iOS). Uninstalling
-  the app clears its local storage. Android auto-backup is disabled.
+  tokens in Android Keystore-backed encrypted storage (Android) or the Keychain (iOS). On iOS, the
+  on-device coach conversation is kept in the app's own Application Support storage on the phone
+  only, never on the server, and is deleted on sign-out and account deletion. Uninstalling the app
+  clears its local storage. Android auto-backup is disabled.
 
 ## 6. Export and deletion
 
@@ -180,7 +194,8 @@ containing your account and profile, consent record, goals, health records still
 source's retention window, derived daily summaries, training plans, meal plans and their recipes,
 grocery lists, pantry items, price observations and proposals.
 
-Coach conversations, provider connections, personal access tokens and personal AI keys are **not**
+Coach conversations (including the phone-only on-device coach conversation, which exists only on
+the iPhone), provider connections, personal access tokens and personal AI keys are **not**
 included in this export in the current release (an AI key is never returned by any route; only its
 last four characters can be seen in Settings). You can read coach messages in the app and manage
 connections, tokens and AI keys in Settings, or contact the privacy officer.
@@ -191,7 +206,8 @@ connections, tokens and AI keys in Settings, or contact the privacy officer.
 your account and data from the live database: profile, consent, goals, health records, plans,
 meal plans, proposals, coach threads and messages, grocery lists, pantry, prices, receipt uploads,
 connections and encrypted tokens, personal AI key, jobs, refresh tokens, personal access tokens,
-sign-in code records for your email and the account itself. Sessions and access tokens stop working at once.
+sign-in code records for your email and the account itself. On the phone, account deletion also
+clears the phone-only on-device coach conversation. Sessions and access tokens stop working at once.
 This cannot be undone, so export first.
 
 Deleting your account removes the stored provider tokens but does not call each provider's
@@ -231,7 +247,9 @@ or you use a Gemini key) and [email provider] (sign-in emails, if the operator t
 [Owner: confirm where each stores and processes data and add the safeguards you rely on for the
 Privacy Act's cross-border rules.] AI requests made with your own provider key go to that provider
 under your own account and its terms. Provider integrations send OAuth tokens to the provider you
-connected and receive your data from it.
+connected and receive your data from it. The iPhone on-device coach uses Apple's on-device
+Foundation Models framework; Fuelstride does not send that conversation or data to a provider or
+to our server.
 
 ## 9. Children
 

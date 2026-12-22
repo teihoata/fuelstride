@@ -267,6 +267,27 @@ stays in Fuelstride's database and is sent to the model only per request (decisi
   `models.generateContentStream` with JSON Schema function declarations, keeps thought signatures
   on stored blocks and emits the same SSE events. The prompt prefix is stable; per-user context
   arrives through tools.
+- **iPhone on-device coach** (iOS only, D-39): when AI consent is on and `GET /v1/settings/ai`
+  says no personal or operator key is configured, the Coach tab falls back to Apple's Foundation
+  Models framework on a supported iPhone. No account or key is needed and nothing leaves the
+  device. The engine order is consent → server coach (when `source` is `personal` or `operator`)
+  → on-device model (when available) → the existing Connect an AI state. The screen's eyebrow names
+  the engine ("On this iPhone" or the provider's name). Availability checks cover model not ready,
+  Apple Intelligence off (with where to switch it on) and device not eligible. It reads only data
+  already synced to the phone's cache: today's readiness, this week's training, today's fuel
+  targets and meals, and the shopping list, packed concisely into the user prompt (the framework
+  documentation recommends direct context over tools for fixed small context windows and limits
+  tool definitions to three to five). Instructions are stable and contain no personal data; local
+  records go through the same source-policy and consent filter as the server (`SourcePolicies` in
+  the Kit; Strava is forbidden and the aggregate daily summary is left out while Strava is
+  present). The prompt is measured with `SystemLanguageModel.contextSize` and
+  `tokenCount(for:)` (iOS 26.4+; conservative estimate on 26.0–26.3); history that does not fit is
+  replaced by a short summary in a fresh session with a visible notice, never silently cut. It is
+  read-only: plan changes, meal generation and receipt reading get a plain one-sentence answer
+  and the Connect an AI action. The conversation is stored only on the phone, never sent to the
+  server, and deleted on sign-out and account deletion. Apple-only framework calls live in the app
+  target behind a `FuelstrideKit` runtime protocol; prompt fitting, history trimming, policy and
+  state logic are in the Kit and tested on Linux with a fake model.
 - **Generators** (`generators/`): `generateTrainingPlan`, `generateMealPlan`, `readReceipt` (image
   to `PriceObservation[]`). Each is one streamed structured-output call. Claude uses
   `client.messages.stream` with `output_config.format = zodOutputFormat(schema)` and reads
@@ -326,6 +347,12 @@ toolkit. Shared structure:
   route carries fitness and fatigue series, the iOS Train screen draws them from the
   server-computed daily load in a display-only helper (D-20).
 - **Formatting** is centralised per app: metric units, kJ by default, `dd/mm/yyyy`, NZ dollars.
+- **iPhone on-device coach**: the Coach tab's engine coordinator in the iOS app uses
+  `CoachEngineResolver` from the Kit with the consent, `GET /v1/settings/ai` and the Foundation
+  Models availability; `CoachOnDeviceProvider` reads the synced SwiftData response cache and
+  `FileOnDeviceCoachConversationStore` keeps the phone-only conversation, cleared by `signOut` and
+  account deletion. Android has no on-device coach fallback yet; its ML Kit GenAI Prompt API
+  reached 1.0.0 (GA) on 08/12/2026 and can be considered separately.
 
 ## 8. Quality bar
 
