@@ -56,7 +56,9 @@ extension ShopListViewModel {
             ReceiptSection(
                 id: group.id,
                 title: group.aisle.map(ShopFormat.aisleTitle) ?? "In the trolley",
-                aisle: group.aisle.map { DesignAisle(rawValue: $0.rawValue) ?? .other } ?? .household,
+                aisle: group.aisle.map { DesignAisle(rawValue: $0.rawValue) ?? .other },
+                // The design language names no trolley colour, so it takes Shop's energy.
+                energy: group.aisle == nil ? .fuel : nil,
                 lines: group.itemIDs.compactMap { items[$0] }.map { receiptLine($0, estimate: estimates[$0.id]) }
             )
         }

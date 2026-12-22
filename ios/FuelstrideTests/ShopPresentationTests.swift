@@ -1,3 +1,4 @@
+import FuelstrideDesign
 import FuelstrideKit
 import Testing
 @testable import Fuelstride
@@ -13,6 +14,23 @@ import Testing
         #expect(sections.last?.title == "In the trolley")
         #expect(sections.last?.lines.allSatisfy(\.isTicked) == true)
         #expect(sections.dropLast().allSatisfy { $0.lines.allSatisfy { !$0.isTicked } })
+    }
+
+    @Test func theTrolleyTakesShopsEnergyAndNoAislesColour() throws {
+        let sections = model(ShopPreviewData.checkedList).receiptSections
+        let trolley = try #require(sections.last)
+        #expect(trolley.aisle == nil)
+        #expect(trolley.energy == .fuel)
+        #expect(sections.dropLast().allSatisfy { $0.aisle != nil && $0.energy == nil })
+    }
+
+    @Test func aNoticeNeverReplacesTheOfflineStatus() {
+        let failure = ShopNotice(kind: .error, title: "Couldn't save that tick")
+        let repeated = ShopNotice(kind: .warning, title: "Saved on this phone", repeatsStatus: true)
+        let status = "Showing saved list. Connect to refresh."
+        #expect(ShopToastStack.visibleNotice(failure, status: status) == failure)
+        #expect(ShopToastStack.visibleNotice(repeated, status: status) == nil)
+        #expect(ShopToastStack.visibleNotice(repeated, status: nil) == repeated)
     }
 
     @Test func rowsKeepTheirActionNamesAndReadTheirPriceBasis() throws {

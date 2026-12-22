@@ -184,6 +184,8 @@ struct ReceiptList<Footer: View>: View {
         Group {
             if let aisle = section.aisle {
                 AisleTab(section.title, aisle: aisle)
+            } else if let energy = section.energy {
+                AisleTab(section.title, energy: energy)
             } else {
                 Text(section.title, role: .eyebrow, colorRole: nil)
                     .foregroundStyle(scheme.paperVariant)

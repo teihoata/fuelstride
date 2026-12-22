@@ -142,7 +142,8 @@ final class ShopListViewModel {
             notice = ShopNotice(
                 kind: .warning,
                 title: "Saved on this phone",
-                message: "Ticked items will sync when you're back online."
+                message: "Ticked items will sync when you're back online.",
+                repeatsStatus: true
             )
         case .failure(let error):
             revert(itemID: itemID, checked: item.checked)

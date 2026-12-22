@@ -54,11 +54,14 @@ struct ShopNotice: Equatable, Sendable {
     let kind: ShopNoticeKind
     let title: String
     let message: String?
+    /// Whether the offline or saved-data status says the same, so the two are never stacked.
+    let repeatsStatus: Bool
 
-    init(kind: ShopNoticeKind, title: String, message: String? = nil) {
+    init(kind: ShopNoticeKind, title: String, message: String? = nil, repeatsStatus: Bool = false) {
         self.kind = kind
         self.title = title
         self.message = message
+        self.repeatsStatus = repeatsStatus
     }
 }
 

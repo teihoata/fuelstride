@@ -22,7 +22,7 @@ struct ReceiptListSample: View {
                 ReceiptLine(id: "oats", name: "Rolled oats", quantity: "1.5 kg", price: "6.20"),
                 ReceiptLine(id: "soba", name: "Soba noodles", quantity: "2 packs", price: "7.60")
             ]),
-            ReceiptSection(id: "trolley", title: "In the trolley", aisle: .household, lines: [
+            ReceiptSection(id: "trolley", title: "In the trolley", energy: .fuel, lines: [
                 ReceiptLine(id: "yoghurt", name: "Greek yoghurt", quantity: "1 kg", price: "7.50", isTicked: true),
                 ReceiptLine(id: "eggs", name: "Eggs", quantity: "12", price: "9.90", isTicked: true)
             ])

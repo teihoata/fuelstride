@@ -92,39 +92,67 @@ struct ReceiptAction: Identifiable {
     }
 }
 
-/// One aisle group on a receipt list.
+/// One group on a receipt list, headed by a tab in its aisle's or energy's colour, or by a plain
+/// title when it has neither.
 struct ReceiptSection: Identifiable, Equatable, Sendable {
     let id: String
     let title: String
     let aisle: DesignAisle?
+    /// The tab colour of a group that is not an aisle.
+    let energy: Energy?
     let lines: [ReceiptLine]
 
-    init(id: String, title: String, aisle: DesignAisle? = nil, lines: [ReceiptLine]) {
+    init(id: String, title: String, aisle: DesignAisle? = nil, energy: Energy? = nil, lines: [ReceiptLine]) {
         self.id = id
         self.title = title
         self.aisle = aisle
+        self.energy = energy
         self.lines = lines
     }
 }
 
-/// A small aisle tab in the aisle's fixed colour.
+/// A small tab in an aisle's fixed colour, or in an energy's for a group that is not an aisle.
 struct AisleTab: View {
+    private enum Tone {
+        case aisle(DesignAisle)
+        case energy(Energy)
+    }
+
     private let title: String
-    private let aisle: DesignAisle
+    private let tone: Tone
 
     @Environment(\.scheme) private var scheme
 
     init(_ title: String, aisle: DesignAisle) {
         self.title = title
-        self.aisle = aisle
+        tone = .aisle(aisle)
+    }
+
+    init(_ title: String, energy: Energy) {
+        self.title = title
+        tone = .energy(energy)
+    }
+
+    private var fill: Color {
+        switch tone {
+        case .aisle(let aisle): scheme.aisleColor(aisle)
+        case .energy(let energy): scheme.containerColor(energy)
+        }
+    }
+
+    private var labelColor: Color {
+        switch tone {
+        case .aisle(let aisle): scheme.aisleLabelColor(aisle)
+        case .energy(let energy): scheme.onContainerColor(energy)
+        }
     }
 
     var body: some View {
         Text(title, role: .eyebrow, colorRole: nil)
-            .foregroundStyle(scheme.aisleLabelColor(aisle))
+            .foregroundStyle(labelColor)
             .padding(.horizontal, GeneratedTokens.Spacing.sm + 2)
             .padding(.vertical, 3)
-            .background(scheme.aisleColor(aisle), in: ShapeScale.xs.roundedRectangle)
+            .background(fill, in: ShapeScale.xs.roundedRectangle)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
             .accessibilityAddTraits(.isHeader)
