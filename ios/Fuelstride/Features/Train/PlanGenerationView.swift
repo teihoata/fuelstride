@@ -37,6 +37,7 @@ struct LivePlanGenerationView: View {
 struct PlanGenerationScreen: View {
     let model: PlanGenerationViewModel
     let onClose: () -> Void
+    @State private var isShowingAI = false
 
     var body: some View {
         Sheet("Generate a plan", onClose: onClose) {
@@ -51,14 +52,7 @@ struct PlanGenerationScreen: View {
                     shape: .chevron
                 )
             case .error(let error):
-                ErrorState(
-                    title: errorTitle(error),
-                    message: errorMessage(error),
-                    systemImage: .warning,
-                    retryTitle: "Try again"
-                ) {
-                    Task { await model.reload() }
-                }
+                errorView(error)
             case .goal(let goal):
                 goalView(goal)
             case .generating(let message):
@@ -75,6 +69,45 @@ struct PlanGenerationScreen: View {
         .task {
             await model.loadIfNeeded()
         }
+        .sheet(isPresented: $isShowingAI) {
+            SettingsAiKeySheet()
+        }
+    }
+
+    @ViewBuilder
+    private func errorView(_ error: LoadError) -> some View {
+        if isAIUnavailable(error) {
+            VStack(spacing: GeneratedTokens.Spacing.md) {
+                EmptyState(
+                    title: errorTitle(error),
+                    message: "Add your own Gemini or Claude key to generate a training plan.",
+                    systemImage: .plan
+                )
+                EnergyFilledButton(title: "Connect an AI", energy: .stride) {
+                    isShowingAI = true
+                }
+                EnergyTextButton(title: "Try again", energy: .stride) {
+                    Task { await model.reload() }
+                }
+            }
+            .energy(.stride)
+        } else {
+            ErrorState(
+                title: errorTitle(error),
+                message: errorMessage(error),
+                systemImage: .warning,
+                retryTitle: "Try again"
+            ) {
+                Task { await model.reload() }
+            }
+        }
+    }
+
+    private func isAIUnavailable(_ error: LoadError) -> Bool {
+        if case .api(let apiError) = error {
+            return apiError.code == .featureUnavailable
+        }
+        return false
     }
 
     private var loadingView: some View {

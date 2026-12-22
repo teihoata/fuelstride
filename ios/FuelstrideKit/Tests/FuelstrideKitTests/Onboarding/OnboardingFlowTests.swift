@@ -19,6 +19,7 @@ final class FinishRecorder {
         account: StubAccountService = StubAccountService(),
         goals: StubGoalService = StubGoalService(),
         connections: StubConnectionsService = StubConnectionsService(),
+        aiKeys: StubAiKeyServiceForOnboarding = StubAiKeyServiceForOnboarding(),
         health: StubHealthSource = StubHealthSource(),
         runner: StubFirstSyncRunner = StubFirstSyncRunner(),
         recorder: FinishRecorder = FinishRecorder()
@@ -27,7 +28,8 @@ final class FinishRecorder {
             auth: auth,
             account: account,
             goals: goals,
-            connections: connections
+            connections: connections,
+            aiKeys: aiKeys
         )
         return OnboardingFlowModel(
             services: services,
@@ -77,6 +79,30 @@ final class FinishRecorder {
         await resumed.start()
         #expect(resumed.currentStep == .goal)
         #expect(resumed.goal.title == "Saved goal")
+    }
+
+    @Test func aiKeyStepSitsAfterConsentIsSkippableAndGoesBack() throws {
+        let progress = OnboardingProgress(
+            currentStep: .aiKey,
+            signedInEmail: "alex.tane@example.test"
+        )
+        let store = InMemoryOnboardingProgressStore(progress: progress)
+        let flow = makeFlow(store: store)
+        #expect(flow.currentStep == .aiKey)
+        #expect(flow.canGoBack)
+        #expect(flow.aiKey.loadState == .loading)
+
+        flow.goBack()
+        #expect(flow.currentStep == .aiConsent)
+        #expect(store.load()?.currentStep == .aiConsent)
+
+        var later = try #require(store.load())
+        later.currentStep = .aiKey
+        store.save(later)
+        flow.refreshFromStore()
+        flow.finishAIKeyStep()
+        #expect(flow.currentStep == .firstSync)
+        #expect(store.load()?.currentStep == .firstSync)
     }
 
     @Test func goingBackSkipsSignInOnceSignedIn() throws {

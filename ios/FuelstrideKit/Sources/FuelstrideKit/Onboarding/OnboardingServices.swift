@@ -16,6 +16,9 @@ public protocol OnboardingAccountService: Sendable {
     func updateConsent(_ body: UpdateConsentBody) async -> APIResult<Consent>
 }
 
+/// The AI key endpoints onboarding offers after the AI consent step.
+public typealias OnboardingAiKeyService = AiKeyServicing
+
 /// The goal and plan endpoints onboarding uses.
 public protocol OnboardingGoalService: Sendable {
     func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal>
@@ -46,24 +49,28 @@ public struct OnboardingServices: Sendable {
     public let account: any OnboardingAccountService
     public let goals: any OnboardingGoalService
     public let connections: any OnboardingConnectionsService
+    public let aiKeys: any OnboardingAiKeyService
 
     public init(api: APIClient) {
         auth = api
         account = api
         goals = api
         connections = api
+        aiKeys = api
     }
 
     public init(
         auth: any OnboardingAuthService,
         account: any OnboardingAccountService,
         goals: any OnboardingGoalService,
-        connections: any OnboardingConnectionsService
+        connections: any OnboardingConnectionsService,
+        aiKeys: any OnboardingAiKeyService
     ) {
         self.auth = auth
         self.account = account
         self.goals = goals
         self.connections = connections
+        self.aiKeys = aiKeys
     }
 }
 

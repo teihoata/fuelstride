@@ -119,3 +119,33 @@ private struct PlanGenerationPreviewHost: View {
         mode: .light
     )
 }
+
+#Preview("Generate plan · AI unavailable · Light") {
+    PlanGenerationPreviewHost(
+        state: .error(.api(APIError(
+            code: .featureUnavailable,
+            message: "Training-plan generation is not configured on this server."
+        ))),
+        mode: .light
+    )
+}
+
+#Preview("Generate plan · AI unavailable · Dark") {
+    PlanGenerationPreviewHost(
+        state: .error(.api(APIError(
+            code: .featureUnavailable,
+            message: "Training-plan generation is not configured on this server."
+        ))),
+        mode: .dark
+    )
+}
+
+#Preview("Generate plan · AI unavailable · Largest text") {
+    PlanGenerationPreviewHost(
+        state: .error(.api(APIError(
+            code: .featureUnavailable,
+            message: "Training-plan generation is not configured on this server."
+        ))),
+        mode: .largestText
+    )
+}

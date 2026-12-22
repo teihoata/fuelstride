@@ -11,22 +11,27 @@ struct ShopReceiptScreen: View {
 
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showingPhotoPicker = false
-    @State private var showingCamera = false
+    @State private var activeSheet: ShopReceiptSheet?
     @Environment(\.scheme) private var scheme
 
     var body: some View {
         Sheet("Scan receipt", onClose: onClose) {
             content
         }
-        .sheet(isPresented: $showingCamera) {
-            ShopCameraPicker(
-                onImage: { data in
-                    showingCamera = false
-                    Task { await model.submitImage(data) }
-                },
-                onCancel: { showingCamera = false }
-            )
-            .ignoresSafeArea()
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .camera:
+                ShopCameraPicker(
+                    onImage: { data in
+                        activeSheet = nil
+                        Task { await model.submitImage(data) }
+                    },
+                    onCancel: { activeSheet = nil }
+                )
+                .ignoresSafeArea()
+            case .aiKey:
+                SettingsAiKeySheet()
+            }
         }
         .photosPicker(isPresented: $showingPhotoPicker, selection: $selectedPhoto, matching: .images)
         .onChange(of: selectedPhoto) { _, newItem in
@@ -63,13 +68,30 @@ struct ShopReceiptScreen: View {
         case .saved(let count):
             savedContent(count)
         case .error(let failure):
-            ErrorState(
-                title: failure.title,
-                message: failure.message,
-                systemImage: failure == .offline ? .warning : .error,
-                retryTitle: "Try again"
-            ) {
-                model.reset()
+            if failure == .unavailable {
+                VStack(spacing: GeneratedTokens.Spacing.md) {
+                    EmptyState(
+                        title: failure.title,
+                        message: failure.message,
+                        systemImage: .receipt
+                    )
+                    EnergyFilledButton(title: "Connect an AI", energy: .fuel) {
+                        activeSheet = .aiKey
+                    }
+                    EnergyTextButton(title: "Try again", energy: .fuel) {
+                        model.reset()
+                    }
+                }
+                .energy(.fuel)
+            } else {
+                ErrorState(
+                    title: failure.title,
+                    message: failure.message,
+                    systemImage: failure == .offline ? .warning : .error,
+                    retryTitle: "Try again"
+                ) {
+                    model.reset()
+                }
             }
         }
     }
@@ -94,7 +116,7 @@ struct ShopReceiptScreen: View {
         }
         if cameraAvailable {
             Button(variant: .tonal, fillsWidth: true) {
-                showingCamera = true
+                activeSheet = .camera
             } label: {
                 HStack(spacing: GeneratedTokens.Spacing.xs) {
                     Icon(.camera, size: 18)

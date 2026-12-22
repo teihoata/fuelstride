@@ -6,6 +6,7 @@ import FuelstrideKit
 enum SettingsRoute: Hashable {
     case account
     case connections
+    case ai
     case privacy
     case agents
     case appearance

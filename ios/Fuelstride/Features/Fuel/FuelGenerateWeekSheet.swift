@@ -5,6 +5,7 @@ import SwiftUI
 /// The generate-the-week sheet: preferences, progress, proposal review, accept or reject.
 struct FuelGenerateWeekSheet: View {
     @State private var model: FuelGenerateWeekViewModel
+    @State private var isShowingAI = false
     private let onClose: () -> Void
 
     init(
@@ -46,7 +47,10 @@ struct FuelGenerateWeekSheet: View {
             case .empty:
                 emptyView
             case .error(let error):
-                FuelErrorView(error: error) {
+                FuelErrorView(
+                    error: error,
+                    onConnectAI: error == .unavailable ? { isShowingAI = true } : nil
+                ) {
                     Task { await model.retry() }
                 }
             }
@@ -54,6 +58,9 @@ struct FuelGenerateWeekSheet: View {
         .energy(.fuel)
         .fuelStaleToast(isStale)
         .task { await model.loadIfNeeded() }
+        .sheet(isPresented: $isShowingAI) {
+            SettingsAiKeySheet()
+        }
     }
 
     private var isStale: Bool {

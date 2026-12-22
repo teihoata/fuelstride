@@ -38,18 +38,47 @@ extension View {
     }
 }
 
-/// The shared error state for a Fuel screen.
+/// The shared error state for a Fuel screen. When AI is not connected it offers to open the AI
+/// screen to add a key, with retry kept as a secondary action.
 struct FuelErrorView: View {
     let error: FuelScreenError
+    let onConnectAI: (() -> Void)?
     let onRetry: () -> Void
 
+    init(
+        error: FuelScreenError,
+        onConnectAI: (() -> Void)? = nil,
+        onRetry: @escaping () -> Void
+    ) {
+        self.error = error
+        self.onConnectAI = onConnectAI
+        self.onRetry = onRetry
+    }
+
     var body: some View {
-        ErrorState(
-            title: error.title,
-            message: error.message,
-            systemImage: .warning,
-            onRetry: onRetry
-        )
+        if error == .unavailable, let onConnectAI {
+            VStack(spacing: GeneratedTokens.Spacing.md) {
+                EmptyState(
+                    title: error.title,
+                    message: error.message,
+                    systemImage: .fuel
+                )
+                EnergyFilledButton(title: "Connect an AI", energy: .fuel) {
+                    onConnectAI()
+                }
+                EnergyTextButton(title: "Try again", energy: .fuel) {
+                    onRetry()
+                }
+            }
+            .energy(.fuel)
+        } else {
+            ErrorState(
+                title: error.title,
+                message: error.message,
+                systemImage: .warning,
+                onRetry: onRetry
+            )
+        }
     }
 }
 

@@ -82,6 +82,26 @@ enum SettingsPreviewData {
     }
 
     @MainActor
+    static func aiKey(
+        _ state: AiKeyLoadState,
+        provider: AiProvider? = nil,
+        keyDraft: String = "",
+        notice: AiKeyNotice? = nil,
+        isSaving: Bool = false,
+        isRemoving: Bool = false
+    ) -> AiKeySettingsViewModel {
+        AiKeySettingsViewModel(
+            service: SettingsPreviewService(),
+            initialState: state,
+            initialProvider: provider,
+            initialKeyDraft: keyDraft,
+            initialNotice: notice,
+            initialIsSaving: isSaving,
+            initialIsRemoving: isRemoving
+        )
+    }
+
+    @MainActor
     static func privacy(
         _ state: SettingsScreenState<SettingsPrivacyContent>
     ) -> SettingsPrivacyViewModel {
@@ -226,6 +246,9 @@ struct SettingsPreviewService: SettingsService {
     func listAccessTokens(query: PaginationQuery) async -> APIResult<AccessTokenListResponse> { .offline }
     func createAccessToken(_ body: AccessTokenCreateBody) async -> APIResult<AccessTokenCreateResponse> { .offline }
     func deleteAccessToken(id: String) async -> APIResult<EmptyResponse> { .offline }
+    func getAiSettings() async -> APIResult<AiSettingsResponse> { .offline }
+    func updateAiSettings(_ body: UpdateAiSettingsBody) async -> APIResult<AiSettingsResponse> { .offline }
+    func deleteAiSettings() async -> APIResult<EmptyResponse> { .offline }
     func loadSession() async -> AuthTokens? { nil }
     func logout(refreshToken: String) async -> APIResult<OkResponse> { .offline }
     func clearSession() async {}

@@ -72,6 +72,14 @@ import Testing
         }
         await model.submitPrepared(data: Data([1]), mediaType: .jpeg)
         #expect(model.state == .error(.message("Use JPEG")))
+
+        stub.scanReceiptHandler = { _ in
+            .failure(APIError(code: .featureUnavailable, message: "Receipt reading is not available."))
+        }
+        await model.submitPrepared(data: Data([1]), mediaType: .jpeg)
+        #expect(model.state == .error(.unavailable))
+        #expect(ShopReceiptFailure.unavailable.title == "No AI connected yet")
+        #expect(ShopReceiptFailure.unavailable.message.contains("Gemini or Claude key"))
     }
 
     @Test func jobFailureAndOfflineShowErrors() async {
@@ -83,6 +91,17 @@ import Testing
         }
         await model.submitPrepared(data: Data([1]), mediaType: .jpeg)
         #expect(model.state == .error(.message("Not legible")))
+
+        stub.receiptJobHandler = { _ in
+            .success(ShopReceiptJob(
+                status: .failed,
+                lines: [],
+                errorMessage: "Receipt reading is not available.",
+                errorCode: .featureUnavailable
+            ))
+        }
+        await model.submitPrepared(data: Data([1]), mediaType: .jpeg)
+        #expect(model.state == .error(.unavailable))
 
         stub.receiptJobHandler = { _ in .offline }
         await model.submitPrepared(data: Data([1]), mediaType: .jpeg)

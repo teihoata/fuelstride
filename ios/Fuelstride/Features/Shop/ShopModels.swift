@@ -276,10 +276,25 @@ struct ShopReceiptJob: Equatable, Sendable {
     let status: JobStatus
     let lines: [ShopReceiptLine]
     let errorMessage: String?
+    let errorCode: APIErrorCode?
 
-    init(status: JobStatus, lines: [ShopReceiptLine], errorMessage: String? = nil) {
+    init(
+        status: JobStatus,
+        lines: [ShopReceiptLine],
+        errorMessage: String? = nil,
+        errorCode: APIErrorCode? = nil
+    ) {
         self.status = status
         self.lines = lines
         self.errorMessage = errorMessage
+        self.errorCode = errorCode
     }
+}
+
+/// Sheets presented by the receipt scanner.
+enum ShopReceiptSheet: String, Identifiable {
+    case camera
+    case aiKey
+
+    var id: String { rawValue }
 }

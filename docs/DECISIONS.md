@@ -374,3 +374,15 @@ the owner runs it. This supersedes the `https://api.fuelstride.nz` address named
 property `fuelstride.apiUrl` still overrides both build types, and `fuelstride.releaseApiUrl`
 overrides the release address alone. The `https://fuelstride.nz/...` marketing, support and
 privacy URLs are a separate decision the owner has not made yet.
+
+## D-37 iOS AI key screen links and onboarding placement (22/12/2026)
+
+The AI key screen is a Settings detail (`Settings › AI`) and an optional, skippable onboarding step
+after AI consent (before the first sync). It shows the state line from `GET /v1/settings/ai` and
+sends keys only with `PUT /v1/settings/ai`, clearing the secure field after each request. The key
+page buttons open Google AI Studio (`https://aistudio.google.com/apikey`) and the Claude Console
+(`https://platform.claude.com/keys/api-keys`), checked against each provider's documentation on
+22/12/2026. Until the owner publishes the hosted policy, the privacy link on the screen points to
+the repository's `docs/PRIVACY.md`. The Coach, plan generation, meal generation and receipt scan
+unavailable states each gain one primary action, "Connect an AI", which opens the same screen in a
+sheet.

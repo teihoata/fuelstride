@@ -93,7 +93,7 @@ import Testing
         let saved = try #require(store.load())
         #expect(saved.aiConsent.decision == .allowed)
         #expect(saved.aiConsent.selectedSources == [.oura])
-        #expect(saved.currentStep == .firstSync)
+        #expect(saved.currentStep == .aiKey)
     }
 
     @Test func notNowLeavesAIOffAndAdvances() async throws {
@@ -112,7 +112,7 @@ import Testing
         let saved = try #require(store.load())
         #expect(saved.aiConsent.decision == .notNow)
         #expect(saved.aiConsent.selectedSources.isEmpty)
-        #expect(saved.currentStep == .firstSync)
+        #expect(saved.currentStep == .aiKey)
         #expect(model.selectedSources.isEmpty)
     }
 
@@ -138,7 +138,7 @@ import Testing
         await account.set(updateConsentResult: .success(consent))
         let third = await model.allowAI()
         #expect(third)
-        #expect(store.load()?.currentStep == .firstSync)
+        #expect(store.load()?.currentStep == .aiKey)
     }
 
     @Test func consentShowsLoadingUntilTheCallReturns() async throws {

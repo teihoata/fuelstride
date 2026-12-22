@@ -51,6 +51,14 @@ struct OnboardingFlowView: View {
                     onCompleted: { model.refreshFromStore() },
                     onSignInAgain: signInAgain
                 )
+            case .aiKey:
+                AIKeyStepView(
+                    model: model.aiKey,
+                    canGoBack: model.canGoBack,
+                    onBack: { model.goBack() },
+                    onContinue: { model.finishAIKeyStep() },
+                    onSkip: { model.finishAIKeyStep() }
+                )
             case .firstSync:
                 FirstSyncStepView(
                     model: model.firstSync,

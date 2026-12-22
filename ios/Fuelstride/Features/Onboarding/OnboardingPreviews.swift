@@ -74,6 +74,23 @@ struct AIConsentScreenPreview: View {
 }
 
 @MainActor
+struct AIKeyStepScreenPreview: View {
+    let mode: PreviewMode
+    private let model: AiKeySettingsViewModel
+
+    init(mode: PreviewMode, state: AiKeyLoadState = .loaded(.none)) {
+        self.mode = mode
+        self.model = OnboardingPreviewFactory.aiKey(state)
+    }
+
+    var body: some View {
+        OnboardingPreviewHost(mode) {
+            AIKeyStepView(model: model, canGoBack: true, onBack: {}, onContinue: {}, onSkip: {})
+        }
+    }
+}
+
+@MainActor
 struct FirstSyncScreenPreview: View {
     let mode: PreviewMode
     private let model = OnboardingPreviewFactory.firstSync()
@@ -114,6 +131,10 @@ struct FirstPlanScreenPreview: View {
 
 #Preview("AI consent · Light") { AIConsentScreenPreview(mode: .light) }
 #Preview("AI consent · Dark") { AIConsentScreenPreview(mode: .dark) }
+
+#Preview("Your AI key · Light") { AIKeyStepScreenPreview(mode: .light) }
+#Preview("Your AI key · Dark") { AIKeyStepScreenPreview(mode: .dark) }
+#Preview("Your AI key · Largest text") { AIKeyStepScreenPreview(mode: .largestText) }
 
 #Preview("First sync · Light") { FirstSyncScreenPreview(mode: .light) }
 #Preview("First sync · Dark") { FirstSyncScreenPreview(mode: .dark) }

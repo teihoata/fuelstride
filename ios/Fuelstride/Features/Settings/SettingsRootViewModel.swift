@@ -70,6 +70,10 @@ final class SettingsRootViewModel {
         SettingsConnectionsViewModel(services: services, healthService: healthService)
     }
 
+    func makeAiKeyModel() -> AiKeySettingsViewModel {
+        AiKeySettingsViewModel(service: services as any AiKeyServicing)
+    }
+
     func makePrivacyModel() -> SettingsPrivacyViewModel {
         SettingsPrivacyViewModel(services: services, onSignOut: onSignOut)
     }

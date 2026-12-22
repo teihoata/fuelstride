@@ -63,6 +63,20 @@ struct OnboardingPreviewGoalService: OnboardingGoalService {
     }
 }
 
+struct OnboardingPreviewAiKeyService: AiKeyServicing {
+    func getAiSettings() async -> APIResult<AiSettingsResponse> {
+        .failure(APIError(code: .internalError, message: "Preview"))
+    }
+
+    func updateAiSettings(_ body: UpdateAiSettingsBody) async -> APIResult<AiSettingsResponse> {
+        .failure(APIError(code: .internalError, message: "Preview"))
+    }
+
+    func deleteAiSettings() async -> APIResult<EmptyResponse> {
+        .failure(APIError(code: .internalError, message: "Preview"))
+    }
+}
+
 struct OnboardingPreviewConnectionsService: OnboardingConnectionsService {
     func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse> {
         let items = [
@@ -117,7 +131,8 @@ enum OnboardingPreviewFactory {
             auth: OnboardingPreviewAuthService(),
             account: OnboardingPreviewAccountService(),
             goals: OnboardingPreviewGoalService(),
-            connections: OnboardingPreviewConnectionsService()
+            connections: OnboardingPreviewConnectionsService(),
+            aiKeys: OnboardingPreviewAiKeyService()
         )
     }
 
@@ -180,6 +195,21 @@ enum OnboardingPreviewFactory {
         )
         model.prepare()
         return model
+    }
+
+    static func aiKey(
+        _ state: AiKeyLoadState = .loaded(.none),
+        keyDraft: String = "",
+        notice: AiKeyNotice? = nil,
+        isSaving: Bool = false
+    ) -> AiKeySettingsViewModel {
+        AiKeySettingsViewModel(
+            service: OnboardingPreviewAiKeyService(),
+            initialState: state,
+            initialKeyDraft: keyDraft,
+            initialNotice: notice,
+            initialIsSaving: isSaving
+        )
     }
 
     static func firstSync() -> FirstSyncViewModel {
