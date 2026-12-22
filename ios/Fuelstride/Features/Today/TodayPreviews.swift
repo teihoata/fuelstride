@@ -20,6 +20,7 @@ enum TodayPreviewData {
             TodayReadinessDriver(key: .sleep, title: "Sleep", detail: "8h", contribution: 8),
             TodayReadinessDriver(key: .load, title: "Recent load", detail: "85 load", contribution: -5)
         ]),
+        heroStats: [TodayHeroStat(title: "Sleep", value: "8h"), TodayHeroStat(title: "HRV", value: "62 ms")],
         workout: TodayWorkout(
             plannedWorkoutId: "planned-1",
             title: "Threshold intervals",
@@ -76,6 +77,7 @@ enum TodayPreviewData {
         statement: "Rest. You earned it.",
         heroEnergy: .dusk,
         readiness: full.readiness,
+        heroStats: full.heroStats,
         workout: nil,
         fuel: full.fuel,
         pendingProposalCount: 0,
@@ -92,6 +94,7 @@ enum TodayPreviewData {
         statement: "No plan yet. Set a goal.",
         heroEnergy: .stride,
         readiness: .insufficientData(missing: ["Sleep", "HRV"]),
+        heroStats: [],
         workout: nil,
         fuel: TodayFuel(
             targets: nil,
@@ -116,12 +119,16 @@ enum TodayPreviewData {
             TodayReadinessDriver(key: .hrv, title: "HRV", detail: "66 ms", contribution: 20),
             TodayReadinessDriver(key: .sleep, title: "Sleep", detail: "8h 20m", contribution: 14)
         ]),
+        heroStats: [
+            TodayHeroStat(title: "Sleep", value: "8h 20m"),
+            TodayHeroStat(title: "HRV", value: "66 ms")
+        ],
         workout: TodayWorkout(
             plannedWorkoutId: "planned-1",
             title: "Threshold intervals",
             subtitle: "Completed: Run · 10.00 km · 52m",
             durationMinutes: 52,
-            kindText: nil,
+            kindText: "Run · 10.0 km",
             isDone: true,
             statusLabel: "Done",
             sourceAttribution: "Garmin Connect · Forerunner 265",

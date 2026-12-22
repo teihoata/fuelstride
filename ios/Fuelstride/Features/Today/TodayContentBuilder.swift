@@ -98,6 +98,7 @@ extension TodayViewModel {
             statement: statement,
             heroEnergy: TodayText.heroEnergy(dayType),
             readiness: readiness,
+            heroStats: buildHeroStats(),
             workout: workout,
             fuel: buildFuel(today: today),
             pendingProposalCount: pending.count,
@@ -180,6 +181,17 @@ extension TodayViewModel {
         return .insufficientData(missing: missing)
     }
 
+    private func buildHeroStats() -> [TodayHeroStat] {
+        let day = todayDay()
+        let sleep = day?.sleepS.map {
+            TodayHeroStat(title: "Sleep", value: TrainingFormat.sleepText(seconds: $0))
+        }
+        let hrv = day?.hrvMs.map {
+            TodayHeroStat(title: "HRV", value: "\(TrainingFormat.number($0)) ms")
+        }
+        return [sleep, hrv].compactMap { $0 }
+    }
+
     private func driverTitle(_ key: ReadinessDriverKey) -> String {
         switch key {
         case .hrv: "HRV"
@@ -225,7 +237,7 @@ extension TodayViewModel {
                 title: "\(TrainingFormat.sportLabel(workout.sport)) workout",
                 subtitle: workoutSummary(workout),
                 durationMinutes: Int((workout.durationS / 60).rounded()),
-                kindText: nil,
+                kindText: TodayText.finishedLine(sport: workout.sport, meters: workout.distanceM),
                 isDone: false,
                 statusLabel: "Completed",
                 sourceAttribution: TrainingFormat.attribution(for: workout),
@@ -251,7 +263,7 @@ extension TodayViewModel {
                 title: planned.title,
                 subtitle: "Completed: \(workoutSummary(matched))",
                 durationMinutes: Int((matched.durationS / 60).rounded()),
-                kindText: nil,
+                kindText: TodayText.finishedLine(sport: matched.sport, meters: matched.distanceM),
                 isDone: true,
                 statusLabel: "Done",
                 sourceAttribution: TrainingFormat.attribution(for: matched),

@@ -35,6 +35,8 @@ struct TodayContent: Equatable {
     let statement: String
     let heroEnergy: Energy
     let readiness: TodayReadiness
+    /// Last night's sleep and this morning's HRV beside the gauge; only those with a reading.
+    let heroStats: [TodayHeroStat]
     let workout: TodayWorkout?
     let fuel: TodayFuel?
     let pendingProposalCount: Int
@@ -114,4 +116,12 @@ struct TodayMeal: Equatable, Identifiable {
 struct TodayShop: Equatable {
     let itemsLeft: Int
     let totalCents: Int?
+}
+
+/// One reading beside the readiness gauge.
+struct TodayHeroStat: Equatable, Identifiable {
+    let title: String
+    let value: String
+
+    var id: String { title }
 }

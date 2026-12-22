@@ -76,6 +76,10 @@ import Testing
                 == "Tuesday 22/12/2026. Readiness 86 of 100. Hard day. Eat for it."
         )
         #expect(
+            TodayRules.heroSummary(date: "Today", readiness: 86, stats: ["Sleep 8h", "HRV 62 ms"], statement: "Go.")
+                == "Today. Readiness 86 of 100. Sleep 8h, HRV 62 ms. Go."
+        )
+        #expect(
             TodayRules.heroSummary(date: "Tuesday 22/12/2026", readiness: nil, statement: "Ready when you are.")
                 == "Tuesday 22/12/2026. Readiness not available yet. Ready when you are."
         )

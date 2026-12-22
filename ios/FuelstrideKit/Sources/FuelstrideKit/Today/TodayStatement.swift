@@ -90,9 +90,15 @@ public enum TodayRules {
     }
 
     /// What VoiceOver says for Today's hero, in the order it is seen.
-    public static func heroSummary(date: String, readiness: Int?, statement: String) -> String {
+    public static func heroSummary(
+        date: String,
+        readiness: Int?,
+        stats: [String] = [],
+        statement: String
+    ) -> String {
         let score = readiness.map { "Readiness \($0) of 100" } ?? "Readiness not available yet"
-        return "\(date). \(score). \(statement)"
+        let readings = stats.isEmpty ? "" : " \(stats.joined(separator: ", "))."
+        return "\(date). \(score).\(readings) \(statement)"
     }
 
     /// Up to two initials from a display name, for the avatar.

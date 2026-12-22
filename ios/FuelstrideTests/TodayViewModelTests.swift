@@ -64,6 +64,8 @@ import Testing
         #expect(content.initials == "AT")
         #expect(content.statement == "Hard day. Eat for it.")
         #expect(content.heroEnergy == .fuel)
+        #expect(content.heroStats.map(\.title) == ["Sleep", "HRV"])
+        #expect(content.heroStats.last?.value == "62 ms")
         guard case .scored(let score, let drivers) = content.readiness else {
             Issue.record("Expected scored readiness")
             return
@@ -130,6 +132,7 @@ import Testing
         }
         #expect(content.readiness == .insufficientData(missing: ["Sleep", "HRV"]))
         #expect(content.readiness.missingMessage == "Still missing: Sleep, HRV.")
+        #expect(content.heroStats.isEmpty)
         #expect(content.workout == nil)
         #expect(content.fuel == nil)
         #expect(content.syncText == "Not synced yet")
@@ -163,6 +166,7 @@ import Testing
         #expect(content.workout?.subtitle == "Completed: Run · 10.00 km · 52m")
         #expect(content.workout?.statusLabel == "Done")
         #expect(content.workout?.sourceAttribution == "Garmin Connect · Forerunner 265")
+        #expect(content.workout?.kindText == "Run · 10.0 km")
         #expect(content.workout?.canMarkDone == false)
         #expect(content.workout?.canSkip == false)
     }

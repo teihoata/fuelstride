@@ -13,6 +13,8 @@ struct TodayHero: View {
     let pulse: Int
     let onOpenSettings: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             Text(content.eyebrowDate, role: .eyebrow, monospacedDigits: true)
@@ -20,7 +22,7 @@ struct TodayHero: View {
                 // Keeps the date clear of the avatar beside it.
                 .padding(.trailing, 56)
                 .frame(minHeight: 44)
-            gauge
+            gaugeAndStats
             Statement(content.statement)
                 .padding(.top, -GeneratedTokens.Spacing.xl)
         }
@@ -46,12 +48,63 @@ struct TodayHero: View {
         }
     }
 
+    /// The stats sit right-aligned beside the gauge, and drop below it when there is no room.
+    @ViewBuilder
+    private var gaugeAndStats: some View {
+        if content.heroStats.isEmpty {
+            gauge
+        } else if dynamicTypeSize.isAccessibilitySize {
+            stacked
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {
+                    gauge
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: GeneratedTokens.Spacing.lg) {
+                        ForEach(content.heroStats) { stat($0, alignment: .trailing) }
+                    }
+                    .padding(.top, GeneratedTokens.Spacing.xl)
+                }
+                stacked
+            }
+        }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            gauge
+            HStack(alignment: .top, spacing: GeneratedTokens.Spacing.xl) {
+                ForEach(content.heroStats) { stat($0, alignment: .leading) }
+            }
+            // Clears the statement, which otherwise tucks into the gauge's open foot.
+            .padding(.bottom, GeneratedTokens.Spacing.xl)
+        }
+    }
+
+    private func stat(_ stat: TodayHeroStat, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(stat.title, role: .eyebrow)
+            Text(stat.value, lineLimit: 1)
+                .font(
+                    DesignFont.font(for: .headlineSmall, step: dynamicTypeSize.typeSizeStep, monospacedDigits: true)
+                        .weight(.heavy)
+                        .width(.expanded)
+                )
+        }
+        .fixedSize()
+    }
+
     private var summary: String {
         var score: Int?
         if case .scored(let value, _) = content.readiness {
             score = value
         }
-        return TodayRules.heroSummary(date: content.eyebrowDate, readiness: score, statement: content.statement)
+        return TodayRules.heroSummary(
+            date: content.eyebrowDate,
+            readiness: score,
+            stats: content.heroStats.map { "\($0.title) \($0.value)" },
+            statement: content.statement
+        )
     }
 
     @ViewBuilder

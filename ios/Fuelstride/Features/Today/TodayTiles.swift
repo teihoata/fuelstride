@@ -84,11 +84,11 @@ struct TodayTiles: View {
         Task { await model.skip() }
     }
 
-    private func footnote(_ workout: TodayWorkout) -> String {
-        if let kind = workout.kindText {
-            return workout.canMarkDone ? kind : "\(kind) · \(workout.statusLabel)"
-        }
-        return [workout.subtitle, workout.sourceAttribution].compactMap { $0 }.joined(separator: "\n")
+    private func footnote(_ workout: TodayWorkout) -> String? {
+        // A skipped or moved session says so; a finished one needs only its short line.
+        let isOpenOrDone = workout.canMarkDone || workout.isDone || workout.plannedWorkoutId == nil
+        guard !isOpenOrDone, let kind = workout.kindText else { return workout.kindText }
+        return "\(kind) · \(workout.statusLabel)"
     }
 
     private var fuelTile: some View {

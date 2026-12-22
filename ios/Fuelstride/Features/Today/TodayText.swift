@@ -13,6 +13,14 @@ enum TodayText {
         }
     }
 
+    /// The one short line for a finished workout, such as "Run · 10.0 km". Its source and device
+    /// are on the workout's own screen.
+    static func finishedLine(sport: Sport, meters: Double?) -> String {
+        let name = TrainingFormat.sportLabel(sport)
+        guard let meters else { return name }
+        return "\(name) · \(String(format: "%.1f", meters / 1000)) km"
+    }
+
     /// Where a waiting proposal is reviewed.
     static func tab(for kind: ProposalKind?) -> AppTab {
         switch kind {
