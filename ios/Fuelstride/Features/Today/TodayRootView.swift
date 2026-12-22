@@ -94,6 +94,7 @@ struct TodayScreen: View {
                 }
             }
             .ignoresSafeArea(edges: .top)
+            .modifier(ClearTopEdge(isClear: showsHeroUnderBar))
         }
     }
 
@@ -186,6 +187,19 @@ struct TodayScreen: View {
 
     private func reload() {
         Task { await model.reload() }
+    }
+}
+
+/// Keeps iOS 26's scroll edge effect from washing out the hero under the status bar.
+private struct ClearTopEdge: ViewModifier {
+    let isClear: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(isClear, for: .top)
+        } else {
+            content
+        }
     }
 }
 

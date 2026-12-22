@@ -151,15 +151,17 @@ struct EnergyField: View {
     private func meshPoints(phase: Double) -> [SIMD2<Float>] {
         let first = Float(sin(phase)) * 0.07
         let second = Float(cos(phase)) * 0.07
+        // Points on an edge only slide along it: pulled inward they would let the page show
+        // through at the side of the field.
         return [
             SIMD2<Float>(0, 0),
-            SIMD2<Float>(0.5 + first, 0.02 + second * 0.4),
+            SIMD2<Float>(0.5 + first, 0),
             SIMD2<Float>(1, 0),
-            SIMD2<Float>(0.02 + second * 0.4, 0.48 + first * 0.5),
+            SIMD2<Float>(0, 0.48 + first * 0.5),
             SIMD2<Float>(0.5 + first * 0.8, 0.5 + second * 0.7),
-            SIMD2<Float>(0.98 - second * 0.4, 0.52 + first * 0.5),
+            SIMD2<Float>(1, 0.52 + first * 0.5),
             SIMD2<Float>(0, 1),
-            SIMD2<Float>(0.5 - first, 0.98 - second * 0.4),
+            SIMD2<Float>(0.5 - first, 1),
             SIMD2<Float>(1, 1)
         ]
     }
