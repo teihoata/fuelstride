@@ -1,16 +1,28 @@
 import {
+  LocalDate,
   MealPlanSchema,
+  NonEmptyString,
+  PositiveNumber,
   ProposalListQuerySchema,
   ProposalParamsSchema,
   RejectProposalBodySchema,
   TrainingPlanSchema,
   Uuid,
+  WorkoutIntensitySchema,
+  WorkoutStepSchema,
 } from '@fuelstride/core';
 import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
-import type { z } from 'zod';
+import { z } from 'zod';
 
-import { goals, mealPlans, proposals, trainingPlans, users } from '../db/schema.js';
+import {
+  goals,
+  mealPlans,
+  plannedWorkouts,
+  proposals,
+  trainingPlans,
+  users,
+} from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
@@ -24,6 +36,35 @@ export type ProposalParams = z.infer<typeof ProposalParamsSchema>;
 export type RejectProposalBody = z.infer<typeof RejectProposalBodySchema>;
 
 const DEFAULT_PAGE_SIZE = 50;
+
+const PlanAdjustmentChangeSchema = z
+  .strictObject({
+    workoutId: Uuid,
+    status: z.enum(['planned', 'skipped', 'moved']).optional(),
+    date: LocalDate.optional(),
+    title: NonEmptyString.optional(),
+    purpose: NonEmptyString.optional(),
+    durationMin: PositiveNumber.optional(),
+    intensity: WorkoutIntensitySchema.optional(),
+    steps: z.array(WorkoutStepSchema).optional(),
+  })
+  .refine(
+    (change) =>
+      (['status', 'date', 'title', 'purpose', 'durationMin', 'intensity', 'steps'] as const).some(
+        (field) => change[field] !== undefined,
+      ),
+    {
+      error: 'Each change needs at least one field to change besides workoutId',
+      path: ['workoutId'],
+    },
+  );
+
+const PlanAdjustmentPayloadSchema = z.strictObject({
+  planId: Uuid,
+  goalId: Uuid.optional(),
+  rationale: NonEmptyString.optional(),
+  changes: z.array(PlanAdjustmentChangeSchema).min(1),
+});
 
 function invalidCursor(message: string): ApiError {
   return new ApiError('validation_error', 'Invalid request', [
@@ -141,6 +182,62 @@ export function registerProposalRoutes(
             createdAt: at,
             updatedAt: at,
           });
+        } else if (proposal.kind === 'plan_adjustment') {
+          const parsed = PlanAdjustmentPayloadSchema.safeParse(proposal.payload);
+          if (!parsed.success) {
+            throw new ApiError('validation_error', 'The proposed plan adjustment is not valid.');
+          }
+          const adjustment = parsed.data;
+          const planRows = await tx
+            .select()
+            .from(trainingPlans)
+            .where(and(eq(trainingPlans.id, adjustment.planId), eq(trainingPlans.userId, user.id)))
+            .limit(1)
+            .for('update');
+          const plan = planRows[0];
+          if (plan === undefined) {
+            throw new ApiError(
+              'conflict',
+              'The training plan for this adjustment no longer exists.',
+            );
+          }
+          if (plan.status !== 'active') {
+            throw new ApiError('conflict', 'Only the active training plan can be adjusted.');
+          }
+          for (const change of adjustment.changes) {
+            const workoutRows = await tx
+              .select({ id: plannedWorkouts.id })
+              .from(plannedWorkouts)
+              .where(
+                and(eq(plannedWorkouts.id, change.workoutId), eq(plannedWorkouts.planId, plan.id)),
+              )
+              .limit(1)
+              .for('update');
+            if (workoutRows[0] === undefined) {
+              throw new ApiError(
+                'conflict',
+                'The proposed plan adjustment refers to a workout that is no longer in the plan.',
+              );
+            }
+            const updates: Partial<typeof plannedWorkouts.$inferInsert> = { updatedAt: at };
+            if (change.status !== undefined) updates.status = change.status;
+            if (change.date !== undefined) updates.date = change.date;
+            if (change.title !== undefined) updates.title = change.title;
+            if (change.purpose !== undefined) updates.purpose = change.purpose;
+            if (change.durationMin !== undefined) updates.durationMin = change.durationMin;
+            if (change.intensity !== undefined) updates.intensity = change.intensity;
+            if (change.steps !== undefined) updates.steps = change.steps;
+            await tx
+              .update(plannedWorkouts)
+              .set(updates)
+              .where(
+                and(eq(plannedWorkouts.id, change.workoutId), eq(plannedWorkouts.planId, plan.id)),
+              );
+          }
+          await tx
+            .update(trainingPlans)
+            .set({ updatedAt: at })
+            .where(and(eq(trainingPlans.id, plan.id), eq(trainingPlans.userId, user.id)));
         } else {
           throw new ApiError(
             'conflict',
