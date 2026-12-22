@@ -16,11 +16,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -28,6 +31,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Motion tokens with reduced-motion fallbacks, including the `bouncy` spring. */
 public object FuelstrideMotionDefaults {
@@ -75,6 +79,32 @@ public fun Modifier.pressSquash(enabled: Boolean = true): Modifier {
 }
 
 private const val PRESS_SCALE: Float = 0.96f
+
+/**
+ * Slides a child to its new place with `bouncy` when it moves within its parent, such as a ticked
+ * row moving down a list. Give the child a stable `key`. With reduce motion on it jumps.
+ */
+@Composable
+public fun Modifier.slideOnMove(): Modifier {
+    if (LocalReduceMotion.current) return this
+    val spec = motionSpec<Float>(GeneratedTokens.Motion.spatialBouncy)
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var lastY by remember { mutableStateOf<Float?>(null) }
+    return this
+        .onPlaced { coordinates ->
+            val y = coordinates.positionInParent().y
+            val previous = lastY
+            lastY = y
+            if (previous != null && previous != y) {
+                scope.launch {
+                    offset.snapTo(offset.value + previous - y)
+                    offset.animateTo(0f, spec)
+                }
+            }
+        }
+        .graphicsLayer { translationY = offset.value }
+}
 
 /** The arrive animation value: 0 at first appearance, springing to 1 once per visit. */
 @Composable

@@ -2,7 +2,6 @@
 
 package nz.fuelstride.app.feature.shop
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,14 +9,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,9 +34,10 @@ import nz.fuelstride.design.EmptyState
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.Fab
 import nz.fuelstride.design.FuelstrideSymbols
-import nz.fuelstride.design.IconButton
-import nz.fuelstride.design.ListGroup
 import nz.fuelstride.design.Picker
+import nz.fuelstride.design.ReceiptList
+import nz.fuelstride.design.ReceiptRow
+import nz.fuelstride.design.ReceiptRowAction
 import nz.fuelstride.design.Role
 import nz.fuelstride.design.Sheet
 import nz.fuelstride.design.Text
@@ -96,7 +96,6 @@ fun PantryContent(state: PantryUiState, callbacks: PantryCallbacks, modifier: Mo
                 PantryListState.Empty -> EmptyState(
                     title = "Your pantry is empty",
                     message = "Add what you already have so your shopping lists skip it.",
-                    symbol = FuelstrideSymbols.Checklist,
                     actionLabel = "Add an item",
                     onAction = callbacks.add,
                     modifier = Modifier.padding(bottom = chrome.bottom)
@@ -141,9 +140,9 @@ private fun PantryList(state: PantryListState.Content, callbacks: PantryCallback
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 4.dp,
+                start = 20.dp,
+                end = 20.dp,
+                top = 8.dp,
                 bottom = chrome.bottom + 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -157,7 +156,8 @@ private fun PantryList(state: PantryListState.Content, callbacks: PantryCallback
                             "${state.pendingSyncCount} changes waiting to sync"
                         },
                         message = "They're saved on this phone and will sync when you're online.",
-                        symbol = FuelstrideSymbols.CloudOff
+                        symbol = FuelstrideSymbols.CloudOff,
+                        role = Role.SurfaceContainerHigh
                     )
                 }
             } else if (state.isStale) {
@@ -165,13 +165,12 @@ private fun PantryList(state: PantryListState.Content, callbacks: PantryCallback
                     Banner(
                         title = "Showing your saved pantry",
                         message = "It may be out of date. We'll refresh it when you're online.",
-                        symbol = FuelstrideSymbols.CloudOff
+                        symbol = FuelstrideSymbols.CloudOff,
+                        role = Role.SurfaceContainerHigh
                     )
                 }
             }
-            items(state.items, key = { it.id }) { item ->
-                PantryCard(item, callbacks)
-            }
+            item { PantryReceipt(state.items, callbacks) }
         }
         Fab(
             symbol = FuelstrideSymbols.Add,
@@ -180,58 +179,54 @@ private fun PantryList(state: PantryListState.Content, callbacks: PantryCallback
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = chrome.bottom + 16.dp),
-            extendedText = "Add item"
+            extendedText = "Add item",
+            role = Role.TertiaryContainer
         )
     }
 }
 
 @Composable
-private fun PantryCard(item: PantryItem, callbacks: PantryCallbacks) {
-    val pending = item.id.startsWith(PENDING_PANTRY_ID_PREFIX)
-    ListGroup {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(start = 4.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(enabled = !pending) { callbacks.edit(item) }
-                    .semantics(mergeDescendants = true) {}
-                    .padding(horizontal = 12.dp, vertical = 12.dp)
-            ) {
-                Text(text = item.name, role = TextRole.BodyLarge)
-                Text(
-                    text = pantrySupportingText(item, pending),
-                    role = TextRole.BodySmall,
-                    colorRole = Role.OnSurfaceVariant
+private fun PantryReceipt(items: List<PantryItem>, callbacks: PantryCallbacks) {
+    ReceiptList(
+        header = {
+            Text(
+                text = if (items.size == 1) "1 item at home" else "${items.size} items at home",
+                modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
+                role = TextRole.TitleLarge
+            )
+        }
+    ) {
+        items.forEach { item ->
+            key(item.id) {
+                val pending = item.id.startsWith(PENDING_PANTRY_ID_PREFIX)
+                ReceiptRow(
+                    name = item.name,
+                    quantity = formatQuantity(item.quantity, item.unit),
+                    note = pantryNote(item, pending),
+                    tickable = false,
+                    onClick = if (pending) null else ({ callbacks.edit(item) }),
+                    action = ReceiptRowAction(
+                        symbol = FuelstrideSymbols.Delete,
+                        contentDescription = "Remove ${item.name}",
+                        onClick = { callbacks.delete(item) },
+                        enabled = !pending
+                    )
                 )
             }
-            IconButton(
-                symbol = FuelstrideSymbols.Delete,
-                contentDescription = "Remove ${item.name}",
-                onClick = { callbacks.delete(item) },
-                enabled = !pending
-            )
         }
     }
 }
 
 @Suppress("SwallowedException")
-private fun pantrySupportingText(item: PantryItem, pending: Boolean): String {
-    val quantity = formatQuantity(item.quantity, item.unit)
+private fun pantryNote(item: PantryItem, pending: Boolean): String? {
     val expiry = item.expiresOn?.let { date ->
         try {
-            formatDate(date)
+            "Best before ${formatDate(date)}"
         } catch (e: IllegalArgumentException) {
             null
         }
     }
-    val base = if (expiry == null) quantity else "$quantity · Best before $expiry"
-    return if (pending) "$base · Waiting to sync" else base
+    return listOfNotNull(expiry, "Waiting to sync".takeIf { pending }).joinToString(" · ").ifEmpty { null }
 }
 
 @Composable
@@ -278,7 +273,8 @@ private fun PantryEditorSheet(editor: PantryEditorState?, callbacks: PantryCallb
                 text = if (editor.isNew) "Add item" else "Save changes",
                 onClick = callbacks.saveEditor,
                 enabled = !editor.isSaving,
-                symbol = FuelstrideSymbols.CheckCircle
+                symbol = FuelstrideSymbols.CheckCircle,
+                role = Role.TertiaryContainer
             )
         }
     }

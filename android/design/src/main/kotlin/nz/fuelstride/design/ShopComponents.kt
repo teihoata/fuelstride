@@ -6,8 +6,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,11 +29,14 @@ import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -41,11 +46,18 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -136,7 +148,7 @@ public class PerforatedReceiptShape(private val notchWidth: Dp = 14.dp, private 
 public fun ReceiptAisleHeader(aisle: Aisle, modifier: Modifier = Modifier, label: String = aisle.label) {
     val background = aisle.token.colorFor(dark = false)
     val ink = contrastTextFor(background)
-    Box(modifier = modifier.padding(top = 12.dp, bottom = 4.dp)) {
+    Box(modifier = modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(GeneratedTokens.Shape.xs.dp))
@@ -146,8 +158,7 @@ public fun ReceiptAisleHeader(aisle: Aisle, modifier: Modifier = Modifier, label
             M3Text(
                 text = label.uppercase(Locale.ROOT),
                 style = TextRole.Eyebrow.style(MaterialTheme.typography),
-                color = ink,
-                maxLines = 1
+                color = ink
             )
         }
     }
@@ -171,9 +182,19 @@ private fun luminance(color: Color): Float {
     return 0.2126f * channel(color.red) + 0.7152f * channel(color.green) + 0.0722f * channel(color.blue)
 }
 
+/** The one side action a [ReceiptRow] can carry, such as the item's menu, edit or delete. */
+public data class ReceiptRowAction(
+    public val symbol: ImageVector,
+    public val contentDescription: String,
+    public val onClick: () -> Unit,
+    public val enabled: Boolean = true
+)
+
 /**
- * One line of the receipt: a tick box, the item name, a dotted leader, the quantity and the price
- * on the right in tabular figures. Ticking strikes the name through left to right with `bouncy`.
+ * One line of the receipt: a tick box, the item name, a dotted leader, then the quantity and the
+ * price on the right in tabular figures. Ticking strikes the name through left to right with
+ * `bouncy`. When the name has no room beside the figures, or text is large, the figures move under
+ * the name. A row with [tickable] off has no box and does [onClick] instead.
  */
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -182,129 +203,162 @@ public fun ReceiptRow(
     modifier: Modifier = Modifier,
     quantity: String? = null,
     price: String? = null,
+    note: String? = null,
     checked: Boolean = false,
     isLastItem: Boolean = false,
     onCheckedChange: (() -> Unit)? = null,
-    tickable: Boolean = true
+    tickable: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    strikeWhenChecked: Boolean = true,
+    checkedDescription: String = "Ticked",
+    uncheckedDescription: String = "Not ticked",
+    action: ReceiptRowAction? = null
 ) {
-    val colorScheme = MaterialTheme.colorScheme
     val reduceMotion = LocalReduceMotion.current
     val haptics = rememberFuelstrideHaptics()
+    val struck = checked && strikeWhenChecked
     val strike by animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
+        targetValue = if (struck) 1f else 0f,
         animationSpec = if (reduceMotion) reducedMotionTween() else motionSpec(GeneratedTokens.Motion.spatialBouncy),
         label = "receiptStrike"
     )
-    val itemDescription = buildString {
-        append(name)
-        if (quantity != null) append(", $quantity")
-        if (price != null) append(", $price")
-    }
-    val tickModifier = if (onCheckedChange != null) {
-        Modifier
-            .pressSquash()
-            .toggleable(
-                value = checked,
-                role = SemanticsRole.Checkbox,
-                onValueChange = {
-                    if (!checked) {
-                        haptics.tick()
-                        if (isLastItem) haptics.success()
-                    } else {
-                        haptics.selection()
+    val itemDescription = listOfNotNull(name, quantity, price, note).joinToString(", ")
+    val pressModifier = when {
+        tickable && onCheckedChange != null ->
+            Modifier
+                .pressSquash()
+                .toggleable(
+                    value = checked,
+                    role = SemanticsRole.Checkbox,
+                    onValueChange = {
+                        if (checked || !strikeWhenChecked) {
+                            haptics.selection()
+                        } else {
+                            haptics.tick()
+                            if (isLastItem) haptics.success()
+                        }
+                        onCheckedChange()
                     }
-                    onCheckedChange()
-                }
-            )
-    } else {
-        Modifier
+                )
+
+        onClick != null ->
+            Modifier
+                .pressSquash()
+                .clickable(role = SemanticsRole.Button, onClick = onClick)
+
+        else -> Modifier
     }
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .then(tickModifier)
-            .semantics(mergeDescendants = true) {
-                contentDescription = itemDescription
-                if (tickable) stateDescription = if (checked) "Ticked" else "Not ticked"
-            }
-            .padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (tickable) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (checked) colorScheme.onSurface else Color.Transparent)
-                    .then(
-                        if (checked) {
-                            Modifier
-                        } else {
-                            Modifier.border(
-                                width = 2.dp,
-                                color = colorScheme.onSurface,
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (checked) {
-                    Canvas(modifier = Modifier.size(14.dp)) {
-                        val path = Path().apply {
-                            moveTo(size.width * 0.14f, size.height * 0.52f)
-                            lineTo(size.width * 0.40f, size.height * 0.78f)
-                            lineTo(size.width * 0.88f, size.height * 0.22f)
-                        }
-                        drawPath(
-                            path = path,
-                            color = colorScheme.surface,
-                            style = Stroke(
-                                width = 2.2.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .then(pressModifier)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = itemDescription
+                    if (tickable) {
+                        stateDescription = if (checked) checkedDescription else uncheckedDescription
                     }
                 }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (tickable) {
+                TickBox(checked = checked, modifier = Modifier.padding(end = 10.dp))
+            }
+            ReceiptLineLayout(
+                name = {
+                    StruckName(name = name, dimmed = checked, strike = strike, reduceMotion = reduceMotion && struck)
+                },
+                figures = { ReceiptFigures(quantity, price) },
+                note = {
+                    if (note != null) {
+                        Text(text = note, role = TextRole.BodySmall, colorRole = Role.OnSurfaceVariant)
+                    }
+                },
+                hasFigures = quantity != null || price != null,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (action != null) {
+            IconButton(
+                symbol = action.symbol,
+                contentDescription = action.contentDescription,
+                onClick = action.onClick,
+                enabled = action.enabled
+            )
+        }
+    }
+}
+
+@Composable
+private fun TickBox(checked: Boolean, modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (checked) colorScheme.onSurface else Color.Transparent)
+            .border(width = 2.dp, color = colorScheme.onSurface, shape = RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (checked) {
+            Canvas(modifier = Modifier.size(14.dp)) {
+                val path = Path().apply {
+                    moveTo(size.width * 0.14f, size.height * 0.52f)
+                    lineTo(size.width * 0.40f, size.height * 0.78f)
+                    lineTo(size.width * 0.88f, size.height * 0.22f)
+                }
+                drawPath(
+                    path = path,
+                    color = colorScheme.surface,
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                )
             }
         }
-        Box(
-            modifier = Modifier
-                .padding(start = if (tickable) 10.dp else 0.dp)
-                .drawBehind {
-                    if (strike > 0f) {
-                        val y = size.height / 2f
-                        drawLine(
-                            color = colorScheme.onSurface,
-                            start = Offset(0f, y),
-                            end = Offset(size.width * strike, y),
-                            strokeWidth = 2.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
+    }
+}
+
+/** The item name, struck through line by line as [strike] goes from 0 to 1. */
+@Composable
+private fun StruckName(name: String, dimmed: Boolean, strike: Float, reduceMotion: Boolean) {
+    val colorScheme = MaterialTheme.colorScheme
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val style = TextRole.BodyLarge.style(MaterialTheme.typography)
+    M3Text(
+        text = name,
+        modifier = Modifier.drawWithContent {
+            drawContent()
+            val result = layout
+            if (strike > 0f && result != null && !reduceMotion) {
+                repeat(result.lineCount) { line ->
+                    val y = (result.getLineTop(line) + result.getLineBottom(line)) / 2f
+                    val start = result.getLineLeft(line)
+                    drawLine(
+                        color = colorScheme.onSurface,
+                        start = Offset(start, y),
+                        end = Offset(start + (result.getLineRight(line) - start) * strike, y),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
                 }
-        ) {
-            Text(
-                text = name,
-                role = TextRole.BodyLarge,
-                colorRole = if (checked) Role.OnSurfaceVariant else Role.OnSurface,
-                textDecoration = if (checked && reduceMotion) TextDecoration.LineThrough else null
-            )
-        }
-        if (quantity != null) {
-            DottedLeader(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp)
-            )
-        } else {
-            Box(modifier = Modifier.weight(1f))
-        }
+            }
+        },
+        color = if (dimmed) colorScheme.onSurfaceVariant else colorScheme.onSurface,
+        style = if (reduceMotion) style.copy(textDecoration = TextDecoration.LineThrough) else style,
+        onTextLayout = { layout = it }
+    )
+}
+
+@Composable
+private fun ReceiptFigures(quantity: String?, price: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (quantity != null) {
             Text(
                 text = quantity,
-                modifier = Modifier.padding(end = 10.dp),
                 role = TextRole.LabelMedium,
                 colorRole = Role.OnSurfaceVariant,
                 tabularNumbers = true,
@@ -314,7 +368,7 @@ public fun ReceiptRow(
         if (price != null) {
             Text(
                 text = price,
-                role = TextRole.LabelLarge,
+                role = TextRole.TitleMedium,
                 colorRole = Role.OnSurface,
                 tabularNumbers = true,
                 maxLines = 1
@@ -323,10 +377,66 @@ public fun ReceiptRow(
     }
 }
 
+/**
+ * Name, dotted leader and figures on one line, the figures against the right edge. The figures drop
+ * to their own line when text is large or the name would get less than [MIN_NAME_WIDTH].
+ */
+@Composable
+private fun ReceiptLineLayout(
+    name: @Composable () -> Unit,
+    figures: @Composable () -> Unit,
+    note: @Composable () -> Unit,
+    hasFigures: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val large = currentFontScale() > STACKED_FONT_SCALE
+    Layout(
+        contents = listOf(name, { if (hasFigures) DottedLeader() }, figures, note),
+        modifier = modifier.fillMaxWidth()
+    ) { slots, constraints ->
+        // In the order of `contents`: the name, the leader, the figures and the note.
+        val names = slots[0]
+        val leaders = slots[1]
+        val figureGroups = slots[2]
+        val notes = slots[3]
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val width = constraints.maxWidth
+        val gap = 8.dp.roundToPx()
+        val figure = figureGroups.first().measure(loose)
+        val beside = width - figure.width - gap * 2 - MIN_LEADER_WIDTH.roundToPx()
+        val stacked = hasFigures && (large || beside < MIN_NAME_WIDTH.roundToPx())
+        val nameWidth = if (stacked || !hasFigures) width else beside
+        val label = names.first().measure(loose.copy(maxWidth = nameWidth.coerceAtLeast(0)))
+        val under = notes.firstOrNull()?.measure(loose)
+        val underHeight = under?.height ?: 0
+        if (stacked) {
+            layout(width, label.height + underHeight + figure.height) {
+                label.placeRelative(0, 0)
+                under?.placeRelative(0, label.height)
+                figure.placeRelative(width - figure.width, label.height + underHeight)
+            }
+        } else {
+            val height = maxOf(label.height, figure.height)
+            val leaderWidth = (width - label.width - figure.width - gap * 2).coerceAtLeast(0)
+            val leader = leaders.firstOrNull()?.measure(loose.copy(minWidth = leaderWidth, maxWidth = leaderWidth))
+            layout(width, height + underHeight) {
+                under?.placeRelative(0, height)
+                label.placeRelative(0, (height - label.height) / 2)
+                leader?.placeRelative(label.width + gap, height / 2)
+                figure.placeRelative(width - figure.width, (height - figure.height) / 2)
+            }
+        }
+    }
+}
+
+private const val STACKED_FONT_SCALE: Float = 1.3f
+private val MIN_NAME_WIDTH: Dp = 104.dp
+private val MIN_LEADER_WIDTH: Dp = 16.dp
+
 @Composable
 private fun DottedLeader(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.outlineVariant
-    Canvas(modifier = modifier.height(1.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(1.dp)) {
         val y = size.height / 2f
         drawLine(
             color = color,
@@ -341,9 +451,10 @@ private fun DottedLeader(modifier: Modifier = Modifier) {
 
 /**
  * The running total in `heroSmall` that counts to its new value when it changes
- * (docs/DESIGN_LANGUAGE.md §8 and §9.4).
+ * (docs/DESIGN_LANGUAGE.md §8 and §9.4). It shrinks to fit its width rather than clipping, and reads
+ * to TalkBack as one label and amount.
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 public fun TillTotal(
     amountCents: Long,
@@ -352,31 +463,48 @@ public fun TillTotal(
     currencySymbol: String = "$",
     startFromZero: Boolean = false
 ) {
-    Column(modifier = modifier) {
-        if (estimateLabel != null) {
+    val label = estimateLabel?.replaceFirstChar { it.titlecase(Locale.ROOT) }
+    val amount = formatMoney(amountCents, "").trim()
+    val summary = listOfNotNull(label, "$currencySymbol$amount").joinToString(": ")
+    Column(modifier = modifier.clearAndSetSemantics { contentDescription = summary }) {
+        if (label != null) {
             Text(
-                text = estimateLabel.replaceFirstChar { it.titlecase(Locale.ROOT) },
+                text = label,
                 role = TextRole.Eyebrow,
-                colorRole = Role.OnSurfaceVariant
+                colorRole = LocalEnergy.current.accentRole()
             )
         }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = currencySymbol,
-                modifier = Modifier
-                    .alignByBaseline()
-                    .padding(end = 2.dp),
-                role = TextRole.DisplaySmall,
-                colorRole = Role.OnSurface
-            )
-            RollingNumber(
-                value = amountCents,
-                modifier = Modifier.alignByBaseline(),
-                role = TextRole.HeroSmall,
-                colorRole = Role.OnSurface,
-                startFromZero = startFromZero,
-                formatter = { formatMoney(it, "").trim() }
-            )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val measurer = rememberTextMeasurer()
+            val typography = MaterialTheme.typography
+            val density = LocalDensity.current
+            val tabular = TextStyle(fontFeatureSettings = "tnum")
+            val needed = measurer.measure(amount, TextRole.HeroSmall.style(typography).merge(tabular)).size.width +
+                measurer.measure(currencySymbol, TextRole.DisplaySmall.style(typography)).size.width +
+                with(density) { 4.dp.toPx() }
+            val fit = minOf(1f, constraints.maxWidth / needed)
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, density.fontScale * fit)
+            ) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = currencySymbol,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .padding(end = 2.dp),
+                        role = TextRole.DisplaySmall,
+                        colorRole = Role.OnSurface
+                    )
+                    RollingNumber(
+                        value = amountCents,
+                        modifier = Modifier.alignByBaseline(),
+                        role = TextRole.HeroSmall,
+                        colorRole = Role.OnSurface,
+                        startFromZero = startFromZero,
+                        formatter = { formatMoney(it, "").trim() }
+                    )
+                }
+            }
         }
     }
 }

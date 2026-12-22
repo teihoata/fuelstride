@@ -1,6 +1,10 @@
 package nz.fuelstride.design
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -26,7 +30,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -281,11 +288,14 @@ public data class ClusterAction(
     public val symbol: ImageVector,
     public val contentDescription: String,
     public val onClick: () -> Unit,
-    public val isPrimary: Boolean = false
+    public val isPrimary: Boolean = false,
+    /** Words shown in place of the icon. */
+    public val label: String? = null
 )
 
 /**
  * A glass floating action cluster. All actions sit in one [GlassSurface] so they blend together.
+ * Labelled actions wrap onto more lines when they do not fit.
  */
 @Composable
 public fun ActionCluster(
@@ -296,31 +306,48 @@ public fun ActionCluster(
 ) {
     GlassSurface(
         modifier = modifier.semantics { contentDescription = description },
-        shape = FuelstrideTokens.fullShape,
+        shape = FuelstrideTokens.cardShape,
         glassState = glassState
     ) {
-        Row(
-            modifier = Modifier.padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        FlowRow(
+            modifier = Modifier.padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            actions.forEach { action ->
-                if (action.isPrimary) {
-                    IconButton(
-                        symbol = action.symbol,
-                        contentDescription = action.contentDescription,
-                        onClick = action.onClick,
-                        variant = IconButtonVariant.Filled
-                    )
-                } else {
-                    IconButton(
-                        symbol = action.symbol,
-                        contentDescription = action.contentDescription,
-                        onClick = action.onClick
-                    )
-                }
-            }
+            actions.forEach { action -> ClusterItem(action) }
         }
+    }
+}
+
+@Composable
+private fun ClusterItem(action: ClusterAction) {
+    if (action.label == null) {
+        IconButton(
+            symbol = action.symbol,
+            contentDescription = action.contentDescription,
+            onClick = action.onClick,
+            variant = if (action.isPrimary) IconButtonVariant.Filled else IconButtonVariant.Standard
+        )
+        return
+    }
+    val colorScheme = MaterialTheme.colorScheme
+    val energy = LocalEnergy.current
+    Box(
+        modifier = Modifier
+            .pressSquash()
+            .heightIn(min = 48.dp)
+            .clip(FuelstrideTokens.fullShape)
+            .background(if (action.isPrimary) colorScheme.energyContainer(energy) else Color.Transparent)
+            .clickable(role = SemanticsRole.Button, onClick = action.onClick)
+            .semantics { contentDescription = action.contentDescription }
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        M3Text(
+            text = action.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (action.isPrimary) colorScheme.energyOnContainer(energy) else colorScheme.onSurface
+        )
     }
 }
 

@@ -11,8 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,16 +20,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,15 +47,17 @@ import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
-import nz.fuelstride.design.Card
-import nz.fuelstride.design.Divider
+import nz.fuelstride.design.Energy
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
-import nz.fuelstride.design.IconButton
-import nz.fuelstride.design.ListGroup
+import nz.fuelstride.design.ReceiptList
+import nz.fuelstride.design.ReceiptRow
+import nz.fuelstride.design.ReceiptRowAction
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.ScallopBadge
 import nz.fuelstride.design.Sheet
 import nz.fuelstride.design.Skeleton
+import nz.fuelstride.design.Statement
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextField
 import nz.fuelstride.design.TextRole
@@ -206,25 +210,26 @@ private fun ReceiptSource(callbacks: ReceiptCallbacks) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
             .padding(top = 16.dp, bottom = chrome.bottom + 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card {
-            Text(text = "Read a receipt", role = TextRole.TitleMedium)
+        ReceiptList {
+            Statement(text = "Snap it. We'll read it.", colorRole = Role.OnSurface)
             Text(
                 text = "Take a photo of the whole receipt, or choose a photo from your gallery. " +
                     "We'll read the lines for you to check before saving.",
-                modifier = Modifier.padding(top = 4.dp),
-                role = TextRole.BodyMedium,
+                modifier = Modifier.padding(top = 12.dp),
+                role = TextRole.BodyLarge,
                 colorRole = Role.OnSurfaceVariant
             )
         }
         Button(
             text = "Take photo",
             onClick = callbacks.takePhoto,
-            modifier = Modifier.fillMaxWidth(),
-            symbol = FuelstrideSymbols.Camera
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+            symbol = FuelstrideSymbols.Camera,
+            role = Role.TertiaryContainer
         )
         Button(
             text = "Choose from gallery",
@@ -248,118 +253,120 @@ private fun ReceiptReading() {
         modifier = Modifier
             .fillMaxSize()
             .padding(bottom = chrome.bottom)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Skeleton(modifier = Modifier.size(width = 180.dp, height = 24.dp))
-        Skeleton(modifier = Modifier.padding(top = 12.dp).size(width = 240.dp, height = 16.dp))
-        Text(
-            text = "Reading your receipt…",
-            modifier = Modifier.padding(top = 16.dp),
-            role = TextRole.TitleMedium,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = "This usually takes a few seconds.",
-            modifier = Modifier.padding(top = 4.dp),
-            role = TextRole.BodySmall,
-            colorRole = Role.OnSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        ReceiptList {
+            Text(text = "Reading your receipt…", role = TextRole.HeadlineSmall)
+            Text(
+                text = "This usually takes a few seconds.",
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                role = TextRole.BodyMedium,
+                colorRole = Role.OnSurfaceVariant
+            )
+            repeat(READING_ROWS) {
+                Skeleton(modifier = Modifier.padding(vertical = 10.dp).fillMaxWidth().height(24.dp))
+            }
+        }
     }
 }
 
+private const val READING_ROWS: Int = 5
+
 @Composable
+@Suppress("LongMethod")
 private fun ReceiptReview(state: ReceiptState.Review, callbacks: ReceiptCallbacks) {
     val chrome = chromeInsets()
     val includedCount = state.lines.count { it.included }
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Check the lines read from your receipt, then save them to your price book.",
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
-            role = TextRole.BodyMedium,
-            colorRole = Role.OnSurfaceVariant
-        )
-        if (state.error != null) {
-            Banner(
-                title = state.error,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                symbol = FuelstrideSymbols.Warning,
-                role = Role.ErrorContainer
-            )
-        }
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                ListGroup {
-                    state.lines.forEachIndexed { index, line ->
-                        ReceiptLineRow(line = line, callbacks = callbacks)
-                        if (index != state.lines.lastIndex) Divider()
-                    }
+                Text(
+                    text = "Check the lines read from your receipt, then save them to your price book.",
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
+            if (state.error != null) {
+                item {
+                    Banner(
+                        title = state.error,
+                        symbol = FuelstrideSymbols.Warning,
+                        role = Role.ErrorContainer
+                    )
                 }
             }
+            item { ReviewReceipt(state.lines, callbacks) }
         }
-        Row(
+        // Wide enough for each label on one line; large text puts one button under the other.
+        val buttonWidth = 150.dp * LocalDensity.current.fontScale
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = chrome.bottom + 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = chrome.bottom + 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
                 text = "Scan another",
                 onClick = callbacks.reset,
-                modifier = Modifier.weight(1f),
-                style = ButtonStyle.Outlined,
+                modifier = Modifier.weight(1f).widthIn(min = buttonWidth),
+                style = ButtonStyle.Tonal,
                 enabled = !state.isSaving
             )
             Button(
                 text = if (state.isSaving) "Saving…" else saveButtonLabel(includedCount),
                 onClick = callbacks.save,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).widthIn(min = buttonWidth),
                 enabled = !state.isSaving && includedCount > 0,
-                symbol = FuelstrideSymbols.CheckCircle
+                symbol = FuelstrideSymbols.CheckCircle,
+                role = Role.TertiaryContainer
             )
+        }
+    }
+}
+
+/** The scanned lines as the receipt they came from, with what was understood under each name. */
+@Composable
+private fun ReviewReceipt(lines: List<ReceiptLine>, callbacks: ReceiptCallbacks) {
+    ReceiptList(
+        header = {
+            Text(
+                text = if (lines.size == 1) "1 line read" else "${lines.size} lines read",
+                modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
+                role = TextRole.TitleLarge
+            )
+        }
+    ) {
+        lines.forEach { line ->
+            key(line.id) {
+                ReceiptRow(
+                    name = line.name,
+                    price = formatMoney(line.priceCents),
+                    note = receiptLineNote(line),
+                    checked = line.included,
+                    onCheckedChange = { callbacks.toggleLine(line.id) },
+                    strikeWhenChecked = false,
+                    checkedDescription = "Included",
+                    uncheckedDescription = "Left out",
+                    action = ReceiptRowAction(
+                        symbol = FuelstrideSymbols.Edit,
+                        contentDescription = "Edit ${line.name}",
+                        onClick = { callbacks.openEditor(line.id) }
+                    )
+                )
+            }
         }
     }
 }
 
 private fun saveButtonLabel(count: Int): String = if (count == 1) "Save 1 price" else "Save $count prices"
 
-@Composable
-private fun ReceiptLineRow(line: ReceiptLine, callbacks: ReceiptCallbacks) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Checkbox(checked = line.included, onCheckedChange = { callbacks.toggleLine(line.id) })
-        }
-        Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(text = line.name, role = TextRole.BodyLarge)
-            Text(
-                text = receiptLineSupportingText(line),
-                role = TextRole.BodySmall,
-                colorRole = Role.OnSurfaceVariant
-            )
-        }
-        IconButton(
-            symbol = FuelstrideSymbols.Edit,
-            contentDescription = "Edit ${line.name}",
-            onClick = { callbacks.openEditor(line.id) }
-        )
-    }
-}
-
-private fun receiptLineSupportingText(line: ReceiptLine): String =
-    "${formatNumberForInput(line.packSize)} ${line.packUnit} · ${formatMoney(line.priceCents)} · " +
-        retailerDisplayName(line.retailer)
+private fun receiptLineNote(line: ReceiptLine): String =
+    "${formatNumberForInput(line.packSize)} ${line.packUnit} · ${retailerDisplayName(line.retailer)}"
 
 @Composable
 private fun ReceiptSaved(count: Int, callbacks: ReceiptCallbacks) {
@@ -367,19 +374,28 @@ private fun ReceiptSaved(count: Int, callbacks: ReceiptCallbacks) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(bottom = chrome.bottom)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        ShopAccentIcon(symbol = FuelstrideSymbols.CheckCircle, description = "Saved")
-        ShopScreenTitle(
-            text = if (count == 1) "Saved 1 price" else "Saved $count prices",
-            modifier = Modifier.padding(top = 16.dp)
+        ScallopBadge(
+            symbol = FuelstrideSymbols.CheckCircle,
+            contentDescription = "Saved",
+            filled = true,
+            size = 128.dp,
+            energy = Energy.Fuel
+        )
+        Statement(
+            text = if (count == 1) "Saved 1 price." else "Saved $count prices.",
+            modifier = Modifier.padding(top = 24.dp).semantics { heading() },
+            colorRole = Role.OnSurface,
+            textAlign = TextAlign.Center
         )
         Text(
             text = "They're now in your price book and used for your shopping estimates.",
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 12.dp),
             role = TextRole.BodyMedium,
             colorRole = Role.OnSurfaceVariant,
             textAlign = TextAlign.Center
@@ -387,7 +403,8 @@ private fun ReceiptSaved(count: Int, callbacks: ReceiptCallbacks) {
         Button(
             text = "Done",
             onClick = callbacks.done,
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+            role = Role.TertiaryContainer
         )
         Button(
             text = "Scan another receipt",
@@ -473,7 +490,8 @@ private fun ReceiptEditorSheet(editor: ReceiptEditorState, callbacks: ReceiptCal
             Button(
                 text = "Save changes",
                 onClick = callbacks.saveEditor,
-                symbol = FuelstrideSymbols.CheckCircle
+                symbol = FuelstrideSymbols.CheckCircle,
+                role = Role.TertiaryContainer
             )
         }
     }

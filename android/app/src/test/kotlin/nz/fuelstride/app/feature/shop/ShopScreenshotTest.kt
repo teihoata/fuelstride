@@ -3,20 +3,37 @@ package nz.fuelstride.app.feature.shop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.model.Aisle
 import nz.fuelstride.core.model.PriceEstimateBasis
 import nz.fuelstride.core.model.QuantityUnit
 import nz.fuelstride.core.model.Retailer
 import nz.fuelstride.core.model.UnitPriceBasis
 import nz.fuelstride.core.repository.LoadErrorKind
+import nz.fuelstride.design.ChromeInsets
 import nz.fuelstride.design.FuelstrideTheme
+import nz.fuelstride.design.GlassTabBar
+import nz.fuelstride.design.LocalChromeInsets
+import nz.fuelstride.design.LocalGlassState
+import nz.fuelstride.design.TabBarItem
+import nz.fuelstride.design.rememberGlassState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +51,24 @@ class ShopScreenshotTest {
 
     private val retailers = listOf(Retailer.PAKNSAVE, Retailer.WOOLWORTHS_NZ, Retailer.NEW_WORLD)
 
+    private fun item(
+        index: Int,
+        name: String,
+        quantity: Double,
+        unit: QuantityUnit,
+        aisle: Aisle,
+        cents: Long,
+        checked: Boolean = false
+    ) = sampleItem(
+        id = "01936c8e-1c2a-7000-8000-0000000001%02d".format(index),
+        name = name,
+        quantity = quantity,
+        unit = unit,
+        aisle = aisle,
+        checked = checked,
+        estimate = sampleEstimate(cents = cents, basis = PriceEstimateBasis.NATIONAL_AVERAGE, observedAt = null)
+    )
+
     private val listItems = listOf(
         sampleItem(),
         sampleItem(
@@ -43,7 +78,11 @@ class ShopScreenshotTest {
             unit = QuantityUnit.EACH,
             aisle = Aisle.PRODUCE,
             estimate = sampleEstimate(cents = 299, basis = PriceEstimateBasis.NATIONAL_AVERAGE, observedAt = null)
-        )
+        ),
+        item(1, "Kūmara", 1200.0, QuantityUnit.G, Aisle.PRODUCE, 540),
+        item(2, "Chicken thighs, skinless and boneless", 900.0, QuantityUnit.G, Aisle.MEAT_SEAFOOD, 1450),
+        item(3, "Salmon fillets", 400.0, QuantityUnit.G, Aisle.MEAT_SEAFOOD, 1980),
+        item(4, "Greek yoghurt", 1000.0, QuantityUnit.G, Aisle.DAIRY_EGGS, 750, checked = true)
     )
 
     private fun listContent(
@@ -59,7 +98,7 @@ class ShopScreenshotTest {
         return ShopListState.Content(
             ShopListData(
                 list = list,
-                estimate = sampleEstimateResponse(totalCents = 749, items = items),
+                estimate = sampleEstimateResponse(totalCents = 8640, items = items),
                 isStale = isStale,
                 retailers = retailers,
                 pendingSyncCount = pendingCount,
@@ -252,60 +291,65 @@ class ShopScreenshotTest {
         }
     )
 
+    private fun allShots(): List<ShopShot> = listShots() + pantryShots() + priceBookShots() + receiptShots()
+
+    private val contentShots = setOf("list-content", "pantry-content", "price-book-content", "receipt-review")
+
     @Test
     fun lightScreenshots() {
-        captureAll(
-            dark = false,
-            suffix = "light",
-            shots =
-                listShots() + pantryShots() + priceBookShots() + receiptShots()
-        )
+        captureAll(dark = false, suffix = "light", shots = allShots())
     }
 
     @Test
     fun darkScreenshots() {
-        val shots = listOf(
-            ShopShot("list-content") { ShopContent(listContent(), ShopCallbacks()) },
-            ShopShot("pantry-content") {
-                PantryContent(
-                    PantryUiState(
-                        PantryListState.Content(
-                            items = listOf(samplePantryItem()),
-                            isStale = false,
-                            pendingSyncCount = 0
-                        )
-                    ),
-                    PantryCallbacks()
-                )
-            },
-            ShopShot("price-book-content") {
-                PriceBookContent(
-                    PriceBookState.Content(
-                        retailers = retailers,
-                        form = PriceFormState(
-                            name = "Rolled oats",
-                            packSize = "500",
-                            packUnit = "g",
-                            price = "4.50",
-                            retailer = Retailer.PAKNSAVE
-                        )
-                    ),
-                    PriceBookCallbacks()
-                )
-            },
-            ShopShot("receipt-review") {
-                ReceiptContent(ReceiptState.Review(reviewLines), null, ReceiptCallbacks())
-            }
-        )
-        captureAll(dark = true, suffix = "dark", shots = shots)
+        captureAll(dark = true, suffix = "dark", shots = allShots())
     }
 
-    private fun captureAll(dark: Boolean, suffix: String, shots: List<ShopShot>) {
+    @Test
+    fun largeTextScreenshots() {
+        captureAll(dark = false, suffix = "font200", shots = allShots().filter { it.name in contentShots }, scale = 2f)
+    }
+
+    @Test
+    fun shellScreenshot() {
+        captureAll(dark = true, suffix = "dark", shots = listOf(ShopShot("list-in-shell") { InShell() }))
+    }
+
+    @Composable
+    private fun InShell() {
+        val glass = rememberGlassState()
+        CompositionLocalProvider(
+            LocalGlassState provides glass,
+            LocalChromeInsets provides ChromeInsets(top = 0.dp, bottom = 96.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                ShopContent(listContent(), ShopCallbacks())
+                GlassTabBar(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+                    glassState = glass,
+                    items = TopLevelDestination.entries.map { destination ->
+                        TabBarItem(
+                            label = stringResource(destination.labelRes),
+                            symbol = destination.icon,
+                            selected = destination == TopLevelDestination.Shop,
+                            onClick = {}
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    private fun captureAll(dark: Boolean, suffix: String, shots: List<ShopShot>, scale: Float = 1f) {
         val selected = mutableIntStateOf(0)
         composeRule.setContent {
-            FuelstrideTheme(darkTheme = dark, dynamicColor = false) {
-                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                    shots[selected.intValue].content()
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+                FuelstrideTheme(darkTheme = dark, dynamicColor = false) {
+                    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                        // A fresh composition per shot, so no scroll or animation state carries over.
+                        key(selected.intValue) { shots[selected.intValue].content() }
+                    }
                 }
             }
         }
