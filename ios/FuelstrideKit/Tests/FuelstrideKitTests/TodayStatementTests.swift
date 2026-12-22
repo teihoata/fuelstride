@@ -37,7 +37,7 @@ import Testing
         #expect(text(day: .easy, plan: false) == "Easy day. Keep it easy.")
     }
 
-    @Test func theTargetDayTypeWins() {
+    @Test func withNoPlanTheTargetSaysTheDay() {
         #expect(TodayStatement.dayType(target: .long, plan: nil, date: "2026-12-21") == .long)
         #expect(TodayStatement.dayType(target: nil, plan: nil, date: "2026-12-21") == nil)
     }
@@ -59,6 +59,8 @@ import Testing
         #expect(try day(intensity: "vo2", minutes: 50, status: "skipped") == .rest)
         let other = try plan(intensity: "easy", minutes: 40, status: "planned", sport: "run")
         #expect(TodayStatement.dayType(target: nil, plan: other, date: "2026-12-22") == .rest)
+        #expect(TodayStatement.dayType(target: .hard, plan: other, date: "2026-12-22") == .hard)
+        #expect(TodayStatement.dayType(target: .rest, plan: other, date: "2026-12-21") == .easy)
     }
 
     @Test func theNextMealFollowsTheClock() {

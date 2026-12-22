@@ -47,18 +47,15 @@ public enum TodayStatement {
         }
     }
 
-    /// The kind of day: the nutrition target's day type when there is one, otherwise worked out
-    /// from the active plan's sessions for the date with the same rules the server uses.
+    /// The kind of day: worked out from the active plan's sessions for the date with the same rules
+    /// the server uses; with no session, the nutrition target's day type. A date in a plan with
+    /// neither is a rest day.
     public static func dayType(target: DayType?, plan: TrainingPlan?, date: String) -> DayType? {
-        if let target {
-            return target
-        }
-        guard let plan else { return nil }
-        let sessions = plan.weeks
+        let sessions = (plan?.weeks ?? [])
             .flatMap(\.days)
             .filter { $0.date == date && $0.status != .skipped && $0.status != .moved }
         if sessions.isEmpty {
-            return .rest
+            return target ?? (plan == nil ? nil : .rest)
         }
         if sessions.contains(where: { $0.durationMin >= longSessionMinutes }) {
             return .long

@@ -48,13 +48,12 @@ struct TodayHero: View {
         }
     }
 
-    /// The stats sit right-aligned beside the gauge, and drop below it when there is no room.
+    /// The stats sit right-aligned beside the gauge, drop below it when there is no room, and are
+    /// left out at the largest text sizes (the spoken summary still has them).
     @ViewBuilder
     private var gaugeAndStats: some View {
-        if content.heroStats.isEmpty {
+        if content.heroStats.isEmpty || dynamicTypeSize.isAccessibilitySize {
             gauge
-        } else if dynamicTypeSize.isAccessibilitySize {
-            stacked
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {

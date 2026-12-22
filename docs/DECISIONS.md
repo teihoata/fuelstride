@@ -330,7 +330,8 @@ the top trailing corner); every later step uses its energy's own field.
 backgrounds, replacing D-29's teal icon. The launch screen is `LaunchScreen.storyboard` instead of
 the `UILaunchScreen` dictionary, which cannot stretch a field to fill every screen size. The art is
 drawn from the generated tokens by `ios/scripts/generate-app-art.py`. A long day counts as a hard
-day for Today's statement and field. When there is no nutrition target, the day type comes from the
-active plan with the same rules as `packages/core`. From the design review: the hero shows sleep
+day for Today's statement and field. The day type comes from the
+active plan's session with the same rules as `packages/core`, and from the nutrition target when
+there is no session. From the design review: the hero shows sleep
 and HRV beside the gauge when there are readings, and the Train tile of a finished workout shows
 only sport and distance, without the source and device.
