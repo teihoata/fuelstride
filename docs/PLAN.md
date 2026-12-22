@@ -95,7 +95,7 @@ Android release readiness and Release 0.1.0 wait for all of it:
 - [x] P10 iOS bold Train (after P03)
 - [x] P11 iOS bold Fuel (after P03)
 - [x] P12 iOS bold Shop (after P03)
-- [ ] P13 iOS bold Coach and rest (after P03)
+- [x] P13 iOS bold Coach and rest (after P03)
 
 Gemini and personal AI keys (the owner mostly uses Gemini; neither Google nor Anthropic lets an app
 use a person's subscription by signing in, so each person can give the app their own key). Android
