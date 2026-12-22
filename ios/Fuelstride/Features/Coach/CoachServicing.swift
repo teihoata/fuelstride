@@ -4,6 +4,11 @@ import FuelstrideKit
 /// The Coach screen's data boundary. The live implementation wraps the
 /// repositories; tests inject a fake.
 @MainActor
+protocol CoachEngineServicing: CoachServicing {
+    func aiSettings() async -> APIResult<AiSettingsResponse>
+}
+
+@MainActor
 protocol CoachServicing {
     func threads() -> AsyncStream<Loadable<CoachThreadListResponse>>
     func thread(id: String) -> AsyncStream<Loadable<CoachThreadDetail>>

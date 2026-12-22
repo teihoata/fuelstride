@@ -5,13 +5,14 @@ import SwiftUI
 
 /// The Dusk field over an empty thread: the spoken headline and what the coach does.
 struct CoachHeader: View {
+    var eyebrow: String = CoachCopy.eyebrow
     let topInset: CGFloat
     let minHeight: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            Text(CoachCopy.eyebrow, role: .eyebrow)
-                .accessibilityLabel(CoachCopy.eyebrow)
+            Text(eyebrow, role: .eyebrow)
+                .accessibilityLabel(eyebrow)
                 .accessibilitySortPriority(ReadingPart.eyebrow.priority)
             Statement(CoachCopy.statement)
                 .accessibilitySortPriority(ReadingPart.headline.priority)
@@ -43,10 +44,12 @@ struct CoachHeader: View {
 
 /// The slim Dusk bar pinned over a conversation, so the thread and its tickets have the room.
 struct CoachCompactHeader: View {
+    var eyebrow: String = CoachCopy.eyebrow
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(CoachCopy.eyebrow, role: .eyebrow)
-                .accessibilityLabel(CoachCopy.eyebrow)
+            Text(eyebrow, role: .eyebrow)
+                .accessibilityLabel(eyebrow)
                 .accessibilitySortPriority(ReadingPart.eyebrow.priority)
             Text(CoachCopy.compactTitle, role: .titleLarge)
                 .accessibilityAddTraits(.isHeader)
@@ -66,11 +69,12 @@ struct CoachCompactHeader: View {
 
 /// The three questions offered to an empty thread. Tapping one puts it in the input.
 struct CoachSuggestions: View {
+    var suggestions: [String] = CoachCopy.suggestions
     let onPick: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            ForEach(CoachCopy.suggestions, id: \.self) { suggestion in
+            ForEach(suggestions, id: \.self) { suggestion in
                 Chip(suggestion) {
                     onPick(suggestion)
                 }

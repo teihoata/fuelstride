@@ -3,18 +3,16 @@ import FuelstrideKit
 import Observation
 import SwiftUI
 
-/// The Coach tab: one conversation with history, streamed replies and proposals.
+/// The Coach tab: picks the server coach, the iPhone on-device coach, or Connect an AI.
 struct CoachRootView: View {
     @Environment(AppEnvironment.self) private var environment
-    @State private var model: CoachViewModel?
+    @State private var root: CoachRootModel?
     @State private var isShowingAI = false
 
     var body: some View {
         Group {
-            if let model {
-                CoachContentView(model: model) {
-                    isShowingAI = true
-                }
+            if let root {
+                content(root)
             } else {
                 stateScreen {
                     CoachLoadingView()
@@ -23,26 +21,74 @@ struct CoachRootView: View {
         }
         .energy(.dusk)
         .navigationTitle("Coach")
-        .sheet(isPresented: $isShowingAI) {
-            SettingsAiKeySheet()
-        }
+        .sheet(
+            isPresented: $isShowingAI,
+            onDismiss: { Task { await root?.reload() } },
+            content: { SettingsAiKeySheet() }
+        )
         .task {
             await prepareAndStart()
         }
     }
 
+    @ViewBuilder
+    private func content(_ root: CoachRootModel) -> some View {
+        switch root.phase {
+        case .loading:
+            stateScreen {
+                CoachLoadingView()
+            }
+        case .noConsent:
+            CoachNoConsentScreen {
+                Task { await root.reload() }
+            }
+        case .error(let error):
+            Screen {
+                ErrorState(
+                    title: error == .offline ? "You're offline" : "Couldn't load the coach",
+                    message: errorMessage(error)
+                ) {
+                    Task { await root.reload() }
+                }
+                CoachDisclaimer()
+            }
+        case .server(let model):
+            CoachContentView(model: model) {
+                isShowingAI = true
+            }
+        case .onDevice(let model):
+            OnDeviceCoachScreen(
+                model: model,
+                onConnectAI: { isShowingAI = true },
+                onCheckAgain: { Task { await root.reload() } }
+            )
+        case .unavailable(let availability):
+            OnDeviceCoachUnavailableScreen(
+                availability: availability,
+                onConnectAI: { isShowingAI = true },
+                onRetry: { Task { await root.reload() } }
+            )
+        }
+    }
+
     @MainActor
     private func prepareAndStart() async {
-        let viewModel: CoachViewModel
-        if let model {
-            viewModel = model
+        let model: CoachRootModel
+        if let root {
+            model = root
         } else {
-            let service = CoachLiveService.make(baseURL: environment.apiBaseURL)
-            let created = CoachViewModel(service: service)
+            let stores = AppDataStores.live()
+            let cache: any CacheStore = stores?.cache ?? InMemoryCacheStore()
+            let service = CoachLiveService.make(baseURL: environment.apiBaseURL, cache: cache)
+            let onDevice = CoachOnDeviceFactory(
+                cache: cache,
+                store: FileOnDeviceCoachConversationStore.live()
+            )
+            let created = CoachRootModel(service: service, onDevice: onDevice)
+            root = created
             model = created
-            viewModel = created
         }
-        await viewModel.start()
+        await model.start()
     }
 
     private func stateScreen<Content: View>(
@@ -51,6 +97,15 @@ struct CoachRootView: View {
         Screen {
             content()
             CoachDisclaimer()
+        }
+    }
+
+    private func errorMessage(_ error: CoachErrorState) -> String {
+        switch error {
+        case .offline:
+            return "Connect to the internet to see your conversation."
+        case .message(let message):
+            return message
         }
     }
 }
@@ -155,6 +210,7 @@ struct CoachContentView: View {
                     LazyVStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
                         if model.messages.isEmpty {
                             CoachHeader(
+                                eyebrow: model.engineEyebrow,
                                 topInset: geometry.safeAreaInsets.top,
                                 minHeight: geometry.size.height * 0.42
                             )
@@ -193,7 +249,7 @@ struct CoachContentView: View {
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if !model.messages.isEmpty {
-                        CoachCompactHeader()
+                        CoachCompactHeader(eyebrow: model.engineEyebrow)
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {

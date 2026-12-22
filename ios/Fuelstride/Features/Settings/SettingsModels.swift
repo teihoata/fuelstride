@@ -310,5 +310,6 @@ struct SettingsAboutContent: Equatable, Sendable {
 
     static let disclaimer = "Fuelstride helps you plan training and meals from your own data. "
         + "It is not medical advice, and the coach is not a clinician. Talk to a health professional "
-        + "about injury, illness or any health concern."
+        + "about injury, illness or any health concern. On an iPhone that supports Apple "
+        + "Intelligence, the on-device coach runs on your phone and its conversation stays there."
 }

@@ -91,6 +91,8 @@ final class CoachViewModel {
     var threadId: String?
     var hasStarted = false
     var draftBaselines: [String: Set<String>] = [:]
+    /// The eyebrow naming the engine answering (the provider's name).
+    var engineEyebrow: String = CoachCopy.eyebrow
 
     init(
         service: CoachServicing,
@@ -127,6 +129,16 @@ final class CoachViewModel {
     func refresh() async {
         hasStarted = true
         await load()
+    }
+
+    /// Starts the server thread after the root has already confirmed AI consent and chosen
+    /// the server engine from the AI settings.
+    func startAfterConsentCheck() async {
+        guard !hasStarted else { return }
+        hasStarted = true
+        screen = .loading
+        composerError = nil
+        await loadThreadList()
     }
 
     func send() async {
