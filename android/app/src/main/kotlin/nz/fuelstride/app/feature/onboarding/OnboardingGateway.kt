@@ -11,6 +11,8 @@ import nz.fuelstride.core.local.OutboxReplayer
 import nz.fuelstride.core.model.AiProvider
 import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.AuthTokens
+import nz.fuelstride.core.model.CompleteGoogleSignInBody
+import nz.fuelstride.core.model.CompleteGoogleSignInRequest
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionStartResponse
 import nz.fuelstride.core.model.Consent
@@ -28,6 +30,8 @@ import nz.fuelstride.core.model.PaginationQuery
 import nz.fuelstride.core.model.RequestOtpBody
 import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.SourceId
+import nz.fuelstride.core.model.StartGoogleSignInBody
+import nz.fuelstride.core.model.StartGoogleSignInRequest
 import nz.fuelstride.core.model.UpdateAiSettingsBody
 import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentBody
@@ -36,6 +40,7 @@ import nz.fuelstride.core.model.UpdateMeBody
 import nz.fuelstride.core.model.UpdateMeRequest
 import nz.fuelstride.core.model.VerifyOtpBody
 import nz.fuelstride.core.model.VerifyOtpRequest
+import nz.fuelstride.core.model.VerifyOtpResponse
 import nz.fuelstride.core.network.ApiClient
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.AccountRepository
@@ -87,26 +92,37 @@ class AppOnboardingGateway(
         api.requestOtp(RequestOtpRequest(RequestOtpBody(email))).mapUnit()
 
     override suspend fun verifyOtp(email: String, code: String): ApiResult<Unit> =
-        when (val result = api.verifyOtp(VerifyOtpRequest(VerifyOtpBody(email, code)))) {
-            is ApiResult.Success -> {
-                session.signIn(AuthTokens(result.data.accessToken, result.data.refreshToken))
-                ApiResult.Success(Unit)
-            }
+        api.verifyOtp(VerifyOtpRequest(VerifyOtpBody(email, code))).signIn()
+
+    override suspend fun signInMethods(): ApiResult<SignInMethods> = when (val result = api.getSignInMethods()) {
+        is ApiResult.Success -> ApiResult.Success(SignInMethods(result.data.google, result.data.emailCode))
+        is ApiResult.Error -> result
+        is ApiResult.Offline -> ApiResult.Offline
+    }
+
+    override suspend fun startGoogleSignIn(codeChallenge: String): ApiResult<GoogleAuthorization> =
+        when (val result = api.startGoogleSignIn(StartGoogleSignInRequest(StartGoogleSignInBody(codeChallenge)))) {
+            is ApiResult.Success ->
+                ApiResult.Success(GoogleAuthorization(result.data.authorizationUrl, result.data.state))
 
             is ApiResult.Error -> result
 
             is ApiResult.Offline -> ApiResult.Offline
         }
 
-    // Until the server's sign-in routes are in core, the app offers what exists today: email codes.
-    override suspend fun signInMethods(): ApiResult<SignInMethods> =
-        ApiResult.Success(SignInMethods(google = false, emailCode = true))
-
-    override suspend fun startGoogleSignIn(codeChallenge: String): ApiResult<GoogleAuthorization> =
-        ApiResult.Error(nz.fuelstride.core.model.ErrorCode.FEATURE_UNAVAILABLE, "Not wired yet")
-
     override suspend fun completeGoogleSignIn(code: String, codeVerifier: String): ApiResult<Unit> =
-        ApiResult.Error(nz.fuelstride.core.model.ErrorCode.FEATURE_UNAVAILABLE, "Not wired yet")
+        api.completeGoogleSignIn(CompleteGoogleSignInRequest(CompleteGoogleSignInBody(code, codeVerifier))).signIn()
+
+    private suspend fun ApiResult<VerifyOtpResponse>.signIn(): ApiResult<Unit> = when (this) {
+        is ApiResult.Success -> {
+            session.signIn(AuthTokens(data.accessToken, data.refreshToken))
+            ApiResult.Success(Unit)
+        }
+
+        is ApiResult.Error -> this
+
+        is ApiResult.Offline -> ApiResult.Offline
+    }
 
     override suspend fun updateProfile(body: UpdateMeBody): ApiResult<Unit> =
         account.updateProfile(UpdateMeRequest(body)).mapUnit()
