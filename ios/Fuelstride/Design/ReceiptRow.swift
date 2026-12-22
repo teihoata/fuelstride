@@ -119,11 +119,7 @@ struct ReceiptRow: View {
             checkbox
             names
                 .fixedSize(horizontal: true, vertical: false)
-            DottedLeader()
-                .stroke(style: StrokeStyle(lineWidth: 2, dash: [2, 4]))
-                .foregroundStyle(scheme.paperRule)
-                .frame(height: 2)
-                .frame(minWidth: 16, maxWidth: .infinity)
+            leader(minWidth: 16)
             quantityText
                 .fixedSize()
             if !line.price.isEmpty {
@@ -134,19 +130,37 @@ struct ReceiptRow: View {
         }
     }
 
+    /// For a name that wraps or large text. The price stays on the name's first line, the leader
+    /// takes only what the name leaves, and a line with no price keeps no room for one.
     private var compactRow: some View {
         HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {
             checkbox
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
-                names
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
-                    quantityText
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
-                    priceText
+                if line.price.isEmpty {
+                    names
+                } else {
+                    // The tighter gap leaves a single long word room beside the price at large text.
+                    HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
+                        names
+                            .layoutPriority(1)
+                        leader(minWidth: 0)
+                        priceText
+                            .fixedSize()
+                    }
                 }
+                quantityText
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func leader(minWidth: CGFloat) -> some View {
+        DottedLeader()
+            .stroke(style: StrokeStyle(lineWidth: 2, dash: [2, 4]))
+            .foregroundStyle(scheme.paperRule)
+            .frame(height: 2)
+            .frame(minWidth: minWidth, maxWidth: .infinity)
     }
 
     private var names: some View {

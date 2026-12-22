@@ -76,7 +76,7 @@ extension ShopListViewModel {
                 state = .empty
             case .error(let error):
                 if state.hasContent {
-                    notice = ShopNotice(kind: .warning, title: "Showing saved list")
+                    notice = ShopNotice(kind: .warning, title: "Showing saved list", repeatsStatus: true)
                 } else {
                     state = .error(shopLoadError(error))
                 }
@@ -169,7 +169,8 @@ extension ShopListViewModel {
             notice = ShopNotice(
                 kind: .warning,
                 title: "Saved on this phone",
-                message: "Ticked items will sync when you're back online."
+                message: "Ticked items will sync when you're back online.",
+                repeatsStatus: true
             )
         } else if let error = result.error, result.remaining > 0 {
             notice = ShopNotice(

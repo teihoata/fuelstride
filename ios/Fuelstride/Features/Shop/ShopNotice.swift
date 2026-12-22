@@ -18,6 +18,33 @@ struct ShopNoticeView: View {
     }
 }
 
+/// The toasts at the bottom of a Shop screen: the latest notice above the offline or saved-data
+/// status, so a notice never hides that the person is offline.
+struct ShopToastStack: View {
+    let notice: ShopNotice?
+    let status: String?
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(spacing: GeneratedTokens.Spacing.sm) {
+            if let notice = Self.visibleNotice(notice, status: status) {
+                ShopNoticeView(notice: notice, onDismiss: onDismiss)
+            }
+            if let status {
+                Toast(status, kind: .warning)
+            }
+        }
+    }
+
+    /// The notice to show beside the status: none when the status already says the same thing.
+    static func visibleNotice(_ notice: ShopNotice?, status: String?) -> ShopNotice? {
+        if status != nil, notice?.repeatsStatus == true {
+            return nil
+        }
+        return notice
+    }
+}
+
 /// Shop notices float as glass toasts over the bottom of a screen, so they never push content.
 private struct ShopToastsModifier: ViewModifier {
     let notice: ShopNotice?
@@ -27,13 +54,7 @@ private struct ShopToastsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
             if notice != nil || status != nil {
-                Group {
-                    if let notice {
-                        ShopNoticeView(notice: notice, onDismiss: onDismiss)
-                    } else if let status {
-                        Toast(status, kind: .warning)
-                    }
-                }
+                ShopToastStack(notice: notice, status: status, onDismiss: onDismiss)
                 .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
                 .padding(.bottom, GeneratedTokens.Spacing.sm)
             }

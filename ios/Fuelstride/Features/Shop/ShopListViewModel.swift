@@ -12,12 +12,16 @@ final class ShopListViewModel {
     @ObservationIgnored var hasLoaded = false
     @ObservationIgnored var busyItemIDs: Set<String> = []
 
-    var state: ShopLoadState<ShopListData>
+    var state: ShopLoadState<ShopListData> {
+        didSet { forgetRepeatedNotice() }
+    }
     var estimateState: ShopLoadState<ShopEstimateData>
     var retailersState: ShopLoadState<[Retailer]>
     var selectedRetailer: Retailer?
     var pendingEdits: [String: Bool] = [:]
-    var pendingCount = 0
+    var pendingCount = 0 {
+        didSet { forgetRepeatedNotice() }
+    }
     var isRefreshing = false
     private(set) var toggleTrigger = 0
     private(set) var completionTrigger = 0
@@ -102,6 +106,13 @@ final class ShopListViewModel {
         notice = ShopNotice(kind: .success, title: "List copied")
     }
 
+    /// A notice hidden behind the status is out of date once the status goes, so it goes too.
+    private func forgetRepeatedNotice() {
+        if notice?.repeatsStatus == true && syncStatus == nil {
+            notice = nil
+        }
+    }
+
     func searchURL(for item: ShopItem) -> URL? {
         guard let retailer = selectedRetailer ?? state.value?.retailer else { return nil }
         return ShopRetailers.searchURL(retailer: retailer, itemName: item.name)
@@ -142,7 +153,8 @@ final class ShopListViewModel {
             notice = ShopNotice(
                 kind: .warning,
                 title: "Saved on this phone",
-                message: "Ticked items will sync when you're back online."
+                message: "Ticked items will sync when you're back online.",
+                repeatsStatus: true
             )
         case .failure(let error):
             revert(itemID: itemID, checked: item.checked)

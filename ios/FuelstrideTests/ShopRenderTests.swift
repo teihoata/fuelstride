@@ -9,13 +9,14 @@ import UIKit
 /// drawn by `ImageRenderer`, which cannot draw navigation bars or scrolling screens.
 enum ShopScreenState: String, CaseIterable, Sendable {
     case listContent, listTrolley, listLoading, listEmpty, listError, listOffline
+    case listOfflineNotice, listLongNames
     case pantryContent, pantryLoading, pantryEmpty, pantryError, pantryOffline
     case pricesContent, pricesLoading, pricesEmpty, pricesError, pricesOffline
     case receiptSource, receiptReading, receiptReview, receiptSaved, receiptEmpty, receiptError
     case receiptUnavailable
 
     var isContent: Bool {
-        [.listContent, .listTrolley, .pantryContent, .pricesContent, .receiptReview].contains(self)
+        [.listContent, .listTrolley, .listLongNames, .pantryContent, .pricesContent, .receiptReview].contains(self)
     }
 }
 
@@ -41,6 +42,21 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
             ShopRenderCase(state: state, mode: mode, isFull: $0)
         }
     }
+}
+
+/// Where the Shop images go for design review.
+func shopScreensDirectory() throws -> URL {
+    let directory: URL
+    if let override = ProcessInfo.processInfo.environment["IOS_SCREENS_DIR"], !override.isEmpty {
+        directory = URL(fileURLWithPath: override, isDirectory: true)
+    } else {
+        directory = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../build/ios-screens")
+            .standardizedFileURL
+    }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory
 }
 
 @MainActor
@@ -73,7 +89,7 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
         window.isHidden = true
         let data = try #require(image.pngData())
         #expect(showsSomething(image), "Expected \(renderCase.description) to show something")
-        try data.write(to: outputDirectory().appendingPathComponent("\(renderCase.description).png"))
+        try data.write(to: shopScreensDirectory().appendingPathComponent("\(renderCase.description).png"))
     }
 
     /// Whether the image holds more than a handful of colours, so a blank render fails.
@@ -98,23 +114,10 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
         return false
     }
 
-    private func outputDirectory() throws -> URL {
-        let directory: URL
-        if let override = ProcessInfo.processInfo.environment["IOS_SCREENS_DIR"], !override.isEmpty {
-            directory = URL(fileURLWithPath: override, isDirectory: true)
-        } else {
-            directory = URL(fileURLWithPath: #filePath)
-                .deletingLastPathComponent()
-                .appendingPathComponent("../build/ios-screens")
-                .standardizedFileURL
-        }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory
-    }
-
     private func screen(_ state: ShopScreenState) -> AnyView {
         switch state {
-        case .listContent, .listTrolley, .listLoading, .listEmpty, .listError, .listOffline:
+        case .listContent, .listTrolley, .listLoading, .listEmpty, .listError, .listOffline,
+             .listOfflineNotice, .listLongNames:
             AnyView(NavigationStack { ShopListScreen(model: listModel(state)) })
         case .pantryContent, .pantryLoading, .pantryEmpty, .pantryError, .pantryOffline:
             AnyView(NavigationStack {
@@ -138,11 +141,19 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
             ShopPreviewSupport.listModel(state: .empty)
         case .listError:
             ShopPreviewSupport.listModel(state: .error(.server("Refresh in a moment to try again.")))
-        case .listOffline:
+        case .listOffline, .listOfflineNotice:
             ShopPreviewSupport.listModel(
                 state: .content(ShopRenderData.list(ticked: ["eggs"]), isStale: true),
                 estimateState: .content(ShopRenderData.estimate, isStale: true),
-                pending: ["eggs": true]
+                pending: ["eggs": true],
+                notice: state == .listOfflineNotice
+                    ? ShopNotice(kind: .error, title: "Couldn't add to pantry", message: "Try again in a moment.")
+                    : nil
+            )
+        case .listLongNames:
+            ShopPreviewSupport.listModel(
+                state: .content(ShopRenderData.longNames, isStale: false),
+                estimateState: .content(ShopRenderData.estimate, isStale: false)
             )
         default:
             ShopPreviewSupport.listModel(
@@ -294,6 +305,28 @@ private enum ShopRenderData {
                 )
             }
         )
+    }
+
+    static var longNames: ShopListData {
+        var list = list(ticked: ["yoghurt"])
+        let names = [
+            "kumara": "Orange kūmara, washed, from Northland",
+            "chicken": "Free range boneless skinless chicken thighs",
+            "yoghurt": "Unsweetened thick Greek style natural yoghurt"
+        ]
+        list.items = list.items.map { item in
+            guard let name = names[item.id] else { return item }
+            return ShopItem(
+                id: item.id,
+                name: name,
+                quantity: item.quantity,
+                unit: item.unit,
+                aisle: item.aisle,
+                estimate: item.estimate,
+                checked: item.checked
+            )
+        }
+        return list
     }
 
     static let estimate = ShopEstimateData(

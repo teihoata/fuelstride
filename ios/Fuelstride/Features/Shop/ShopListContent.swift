@@ -196,12 +196,10 @@ struct ShopBottomBar: View {
 
     var body: some View {
         VStack(spacing: GeneratedTokens.Spacing.sm) {
-            if let notice = model.notice {
-                ShopNoticeView(notice: notice) {
+            if model.notice != nil || model.syncStatus != nil {
+                ShopToastStack(notice: model.notice, status: model.syncStatus) {
                     model.dismissNotice()
                 }
-            } else if let status = model.syncStatus {
-                Toast(status, kind: .warning)
             }
             ActionCluster {
                 ViewThatFits(in: .horizontal) {
