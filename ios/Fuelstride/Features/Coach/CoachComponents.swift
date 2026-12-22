@@ -198,7 +198,7 @@ struct CoachDisclaimer: View {
     var body: some View {
         Text(
             CoachCopy.guidanceNote,
-            role: .eyebrow,
+            role: .bodySmall,
             colorRole: .onSurfaceVariant
         )
         .multilineTextAlignment(.center)

@@ -133,6 +133,7 @@ struct AiKeyContentView: View {
                         role: .bodyMedium,
                         colorRole: .onSurfaceVariant
                     )
+                    .fixedSize(horizontal: false, vertical: true)
                     Button(AiKeyCopy.getKeyActionTitle(model.selectedProvider), fillsWidth: true) {
                         openKeyPage()
                     }
@@ -146,6 +147,7 @@ struct AiKeyContentView: View {
                         role: .bodyMedium,
                         colorRole: .onSurfaceVariant
                     )
+                    .fixedSize(horizontal: false, vertical: true)
                     AiKeyPasteButton { strings in
                         model.applyPastedKey(strings)
                     }
@@ -159,6 +161,7 @@ struct AiKeyContentView: View {
                         role: .bodyMedium,
                         colorRole: .onSurfaceVariant
                     )
+                    .fixedSize(horizontal: false, vertical: true)
                     AiKeySecureField(
                         text: $model.keyDraft,
                         isDisabled: model.isSaving || model.isRemoving
