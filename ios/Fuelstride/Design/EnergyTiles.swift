@@ -211,7 +211,9 @@ struct LoadSkyline: View {
                         .frame(height: maxHeight, alignment: .bottom)
                 } else {
                     barShape(height: height, day: day)
-                        .frame(width: 22, height: height)
+                        // Wide bars that fill their column, narrowing only when the columns do.
+                        .frame(maxWidth: 44)
+                        .frame(height: height)
                         .frame(height: maxHeight, alignment: .bottom)
                         .scaleEffect(y: appeared || isFrozen || reduceMotion ? 1 : 0.001, anchor: .bottom)
                         .animation(barAnimation(index: index), value: appeared)
@@ -245,10 +247,10 @@ struct LoadSkyline: View {
     @ViewBuilder
     private func barShape(height: CGFloat, day: LoadDay) -> some View {
         let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 8,
+            topLeadingRadius: 20,
             bottomLeadingRadius: 2,
             bottomTrailingRadius: 2,
-            topTrailingRadius: 8,
+            topTrailingRadius: 20,
             style: .continuous
         )
         if day.isFuture {

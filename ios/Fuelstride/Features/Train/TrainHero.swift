@@ -2,7 +2,8 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-/// The week's headline with its load skyline standing on the hero's bottom edge.
+/// The week's headline with its load skyline standing on the hero's bottom edge, when there is a
+/// plan.
 struct TrainHero: View {
     let content: TrainContent
     let onSelect: (String) -> Void
@@ -17,17 +18,24 @@ struct TrainHero: View {
                     .accessibilityLabel(HeroReadingOrder.summary(
                         eyebrow: "",
                         statement: content.heroStatement,
-                        days: content.skyline
+                        days: content.hasPlan ? content.skyline : []
                     ))
                     .accessibilitySortPriority(HeroReadingOrder.headline)
             }
-            LoadSkyline(
-                days: content.skyline.map(loadDay),
-                selectedID: content.selectedDate,
-                onSelect: onSelect
-            )
-            .padding(.top, GeneratedTokens.Spacing.lg)
-            .accessibilitySortPriority(HeroReadingOrder.chart)
+            // Without a plan seven rest dots would read as a week of rest, so only the statement shows.
+            if content.hasPlan {
+                LoadSkyline(
+                    days: content.skyline.map(loadDay),
+                    selectedID: content.selectedDate,
+                    onSelect: onSelect
+                )
+                .padding(.top, GeneratedTokens.Spacing.lg)
+                .accessibilitySortPriority(HeroReadingOrder.chart)
+            } else {
+                Color.clear
+                    .frame(height: GeneratedTokens.Spacing.xl)
+                    .accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .contain)
     }
