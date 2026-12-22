@@ -578,7 +578,10 @@ public enum class ConnectionStatus {
     DISCONNECTED,
 
     @SerialName("error")
-    ERROR
+    ERROR,
+
+    @SerialName("needs_reauth")
+    NEEDS_REAUTH
 }
 
 @Serializable

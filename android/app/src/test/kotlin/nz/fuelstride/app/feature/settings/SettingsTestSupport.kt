@@ -110,6 +110,7 @@ internal fun sampleConnection(
     status = status,
     available = available,
     attribution = attribution,
+    policyNote = null,
     connectedAt = if (status == ConnectionStatus.CONNECTED) "2026-12-01T09:00:00Z" else null,
     lastSyncedAt = if (status == ConnectionStatus.CONNECTED) lastSyncedAt else null
 )

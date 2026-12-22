@@ -1284,6 +1284,16 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Error: upstream_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -6103,13 +6113,25 @@
             "enum": [
               "connected",
               "disconnected",
-              "error"
+              "error",
+              "needs_reauth"
             ]
           },
           "available": {
             "type": "boolean"
           },
           "attribution": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policyNote": {
             "anyOf": [
               {
                 "type": "string",
@@ -6135,7 +6157,8 @@
           "provider",
           "status",
           "available",
-          "attribution"
+          "attribution",
+          "policyNote"
         ],
         "additionalProperties": false
       },

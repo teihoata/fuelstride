@@ -172,6 +172,9 @@ struct SettingsConnectionsScreen: View {
                 if connection.status == .error {
                     Text("Needs attention. Try connecting again.", role: .bodySmall, colorRole: .error)
                 }
+                if connection.status == .needsReauth {
+                    Text("Needs reconnecting. Connect again to keep syncing.", role: .bodySmall, colorRole: .error)
+                }
                 connectionAction(connection)
                 if model.isConnecting == connection.provider {
                     SettingsProgressRow(message: "Opening your browser")
@@ -186,6 +189,7 @@ struct SettingsConnectionsScreen: View {
     private func connectionStatusText(_ connection: Connection) -> String {
         switch connection.status {
         case .connected: "Connected"
+        case .needsReauth: "Needs reconnecting"
         case .error: "Needs attention"
         case .disconnected: "Not connected"
         }
@@ -194,6 +198,7 @@ struct SettingsConnectionsScreen: View {
     private func connectionStatusRole(_ connection: Connection) -> ColorRole {
         switch connection.status {
         case .connected: .primary
+        case .needsReauth: .error
         case .error: .error
         case .disconnected: .onSurfaceVariant
         }

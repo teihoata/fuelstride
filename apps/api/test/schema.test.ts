@@ -11,6 +11,7 @@ describe('database schema', () => {
       'coach_message_usage',
       'coach_messages',
       'coach_threads',
+      'connections',
       'consents',
       'goals',
       'grocery_items',
@@ -20,6 +21,7 @@ describe('database schema', () => {
       'meal_plans',
       'metric_samples',
       'national_average_prices',
+      'oauth_states',
       'otp_codes',
       'pantry_items',
       'planned_workouts',
@@ -34,6 +36,23 @@ describe('database schema', () => {
       'users',
       'workouts',
     ]);
+
+    const connectionTable = getTableConfig(schema.connections);
+    expect(connectionTable.foreignKeys).toHaveLength(1);
+    expect(connectionTable.indexes.map((index) => index.config.name)).toEqual(
+      expect.arrayContaining(['connections_user_provider_idx', 'connections_provider_user_idx']),
+    );
+    expect(
+      connectionTable.indexes.find((index) => index.config.name === 'connections_user_provider_idx')
+        ?.config.unique,
+    ).toBe(true);
+
+    const oauthStateTable = getTableConfig(schema.oauthStates);
+    expect(oauthStateTable.foreignKeys).toHaveLength(1);
+    expect(
+      oauthStateTable.indexes.find((index) => index.config.name === 'oauth_states_state_hash_idx')
+        ?.config.unique,
+    ).toBe(true);
 
     const goals = getTableConfig(schema.goals);
     expect(goals.foreignKeys).toHaveLength(1);

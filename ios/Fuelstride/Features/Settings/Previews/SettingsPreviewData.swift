@@ -155,6 +155,7 @@ enum SettingsPreviewData {
           "status": "connected",
           "available": true,
           "attribution": null,
+          "policyNote": null,
           "connectedAt": "2026-12-01T09:00:00Z",
           "lastSyncedAt": "2026-12-21T05:00:00Z"
         },
@@ -163,6 +164,7 @@ enum SettingsPreviewData {
           "status": "connected",
           "available": true,
           "attribution": "Strava",
+          "policyNote": null,
           "connectedAt": "2026-12-02T09:00:00Z",
           "lastSyncedAt": "2026-12-20T19:00:00Z"
         },
@@ -170,7 +172,8 @@ enum SettingsPreviewData {
           "provider": "garmin",
           "status": "disconnected",
           "available": true,
-          "attribution": "Garmin"
+          "attribution": "Garmin",
+          "policyNote": null
         }
       ],
       "nextCursor": null

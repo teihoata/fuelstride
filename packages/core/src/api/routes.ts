@@ -509,7 +509,14 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: { params: ProviderParamsSchema },
     response: { status: 204, description: 'Provider connection removed' },
-    errors: ['validation_error', 'rate_limited', 'unauthorized', 'not_found', 'internal_error'],
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'not_found',
+      'upstream_error',
+      'internal_error',
+    ],
   },
   {
     name: 'provider-webhook',

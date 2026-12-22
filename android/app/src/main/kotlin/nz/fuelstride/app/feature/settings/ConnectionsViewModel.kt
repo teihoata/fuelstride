@@ -421,6 +421,7 @@ internal class ConnectionsViewModel(
         statusLabel = when {
             !connection.available -> "Not available on this server"
             connection.status == ConnectionStatus.CONNECTED -> "Connected"
+            connection.status == ConnectionStatus.NEEDS_REAUTH -> "Needs reconnecting"
             connection.status == ConnectionStatus.DISCONNECTED -> "Not connected"
             else -> "Needs attention"
         },

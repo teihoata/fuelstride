@@ -5,11 +5,12 @@ public struct Connection: Codable, Equatable, Sendable {
     public let status: ConnectionStatus
     public let available: Bool
     public let attribution: String?
+    public let policyNote: String?
     public let connectedAt: String?
     public let lastSyncedAt: String?
 
     enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
-        case provider, status, available, attribution, connectedAt, lastSyncedAt
+        case provider, status, available, attribution, policyNote, connectedAt, lastSyncedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -21,6 +22,11 @@ public struct Connection: Codable, Equatable, Sendable {
             attribution = nil
         } else {
             attribution = try container.decode(String.self, forKey: .attribution)
+        }
+        if try container.decodeNil(forKey: .policyNote) {
+            policyNote = nil
+        } else {
+            policyNote = try container.decode(String.self, forKey: .policyNote)
         }
         connectedAt = try container.decodeIfPresent(String.self, forKey: .connectedAt)
         lastSyncedAt = try container.decodeIfPresent(String.self, forKey: .lastSyncedAt)
@@ -35,6 +41,11 @@ public struct Connection: Codable, Equatable, Sendable {
             try container.encode(attribution, forKey: .attribution)
         } else {
             try container.encodeNil(forKey: .attribution)
+        }
+        if let policyNote {
+            try container.encode(policyNote, forKey: .policyNote)
+        } else {
+            try container.encodeNil(forKey: .policyNote)
         }
         try container.encodeIfPresent(connectedAt, forKey: .connectedAt)
         try container.encodeIfPresent(lastSyncedAt, forKey: .lastSyncedAt)

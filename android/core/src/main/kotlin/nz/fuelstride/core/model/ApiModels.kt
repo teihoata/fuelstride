@@ -218,6 +218,7 @@ public data class Connection(
     public val status: ConnectionStatus,
     public val available: Boolean,
     public val attribution: String?,
+    public val policyNote: String?,
     public val connectedAt: String? = null,
     public val lastSyncedAt: String? = null
 )
