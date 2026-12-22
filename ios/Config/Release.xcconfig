@@ -3,4 +3,4 @@
 // Release builds use HTTPS only; the Release Info.plist has no App Transport
 // Security exceptions. Override API_BASE_URL on the xcodebuild command line for
 // any other deployment host.
-API_BASE_URL = https:/$()/api.fuelstride.nz
+API_BASE_URL = https:/$()/fuelstride.marcusball.nz

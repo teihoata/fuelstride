@@ -9,8 +9,9 @@ plugins {
 }
 
 val apiUrl: String = providers.gradleProperty("fuelstride.apiUrl").getOrElse("http://10.0.2.2:8787")
-val releaseApiUrl: String = providers.gradleProperty("fuelstride.releaseApiUrl")
-    .getOrElse("https://api.fuelstride.nz")
+val releaseApiUrl: String = providers.gradleProperty("fuelstride.releaseApiUrl").orNull
+    ?: providers.gradleProperty("fuelstride.apiUrl").orNull
+    ?: "https://fuelstride.marcusball.nz"
 
 val versionFromGit: Pair<String, Int> = runCatching {
     val script = rootProject.file("scripts/version.sh")
