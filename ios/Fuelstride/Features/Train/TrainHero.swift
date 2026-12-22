@@ -11,6 +11,7 @@ struct TrainHero: View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
                 Text(content.heroEyebrow, role: .eyebrow)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilitySortPriority(HeroReadingOrder.eyebrow)
                 Statement(content.heroStatement)
                     .accessibilityLabel(HeroReadingOrder.summary(

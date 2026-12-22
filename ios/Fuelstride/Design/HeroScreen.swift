@@ -28,7 +28,9 @@ struct HeroScreen<Hero: View, Content: View>: View {
         Group {
             // Rendered images cannot draw a scroll view and have no safe area of their own.
             if isFrozen {
+                // At its own height, so nothing is squeezed to fit the image.
                 column(topInset: 54)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxHeight: .infinity, alignment: .top)
             } else {
                 GeometryReader { geometry in

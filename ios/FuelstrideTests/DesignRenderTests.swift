@@ -156,7 +156,9 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
                     entry.makeView(),
                     mode: mode,
                     phoneSized: !entry.isFullHeight,
-                    edgeToEdge: true
+                    edgeToEdge: true,
+                    // A whole column at 2x can be too tall to encode as a PNG.
+                    scale: entry.isFullHeight ? 1 : 2
                 ))
                 #expect(image.size.width == 390)
                 #expect(image.size.height >= 844)
@@ -172,7 +174,8 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
         _ view: Content,
         mode: PreviewMode,
         phoneSized: Bool = false,
-        edgeToEdge: Bool = false
+        edgeToEdge: Bool = false,
+        scale: CGFloat = 2
     ) -> UIImage? {
         let content = view
             .padding(phoneSized || edgeToEdge ? 0 : GeneratedTokens.Spacing.screenGutter)
@@ -184,7 +187,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
             .dynamicTypeSize(mode.dynamicTypeSize)
             .designFrozen()
         let renderer = ImageRenderer(content: content)
-        renderer.scale = 2
+        renderer.scale = scale
         renderer.proposedSize = ProposedViewSize(width: 390, height: phoneSized ? 844 : nil)
         return renderer.uiImage
     }

@@ -33,6 +33,7 @@ struct TrainSessionCard: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
             Text(eyebrow, role: .eyebrow, colorRole: .onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
             Text(row.title, role: .headlineSmall)
                 .fixedSize(horizontal: false, vertical: true)
             HeroNumber(value: row.durationMinutes, unit: "min", role: .heroSmall)

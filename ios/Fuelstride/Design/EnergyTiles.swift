@@ -205,7 +205,7 @@ struct LoadSkyline: View {
                 dayLabel(day, isSelected: isSelected)
                 if day.isRest {
                     Circle()
-                        .fill(scheme.containerColor(.dusk))
+                        .fill(restColor)
                         .frame(width: 14, height: 14)
                         .frame(height: maxHeight, alignment: .bottom)
                         .padding(.bottom, GeneratedTokens.Spacing.sm)
@@ -228,6 +228,7 @@ struct LoadSkyline: View {
     /// The selected day's letter sits in a filled pill, so selection does not rest on colour alone.
     private func dayLabel(_ day: LoadDay, isSelected: Bool) -> some View {
         Text(day.label, role: .labelSmall, lineLimit: 1, minimumScaleFactor: 0.5)
+            .onFieldContent(isOnField && !isSelected)
             .foregroundStyle(isSelected ? selectedLetterColor : labelColor)
             .frame(minWidth: 24, minHeight: 24)
             .background {
@@ -264,6 +265,11 @@ struct LoadSkyline: View {
             return Color(argb: GeneratedTokens.Fields.stride.onField)
         }
         return scheme.containerColor(.stride)
+    }
+
+    /// A pale Dusk on a field, where the filled Dusk would sink into the green.
+    private var restColor: Color {
+        isOnField ? Scheme(seed: .brand, isDark: true).color(.secondary) : scheme.containerColor(.dusk)
     }
 
     private var labelColor: Color {

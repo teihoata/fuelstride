@@ -14,8 +14,6 @@ struct TrainPlanRow: View {
             PlannedWorkoutDetailView(workoutId: row.id, service: model.service)
         } label: {
             HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
-                IntensityEdge(intensity: row.intensity)
-                    .clipShape(ShapeScale.full.roundedRectangle)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.dateText, role: .eyebrow, colorRole: .onSurfaceVariant, monospacedDigits: true)
                     Text(row.title, role: .titleMedium)
@@ -25,7 +23,11 @@ struct TrainPlanRow: View {
                 Spacer(minLength: GeneratedTokens.Spacing.sm)
                 Icon(.chevronRight, size: 14, colorRole: .onSurfaceVariant)
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, GeneratedTokens.Spacing.lg)
+            .overlay(alignment: .leading) {
+                IntensityEdge(intensity: row.intensity)
+                    .clipShape(ShapeScale.full.roundedRectangle)
+            }
             .padding(.vertical, GeneratedTokens.Spacing.xs)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -105,8 +107,9 @@ struct TrainHistoryRow: View {
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.sourceAttribution, role: .eyebrow, colorRole: .onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(row.headline, role: .headlineSmall, monospacedDigits: true)
-                    Text(row.title, role: .labelLarge)
+                    Text(TrainingFormat.sportLabel(row.sport), role: .labelLarge)
                     Text(row.detail, role: .bodySmall, colorRole: .onSurfaceVariant)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
