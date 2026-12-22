@@ -11,10 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import nz.fuelstride.core.model.AccessTokenScope
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
-import nz.fuelstride.design.Card
+import nz.fuelstride.design.EmptyState
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.Role
@@ -42,7 +41,15 @@ internal data class AgentsActions(
 
 @Composable
 internal fun AgentsScreen(state: AgentsUiState, actions: AgentsActions = AgentsActions()) {
-    SettingsSurface {
+    val shown = when (state) {
+        is AgentsUiState.Empty -> state.data
+        is AgentsUiState.Content -> state.data
+        else -> null
+    }
+    SettingsSurface(
+        notice = shown?.takeUnless { it.formOpen }?.notice,
+        noticeIsError = shown?.noticeIsError == true
+    ) {
         val data = when (state) {
             is AgentsUiState.Empty -> state.data
             is AgentsUiState.Content -> state.data
@@ -87,7 +94,7 @@ internal fun AgentsScreen(state: AgentsUiState, actions: AgentsActions = AgentsA
 
 @Composable
 private fun AgentsContentColumn(data: AgentsData, actions: AgentsActions) {
-    Card(tonalLevel = SurfaceLevel.Low) {
+    SettingsCard {
         Text(text = "Connect an agent", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
         SettingsNote(
             "Add Fuelstride as a Streamable HTTP MCP server in your AI agent. Use a personal access token below."
@@ -110,18 +117,13 @@ private fun AgentsContentColumn(data: AgentsData, actions: AgentsActions) {
             "Agents can read only the scopes you grant. Strava and Garmin data is never shared with agents."
         )
     }
-    SettingsNotice(data.notice, data.noticeIsError)
     data.created?.let { created -> CreatedTokenCard(created, actions) }
     SettingsSectionTitle("Personal access tokens")
     if (data.tokens.isEmpty()) {
-        Card(tonalLevel = SurfaceLevel.Low) {
-            Text(
-                text = "No personal access tokens yet.",
-                role = TextRole.TitleSmall,
-                colorRole = Role.OnSurface
-            )
-            SettingsNote("Create one to let an agent read your Fuelstride data over MCP.")
-        }
+        EmptyState(
+            title = "No tokens yet.",
+            message = "Create one to let an agent read your Fuelstride data over MCP."
+        )
     } else {
         data.tokens.forEach { token -> TokenCard(token, data.revokingId, actions.onRequestRevoke) }
     }
@@ -136,7 +138,7 @@ private fun AgentsContentColumn(data: AgentsData, actions: AgentsActions) {
 
 @Composable
 private fun CreatedTokenCard(created: CreatedTokenUi, actions: AgentsActions) {
-    Card(tonalLevel = SurfaceLevel.High) {
+    SettingsCard(tonalLevel = SurfaceLevel.High) {
         Text(text = "Copy your new token now", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
         SettingsNote("This secret is shown once. You won't see it again.")
         Text(
@@ -162,7 +164,7 @@ private fun CreatedTokenCard(created: CreatedTokenUi, actions: AgentsActions) {
 
 @Composable
 private fun TokenCard(token: TokenItemUi, revokingId: String?, onRequestRevoke: (TokenItemUi) -> Unit) {
-    Card(tonalLevel = SurfaceLevel.Low) {
+    SettingsCard {
         Text(text = token.name, role = TextRole.TitleMedium, colorRole = Role.OnSurface)
         Text(
             text = token.scopeLabels.joinToString(" · "),
@@ -224,11 +226,10 @@ private fun AgentsCreateSheet(data: AgentsData, actions: AgentsActions) {
                 )
             }
             if (data.notice != null && data.noticeIsError) {
-                Banner(
-                    title = "Couldn't create the token",
-                    message = data.notice,
-                    symbol = FuelstrideSymbols.Warning,
-                    role = Role.ErrorContainer
+                Text(
+                    text = "Couldn't create the token. ${data.notice}",
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.Error
                 )
             }
             Button(

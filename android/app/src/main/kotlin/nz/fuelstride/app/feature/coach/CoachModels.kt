@@ -111,10 +111,16 @@ internal object CoachCopy {
         "You're offline. Connect to the internet to see your conversation."
     const val LOAD_ERROR_DEFAULT: String = "The coach could not load your conversation."
     const val CONSENT_CHECK_ERROR: String = "The coach could not check your AI setting. Try again."
-    const val EMPTY_TITLE: String = "Ask the coach"
+    const val EMPTY_TITLE: String = "Ask me about your week."
     const val EMPTY_MESSAGE: String =
         "Questions about your training, recovery, meals or grocery list? " +
             "The coach reads your data and suggests changes for you to accept."
+    val SUGGESTIONS: List<String> = listOf(
+        "How is my training going?",
+        "What should I eat before my long run?",
+        "Can I move a session this week?"
+    )
+    const val PROPOSAL: String = "Proposal"
     const val STALE_TITLE: String = "You're offline"
     const val STALE_MESSAGE: String = "Showing your saved conversation."
     const val RECONNECTING: String = "Reconnecting…"

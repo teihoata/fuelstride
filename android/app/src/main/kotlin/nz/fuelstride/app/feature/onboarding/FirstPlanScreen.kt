@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
-import nz.fuelstride.design.Card
 import nz.fuelstride.design.FuelstrideSymbols
+import nz.fuelstride.design.HeroCard
 import nz.fuelstride.design.Role
-import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 
@@ -24,6 +22,9 @@ fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: (
     OnboardingStepLayout(
         step = OnboardingStep.FIRST_PLAN,
         title = "Your first plan",
+        question = if (state.hasGoal) "Ready for your first plan?" else "A plan needs a goal.",
+        errorTitle = "Couldn't start your plan",
+        error = state.errorMessage,
         subtitle = if (state.hasGoal) {
             "Turn your goal into a training plan you can review before it starts."
         } else {
@@ -31,10 +32,9 @@ fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: (
         },
         onBack = onBack
     ) {
-        OnboardingErrorBanner(state.errorMessage, title = "Couldn't start your plan")
         when {
             !state.hasGoal -> {
-                Card(tonalLevel = SurfaceLevel.Low) {
+                HeroCard {
                     Text(
                         text = "Add a goal and Fuelstride can build a plan around your week. " +
                             "You can set one up from Today.",
@@ -51,7 +51,7 @@ fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: (
             }
 
             !state.aiConsentOn -> {
-                Card(tonalLevel = SurfaceLevel.Low) {
+                HeroCard {
                     Text(
                         text = "AI features are off, so Fuelstride won't send your data to build a plan. " +
                             "You can turn AI features on later in Settings.",
@@ -68,7 +68,7 @@ fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: (
             }
 
             state.started -> {
-                Card(tonalLevel = SurfaceLevel.Low) {
+                HeroCard {
                     Text(
                         text = "We're building your plan for ${state.goalTitle ?: "your goal"}. " +
                             "You'll find it on Today when it's ready to review.",
@@ -77,11 +77,7 @@ fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: (
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                Banner(
-                    title = "Plan generation started",
-                    symbol = FuelstrideSymbols.CheckCircle,
-                    role = Role.PrimaryContainer
-                )
+                ScallopRow(symbol = FuelstrideSymbols.CheckCircle, title = "Plan generation started")
                 Spacer(modifier = Modifier.height(20.dp))
                 Button(
                     text = "Go to Today",
@@ -91,7 +87,7 @@ fun FirstPlanScreen(state: FirstPlanUiState, onGenerate: () -> Unit, onFinish: (
             }
 
             else -> {
-                Card(tonalLevel = SurfaceLevel.Low) {
+                HeroCard {
                     Text(
                         text = "Goal: ${state.goalTitle ?: "your goal"}",
                         role = TextRole.TitleMedium,

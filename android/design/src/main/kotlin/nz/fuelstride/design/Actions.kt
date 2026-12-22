@@ -387,7 +387,14 @@ public fun Chip(
             onClick = handleClick,
             modifier = chipModifier.heightIn(min = 48.dp),
             enabled = enabled,
-            label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
+            label = {
+                // A long label wraps at large text; the padding keeps it off the chip's edge.
+                M3Text(
+                    text = label,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            },
             leadingIcon = leadingIcon,
             shape = FuelstrideTokens.fullShape,
             colors = FilterChipDefaults.filterChipColors(
@@ -401,7 +408,14 @@ public fun Chip(
             onClick = handleClick,
             modifier = chipModifier.heightIn(min = 48.dp),
             enabled = enabled,
-            label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
+            label = {
+                // A long label wraps at large text; the padding keeps it off the chip's edge.
+                M3Text(
+                    text = label,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            },
             leadingIcon = leadingIcon,
             shape = FuelstrideTokens.fullShape,
             colors = AssistChipDefaults.assistChipColors()

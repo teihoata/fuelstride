@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import nz.fuelstride.core.model.SourceId
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.Card
@@ -41,6 +40,9 @@ fun ConnectSourcesScreen(
     OnboardingStepLayout(
         step = OnboardingStep.CONNECT_SOURCES,
         title = "Connect your sources",
+        question = "Bring your training in.",
+        errorTitle = state.providerError?.let { "Couldn't open that provider" } ?: "Couldn't import that file",
+        error = state.providerError ?: state.importError,
         subtitle = "Fuelstride reads only from the sources you choose. You can add or remove them later.",
         onBack = onBack
     ) {
@@ -49,7 +51,6 @@ fun ConnectSourcesScreen(
         SupportingNote("Only providers available on this server are shown.")
         Spacer(modifier = Modifier.height(8.dp))
         CloudProviders(state, onRetryConnections, onConnectProvider)
-        OnboardingErrorBanner(state.providerError, title = "Couldn't open that provider")
         SectionTitle("Import a file")
         SupportingNote("Import workouts from FIT, GPX or TCX files, up to 25 MB each.")
         Spacer(modifier = Modifier.height(8.dp))
@@ -66,16 +67,14 @@ fun ConnectSourcesScreen(
             }
 
             is ImportState.Started -> {
-                Banner(
-                    title = "Import started",
-                    message = "${importState.filename} is being processed. You'll see it in Train when it's ready.",
+                ScallopRow(
                     symbol = FuelstrideSymbols.CheckCircle,
-                    role = Role.PrimaryContainer
+                    title = "Import started",
+                    body = "${importState.filename} is being processed. You'll see it in Train when it's ready."
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
-        OnboardingErrorBanner(state.importError, title = "Couldn't import that file")
         Button(
             text = "Choose file",
             onClick = onPickFile,
@@ -123,29 +122,28 @@ private fun HealthConnectCard(
             }
 
             HealthConnectAvailability.UpdateRequired -> {
-                Banner(
-                    title = "Update Health Connect",
-                    message = "Update Health Connect from the Play Store to allow access.",
+                ScallopRow(
                     symbol = FuelstrideSymbols.Warning,
-                    role = Role.PrimaryContainer
+                    title = "Update Health Connect",
+                    body = "Update Health Connect from the Play Store to allow access.",
+                    filled = false
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(text = "Check again", onClick = onRetryHealth, style = ButtonStyle.Text)
             }
 
-            HealthConnectAvailability.Unavailable -> Banner(
-                title = "Health Connect isn't available on this device",
-                message = "You can still connect a cloud provider or import a file.",
+            HealthConnectAvailability.Unavailable -> ScallopRow(
                 symbol = FuelstrideSymbols.Info,
-                role = Role.PrimaryContainer
+                title = "Health Connect isn't available on this device",
+                body = "You can still connect a cloud provider or import a file.",
+                filled = false
             )
 
             HealthConnectAvailability.Available -> when (state.healthPermission) {
-                HealthPermissionStatus.GRANTED -> Banner(
-                    title = "Health Connect allowed",
-                    message = "Your health data can sync when you sync or open Today.",
+                HealthPermissionStatus.GRANTED -> ScallopRow(
                     symbol = FuelstrideSymbols.CheckCircle,
-                    role = Role.PrimaryContainer
+                    title = "Health Connect allowed",
+                    body = "Your health data can sync when you sync or open Today."
                 )
 
                 HealthPermissionStatus.REQUESTING, HealthPermissionStatus.CHECKING -> Skeleton(
@@ -154,11 +152,11 @@ private fun HealthConnectCard(
 
                 HealthPermissionStatus.NEEDS_PERMISSION, HealthPermissionStatus.DENIED -> Column {
                     if (state.healthPermission == HealthPermissionStatus.DENIED) {
-                        Banner(
-                            title = "Permission not given",
-                            message = "You can allow Health Connect later in Android settings.",
+                        ScallopRow(
                             symbol = FuelstrideSymbols.Info,
-                            role = Role.PrimaryContainer
+                            title = "Permission not given",
+                            body = "You can allow Health Connect later in Android settings.",
+                            filled = false
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }

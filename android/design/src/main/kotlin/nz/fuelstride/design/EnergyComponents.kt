@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -141,6 +142,8 @@ public fun EnergyField(
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
     pulse: Int = 0,
+    toward: FieldName? = null,
+    amount: Float = 0f,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val dark = LocalDarkTheme.current
@@ -151,7 +154,9 @@ public fun EnergyField(
         context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
     }
     val token = GeneratedTokens.Fields.token(field)
-    val stops = remember(token, dark) { token.stops(dark) }
+    val stops = remember(token, dark, toward, amount) {
+        blendFieldStops(token.stops(dark), toward?.let { GeneratedTokens.Fields.token(it).stops(dark) }, amount)
+    }
     val resumed = rememberLifecycleResumed()
     val useShader = shouldUseRuntimeFieldShader(
         sdkInt = Build.VERSION.SDK_INT,
@@ -170,6 +175,7 @@ public fun EnergyField(
         )
         pulseAlpha.animateTo(targetValue = 0f, animationSpec = tween(durationMillis = if (reduceMotion) 150 else 520))
     }
+    // The field takes its content's size too, such as a hero that grows with text in a scroll.
     Box(modifier = modifier.clip(shape)) {
         if (useShader) {
             RuntimeShaderField(
@@ -193,6 +199,10 @@ public fun EnergyField(
         content()
     }
 }
+
+/** The stops of one field moved [amount] of the way toward another, colour by colour. */
+internal fun blendFieldStops(from: List<Color>, toward: List<Color>?, amount: Float): List<Color> =
+    if (toward == null) from else from.mapIndexed { index, colour -> lerp(colour, toward[index], amount) }
 
 /** Whether the containing lifecycle is resumed, so field drift pauses in the background. */
 @Composable
@@ -675,6 +685,7 @@ public fun ArcGauge(
 /** Shown in place of a gauge or tile value there is not enough data for. */
 private const val NO_VALUE: String = "\u2013"
 
+private const val SCALLOP_GLYPH_FRACTION: Float = 0.4f
 private const val ARC_START: Float = 135f
 private const val ARC_SWEEP: Float = 270f
 
@@ -753,7 +764,7 @@ public fun ScallopBadge(
                 imageVector = symbol,
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(contentColor),
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(size * SCALLOP_GLYPH_FRACTION)
             )
         }
     }

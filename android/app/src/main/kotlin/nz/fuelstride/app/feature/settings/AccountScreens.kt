@@ -3,17 +3,18 @@
 package nz.fuelstride.app.feature.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import nz.fuelstride.design.Banner
+import androidx.compose.ui.unit.dp
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
-import nz.fuelstride.design.Card
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
+import nz.fuelstride.design.HeroCard
 import nz.fuelstride.design.Picker
 import nz.fuelstride.design.Role
-import nz.fuelstride.design.SurfaceLevel
+import nz.fuelstride.design.ScallopBadge
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextField
 import nz.fuelstride.design.TextRole
@@ -32,7 +33,13 @@ internal data class AccountActions(
 
 @Composable
 internal fun AccountScreen(state: AccountUiState, actions: AccountActions = AccountActions()) {
-    SettingsSurface {
+    val shown = state as? AccountUiState.Content
+    SettingsSurface(
+        notice = shown?.notice ?: shown?.takeIf { it.isStale }?.let {
+            "Showing saved account details. This updates when you're back online."
+        },
+        noticeIsError = shown?.noticeIsError == true
+    ) {
         SettingsColumn {
             SettingsHeader(title = "Account", onBack = actions.onBack)
             when (state) {
@@ -69,16 +76,14 @@ internal fun AccountScreen(state: AccountUiState, actions: AccountActions = Acco
 
 @Composable
 private fun AccountContentContent(content: AccountUiState.Content, actions: AccountActions) {
-    if (content.isStale) {
-        Banner(
-            title = "Showing saved account details",
-            message = "This updates when you're back online.",
-            symbol = FuelstrideSymbols.CloudOff,
-            role = Role.SurfaceContainerHigh
+    HeroCard {
+        ScallopBadge(
+            contentDescription = "",
+            value = content.email.take(1).uppercase(),
+            filled = true,
+            size = 72.dp,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
-    }
-    SettingsNotice(content.notice, content.noticeIsError)
-    Card(tonalLevel = SurfaceLevel.Low) {
         Text(text = "Signed in as", role = TextRole.LabelMedium, colorRole = Role.OnSurfaceVariant)
         Text(
             text = content.email,
@@ -134,7 +139,14 @@ internal data class EditProfileActions(
 
 @Composable
 internal fun EditProfileScreen(state: EditProfileUiState, actions: EditProfileActions = EditProfileActions()) {
-    SettingsSurface {
+    val shown = state as? EditProfileUiState.Content
+    val saveError = shown?.errorMessage?.let { "Couldn't save your profile. $it" }
+    SettingsSurface(
+        notice = saveError ?: shown?.takeIf { it.isStale }?.let {
+            "Showing saved profile details. This updates when you're back online."
+        },
+        noticeIsError = saveError != null
+    ) {
         SettingsColumn {
             SettingsHeader(title = "Edit profile", onBack = actions.onBack)
             when (state) {
@@ -160,22 +172,6 @@ internal fun EditProfileScreen(state: EditProfileUiState, actions: EditProfileAc
 
 @Composable
 private fun EditProfileForm(state: EditProfileUiState.Content, actions: EditProfileActions) {
-    if (state.isStale) {
-        Banner(
-            title = "Showing saved profile details",
-            message = "This updates when you're back online.",
-            symbol = FuelstrideSymbols.CloudOff,
-            role = Role.SurfaceContainerHigh
-        )
-    }
-    if (state.errorMessage != null) {
-        Banner(
-            title = "Couldn't save your profile",
-            message = state.errorMessage,
-            symbol = FuelstrideSymbols.Warning,
-            role = Role.ErrorContainer
-        )
-    }
     TextField(
         value = state.displayName,
         onValueChange = actions.onDisplayNameChange,

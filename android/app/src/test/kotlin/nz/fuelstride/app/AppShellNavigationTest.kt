@@ -81,7 +81,7 @@ class AppShellNavigationTest {
             "Train" to "Plan calendar",
             "Fuel" to "Meals",
             "Shop" to "Pantry",
-            "Coach" to "Ask the coach",
+            "Coach" to "Ask me about your week.",
             "Today" to "Easy run"
         )
         markers.forEach { (label, marker) ->
@@ -139,14 +139,14 @@ class AppShellNavigationTest {
         val tabBar = composeRule.onNodeWithTag("app-tab-bar").fetchSemanticsNode().boundsInRoot
         composeRule.onNode(tab("Coach")).performClick()
         composeRule.waitUntil(CONTENT_TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("Ask the coach").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Ask me about your week.").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
         val topBar = composeRule.onNodeWithTag("app-top-bar").fetchSemanticsNode().boundsInRoot
         val send = composeRule.onNodeWithContentDescription("Send message")
             .fetchSemanticsNode().boundsInRoot
         assertTrue("Coach input bar sits above the tab bar", send.bottom <= tabBar.top)
-        val emptyTitle = composeRule.onNodeWithText("Ask the coach")
+        val emptyTitle = composeRule.onNodeWithText("Ask me about your week.")
             .fetchSemanticsNode().boundsInRoot
         assertTrue("Coach content starts below the top bar", emptyTitle.top >= topBar.bottom)
     }

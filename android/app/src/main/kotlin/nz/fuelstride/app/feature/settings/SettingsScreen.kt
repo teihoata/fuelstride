@@ -7,9 +7,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,9 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -37,13 +32,10 @@ import nz.fuelstride.app.BuildConfig
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.Routes
 import nz.fuelstride.core.ai.AI_KEY_PRIVACY_URL
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Divider
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.ListGroup
 import nz.fuelstride.design.ListRow
-import nz.fuelstride.design.Role
-import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.SurfaceLevel
 
 internal object SettingsRoutes {
@@ -407,42 +399,10 @@ internal fun rememberAppearanceStore(): AppearanceStore {
 
 @Composable
 internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHomeActions = SettingsHomeActions()) {
-    SettingsSurface {
+    SettingsSurface(notice = homeNotice(state)) {
         SettingsColumn {
             SettingsHeader(title = "Settings", onBack = actions.onBack)
-            when (state) {
-                SettingsHomeUiState.Loading -> Skeleton(
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    contentDescription = "Loading account"
-                )
-
-                is SettingsHomeUiState.Error -> Banner(
-                    title = "Couldn't load your account",
-                    message = state.message,
-                    symbol = FuelstrideSymbols.Warning,
-                    role = Role.ErrorContainer,
-                    actionLabel = "Try again",
-                    onAction = actions.onRetry
-                )
-
-                SettingsHomeUiState.Offline -> Banner(
-                    title = "You're offline",
-                    message = "Your account details aren't available until you're back online.",
-                    symbol = FuelstrideSymbols.CloudOff,
-                    role = Role.PrimaryContainer,
-                    actionLabel = "Try again",
-                    onAction = actions.onRetry
-                )
-
-                is SettingsHomeUiState.Content -> if (state.isStale) {
-                    Banner(
-                        title = "Showing saved account details",
-                        message = "This updates when you're back online.",
-                        symbol = FuelstrideSymbols.CloudOff,
-                        role = Role.SurfaceContainerHigh
-                    )
-                }
-            }
+            SettingsSectionTitle("You")
             ListGroup(tonalLevel = SurfaceLevel.Low) {
                 ListRow(
                     headline = "Account",
@@ -452,7 +412,18 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     trailingDescription = "Open account",
                     onClick = actions.onOpenAccount
                 )
-                Divider()
+                if (state is SettingsHomeUiState.Error || state is SettingsHomeUiState.Offline) {
+                    Divider()
+                    ListRow(
+                        headline = "Try again",
+                        supportingText = "Reload your account details",
+                        leadingSymbol = FuelstrideSymbols.Refresh,
+                        onClick = actions.onRetry
+                    )
+                }
+            }
+            SettingsSectionTitle("Your data")
+            ListGroup(tonalLevel = SurfaceLevel.Low) {
                 ListRow(
                     headline = "Connections",
                     supportingText = "Health Connect, cloud providers, file import",
@@ -488,7 +459,9 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     trailingDescription = "Open agents",
                     onClick = actions.onOpenAgents
                 )
-                Divider()
+            }
+            SettingsSectionTitle("App")
+            ListGroup(tonalLevel = SurfaceLevel.Low) {
                 ListRow(
                     headline = "Appearance",
                     supportingText = "Theme, colour and energy units",
@@ -507,8 +480,21 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     onClick = actions.onOpenAbout
                 )
             }
-            SettingsNote("Manage your account, connections, privacy and appearance.")
         }
+    }
+}
+
+private fun homeNotice(state: SettingsHomeUiState): String? = when (state) {
+    SettingsHomeUiState.Loading -> null
+
+    is SettingsHomeUiState.Error -> "Couldn't load your account. ${state.message}"
+
+    SettingsHomeUiState.Offline -> "You're offline. Your account details aren't available until you're back online."
+
+    is SettingsHomeUiState.Content -> if (state.isStale) {
+        "Showing saved account details. This updates when you're back online."
+    } else {
+        null
     }
 }
 

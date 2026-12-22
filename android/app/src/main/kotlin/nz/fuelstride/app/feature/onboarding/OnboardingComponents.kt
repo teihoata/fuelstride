@@ -1,95 +1,239 @@
-@file:Suppress("LongParameterList")
+@file:Suppress("LongParameterList", "MagicNumber")
 
 package nz.fuelstride.app.feature.onboarding
 
+import android.app.Activity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
-import nz.fuelstride.design.Banner
+import androidx.core.view.WindowCompat
+import nz.fuelstride.design.Energy
+import nz.fuelstride.design.EnergyField
+import nz.fuelstride.design.Eyebrow
+import nz.fuelstride.design.FieldName
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.IconButton
-import nz.fuelstride.design.LocalSpacing
+import nz.fuelstride.design.LocalDarkTheme
+import nz.fuelstride.design.LocalEnergy
 import nz.fuelstride.design.Role
-import nz.fuelstride.design.Screen
+import nz.fuelstride.design.ScallopBadge
+import nz.fuelstride.design.ScallopProgress
+import nz.fuelstride.design.Statement
+import nz.fuelstride.design.Surface
+import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
+import nz.fuelstride.design.Toast
+import nz.fuelstride.design.fieldScrim
 
-/** Shared layout for every onboarding step: step counter, back action, title and content. */
+/** The energy a step belongs to; the first two steps are dawn itself (design language §9.6). */
+internal fun OnboardingStep.energy(): Energy = when (this) {
+    OnboardingStep.WELCOME, OnboardingStep.SIGN_IN, OnboardingStep.GOAL, OnboardingStep.FIRST_PLAN -> Energy.Stride
+    OnboardingStep.ABOUT_YOU, OnboardingStep.AI_CONSENT -> Energy.Dusk
+    OnboardingStep.CONNECT_SOURCES, OnboardingStep.FIRST_SYNC -> Energy.Fuel
+}
+
+private fun OnboardingStep.fieldShift(): Float =
+    if (this == OnboardingStep.WELCOME || this == OnboardingStep.SIGN_IN) 0f else FIELD_SHIFT
+
+/**
+ * One full-bleed page per step: the dawn field leaning toward the step's energy, a progress line of
+ * scallops, the question as a statement, and the controls on an opaque panel.
+ */
+@Suppress("LongMethod")
 @Composable
-fun OnboardingStepLayout(
+internal fun OnboardingStepLayout(
     step: OnboardingStep,
     title: String,
+    question: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    errorTitle: String = "Something went wrong",
+    error: String? = null,
+    notice: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val spacing = LocalSpacing.current
-    Screen {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.screenGutter)
-                .padding(bottom = spacing.xxl)
-        ) {
-            Spacer(modifier = Modifier.height(spacing.xs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) {
-                    IconButton(
-                        symbol = FuelstrideSymbols.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onBack
+    val energy = step.energy()
+    val density = LocalDensity.current
+    var toastHeightPx by remember { mutableIntStateOf(0) }
+    val toast = error?.let { "$errorTitle. $it" } ?: notice
+    val toastSpace = if (toast != null) with(density) { toastHeightPx.toDp() } else 0.dp
+    FieldStatusBar()
+    CompositionLocalProvider(LocalEnergy provides energy) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            EnergyField(
+                field = FieldName.Dawn,
+                modifier = Modifier.matchParentSize(),
+                toward = energy.field,
+                amount = step.fieldShift()
+            )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
+                val pageHeight = maxHeight
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = pageHeight)
+                ) {
+                    OnboardingHeader(
+                        step = step,
+                        question = question,
+                        onBack = onBack,
+                        modifier = Modifier.heightIn(min = pageHeight * HEADER_FRACTION)
                     )
-                } else {
-                    Spacer(modifier = Modifier.width(48.dp))
+                    Surface(
+                        tonalLevel = SurfaceLevel.Base,
+                        // Never a weight: in a scroll that would squeeze a long form into one screen.
+                        modifier = Modifier.fillMaxWidth().heightIn(min = pageHeight * (1f - HEADER_FRACTION)),
+                        shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 24.dp, bottom = 32.dp + toastSpace)
+                        ) {
+                            Eyebrow(text = title)
+                            if (subtitle != null) {
+                                Text(
+                                    text = subtitle,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    role = TextRole.BodyLarge
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(24.dp))
+                            content()
+                        }
+                    }
                 }
-                Spacer(modifier = Modifier.width(spacing.xs))
-                Text(
-                    text = "Step ${step.ordinal + 1} of ${OnboardingStep.entries.size}",
-                    role = TextRole.LabelMedium,
-                    colorRole = Role.OnSurfaceVariant
+            }
+            if (toast != null) {
+                Toast(
+                    message = toast,
+                    symbol = if (error != null) FuelstrideSymbols.Warning else FuelstrideSymbols.Info,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(16.dp)
+                        .onSizeChanged { toastHeightPx = it.height }
                 )
             }
-            Spacer(modifier = Modifier.height(spacing.sm))
-            Text(text = title, role = TextRole.HeadlineMedium, colorRole = Role.OnSurface)
-            if (subtitle != null) {
-                Spacer(modifier = Modifier.height(spacing.xs))
-                Text(text = subtitle, role = TextRole.BodyMedium, colorRole = Role.OnSurfaceVariant)
-            }
-            Spacer(modifier = Modifier.height(spacing.lg))
-            content()
         }
     }
 }
 
-/** A plain error banner for a failed call on an onboarding step. */
 @Composable
-fun OnboardingErrorBanner(message: String?, title: String = "Something went wrong") {
-    if (message == null) return
-    Banner(
-        title = title,
-        message = message,
-        symbol = FuelstrideSymbols.Warning,
-        role = Role.ErrorContainer
-    )
-    Spacer(modifier = Modifier.height(12.dp))
+private fun OnboardingHeader(
+    step: OnboardingStep,
+    question: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            )
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onBack != null) {
+                IconButton(
+                    symbol = FuelstrideSymbols.ArrowBack,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                    role = Role.OnField
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            ScallopProgress(
+                current = step.ordinal + 1,
+                total = OnboardingStep.entries.size,
+                modifier = Modifier.heightIn(min = 48.dp)
+            )
+        }
+        // The scrim belongs to the text block only, so it never dulls the whole field.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fieldScrim()
+                .padding(horizontal = 20.dp)
+                .padding(top = 24.dp, bottom = 24.dp)
+        ) {
+            Statement(
+                text = question,
+                colorRole = Role.OnField,
+                modifier = Modifier.semantics {
+                    heading()
+                    isTraversalGroup = true
+                    traversalIndex = -1f
+                }
+            )
+        }
+    }
+}
+
+/** White status bar icons while a field runs under the status bar, restored on leaving. */
+@Composable
+private fun FieldStatusBar() {
+    val view = LocalView.current
+    val dark = LocalDarkTheme.current
+    DisposableEffect(view, dark) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { controller?.isAppearanceLightStatusBars = !dark }
+    }
 }
 
 /** A short explanation of why a field helps, in secondary text. */
 @Composable
-fun SupportingNote(text: String, modifier: Modifier = Modifier) {
+internal fun SupportingNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier.fillMaxWidth(),
@@ -100,7 +244,7 @@ fun SupportingNote(text: String, modifier: Modifier = Modifier) {
 
 /** A validation message under a field. */
 @Composable
-fun FieldError(text: String?) {
+internal fun FieldError(text: String?) {
     if (text == null) return
     Text(
         text = text,
@@ -112,11 +256,53 @@ fun FieldError(text: String?) {
 
 /** A section heading inside an onboarding step. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
+internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Eyebrow(
         text = text,
-        modifier = modifier.padding(top = 8.dp),
-        role = TextRole.TitleMedium,
+        modifier = modifier
+            .padding(top = 24.dp, bottom = 8.dp)
+            .semantics { heading() },
         colorRole = Role.OnSurface
     )
 }
+
+/** A point or a status: a scallop in the step's energy beside a title and a sentence. */
+@Composable
+internal fun ScallopRow(
+    symbol: ImageVector,
+    title: String,
+    body: String? = null,
+    energy: Energy = LocalEnergy.current,
+    filled: Boolean = true
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ScallopBadge(
+            contentDescription = "",
+            symbol = symbol,
+            filled = filled,
+            energy = energy,
+            size = 56.dp,
+            modifier = Modifier.size(56.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, role = TextRole.TitleMedium)
+            if (body != null) {
+                Text(
+                    text = body,
+                    modifier = Modifier.padding(top = 4.dp),
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+private const val FIELD_SHIFT: Float = 0.7f
+private const val HEADER_FRACTION: Float = 0.34f

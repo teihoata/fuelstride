@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import nz.fuelstride.core.model.SourceId
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.Card
@@ -42,7 +41,13 @@ internal data class PrivacyActions(
 
 @Composable
 internal fun PrivacyScreen(state: PrivacyUiState, actions: PrivacyActions = PrivacyActions()) {
-    SettingsSurface {
+    val shown = (state as? PrivacyUiState.Content)?.content
+    SettingsSurface(
+        notice = shown?.notice ?: shown?.takeIf { it.isStale }?.let {
+            "Showing saved privacy settings. This updates when you're back online."
+        },
+        noticeIsError = shown?.noticeIsError == true
+    ) {
         SettingsColumn {
             SettingsHeader(title = "Privacy and data", onBack = actions.onBack)
             when (state) {
@@ -79,15 +84,6 @@ internal fun PrivacyScreen(state: PrivacyUiState, actions: PrivacyActions = Priv
 
 @Composable
 private fun PrivacyContentColumn(content: PrivacyContent, actions: PrivacyActions) {
-    if (content.isStale) {
-        Banner(
-            title = "Showing saved privacy settings",
-            message = "This updates when you're back online.",
-            symbol = FuelstrideSymbols.CloudOff,
-            role = Role.SurfaceContainerHigh
-        )
-    }
-    SettingsNotice(content.notice, content.noticeIsError)
     Card(tonalLevel = SurfaceLevel.Low) {
         Switch(
             checked = content.aiProcessing,
@@ -103,14 +99,12 @@ private fun PrivacyContentColumn(content: PrivacyContent, actions: PrivacyAction
     }
     SettingsSectionTitle("Sources to include")
     if (content.optionsError != null) {
-        Banner(
-            title = "Couldn't load connected providers",
-            message = content.optionsError,
-            symbol = FuelstrideSymbols.Warning,
-            role = Role.PrimaryContainer,
-            actionLabel = "Try again",
-            onAction = actions.onRetryOptions
+        Text(
+            text = "Couldn't load connected providers. ${content.optionsError}",
+            role = TextRole.BodyMedium,
+            colorRole = Role.Error
         )
+        Button(text = "Try again", onClick = actions.onRetryOptions, style = ButtonStyle.Tonal)
     }
     Card(tonalLevel = SurfaceLevel.Low) {
         content.options.forEach { option ->
