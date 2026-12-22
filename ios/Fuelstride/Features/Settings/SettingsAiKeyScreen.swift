@@ -124,16 +124,15 @@ struct AiKeyContentView: View {
                     .disabled(model.isSaving || model.isRemoving)
                 }
                 AiKeyStepRow(number: 1) {
-                    Text(AiKeyCopy.getKeyStepTitle(model.selectedProvider), role: .titleMedium)
+                    Button(AiKeyCopy.getKeyStepTitle(model.selectedProvider), variant: .filled, fillsWidth: true) {
+                        openKeyPage()
+                    }
+                    .disabled(model.isSaving || model.isRemoving)
                     Text(
                         AiKeyCopy.getKeyStepDetail(model.selectedProvider),
                         role: .bodyMedium,
                         colorRole: .onSurfaceVariant
                     )
-                    Button(AiKeyCopy.getKeyStepTitle(model.selectedProvider), variant: .filled, fillsWidth: true) {
-                        openKeyPage()
-                    }
-                    .disabled(model.isSaving || model.isRemoving)
                 }
                 Divider()
                 AiKeyStepRow(number: 2) {
@@ -150,7 +149,6 @@ struct AiKeyContentView: View {
                 }
                 Divider()
                 AiKeyStepRow(number: 3) {
-                    Text(AiKeyCopy.saveStepTitle, role: .titleMedium)
                     Text(
                         AiKeyCopy.saveStepDetail(model.selectedProvider),
                         role: .bodyMedium,
