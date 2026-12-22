@@ -97,7 +97,7 @@ class TodaySemanticsTest {
         composeRule.onNodeWithContentDescription("Skip Easy run").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Open Fuel").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Open Shop").performScrollTo().performClick()
-        composeRule.onNodeWithText("Review in Train").performScrollTo().performClick()
+        composeRule.onNodeWithText("Review").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Settings").performClick()
         assertEquals(listOf("done $id", "skip $id", "fuel", "shop", "train", "settings"), events)
     }
@@ -106,6 +106,16 @@ class TodaySemanticsTest {
     fun aSavingWorkoutCannotBeSentTwice() {
         show(TodaySamples.hardDay.copy(workout = TodaySamples.hardDay.workout.copy(isSubmitting = true)))
         composeRule.onNodeWithContentDescription("Mark Easy run done").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun screensWithoutAHeroKeepTheTitle() {
+        composeRule.setContent {
+            FuelstrideTheme(reduceMotion = true, reduceTransparency = true) {
+                TodayScreen(state = TodayUiState.Empty, actions = TodayActions())
+            }
+        }
+        composeRule.onNodeWithText("Today").assert(isHeading())
     }
 
     @Test

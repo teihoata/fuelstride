@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -44,6 +47,7 @@ import nz.fuelstride.design.AvatarButton
 import nz.fuelstride.design.EmptyState
 import nz.fuelstride.design.Energy
 import nz.fuelstride.design.ErrorState
+import nz.fuelstride.design.GlassTopBarDefaults
 import nz.fuelstride.design.HeroTopBar
 import nz.fuelstride.design.LocalDarkTheme
 import nz.fuelstride.design.Screen
@@ -103,7 +107,8 @@ private fun TodayRoute(navigation: TodayNavigation) {
 internal fun TodayScreen(state: TodayUiState, actions: TodayActions, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     val overHero = state is TodayUiState.Content || state == TodayUiState.Loading
-    val glass = overHero && scroll.value > 0
+    // Without a hero the bar is the ordinary glass one, so the tab still has its title.
+    val glass = !overHero || scroll.value > 0
     StatusBarIcons(overField = overHero && !glass)
     Screen(
         modifier = modifier,
@@ -190,7 +195,7 @@ private fun TodayEmpty(onRetry: () -> Unit) {
         onAction = onRetry,
         energy = Energy.Stride,
         shape = StateShape.Arc,
-        modifier = Modifier.padding(bottom = chrome.bottom)
+        modifier = Modifier.padding(top = topBarClearance(), bottom = chrome.bottom)
     )
 }
 
@@ -201,7 +206,7 @@ private fun TodayError(state: TodayUiState.Error, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = chrome.bottom),
+            .padding(top = topBarClearance(), bottom = chrome.bottom),
         verticalArrangement = Arrangement.Center
     ) {
         ErrorState(
@@ -217,6 +222,11 @@ private fun TodayError(state: TodayUiState.Error, onRetry: () -> Unit) {
         )
     }
 }
+
+/** The status bar and the top bar under it. */
+@Composable
+private fun topBarClearance(): Dp =
+    WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + GlassTopBarDefaults.collapsedHeight()
 
 /** Test tag for Today's scrolling content. */
 internal const val TODAY_SCROLL_TAG: String = "today-scroll"

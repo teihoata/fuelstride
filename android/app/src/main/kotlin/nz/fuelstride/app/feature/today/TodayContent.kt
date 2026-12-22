@@ -119,7 +119,7 @@ private fun ProposalTicket(content: TodayContent, onReview: () -> Unit) {
         title = first.summary,
         eyebrow = if (count == 1) "Proposal waiting" else "$count proposals waiting",
         energy = Energy.Stride,
-        declineLabel = "Review in Train",
+        declineLabel = "Review",
         onDecline = onReview
     ) {
         if (count > 1) {
