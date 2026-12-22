@@ -97,6 +97,8 @@ struct ShopCoachGallerySection: View {
             GalleryEntry("ReceiptList") { ReceiptListSample() }
             GalleryEntry("ReceiptRow") { ReceiptRowSample() }
             GalleryEntry("TillTotal") { TillTotalSample() }
+            GalleryEntry("FieldHero") { FieldHeroSample() }
+            GalleryEntry("ReceiptSkeleton") { ReceiptSkeleton("Loading receipt", rows: 3) }
             GalleryEntry("Ticket") { TicketSample() }
             GalleryEntry("Bubble") { BubbleSample() }
             GalleryEntry("TabGlyph") { TabGlyphSample() }

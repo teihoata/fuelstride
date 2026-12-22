@@ -28,8 +28,8 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         capture("32-largest-text-fuel", app: app)
 
         tapTab("Shop", app: app)
-        waitFor(app.staticTexts["Estimated total"])
-        waitFor(app.staticTexts["Rolled oats"])
+        waitFor(estimatedTotal(app))
+        waitFor(app.buttons["Mark Rolled oats as bought"])
         capture("33-largest-text-shop", app: app)
 
         tapTab("Coach", app: app)
@@ -114,19 +114,35 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         }
 
         tapTab("Shop", app: app)
-        waitFor(app.staticTexts["Estimated total"])
+        let total = estimatedTotal(app)
+        waitFor(total)
+        XCTAssertTrue(total.label.contains("left, $"), "The total should read its label then amount")
         XCTAssertTrue(app.buttons["Share list"].exists)
         XCTAssertTrue(app.buttons["Copy list"].exists)
-        XCTAssertTrue(app.buttons["Mark Rolled oats as bought"].exists)
-        XCTAssertTrue(
-            app.links["Search for Rolled oats at PAK'nSAVE"].exists
-                || app.buttons["Search for Rolled oats at PAK'nSAVE"].exists
-        )
-        XCTAssertTrue(app.buttons["Already have Rolled oats, add to pantry"].exists)
-
+        let oats = app.buttons["Mark Rolled oats as bought"]
+        XCTAssertTrue(oats.exists)
+        let retailer = app.buttons["PAK'nSAVE"]
+        XCTAssertTrue(retailer.exists)
+        // VoiceOver reads top to bottom: retailer, total, the list, then the actions below it.
+        XCTAssertLessThan(retailer.frame.minY, total.frame.minY)
+        XCTAssertLessThan(total.frame.minY, oats.frame.minY)
+        XCTAssertLessThan(oats.frame.minY, app.buttons["Scan receipt"].frame.minY)
         tapTab("Coach", app: app)
         waitFor(app.staticTexts["For race week, keep the easy runs short."])
         XCTAssertTrue(app.textFields["Message the coach"].firstMatch.exists)
         XCTAssertTrue(app.buttons["Send message"].exists)
+
+        // Last, because an open menu would swallow the next tap.
+        tapTab("Shop", app: app)
+        waitFor(app.buttons["More for Rolled oats"])
+        app.buttons["More for Rolled oats"].tap()
+        waitFor(app.buttons["Search for Rolled oats at PAK'nSAVE"])
+        XCTAssertTrue(app.buttons["Already have Rolled oats, add to pantry"].exists)
+    }
+
+    private func estimatedTotal(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Estimated total"))
+            .firstMatch
     }
 }

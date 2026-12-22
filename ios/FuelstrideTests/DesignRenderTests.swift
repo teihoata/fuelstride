@@ -59,6 +59,8 @@ enum DesignSample: String, CaseIterable, Sendable {
     case receiptList
     case receiptRow
     case tillTotal
+    case fieldHero
+    case receiptSkeleton
     case ticket
     case bubble
     case tabGlyph
@@ -118,6 +120,8 @@ enum DesignSample: String, CaseIterable, Sendable {
         case .receiptList: ReceiptListSample()
         case .receiptRow: ReceiptRowSample()
         case .tillTotal: TillTotalSample()
+        case .fieldHero: FieldHeroSample()
+        case .receiptSkeleton: ReceiptSkeleton("Loading receipt", rows: 3)
         case .ticket: TicketSample()
         case .bubble: BubbleSample()
         case .tabGlyph: TabGlyphSample()

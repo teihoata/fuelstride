@@ -38,6 +38,7 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
     case refresh = "arrow.clockwise"
     case filter = "line.3.horizontal.decrease"
     case edit = "pencil"
+    case more = "ellipsis"
     case camera = "camera"
     case photoLibrary = "photo.on.rectangle"
     case barcode = "barcode.viewfinder"
@@ -122,6 +123,7 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
         .refresh: "Refresh",
         .filter: "Filter",
         .edit: "Edit",
+        .more: "More",
         .camera: "Camera",
         .photoLibrary: "Photos",
         .barcode: "Scan barcode",

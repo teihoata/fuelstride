@@ -118,8 +118,12 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         let app = launchApp()
         tapTab("Shop", app: app)
 
-        waitFor(app.staticTexts["Estimated total"])
-        waitFor(app.staticTexts["Rolled oats"])
+        waitFor(
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "Estimated total"))
+                .firstMatch
+        )
+        waitFor(app.buttons["Mark Rolled oats as bought"])
         waitFor(app.buttons["Pantry"])
         waitFor(app.buttons["Price book"])
         capture("13-shop", app: app)
@@ -132,7 +136,7 @@ final class MainFlowsUITests: FuelstrideUITestCase {
 
         app.buttons["Pantry"].tap()
         waitFor(app.staticTexts["1 item in your pantry"])
-        waitFor(app.staticTexts["Rolled oats"])
+        waitFor(app.buttons["Rolled oats"])
         capture("14-pantry", app: app)
         waitFor(app.buttons["Done"].firstMatch)
         app.buttons["Done"].firstMatch.tap()

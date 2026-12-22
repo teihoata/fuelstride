@@ -19,7 +19,11 @@ final class PadLayoutUITests: FuelstrideUITestCase {
         capture("42-ipad-fuel-portrait", app: app)
 
         tapTab("Shop", app: app)
-        waitFor(app.staticTexts["Estimated total"])
+        waitFor(
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "Estimated total"))
+                .firstMatch
+        )
         capture("43-ipad-shop-portrait", app: app)
 
         tapTab("Coach", app: app)

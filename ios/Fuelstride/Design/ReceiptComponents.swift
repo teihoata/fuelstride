@@ -47,13 +47,48 @@ struct ReceiptLine: Identifiable, Equatable, Sendable {
     let quantity: String
     let price: String
     let isTicked: Bool
+    /// A second, smaller line under the name.
+    let detail: String?
+    /// Replaces the default "name, quantity, price" VoiceOver label.
+    let spokenLabel: String?
+    /// Replaces the default ticked state VoiceOver value.
+    let spokenValue: String?
 
-    init(id: String, name: String, quantity: String, price: String, isTicked: Bool = false) {
+    init(
+        id: String,
+        name: String,
+        quantity: String,
+        price: String,
+        isTicked: Bool = false,
+        detail: String? = nil,
+        spokenLabel: String? = nil,
+        spokenValue: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.quantity = quantity
         self.price = price
         self.isTicked = isTicked
+        self.detail = detail
+        self.spokenLabel = spokenLabel
+        self.spokenValue = spokenValue
+    }
+}
+
+/// Something that can be done with one receipt line, offered in its menu and to VoiceOver.
+struct ReceiptAction: Identifiable {
+    let title: String
+    let symbol: FuelstrideSymbol
+    let role: ButtonRole?
+    let perform: () -> Void
+
+    var id: String { title }
+
+    init(_ title: String, symbol: FuelstrideSymbol, role: ButtonRole? = nil, perform: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.role = role
+        self.perform = perform
     }
 }
 
@@ -93,258 +128,6 @@ struct AisleTab: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// A line of the shopping list as a till receipt row, with a check box and dotted leader.
-struct ReceiptRow: View {
-    private let name: String
-    private let quantity: String
-    private let price: String
-    private let isTicked: Bool
-    private let showsCheckbox: Bool
-    private let onToggle: (() -> Void)?
-
-    @Environment(\.scheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(
-        name: String,
-        quantity: String,
-        price: String,
-        isTicked: Bool = false,
-        showsCheckbox: Bool = true,
-        onToggle: (() -> Void)? = nil
-    ) {
-        self.showsCheckbox = showsCheckbox
-        self.name = name
-        self.quantity = quantity
-        self.price = price
-        self.isTicked = isTicked
-        self.onToggle = onToggle
-    }
-
-    var body: some View {
-        Group {
-            if let onToggle {
-                SwiftUI.Button(action: onToggle) {
-                    rowContent
-                }
-                .buttonStyle(PressedButtonStyle())
-                .accessibilityAddTraits(isTicked ? .isSelected : [])
-            } else {
-                rowContent
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(AccessibilityText.receiptRow(name: name, quantity: quantity, price: price))
-        .accessibilityValue(showsCheckbox ? AccessibilityText.receiptState(ticked: isTicked) : "")
-        .fuelstrideSensoryFeedback(.tap, trigger: isTicked)
-    }
-
-    private var rowContent: some View {
-        ViewThatFits(in: .horizontal) {
-            wideRow
-            compactRow
-        }
-        .padding(.vertical, 4)
-        .frame(minHeight: 44, alignment: .leading)
-    }
-
-    private var wideRow: some View {
-        HStack(alignment: .center, spacing: GeneratedTokens.Spacing.sm) {
-            if showsCheckbox {
-                checkbox
-            }
-            nameView
-                .fixedSize(horizontal: true, vertical: false)
-            DottedLeader()
-                .stroke(style: StrokeStyle(lineWidth: 2, dash: [2, 4]))
-                .foregroundStyle(scheme.paperRule)
-                .frame(height: 2)
-                .frame(minWidth: 16, maxWidth: .infinity)
-            Text(quantity, role: .bodySmall, colorRole: nil, monospacedDigits: true)
-                .foregroundStyle(scheme.paperVariant)
-                .fixedSize()
-            if !price.isEmpty {
-                Text(price, role: .titleSmall, colorRole: nil, monospacedDigits: true)
-                    .foregroundStyle(scheme.paperOnSurface)
-                    .frame(minWidth: 56, alignment: .trailing)
-                    .fixedSize()
-            }
-        }
-    }
-
-    private var compactRow: some View {
-        HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {
-            if showsCheckbox {
-                checkbox
-                    .padding(.top, 2)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                nameView
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
-                    Text(quantity, role: .bodySmall, colorRole: nil, monospacedDigits: true)
-                        .foregroundStyle(scheme.paperVariant)
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
-                    Text(price, role: .titleSmall, colorRole: nil, monospacedDigits: true)
-                        .foregroundStyle(scheme.paperOnSurface)
-                }
-            }
-        }
-    }
-
-    private var nameView: some View {
-        Text(name, role: .titleSmall, colorRole: nil)
-            .foregroundStyle(isTicked ? scheme.paperVariant : scheme.paperOnSurface)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(scheme.paperVariant)
-                    .frame(height: 2)
-                    .scaleEffect(x: reduceMotion ? 1 : (isTicked ? 1 : 0), anchor: .leading)
-                    .opacity(isTicked ? 1 : 0)
-                    .animation(
-                        reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialBouncy),
-                        value: isTicked
-                    )
-            }
-    }
-
-    private var checkbox: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(isTicked ? scheme.paperOnSurface : Color.clear)
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .stroke(scheme.paperOnSurface, lineWidth: 2)
-            if isTicked {
-                Image(systemName: FuelstrideSymbol.check.systemName)
-                    .font(.system(size: 13, weight: .black))
-                    .foregroundStyle(scheme.paperSurface)
-            }
-        }
-        .frame(width: 22, height: 22)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A dotted leader between an item name and its figures.
-private struct DottedLeader: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return path
-    }
-}
-
-/// The shopping list as a till receipt: a paper-toned card with perforated top and bottom edges,
-/// aisle tabs in aisle colours, dotted leaders and tabular figures.
-struct ReceiptList: View {
-    private let headerLeading: String?
-    private let headerTrailing: String?
-    private let sections: [ReceiptSection]
-    private let showsCheckboxes: Bool
-    private let onToggle: ((String) -> Void)?
-
-    @Environment(\.scheme) private var scheme
-
-    init(
-        headerLeading: String? = nil,
-        headerTrailing: String? = nil,
-        sections: [ReceiptSection],
-        showsCheckboxes: Bool = true,
-        onToggle: ((String) -> Void)? = nil
-    ) {
-        self.showsCheckboxes = showsCheckboxes
-        self.headerLeading = headerLeading
-        self.headerTrailing = headerTrailing
-        self.sections = sections
-        self.onToggle = onToggle
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if headerLeading != nil || headerTrailing != nil {
-                header
-                    .padding(.bottom, GeneratedTokens.Spacing.sm)
-            }
-            ForEach(sections) { section in
-                sectionHeading(section)
-                ForEach(section.lines) { line in
-                    ReceiptRow(
-                        name: line.name,
-                        quantity: line.quantity,
-                        price: line.price,
-                        isTicked: line.isTicked,
-                        showsCheckbox: showsCheckboxes,
-                        onToggle: onToggle.map { toggle in { toggle(line.id) } }
-                    )
-                }
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 22)
-        .background(scheme.paperSurface, in: PerforatedPaperShape())
-        .overlay {
-            if !scheme.isDark {
-                PerforatedPaperShape()
-                    .stroke(scheme.paperRule, lineWidth: 1)
-            }
-        }
-        .foregroundStyle(scheme.paperOnSurface)
-        .accessibilityElement(children: .contain)
-        .fuelstrideSensoryFeedback(.success, trigger: allTicked) { oldValue, newValue in
-            !oldValue && newValue
-        }
-    }
-
-    private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack {
-                headerLeadingText
-                Spacer(minLength: GeneratedTokens.Spacing.sm)
-                headerTrailingText
-            }
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                headerLeadingText
-                headerTrailingText
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var headerLeadingText: some View {
-        if let headerLeading {
-            Text(headerLeading, role: .eyebrow, colorRole: nil)
-                .foregroundStyle(scheme.paperOnSurface)
-        }
-    }
-
-    @ViewBuilder
-    private var headerTrailingText: some View {
-        if let headerTrailing {
-            Text(headerTrailing, role: .eyebrow, colorRole: nil)
-                .foregroundStyle(scheme.paperVariant)
-        }
-    }
-
-    @ViewBuilder
-    private func sectionHeading(_ section: ReceiptSection) -> some View {
-        Group {
-            if let aisle = section.aisle {
-                AisleTab(section.title, aisle: aisle)
-            } else {
-                Text(section.title, role: .eyebrow, colorRole: nil)
-                    .foregroundStyle(scheme.paperVariant)
-            }
-        }
-        .padding(.top, GeneratedTokens.Spacing.md)
-        .padding(.bottom, GeneratedTokens.Spacing.xs)
-    }
-
-    private var allTicked: Bool {
-        let lines = sections.flatMap(\.lines)
-        return !lines.isEmpty && lines.allSatisfy(\.isTicked)
     }
 }
 

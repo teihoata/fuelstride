@@ -181,6 +181,7 @@ struct Skeleton: View {
     @Environment(\.scheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.accessibilityOverrides) private var overrides
+    @Environment(\.isOnFieldContent) private var isOnField
     @State private var isPulsing = false
 
     private var reduceMotion: Bool {
@@ -196,7 +197,11 @@ struct Skeleton: View {
 
     var body: some View {
         shape.roundedRectangle
-            .fill(scheme.color(.surfaceContainerHighest))
+            .fill(
+                isOnField
+                    ? Color(argb: GeneratedTokens.Fields.stride.onField).opacity(0.25)
+                    : scheme.color(.surfaceContainerHighest)
+            )
             .frame(width: width, height: height)
             .opacity(isPulsing ? 0.6 : 1)
             .animation(pulseAnimation, value: isPulsing)

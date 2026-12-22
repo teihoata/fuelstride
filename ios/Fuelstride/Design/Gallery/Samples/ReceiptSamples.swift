@@ -79,12 +79,14 @@ struct ReceiptRowSample: View {
     @State private var ticked = true
 
     var body: some View {
-        ReceiptList(sections: [
-            ReceiptSection(id: "produce", title: "Produce", aisle: .produce, lines: [
-                ReceiptLine(id: "kumara", name: "Kūmara", quantity: "1.2 kg", price: "5.40", isTicked: ticked),
-                ReceiptLine(id: "berries", name: "Blueberries", quantity: "2 punnets", price: "9.00")
-            ])
-        ]) { id in
+        ReceiptList(
+            sections: [
+                ReceiptSection(id: "produce", title: "Produce", aisle: .produce, lines: [
+                    ReceiptLine(id: "kumara", name: "Kūmara", quantity: "1.2 kg", price: "5.40", isTicked: ticked),
+                    ReceiptLine(id: "berries", name: "Blueberries", quantity: "2 punnets", price: "9.00")
+                ])
+            ]
+        ) { id in
             if id == "kumara" {
                 ticked.toggle()
             }
@@ -155,5 +157,18 @@ struct BubbleSample: View {
             Bubble("Yes. Saturday keeps two easy days before it. Here's the change:", isStreaming: true)
             Bubble("Short and clear.", isPerson: true, energy: .fuel)
         }
+    }
+}
+
+struct FieldHeroSample: View {
+    var body: some View {
+        Screen(scrolls: false) {
+            FieldHero(.fuel) {
+                Chip("PAK'nSAVE", isSelected: true)
+                TillTotal(cents: 8640, label: Statements.itemsLeft(14))
+            }
+        }
+        .energy(.fuel)
+        .frame(height: 260)
     }
 }
