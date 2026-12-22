@@ -42,6 +42,32 @@ extension APIClient: OnboardingAuthService {
     public func hasSession() async -> Bool {
         await loadSession() != nil
     }
+
+    public func signInOptions() async -> APIResult<SignInOptions> {
+        switch await getSignInMethods() {
+        case .success(let methods):
+            .success(SignInOptions(google: methods.google, emailCode: methods.emailCode))
+        case .failure(let error):
+            .failure(error)
+        case .offline:
+            .offline
+        }
+    }
+
+    public func beginGoogleSignIn(codeChallenge: String) async -> APIResult<GoogleSignInTicket> {
+        switch await startGoogleSignIn(codeChallenge: codeChallenge) {
+        case .success(let start):
+            .success(GoogleSignInTicket(authorizationUrl: start.authorizationUrl, state: start.state))
+        case .failure(let error):
+            .failure(error)
+        case .offline:
+            .offline
+        }
+    }
+
+    public func finishGoogleSignIn(code: String, codeVerifier: String) async -> APIResult<VerifyOtpResponse> {
+        await completeGoogleSignIn(code: code, codeVerifier: codeVerifier)
+    }
 }
 
 extension APIClient: OnboardingAccountService {}

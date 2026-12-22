@@ -228,3 +228,15 @@ private final class FakeBrowser {
         #expect(!model.isAwaitingCode)
     }
 }
+
+@Suite struct GoogleSignInClientTests {
+    /// The live client behind onboarding reads what the server sends.
+    @Test func theClientAnswersForOnboarding() async throws {
+        let transport = StubTransport(json: #"{"google":true,"emailCode":false}"#)
+        let auth: any OnboardingAuthService = APIClient(
+            baseURL: try #require(URL(string: "https://api.example.test")),
+            transport: transport
+        )
+        #expect(await auth.signInOptions().value == SignInOptions(google: true, emailCode: false))
+    }
+}

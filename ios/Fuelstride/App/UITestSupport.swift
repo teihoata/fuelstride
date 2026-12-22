@@ -173,13 +173,13 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return consentResponse(body: body)
         case ("GET", "/v1/me/export"):
             return fixture("export-account.response.json")
+        // Not the contract fixture: it has email off, and the onboarding UI test walks both ways in.
         case ("GET", "/v1/auth/methods"):
             return (200, Data(#"{"google":true,"emailCode":true}"#.utf8))
         case ("POST", "/v1/auth/google/start"):
-            let url = "https://accounts.example.test/auth?state=ui-state"
-            return (200, Data(#"{"authorizationUrl":"\#(url)","state":"ui-state"}"#.utf8))
+            return fixture("start-google-sign-in.response.json")
         case ("POST", "/v1/auth/google/complete"):
-            return fixture("verify-otp.response.json")
+            return fixture("complete-google-sign-in.response.json")
         case ("POST", "/v1/auth/otp/request"):
             return fixture("request-otp.response.json")
         case ("POST", "/v1/auth/otp/verify"):
