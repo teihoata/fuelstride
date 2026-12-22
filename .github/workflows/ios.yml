@@ -76,6 +76,12 @@ jobs:
             /usr/libexec/PlistBuddy -c "Print :$key" Config/Info-Release.plist >/dev/null
           done
 
+      - name: Check UI test fixtures are current
+        run: |
+          set -eu
+          python3 scripts/generate-ui-test-fixtures.py
+          git diff --exit-code -- Fuelstride/App/UITestFixtures.generated.swift
+
       - name: Lint Swift
         run: swiftlint lint --strict --config .swiftlint.yml
 
@@ -88,7 +94,9 @@ jobs:
       - name: Test the app
         run: |
           set -o pipefail
-          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | test("^iPhone"))][0].udid')
+          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '
+            [.devices[][] | select(.name | test("^iPhone")) | select(.name | test("Duo") | not)]
+            | (map(select(.name | test("Pro Max")))[0] // .[0]) | .udid')
           if [ -z "$DEVICE_ID" ] || [ "$DEVICE_ID" = "null" ]; then
             echo "No iPhone simulator is available on this runner." >&2
             exit 1
@@ -111,7 +119,9 @@ jobs:
       - name: Check iPad layout
         run: |
           set -o pipefail
-          IPAD_ID=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | test("^iPad"))][0].udid')
+          IPAD_ID=$(xcrun simctl list devices available --json | jq -r '
+            [.devices[][] | select(.name | test("^iPad"))]
+            | (map(select(.name | test("Pro 13")))[0] // .[0]) | .udid')
           if [ -z "$IPAD_ID" ] || [ "$IPAD_ID" = "null" ]; then
             echo "No iPad simulator is available on this runner." >&2
             exit 1
