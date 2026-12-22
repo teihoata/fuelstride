@@ -57,7 +57,7 @@ internal class SharedPreferencesAppearanceStore(context: Context) : AppearanceSt
     private fun readTheme(): ThemeSettings = ThemeSettings(
         seed = readSeed(),
         appearance = readAppearance(),
-        dynamicColor = preferences.getBoolean(KEY_DYNAMIC_COLOR, true)
+        dynamicColor = preferences.getBoolean(KEY_DYNAMIC_COLOR, false)
     )
 
     private fun readSeed(): GeneratedTokens.Seed {

@@ -20,13 +20,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 /**
  * The screen base: opaque `surface` background, content marked as the glass backdrop, and an
@@ -145,23 +149,41 @@ public fun Text(
     textAlign: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-    tabularNumbers: Boolean = false
+    tabularNumbers: Boolean = false,
+    textDecoration: TextDecoration? = null
 ) {
     val baseStyle = role.style(MaterialTheme.typography)
-    val style = if (tabularNumbers) {
+    val merged = if (tabularNumbers) {
         baseStyle.merge(TextStyle(fontFeatureSettings = TABULAR_FIGURES))
     } else {
         baseStyle
     }
-    M3Text(
-        text = text,
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.colorFor(colorRole),
-        style = style,
-        textAlign = textAlign,
-        maxLines = maxLines,
-        overflow = overflow
-    )
+    val style = if (textDecoration != null) {
+        merged.merge(TextStyle(textDecoration = textDecoration))
+    } else {
+        merged
+    }
+    val shown = if (role == TextRole.Eyebrow) text.uppercase(Locale.ROOT) else text
+    val content: @Composable () -> Unit = {
+        M3Text(
+            text = shown,
+            modifier = modifier,
+            color = MaterialTheme.colorScheme.colorFor(colorRole),
+            style = style,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = overflow
+        )
+    }
+    if (role == TextRole.Hero || role == TextRole.Statement) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, minOf(density.fontScale, MAX_HERO_FONT_SCALE)),
+            content = content
+        )
+    } else {
+        content()
+    }
 }
 
 /** A Material Symbols icon from the shared mapping. */
@@ -207,3 +229,6 @@ public fun Skeleton(
 }
 
 private const val TABULAR_FIGURES: String = "tnum"
+
+/** `hero` and `statement` stop growing at 130% font scale (docs/DESIGN_LANGUAGE.md §4). */
+internal const val MAX_HERO_FONT_SCALE: Float = 1.3f

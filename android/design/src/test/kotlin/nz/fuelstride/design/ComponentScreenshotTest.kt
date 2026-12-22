@@ -135,7 +135,9 @@ class ComponentScreenshotTest {
                     settings = ThemeSettings(
                         appearance = if (dark) Appearance.Dark else Appearance.Light,
                         dynamicColor = false
-                    )
+                    ),
+                    reduceMotion = true,
+                    reduceTransparency = true
                 )
             }
         }

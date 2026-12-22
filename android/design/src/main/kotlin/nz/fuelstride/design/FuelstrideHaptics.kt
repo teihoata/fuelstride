@@ -18,6 +18,11 @@ public class FuelstrideHaptics internal constructor(private val feedback: Haptic
         feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
 
+    /** A light tap for ticking off a grocery item. */
+    public fun tick() {
+        feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
     /** A confirm pulse for completing an action. */
     public fun success() {
         feedback.performHapticFeedback(HapticFeedbackType.Confirm)

@@ -35,12 +35,13 @@ public enum class Appearance {
 
 /**
  * The appearance settings the person chooses in Settings: seed colour, light or dark, and whether
- * Android 12+ dynamic colour follows the wallpaper.
+ * Android 12+ wallpaper colour is switched on. Brand colour is the default; wallpaper colour is
+ * an opt-in that drives only the `primary` family (docs/DESIGN_LANGUAGE.md §1.5).
  */
 public data class ThemeSettings(
     public val seed: GeneratedTokens.Seed = GeneratedTokens.Seed.BRAND,
     public val appearance: Appearance = Appearance.System,
-    public val dynamicColor: Boolean = true
+    public val dynamicColor: Boolean = false
 )
 
 /** Whether the active scheme is dark. */
@@ -167,13 +168,18 @@ public fun FuelstrideTheme(
     val systemDark = isSystemInDarkTheme()
     val darkTheme = resolveDarkTheme(settings.appearance, systemDark)
     val colorScheme = remember(settings, darkTheme, context) {
-        when {
-            settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-                dynamicColorScheme(context, darkTheme)
-
-            darkTheme -> GeneratedTokens.darkSchemes.getValue(settings.seed).toColorScheme()
-
-            else -> GeneratedTokens.lightSchemes.getValue(settings.seed).toColorScheme()
+        val base = if (darkTheme) {
+            GeneratedTokens.darkSchemes.getValue(settings.seed).toColorScheme()
+        } else {
+            GeneratedTokens.lightSchemes.getValue(settings.seed).toColorScheme()
+        }
+        if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            mergeWallpaperPrimary(
+                wallpaper = dynamicColorScheme(context, darkTheme),
+                base = base
+            )
+        } else {
+            base
         }
     }
     CompositionLocalProvider(
@@ -209,9 +215,25 @@ public fun FuelstrideTheme(darkTheme: Boolean, dynamicColor: Boolean, content: @
 private fun dynamicColorScheme(context: Context, dark: Boolean): ColorScheme =
     if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 
+/**
+ * Applies the wallpaper's `primary` family only, keeping the brand's Dusk and Fuel families and
+ * the ink or paper surfaces (docs/DESIGN_LANGUAGE.md §1.5).
+ */
+public fun mergeWallpaperPrimary(wallpaper: ColorScheme, base: ColorScheme): ColorScheme = base.copy(
+    primary = wallpaper.primary,
+    onPrimary = wallpaper.onPrimary,
+    primaryContainer = wallpaper.primaryContainer,
+    onPrimaryContainer = wallpaper.onPrimaryContainer,
+    inversePrimary = wallpaper.inversePrimary,
+    primaryFixed = wallpaper.primaryFixed,
+    primaryFixedDim = wallpaper.primaryFixedDim,
+    onPrimaryFixed = wallpaper.onPrimaryFixed,
+    onPrimaryFixedVariant = wallpaper.onPrimaryFixedVariant
+)
+
 /** Motion tokens from the generated file, with reduced-motion fallbacks. */
 public object FuelstrideMotion {
-    private const val REDUCED_MOTION_MILLIS: Int = 120
+    private const val REDUCED_MOTION_MILLIS: Int = 150
 
     /** Fast spatial motion for small transitions. */
     public fun <T> spatialFast(reduceMotion: Boolean): FiniteAnimationSpec<T> =

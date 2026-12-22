@@ -40,15 +40,14 @@ public enum class ButtonStyle {
 }
 
 private fun defaultButtonRole(style: ButtonStyle): Role = when (style) {
-    ButtonStyle.Filled -> Role.Primary
-    ButtonStyle.Tonal -> Role.PrimaryContainer
+    ButtonStyle.Filled, ButtonStyle.Tonal -> Role.PrimaryContainer
     ButtonStyle.Outlined, ButtonStyle.Text -> Role.Primary
 }
 
 /**
  * A themed Material 3 button. Fully rounded, at least 48dp tall, with a role name for colour.
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 public fun Button(
     text: String,
@@ -61,11 +60,13 @@ public fun Button(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = when (style) {
-        ButtonStyle.Filled, ButtonStyle.Tonal -> colorScheme.colorFor(role)
+        ButtonStyle.Filled -> colorScheme.colorFor(role)
+        ButtonStyle.Tonal -> colorScheme.surfaceContainerHighest
         ButtonStyle.Outlined, ButtonStyle.Text -> androidx.compose.ui.graphics.Color.Transparent
     }
     val contentColor = when (style) {
-        ButtonStyle.Filled, ButtonStyle.Tonal -> colorScheme.colorFor(role.onRole())
+        ButtonStyle.Filled -> colorScheme.colorFor(role.onRole())
+        ButtonStyle.Tonal -> colorScheme.onSurface
         ButtonStyle.Outlined, ButtonStyle.Text -> colorScheme.colorFor(role)
     }
     val colors = ButtonDefaults.buttonColors(
@@ -76,10 +77,12 @@ public fun Button(
     )
     val contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
     val iconRole = when (style) {
-        ButtonStyle.Filled, ButtonStyle.Tonal -> role.onRole()
+        ButtonStyle.Filled -> role.onRole()
+        ButtonStyle.Tonal -> Role.OnSurface
         ButtonStyle.Outlined, ButtonStyle.Text -> role
     }
     val shapedModifier = modifier
+        .pressSquash(enabled = enabled)
         .heightIn(min = 48.dp)
         .semantics { contentDescription = text }
     val label: @Composable RowScope.() -> Unit = {
@@ -146,14 +149,14 @@ public enum class IconButtonVariant {
 
 private fun defaultIconButtonRole(variant: IconButtonVariant): Role = when (variant) {
     IconButtonVariant.Standard -> Role.OnSurfaceVariant
-    IconButtonVariant.Filled -> Role.Primary
-    IconButtonVariant.Tonal -> Role.SecondaryContainer
+    IconButtonVariant.Filled, IconButtonVariant.Tonal -> Role.PrimaryContainer
     IconButtonVariant.Outlined -> Role.OnSurfaceVariant
 }
 
 /**
  * A themed 48dp Material 3 icon button. [contentDescription] is required for TalkBack.
  */
+@Suppress("LongMethod")
 @Composable
 public fun IconButton(
     symbol: ImageVector,
@@ -166,18 +169,23 @@ public fun IconButton(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = when (variant) {
-        IconButtonVariant.Filled, IconButtonVariant.Tonal -> colorScheme.colorFor(role)
+        IconButtonVariant.Filled -> colorScheme.colorFor(role)
+        IconButtonVariant.Tonal -> colorScheme.surfaceContainerHighest
         else -> androidx.compose.ui.graphics.Color.Transparent
     }
     val contentColor = when (variant) {
-        IconButtonVariant.Filled, IconButtonVariant.Tonal -> colorScheme.colorFor(role.onRole())
+        IconButtonVariant.Filled -> colorScheme.colorFor(role.onRole())
+        IconButtonVariant.Tonal -> colorScheme.onSurface
         else -> colorScheme.colorFor(role)
     }
     val iconRole = when (variant) {
-        IconButtonVariant.Filled, IconButtonVariant.Tonal -> role.onRole()
+        IconButtonVariant.Filled -> role.onRole()
+        IconButtonVariant.Tonal -> Role.OnSurface
         IconButtonVariant.Standard, IconButtonVariant.Outlined -> role
     }
-    val iconModifier = modifier.size(48.dp)
+    val iconModifier = modifier
+        .size(48.dp)
+        .pressSquash(enabled = enabled)
     val icon: @Composable () -> Unit = {
         Icon(symbol = symbol, contentDescription = contentDescription, size = 24.dp, tintRole = iconRole)
     }
@@ -238,10 +246,11 @@ public fun Fab(
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = colorScheme.colorFor(role)
     val contentColor = colorScheme.colorFor(role.onRole())
+    val squashed = modifier.pressSquash()
     if (extendedText != null) {
         ExtendedFloatingActionButton(
             onClick = onClick,
-            modifier = modifier.heightIn(min = 56.dp),
+            modifier = squashed.heightIn(min = 56.dp),
             shape = FuelstrideTokens.fullShape,
             containerColor = containerColor,
             contentColor = contentColor,
@@ -251,7 +260,7 @@ public fun Fab(
     } else {
         FloatingActionButton(
             onClick = onClick,
-            modifier = modifier.size(56.dp),
+            modifier = squashed.size(56.dp),
             shape = FuelstrideTokens.fullShape,
             containerColor = containerColor,
             contentColor = contentColor,
@@ -328,6 +337,8 @@ public fun Chip(
     enabled: Boolean = true
 ) {
     val haptics = rememberFuelstrideHaptics()
+    val energy = LocalEnergy.current
+    val colorScheme = MaterialTheme.colorScheme
     val handleClick = {
         if (selected != null) haptics.selection()
         onClick()
@@ -338,25 +349,30 @@ public fun Chip(
                 symbol = it,
                 contentDescription = null,
                 size = 18.dp,
-                tintRole = if (selected == true) Role.OnSecondaryContainer else Role.OnSurfaceVariant
+                tintRole = if (selected == true) energy.onContainerRole() else Role.OnSurfaceVariant
             )
         }
     }
+    val chipModifier = modifier.pressSquash(enabled = enabled)
     if (selected != null) {
         FilterChip(
             selected = selected,
             onClick = handleClick,
-            modifier = modifier.heightIn(min = 48.dp),
+            modifier = chipModifier.heightIn(min = 48.dp),
             enabled = enabled,
             label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
             leadingIcon = leadingIcon,
             shape = FuelstrideTokens.fullShape,
-            colors = FilterChipDefaults.filterChipColors()
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = colorScheme.energyContainer(energy),
+                selectedLabelColor = colorScheme.energyOnContainer(energy),
+                selectedLeadingIconColor = colorScheme.energyOnContainer(energy)
+            )
         )
     } else {
         AssistChip(
             onClick = handleClick,
-            modifier = modifier.heightIn(min = 48.dp),
+            modifier = chipModifier.heightIn(min = 48.dp),
             enabled = enabled,
             label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
             leadingIcon = leadingIcon,

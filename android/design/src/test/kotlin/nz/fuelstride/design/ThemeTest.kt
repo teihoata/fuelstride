@@ -64,7 +64,7 @@ class ThemeTest {
         val settings = ThemeSettings()
         assertEquals(GeneratedTokens.Seed.BRAND, settings.seed)
         assertEquals(Appearance.System, settings.appearance)
-        assertTrue(settings.dynamicColor)
+        assertFalse(settings.dynamicColor)
     }
 
     @Test
@@ -131,15 +131,75 @@ class ThemeTest {
     }
 
     @Test
-    fun hapticsUseSelectionSuccessAndWarningFeedback() {
+    fun hapticsUseSelectionTickSuccessAndWarningFeedback() {
         val recorder = RecordingHapticFeedback()
         val haptics = FuelstrideHaptics(recorder)
         haptics.selection()
+        haptics.tick()
         haptics.success()
         haptics.warning()
         assertEquals(
-            listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.Confirm, HapticFeedbackType.Reject),
+            listOf(
+                HapticFeedbackType.SegmentTick,
+                HapticFeedbackType.TextHandleMove,
+                HapticFeedbackType.Confirm,
+                HapticFeedbackType.Reject
+            ),
             recorder.types
+        )
+    }
+
+    @Test
+    fun wallpaperDrivesOnlyThePrimaryFamily() {
+        val baseLight = GeneratedTokens.lightSchemes.getValue(GeneratedTokens.Seed.BRAND).toColorScheme()
+        val wallpaperLight = GeneratedTokens.lightSchemes.getValue(GeneratedTokens.Seed.OCEAN).toColorScheme()
+        val mergedLight = mergeWallpaperPrimary(wallpaperLight, baseLight)
+        assertEquals(wallpaperLight.primary, mergedLight.primary)
+        assertEquals(wallpaperLight.onPrimary, mergedLight.onPrimary)
+        assertEquals(wallpaperLight.primaryContainer, mergedLight.primaryContainer)
+        assertEquals(wallpaperLight.onPrimaryContainer, mergedLight.onPrimaryContainer)
+        assertEquals(baseLight.secondary, mergedLight.secondary)
+        assertEquals(baseLight.secondaryContainer, mergedLight.secondaryContainer)
+        assertEquals(baseLight.tertiary, mergedLight.tertiary)
+        assertEquals(baseLight.tertiaryContainer, mergedLight.tertiaryContainer)
+        assertEquals(baseLight.surface, mergedLight.surface)
+
+        val baseDark = GeneratedTokens.darkSchemes.getValue(GeneratedTokens.Seed.BRAND).toColorScheme()
+        val wallpaperDark = GeneratedTokens.darkSchemes.getValue(GeneratedTokens.Seed.ROSE).toColorScheme()
+        val mergedDark = mergeWallpaperPrimary(wallpaperDark, baseDark)
+        assertEquals(wallpaperDark.primaryContainer, mergedDark.primaryContainer)
+        assertEquals(baseDark.secondaryContainer, mergedDark.secondaryContainer)
+        assertEquals(baseDark.tertiaryContainer, mergedDark.tertiaryContainer)
+        assertEquals(baseDark.surfaceContainerHighest, mergedDark.surfaceContainerHighest)
+    }
+
+    @Test
+    fun motionBouncyAndReducedCrossFadeRespectReduceMotion() {
+        val bouncy = FuelstrideMotionDefaults.bouncy<Float>(reduceMotion = false)
+        assertTrue(bouncy is SpringSpec<Float>)
+        assertEquals(GeneratedTokens.Motion.spatialBouncy.dampingRatio, (bouncy as SpringSpec<Float>).dampingRatio)
+        assertEquals(GeneratedTokens.Motion.spatialBouncy.stiffness, bouncy.stiffness)
+        val reduced = FuelstrideMotion.spatialDefault<Float>(reduceMotion = true)
+        assertTrue(reduced is TweenSpec<Float>)
+        assertEquals(150, (reduced as TweenSpec<Float>).durationMillis)
+    }
+
+    @Test
+    fun runtimeFieldShaderOnlyOnAndroid13WithoutReduceMotionOrPowerSaving() {
+        assertTrue(shouldUseRuntimeFieldShader(33, reduceMotion = false, powerSaving = false, inspection = false))
+        assertTrue(shouldUseRuntimeFieldShader(36, reduceMotion = false, powerSaving = false, inspection = false))
+        assertFalse(shouldUseRuntimeFieldShader(32, reduceMotion = false, powerSaving = false, inspection = false))
+        assertFalse(shouldUseRuntimeFieldShader(36, reduceMotion = true, powerSaving = false, inspection = false))
+        assertFalse(shouldUseRuntimeFieldShader(36, reduceMotion = false, powerSaving = true, inspection = false))
+        assertFalse(shouldUseRuntimeFieldShader(36, reduceMotion = false, powerSaving = false, inspection = true))
+        assertFalse(
+            shouldUseRuntimeFieldShader(
+                36,
+                reduceMotion = false,
+                powerSaving = false,
+                inspection = false,
+                resumed = false
+            )
         )
     }
 
@@ -175,6 +235,7 @@ class ThemeTest {
             Role.Scrim -> scheme.scrim
             Role.InverseSurface -> scheme.inverseSurface
             Role.InverseOnSurface -> scheme.inverseOnSurface
+            Role.OnField -> GeneratedTokens.Fields.stride.onField
         }
         return Color(argb)
     }

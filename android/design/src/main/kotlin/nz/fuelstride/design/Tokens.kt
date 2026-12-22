@@ -1,4 +1,5 @@
 @file:Suppress("MagicNumber")
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 
 package nz.fuelstride.design
 
@@ -8,7 +9,10 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +48,8 @@ public enum class Role {
     OutlineVariant,
     Scrim,
     InverseSurface,
-    InverseOnSurface
+    InverseOnSurface,
+    OnField
 }
 
 /** Resolves a [Role] against a Material 3 [ColorScheme]. */
@@ -79,6 +84,7 @@ public fun ColorScheme.colorFor(role: Role): Color = when (role) {
     Role.Scrim -> scrim
     Role.InverseSurface -> inverseSurface
     Role.InverseOnSurface -> inverseOnSurface
+    Role.OnField -> colorFromArgb(GeneratedTokens.Fields.stride.onField)
 }
 
 /** The content role that pairs with a container role. */
@@ -102,6 +108,7 @@ public fun Role.onRole(): Role = when (this) {
     Role.OnErrorContainer -> Role.ErrorContainer
     Role.InverseSurface -> Role.InverseOnSurface
     Role.InverseOnSurface -> Role.InverseSurface
+    Role.OnField -> Role.OnField
     else -> Role.OnSurface
 }
 
@@ -121,7 +128,11 @@ public enum class TextRole {
     BodySmall,
     LabelLarge,
     LabelMedium,
-    LabelSmall
+    LabelSmall,
+    Hero,
+    HeroSmall,
+    Statement,
+    Eyebrow
 }
 
 /** Resolves a [TextRole] against the generated type scale. */
@@ -142,6 +153,10 @@ public fun TextRole.style(typography: Typography): TextStyle = when (this) {
     TextRole.LabelLarge -> typography.labelLarge
     TextRole.LabelMedium -> typography.labelMedium
     TextRole.LabelSmall -> typography.labelSmall
+    TextRole.Hero -> GeneratedTokens.TypeScale.hero.toTextStyle()
+    TextRole.HeroSmall -> GeneratedTokens.TypeScale.heroSmall.toTextStyle()
+    TextRole.Statement -> GeneratedTokens.TypeScale.statement.toTextStyle()
+    TextRole.Eyebrow -> GeneratedTokens.TypeScale.eyebrow.toTextStyle()
 }
 
 /** The 4-point spacing scale from docs/DESIGN_LANGUAGE.md §5, in dp. */
@@ -167,7 +182,34 @@ public fun generatedShapes(): Shapes = Shapes(
     extraLarge = RoundedCornerShape(GeneratedTokens.Shape.lg.dp)
 )
 
-/** Builds a Material 3 [Typography] from the generated type tokens. System sans only. */
+/**
+ * Roboto Flex, bundled in the design module under the Open Font Licence (see
+ * `assets/licenses/roboto-flex-OFL.txt`), with the weight and width axes set per style
+ * (docs/DESIGN_LANGUAGE.md §4). The expanded width is Roboto Flex's `wdth` 151, the maximum.
+ */
+public object FuelstrideFonts {
+    private const val NORMAL_WIDTH: Float = 100f
+    private const val EXPANDED_WIDTH: Float = 151f
+    private val WEIGHTS: List<Int> = listOf(400, 500, 600, 700, 800)
+
+    private fun font(weight: Int, expanded: Boolean): Font = Font(
+        resId = R.font.roboto_flex,
+        weight = FontWeight(weight),
+        style = FontStyle.Normal,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(weight),
+            FontVariation.width(if (expanded) EXPANDED_WIDTH else NORMAL_WIDTH)
+        )
+    )
+
+    /** Roboto Flex at its normal width, the body and heading family. */
+    public val normal: FontFamily = FontFamily(WEIGHTS.map { font(it, expanded = false) })
+
+    /** Roboto Flex at its expanded width, for `hero`, `heroSmall` and `statement`. */
+    public val expanded: FontFamily = FontFamily(WEIGHTS.map { font(it, expanded = true) })
+}
+
+/** Builds a Material 3 [Typography] from the generated type tokens in Roboto Flex. */
 public fun generatedTypography(): Typography = Typography(
     displayLarge = GeneratedTokens.TypeScale.displayLarge.toTextStyle(),
     displayMedium = GeneratedTokens.TypeScale.displayMedium.toTextStyle(),
@@ -186,8 +228,9 @@ public fun generatedTypography(): Typography = Typography(
     labelSmall = GeneratedTokens.TypeScale.labelSmall.toTextStyle()
 )
 
-private fun GeneratedTokens.TypeStyleToken.toTextStyle(): TextStyle = TextStyle(
-    fontFamily = FontFamily.Default,
+/** Converts a generated type token into a Compose [TextStyle] with the Roboto Flex axes set. */
+public fun GeneratedTokens.TypeStyleToken.toTextStyle(): TextStyle = TextStyle(
+    fontFamily = if (width == GeneratedTokens.TextWidth.EXPANDED) FuelstrideFonts.expanded else FuelstrideFonts.normal,
     fontWeight = FontWeight(weight),
     fontSize = size.sp,
     lineHeight = lineHeight.sp,

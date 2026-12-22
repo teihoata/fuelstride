@@ -1,5 +1,6 @@
 package nz.fuelstride.design
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +29,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -187,7 +192,9 @@ public fun Ring(
 }
 
 /**
- * A line trend chart drawn with Compose Canvas. The full series is exposed as a TalkBack summary.
+ * A line trend chart drawn with Compose Canvas (docs/DESIGN_LANGUAGE.md §8): 4 dp strokes, a
+ * gradient fill fading to the surface, the latest point as a glowing dot and the y-range as two
+ * `eyebrow` labels. The full series is exposed as a TalkBack summary.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -200,7 +207,7 @@ public fun TrendChart(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val lineColor = colorScheme.colorFor(role)
-    val gridColor = colorScheme.outlineVariant
+    val surface = colorScheme.surface
     val minValue = values.minOrNull()
     val maxValue = values.maxOrNull()
     val summary = if (values.isEmpty()) {
@@ -209,99 +216,115 @@ public fun TrendChart(
         "$label chart. ${values.size} points. Low ${valueFormatter(minValue ?: 0f)}, " +
             "high ${valueFormatter(maxValue ?: 0f)}, latest ${valueFormatter(values.last())}."
     }
+    val reduceMotion = LocalReduceMotion.current
+    val progress = rememberArriveProgress(reduceMotion = reduceMotion)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = summary }
     ) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(140.dp)
+                .height(150.dp)
         ) {
-            val inset = 6.dp.toPx()
-            val chartWidth = size.width - inset * 2f
-            val chartHeight = size.height - inset * 2f
-            if (chartWidth <= 0f || chartHeight <= 0f) return@Canvas
-            listOf(0f, 0.5f, 1f).forEach { fraction ->
-                val y = inset + chartHeight * fraction
-                drawLine(
-                    color = gridColor,
-                    start = Offset(inset, y),
-                    end = Offset(size.width - inset, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-            if (values.isEmpty()) return@Canvas
-            val low = minValue ?: 0f
-            val high = maxValue ?: 0f
-            val range = high - low
-            fun pointAt(index: Int): Offset {
-                val x = if (values.size == 1) {
-                    size.width / 2f
-                } else {
-                    inset + chartWidth * index / (values.size - 1).toFloat()
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val inset = 8.dp.toPx()
+                val chartWidth = size.width - inset * 2f
+                val chartHeight = size.height - inset * 2f
+                if (chartWidth <= 0f || chartHeight <= 0f || values.isEmpty()) return@Canvas
+                val low = minValue ?: 0f
+                val high = maxValue ?: 0f
+                val range = high - low
+                fun pointAt(index: Int): Offset {
+                    val x = if (values.size == 1) {
+                        size.width / 2f
+                    } else {
+                        inset + chartWidth * index / (values.size - 1).toFloat()
+                    }
+                    val normalised = if (range == 0f) 0.5f else (values[index] - low) / range
+                    val y = inset + chartHeight * (1f - normalised)
+                    return Offset(x, y)
                 }
-                val normalised = if (range == 0f) 0.5f else (values[index] - low) / range
-                val y = inset + chartHeight * (1f - normalised)
-                return Offset(x, y)
+                val linePath = Path()
+                val fillPath = Path()
+                val first = pointAt(0)
+                linePath.moveTo(first.x, first.y)
+                fillPath.moveTo(first.x, size.height - inset)
+                fillPath.lineTo(first.x, first.y)
+                for (index in 1 until values.size) {
+                    val point = pointAt(index)
+                    linePath.lineTo(point.x, point.y)
+                    fillPath.lineTo(point.x, point.y)
+                }
+                val last = pointAt(values.size - 1)
+                fillPath.lineTo(last.x, size.height - inset)
+                fillPath.close()
+                clipRect(right = size.width * progress.coerceIn(0f, 1f)) {
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(lineColor.copy(alpha = 0.38f), surface),
+                            startY = inset,
+                            endY = size.height - inset
+                        )
+                    )
+                    drawPath(
+                        path = linePath,
+                        color = lineColor,
+                        style = Stroke(
+                            width = 4.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                    )
+                    drawCircle(
+                        color = lineColor.copy(alpha = 0.22f),
+                        radius = 18.dp.toPx(),
+                        center = last
+                    )
+                    drawCircle(
+                        color = lineColor.copy(alpha = 0.35f),
+                        radius = 11.dp.toPx(),
+                        center = last
+                    )
+                    drawCircle(
+                        color = lineColor,
+                        radius = 6.dp.toPx(),
+                        center = last
+                    )
+                    drawCircle(
+                        color = surface,
+                        radius = 2.dp.toPx(),
+                        center = last
+                    )
+                }
             }
-            val linePath = Path()
-            val fillPath = Path()
-            val first = pointAt(0)
-            linePath.moveTo(first.x, first.y)
-            fillPath.moveTo(first.x, size.height - inset)
-            fillPath.lineTo(first.x, first.y)
-            for (index in 1 until values.size) {
-                val point = pointAt(index)
-                linePath.lineTo(point.x, point.y)
-                fillPath.lineTo(point.x, point.y)
-            }
-            val last = pointAt(values.size - 1)
-            fillPath.lineTo(last.x, size.height - inset)
-            fillPath.close()
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(lineColor.copy(alpha = 0.22f), Color.Transparent),
-                    startY = inset,
-                    endY = size.height - inset
-                )
-            )
-            drawPath(
-                path = linePath,
-                color = lineColor,
-                style = Stroke(
-                    width = 2.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-            drawCircle(
-                color = lineColor,
-                radius = 3.5.dp.toPx(),
-                center = last
-            )
-        }
-        if (values.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Low ${valueFormatter(minValue ?: 0f)}",
-                    role = TextRole.LabelSmall,
-                    colorRole = Role.OnSurfaceVariant,
-                    tabularNumbers = true
-                )
-                Text(
-                    text = "High ${valueFormatter(maxValue ?: 0f)}",
-                    role = TextRole.LabelSmall,
-                    colorRole = Role.OnSurfaceVariant,
-                    tabularNumbers = true
-                )
+            if (values.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 4.dp)
+                ) {
+                    Text(
+                        text = valueFormatter(maxValue ?: 0f),
+                        role = TextRole.Eyebrow,
+                        colorRole = Role.OnSurfaceVariant,
+                        tabularNumbers = true
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = 4.dp)
+                ) {
+                    Text(
+                        text = valueFormatter(minValue ?: 0f),
+                        role = TextRole.Eyebrow,
+                        colorRole = Role.OnSurfaceVariant,
+                        tabularNumbers = true
+                    )
+                }
             }
         }
     }
@@ -345,9 +368,9 @@ public fun ZoneBar(zoneSeconds: List<Float>, modifier: Modifier = Modifier, labe
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(16.dp)
+                    .height(20.dp)
                     .clip(FuelstrideTokens.fullShape),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 zones.forEachIndexed { index, seconds ->
                     if (seconds > 0f) {
@@ -365,7 +388,7 @@ public fun ZoneBar(zoneSeconds: List<Float>, modifier: Modifier = Modifier, labe
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(16.dp)
+                    .height(20.dp)
                     .background(
                         MaterialTheme.colorScheme.surfaceContainerHighest,
                         FuelstrideTokens.fullShape
@@ -437,9 +460,9 @@ public fun MacroBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(16.dp)
+                    .height(20.dp)
                     .clip(FuelstrideTokens.fullShape),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 segments.forEach { (_, grams, color) ->
                     if (grams > 0f) {
@@ -501,11 +524,14 @@ public data class WeekDay(
     public val dayLabel: String,
     public val dateLabel: String,
     public val hasWorkout: Boolean = false,
-    public val isComplete: Boolean = false
+    public val isComplete: Boolean = false,
+    public val energy: Energy? = null
 )
 
 /**
- * A seven-day selector strip with workout markers. Each day is a selectable tab for TalkBack.
+ * A seven-day selector strip (docs/DESIGN_LANGUAGE.md §8): the selected day sits on a scallop in
+ * the screen's energy colour and days with something planned carry a dot in that thing's energy.
+ * Each day is a selectable tab for TalkBack.
  */
 @Suppress("LongMethod")
 @Composable
@@ -514,16 +540,19 @@ public fun WeekStrip(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Week"
+    label: String = "Week",
+    energy: Energy = LocalEnergy.current
 ) {
     val haptics = rememberFuelstrideHaptics()
     val colorScheme = MaterialTheme.colorScheme
+    val reduceMotion = LocalReduceMotion.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .selectableGroup()
             .semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.Top
     ) {
         days.forEachIndexed { index, day ->
             val selected = index == selectedIndex
@@ -540,12 +569,29 @@ public fun WeekStrip(
                     append(status)
                 }
             }
-            val background = if (selected) colorScheme.primaryContainer else Color.Transparent
+            val scallopScale by animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = if (reduceMotion) {
+                    reducedMotionTween()
+                } else {
+                    motionSpec(
+                        GeneratedTokens.Motion.spatialBouncy
+                    )
+                },
+                label = "weekScallop"
+            )
+            val dotEnergy = day.energy ?: Energy.Stride
+            val dotColor = if (day.isComplete) {
+                colorScheme.energyAccent(dotEnergy)
+            } else if (day.hasWorkout) {
+                colorScheme.energyAccent(dotEnergy)
+            } else {
+                Color.Transparent
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(FuelstrideTokens.fieldShape)
-                    .background(background)
+                    .pressSquash()
                     .selectable(
                         selected = selected,
                         role = SemanticsRole.Tab,
@@ -555,34 +601,44 @@ public fun WeekStrip(
                         }
                     )
                     .semantics { contentDescription = description }
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = day.dayLabel,
                     role = TextRole.LabelSmall,
-                    colorRole = if (selected) Role.OnPrimaryContainer else Role.OnSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = day.dateLabel,
-                    role = TextRole.TitleSmall,
-                    colorRole = if (selected) Role.OnPrimaryContainer else Role.OnSurface,
-                    tabularNumbers = true,
+                    colorRole = Role.OnSurface,
                     textAlign = TextAlign.Center
                 )
                 Box(
                     modifier = Modifier
                         .padding(top = 4.dp)
-                        .size(6.dp)
-                        .background(
-                            color = when {
-                                day.isComplete -> colorScheme.primary
-                                day.hasWorkout -> colorScheme.outline
-                                else -> Color.Transparent
-                            },
-                            shape = CircleShape
-                        )
+                        .size(44.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scallopScale
+                                scaleY = scallopScale
+                                alpha = scallopScale
+                            }
+                            .background(colorScheme.energyContainer(energy), FuelstrideShapes.scallop)
+                    )
+                    Text(
+                        text = day.dateLabel,
+                        role = TextRole.TitleSmall,
+                        colorRole = if (selected) energy.onContainerRole() else Role.OnSurface,
+                        tabularNumbers = true,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .size(7.dp)
+                        .background(dotColor, CircleShape)
                 )
             }
         }

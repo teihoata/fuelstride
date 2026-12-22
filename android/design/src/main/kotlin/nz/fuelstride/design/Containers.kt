@@ -1,5 +1,9 @@
+@file:Suppress("TooManyFunctions")
+
 package nz.fuelstride.design
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +26,13 @@ import androidx.compose.material3.Surface as M3Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role as SemanticsRole
@@ -45,8 +55,34 @@ public fun Card(
 ) {
     Surface(
         tonalLevel = tonalLevel,
-        modifier = modifier,
+        modifier = if (onClick != null) modifier.pressSquash() else modifier,
         shape = FuelstrideTokens.cardShape,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(LocalSpacing.current.cardPadding),
+            content = content
+        )
+    }
+}
+
+/**
+ * A hero card with the asymmetric corners of docs/DESIGN_LANGUAGE.md §3: `xl` on the
+ * top-leading and bottom-trailing corners, `lg` on the other two. At most one per screen.
+ */
+@Composable
+public fun HeroCard(
+    modifier: Modifier = Modifier,
+    tonalLevel: SurfaceLevel = SurfaceLevel.Low,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        tonalLevel = tonalLevel,
+        modifier = if (onClick != null) modifier.pressSquash() else modifier,
+        shape = FuelstrideShapes.heroCard,
         onClick = onClick
     ) {
         Column(
@@ -94,11 +130,13 @@ public fun ListRow(
     enabled: Boolean = true
 ) {
     val rowModifier = if (onClick != null) {
-        modifier.clickable(
-            enabled = enabled,
-            role = SemanticsRole.Button,
-            onClick = onClick
-        )
+        modifier
+            .pressSquash(enabled = enabled)
+            .clickable(
+                enabled = enabled,
+                role = SemanticsRole.Button,
+                onClick = onClick
+            )
     } else {
         modifier.semantics(mergeDescendants = true) {}
     }
@@ -337,19 +375,28 @@ public fun Toast(
     }
 }
 
+/** The large energy shape an empty or error state shows (docs/DESIGN_LANGUAGE.md §8). */
+public enum class StateShape {
+    Scallop,
+    Arc,
+    Chevron
+}
+
 /**
- * The shared empty state: a symbol, a title, an optional explanation and an optional action.
+ * The shared empty state: a [Statement], one large shape in the screen's energy and one action.
  */
+@Suppress("LongParameterList", "UNUSED_PARAMETER")
 @Composable
 public fun EmptyState(
     title: String,
     modifier: Modifier = Modifier,
     message: String? = null,
-    symbol: ImageVector = FuelstrideSymbols.Inbox,
+    symbol: ImageVector? = null,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    energy: Energy = LocalEnergy.current,
+    shape: StateShape = StateShape.Scallop
 ) {
-    val colorScheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -357,32 +404,19 @@ public fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .background(colorScheme.surfaceContainerHigh, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                symbol = symbol,
-                contentDescription = null,
-                size = 32.dp,
-                tintRole = Role.Primary
-            )
-        }
-        Text(
+        StateIllustration(shape = shape, energy = energy)
+        Statement(
             text = title,
             modifier = Modifier
-                .padding(top = 16.dp)
+                .padding(top = 24.dp)
                 .semantics { heading() },
-            role = TextRole.TitleLarge,
             colorRole = Role.OnSurface,
             textAlign = TextAlign.Center
         )
         if (message != null) {
             Text(
                 text = message,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 12.dp),
                 role = TextRole.BodyMedium,
                 colorRole = Role.OnSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -392,24 +426,28 @@ public fun EmptyState(
             Button(
                 text = actionLabel,
                 onClick = onAction,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 24.dp),
+                role = energy.containerRole()
             )
         }
     }
 }
 
 /**
- * The shared error state with a retry action.
+ * The shared error state with a retry action: a [Statement], one large shape in the screen's
+ * energy and one action.
  */
+@Suppress("LongParameterList")
 @Composable
 public fun ErrorState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
     retryLabel: String = "Try again",
-    onRetry: (() -> Unit)? = null
+    onRetry: (() -> Unit)? = null,
+    energy: Energy = LocalEnergy.current,
+    shape: StateShape = StateShape.Arc
 ) {
-    val colorScheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -418,31 +456,18 @@ public fun ErrorState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .background(colorScheme.errorContainer, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                symbol = FuelstrideSymbols.Error,
-                contentDescription = null,
-                size = 32.dp,
-                tintRole = Role.OnErrorContainer
-            )
-        }
-        Text(
+        StateIllustration(shape = shape, energy = energy)
+        Statement(
             text = title,
             modifier = Modifier
-                .padding(top = 16.dp)
+                .padding(top = 24.dp)
                 .semantics { heading() },
-            role = TextRole.TitleLarge,
             colorRole = Role.OnSurface,
             textAlign = TextAlign.Center
         )
         Text(
             text = message,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 12.dp),
             role = TextRole.BodyMedium,
             colorRole = Role.OnSurfaceVariant,
             textAlign = TextAlign.Center
@@ -451,9 +476,70 @@ public fun ErrorState(
             Button(
                 text = retryLabel,
                 onClick = onRetry,
-                modifier = Modifier.padding(top = 16.dp),
-                style = ButtonStyle.Tonal
+                modifier = Modifier.padding(top = 24.dp),
+                style = ButtonStyle.Filled,
+                role = energy.containerRole()
             )
         }
+    }
+}
+
+@Composable
+private fun StateIllustration(shape: StateShape, energy: Energy) {
+    val colorScheme = MaterialTheme.colorScheme
+    val container = colorScheme.energyContainer(energy)
+    val accent = colorScheme.energyAccent(energy)
+    when (shape) {
+        StateShape.Scallop -> Box(
+            modifier = Modifier.size(128.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(container, FuelstrideShapes.scallop)
+            )
+            Box(
+                modifier = Modifier
+                    .size(78.dp)
+                    .background(colorScheme.surface, FuelstrideShapes.scallop)
+            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(container, FuelstrideShapes.scallop)
+            )
+        }
+
+        StateShape.Arc -> Canvas(modifier = Modifier.size(128.dp)) {
+            val stroke = 18.dp.toPx()
+            val inset = stroke / 2f + 2.dp.toPx()
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            drawArc(
+                color = container.copy(alpha = 0.35f),
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = accent,
+                startAngle = 135f,
+                sweepAngle = 190f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+        }
+
+        StateShape.Chevron -> Image(
+            imageVector = GeneratedGlyphs.AppMarkFilled,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(accent),
+            modifier = Modifier.size(112.dp)
+        )
     }
 }

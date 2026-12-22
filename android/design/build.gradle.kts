@@ -61,6 +61,7 @@ dependencies {
     api(libs.compose.material3)
     api(libs.compose.material.icons.core)
     api(libs.haze)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
