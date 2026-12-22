@@ -123,6 +123,7 @@ jobs:
           DEVICE_ID=$(bash ../.github/workflows/ios-sim.sh create Unit iPhone)
           echo "Testing unit tests on simulator $DEVICE_ID"
           bash ../.github/workflows/ios-sim.sh clear build/ios-screens
+          echo "cleared=true" >> "$GITHUB_OUTPUT"
           bash ../.github/workflows/ios-sim.sh test "$DEVICE_ID" xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme FuelstrideUnit \
@@ -138,7 +139,7 @@ jobs:
         run: bash ../.github/workflows/ios-sim.sh delete Unit
 
       - name: Upload rendered screens
-        if: always() && steps.unit.outcome != 'skipped'
+        if: always() && steps.unit.outputs.cleared == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ios-screens
