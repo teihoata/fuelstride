@@ -235,7 +235,7 @@ or changed:
 | `PlateRing` | Macro split as a thick three-part ring ("the plate") with kilojoules as a `HeroNumber` in the middle. Replaces `MacroBar` as the main macro display; `MacroBar` remains for compact rows. |
 | `RecipeCover` | Generated cover art for a recipe: one of three layouts (stacked arcs, overlapping circles, diagonal bands) chosen by a hash of the recipe id, coloured from the aisle colours of its three heaviest ingredients. Same recipe, same art, on both platforms. Never a stock photo or a grey box. |
 | `ReceiptList`, `ReceiptRow`, `TillTotal` | The shopping list as a till receipt: a paper-toned card with a perforated top and bottom edge, aisle tabs in aisle colours, item names left, quantities and prices right in tabular figures, a dotted leader between; `TillTotal` is the running total in `heroSmall` that counts when it changes. |
-| `Ticket` | A proposal from the coach or a generator: a card with a perforated tear line, a summary above it and the actions below. Accept is the only filled button on it. |
+| `Ticket` | A proposal from the coach or a generator: a card with a perforated tear line, a summary above it and the actions below. Accept is the only filled button on it, in Dusk. A ticket that only opens the proposal (Today, Train) has one tonal button, "Review"; "Not now" is tonal too. |
 | `Bubble` | Chat bubbles: the person's on their energy field colour with `onField` text, the coach's on `surfaceContainerHigh`. A streaming reply shows a soft shimmer along its last line. |
 | `RollingNumber` | A number whose digits roll to a new value. |
 | `WeekStrip` (changed) | The selected day sits on a scallop in the screen's energy colour; days with something planned carry a dot in that thing's energy. |
