@@ -5,6 +5,7 @@ import SwiftUI
 /// Completed workout detail: duration, distance, heart rate, power and zone bar.
 struct WorkoutDetailView: View {
     @State private var model: WorkoutDetailViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(workoutId: String, service: (any TrainServicing)?) {
         if let service {
@@ -22,18 +23,14 @@ struct WorkoutDetailView: View {
         Group {
             switch model.state {
             case .loading:
-                Screen {
-                    Text("Loading workout", role: .titleLarge)
-                        .accessibilityAddTraits(.isHeader)
-                    Skeleton(height: 28, shape: .sm, label: "Loading workout title")
-                    Skeleton(height: 120, shape: .md, label: "Loading workout metrics")
-                }
+                WorkoutLoadingView(label: "Loading workout")
             case .empty:
                 Screen {
                     EmptyState(
                         title: "Workout not found",
                         message: "This workout is no longer available.",
-                        systemImage: .workout
+                        systemImage: .workout,
+                        shape: .chevron
                     )
                 }
             case .error(let error):
@@ -52,40 +49,61 @@ struct WorkoutDetailView: View {
             }
         }
         .navigationTitle("Workout")
+        .modifier(HeroNavigationBar(isHero: hasHero))
+        .energy(.stride)
         .task {
             await model.loadIfNeeded()
         }
     }
 
+    private var hasHero: Bool {
+        switch model.state {
+        case .loading, .content: true
+        case .empty, .error: false
+        }
+    }
+
     private func contentView(_ content: WorkoutDetailContent) -> some View {
-        Screen {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                Text(content.subtitle, role: .labelLarge, colorRole: .onSurfaceVariant, monospacedDigits: true)
-                Text(content.title, role: .headlineSmall)
-                    .accessibilityAddTraits(.isHeader)
-                Text(content.sourceAttribution, role: .labelMedium, colorRole: .onSurfaceVariant)
-            }
-            metricsGrid(content)
+        let number = WorkoutHero.make(distanceM: content.distanceM, durationS: content.durationS)
+        return HeroScreen(.stride) {
+            Text(content.subtitle, role: .eyebrow)
+            Text(content.title, role: .headlineMedium)
+                .accessibilityAddTraits(.isHeader)
+            WorkoutHeroNumber(
+                eyebrow: number.kind == .distance ? "Distance" : "Duration",
+                number: number,
+                distanceM: content.distanceM,
+                durationS: content.durationS
+            )
+            Text(content.sourceAttribution, role: .eyebrow)
+                .padding(.bottom, GeneratedTokens.Spacing.xl)
+        } content: {
             zoneSection(content)
+            metricsGrid(content, heroKind: number.kind)
             if let notes = content.notes, !notes.isEmpty {
                 Card {
                     VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                        Text("Notes", role: .titleMedium)
-                        Text(notes, role: .bodyMedium)
+                        Text("Notes", role: .eyebrow, colorRole: .onSurfaceVariant)
+                        Text(notes, role: .bodyLarge)
                     }
                 }
             }
         }
     }
 
-    private func metricsGrid(_ content: WorkoutDetailContent) -> some View {
+    private func metricsGrid(_ content: WorkoutDetailContent, heroKind: WorkoutHero.Kind) -> some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 150), spacing: GeneratedTokens.Spacing.md)],
+            // One column at accessibility sizes, so a tile's words never break.
+            columns: dynamicTypeSize.isAccessibilitySize
+                ? [GridItem(.flexible())]
+                : [GridItem(.adaptive(minimum: 150), spacing: GeneratedTokens.Spacing.md)],
             alignment: .leading,
             spacing: GeneratedTokens.Spacing.md
         ) {
-            MetricTile("Duration", value: content.durationText, systemImage: .time)
-            if let distance = content.distanceText {
+            if heroKind != .duration {
+                MetricTile("Duration", value: content.durationText, systemImage: .time)
+            }
+            if heroKind != .distance, let distance = content.distanceText {
                 MetricTile("Distance", value: distance, systemImage: .distance)
             }
             if let averageHr = content.averageHeartRateText {
@@ -139,6 +157,44 @@ struct WorkoutDetailView: View {
             "Connect to the internet and try again. Saved data will show when you reconnect."
         case .api(let apiError):
             apiError.message
+        }
+    }
+}
+
+/// The hero's main number, rolling up to the distance or duration.
+struct WorkoutHeroNumber: View {
+    let eyebrow: String
+    let number: WorkoutHero
+    let distanceM: Double?
+    let durationS: Double
+
+    var body: some View {
+        HeroNumber(
+            eyebrow: eyebrow,
+            value: number.kind == .distance ? (distanceM ?? 0) : durationS,
+            format: { [kind = number.kind] value in
+                kind == .distance
+                    ? WorkoutHero.make(distanceM: value, durationS: 0).text
+                    : WorkoutHero.make(distanceM: nil, durationS: value).text
+            },
+            unit: number.unit
+        )
+    }
+}
+
+/// Skeletons in the shape of a workout's hero and cards.
+struct WorkoutLoadingView: View {
+    let label: String
+
+    var body: some View {
+        HeroScreen(.stride) {
+            Skeleton(width: 160, height: 12, label: label)
+            Skeleton(width: 220, height: 28, shape: .sm, label: "Loading workout title")
+            Skeleton(width: 240, height: 96, shape: .md, label: "Loading main number")
+                .padding(.bottom, GeneratedTokens.Spacing.xl)
+        } content: {
+            Skeleton(height: 120, shape: .lg, label: "Loading workout metrics")
+            Skeleton(height: 120, shape: .lg, label: "Loading workout details")
         }
     }
 }

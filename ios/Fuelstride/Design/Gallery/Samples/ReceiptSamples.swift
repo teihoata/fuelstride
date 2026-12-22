@@ -94,6 +94,13 @@ struct TicketSample: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             Ticket(
+                eyebrow: "Proposal · from your coach",
+                title: "Move the long run to Saturday",
+                secondaryTitle: "Review",
+                footnote: "2 days change across 1 week",
+                onSecondary: doNothing
+            )
+            Ticket(
                 eyebrow: "Proposal · training plan",
                 title: "Move long run to Saturday",
                 accent: .dusk,

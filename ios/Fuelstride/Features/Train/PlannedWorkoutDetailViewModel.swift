@@ -84,7 +84,10 @@ final class PlannedWorkoutDetailViewModel {
             purpose: planned.purpose,
             intensityLabel: TrainingFormat.intensityLabel(planned.intensity),
             statusLabel: TrainingFormat.plannedStatusLabel(planned.status),
-            steps: steps
+            steps: steps,
+            distanceM: WorkoutHero.plannedDistanceM(steps: planned.steps),
+            durationMinutes: planned.durationMin,
+            intensity: planned.intensity
         )
     }
 

@@ -2,7 +2,7 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-private enum PlanGenerationPreviewData {
+enum PlanGenerationPreviewData {
     static let goal = TrainGoalSummary(
         id: "goal-1",
         title: "Auckland Half Marathon",
@@ -30,8 +30,29 @@ private enum PlanGenerationPreviewData {
                 loadText: "Planned load 350",
                 days: []
             )
-        ]
+        ],
+        changes: changes
     )
+
+    static let changes: [PlanWeekChange] = {
+        let current = plan(title: "Easy run", date: "2026-12-22", intensity: "easy")
+        guard let proposed = plan(title: "Threshold intervals", date: "2026-12-23", intensity: "threshold")
+        else { return [] }
+        return PlanComparison.weeks(current: current, proposed: proposed)
+    }()
+
+    private static func plan(title: String, date: String, intensity: String) -> TrainingPlan? {
+        let json = """
+        {"id":"p","userId":"u","goalId":"goal-1","status":"active","startDate":"2026-12-21",
+        "weeks":[{"index":1,"focus":"Base building","plannedLoad":320,"days":[
+        {"id":"d1","date":"\(date)","sport":"run","title":"\(title)","purpose":"Build",
+        "durationMin":50,"intensity":"\(intensity)","steps":[],"status":"planned"},
+        {"id":"d2","date":"2026-12-26","sport":"run","title":"Long run","purpose":"Endurance",
+        "durationMin":90,"intensity":"easy","steps":[],"status":"planned"}]}],
+        "rationale":"r","generatedBy":{"model":"m","at":"2026-12-01T00:00:00Z"}}
+        """
+        return try? StrictJSONDecoder().decode(TrainingPlan.self, from: Data(json.utf8))
+    }
 }
 
 private struct PlanGenerationPreviewHost: View {

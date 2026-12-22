@@ -133,6 +133,8 @@ struct LoadDay: Identifiable, Equatable, Sendable {
     let isToday: Bool
     let isRest: Bool
     let isFuture: Bool
+    /// What VoiceOver calls the day, when the visible letter is not enough.
+    let spokenLabel: String
 
     init(
         id: String,
@@ -140,7 +142,8 @@ struct LoadDay: Identifiable, Equatable, Sendable {
         load: Double,
         isToday: Bool = false,
         isRest: Bool = false,
-        isFuture: Bool = false
+        isFuture: Bool = false,
+        spokenLabel: String? = nil
     ) {
         self.id = id
         self.label = label
@@ -148,6 +151,7 @@ struct LoadDay: Identifiable, Equatable, Sendable {
         self.isToday = isToday
         self.isRest = isRest
         self.isFuture = isFuture
+        self.spokenLabel = spokenLabel ?? label
     }
 }
 
@@ -198,17 +202,18 @@ struct LoadSkyline: View {
             onSelect(day.id)
         } label: {
             VStack(spacing: GeneratedTokens.Spacing.xs) {
-                Text(day.label, role: .labelSmall)
-                    .foregroundStyle(labelColor)
+                dayLabel(day, isSelected: isSelected)
                 if day.isRest {
                     Circle()
-                        .fill(scheme.containerColor(.dusk))
+                        .fill(restColor)
                         .frame(width: 14, height: 14)
-                        .frame(height: maxHeight, alignment: .bottom)
                         .padding(.bottom, GeneratedTokens.Spacing.sm)
+                        .frame(height: maxHeight, alignment: .bottom)
                 } else {
                     barShape(height: height, day: day)
-                        .frame(width: 22, height: height)
+                        // Wide bars that fill their column, narrowing only when the columns do.
+                        .frame(maxWidth: 44)
+                        .frame(height: height)
                         .frame(height: maxHeight, alignment: .bottom)
                         .scaleEffect(y: appeared || isFrozen || reduceMotion ? 1 : 0.001, anchor: .bottom)
                         .animation(barAnimation(index: index), value: appeared)
@@ -222,13 +227,30 @@ struct LoadSkyline: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    /// The selected day's letter sits in a filled pill, so selection does not rest on colour alone.
+    private func dayLabel(_ day: LoadDay, isSelected: Bool) -> some View {
+        Text(day.label, role: .labelSmall, lineLimit: 1, minimumScaleFactor: 0.5)
+            .onFieldContent(isOnField && !isSelected)
+            .foregroundStyle(isSelected ? selectedLetterColor : labelColor)
+            .frame(minWidth: 24, minHeight: 24)
+            .background {
+                if isSelected {
+                    Capsule().fill(accentColor)
+                }
+            }
+    }
+
+    private var selectedLetterColor: Color {
+        isOnField ? Color(argb: scheme.argb(for: .stride)[0]) : scheme.onContainerColor(.stride)
+    }
+
     @ViewBuilder
     private func barShape(height: CGFloat, day: LoadDay) -> some View {
         let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 8,
+            topLeadingRadius: 20,
             bottomLeadingRadius: 2,
             bottomTrailingRadius: 2,
-            topTrailingRadius: 8,
+            topTrailingRadius: 20,
             style: .continuous
         )
         if day.isFuture {
@@ -245,6 +267,11 @@ struct LoadSkyline: View {
             return Color(argb: GeneratedTokens.Fields.stride.onField)
         }
         return scheme.containerColor(.stride)
+    }
+
+    /// A pale Dusk on a field, where the filled Dusk would sink into the green.
+    private var restColor: Color {
+        isOnField ? Scheme(seed: .brand, isDark: true).color(.secondary) : scheme.containerColor(.dusk)
     }
 
     private var labelColor: Color {
@@ -266,10 +293,10 @@ struct LoadSkyline: View {
     }
 
     private var summaries: [SkylineDaySummary] {
-        days.map { SkylineDaySummary(label: $0.label, load: $0.load, isRest: $0.isRest) }
+        days.map { SkylineDaySummary(label: $0.spokenLabel, load: $0.load, isRest: $0.isRest) }
     }
 
     private func accessibilityLabel(for day: LoadDay) -> String {
-        AccessibilityText.skylineDay(SkylineDaySummary(label: day.label, load: day.load, isRest: day.isRest))
+        AccessibilityText.skylineDay(SkylineDaySummary(label: day.spokenLabel, load: day.load, isRest: day.isRest))
     }
 }

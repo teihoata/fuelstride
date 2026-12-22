@@ -14,9 +14,14 @@ struct LivePlanGenerationView: View {
     ) {
         self.onClose = onClose
         if let service = trainModel?.service {
+            var currentPlan: TrainingPlan?
+            if case .content(let plan, _)? = trainModel?.planState {
+                currentPlan = plan
+            }
             _model = State(initialValue: PlanGenerationViewModel(
                 service: service,
-                initialProposal: initialProposal
+                initialProposal: initialProposal,
+                currentPlan: currentPlan
             ))
         } else {
             _model = State(initialValue: PlanGenerationViewModel(previewState: .empty))
@@ -42,7 +47,8 @@ struct PlanGenerationScreen: View {
                 EmptyState(
                     title: "No active goal",
                     message: "Add a goal before generating a training plan.",
-                    systemImage: .plan
+                    systemImage: .plan,
+                    shape: .chevron
                 )
             case .error(let error):
                 ErrorState(
@@ -60,11 +66,12 @@ struct PlanGenerationScreen: View {
             case .review(let review):
                 reviewView(review)
             case .accepted(let message):
-                decisionView(title: "Plan accepted", message: message, symbol: .success)
+                decisionView(title: "Plan accepted", statement: "Locked in. Go well.", message: message)
             case .rejected(let message):
-                decisionView(title: "Proposal rejected", message: message, symbol: .info)
+                decisionView(title: "Proposal rejected", statement: "No change. Carry on.", message: message)
             }
         }
+        .energy(.stride)
         .task {
             await model.loadIfNeeded()
         }
@@ -72,27 +79,27 @@ struct PlanGenerationScreen: View {
 
     private var loadingView: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            Text("Loading your goal…", role: .titleMedium)
+            PlanFieldHeader(eyebrow: "New plan", statement: "Reading your goal.")
             Skeleton(width: 220, height: 24, shape: .sm, label: "Loading goal")
-            Skeleton(height: 80, shape: .md, label: "Loading goal details")
+            Skeleton(height: 120, shape: .lg, label: "Loading goal details")
         }
     }
 
     private func goalView(_ goal: TrainGoalSummary) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            Card {
+            PlanFieldHeader(eyebrow: "Your goal", statement: "Aim set. Let's build.")
+            HeroCard {
                 VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Your goal", role: .titleMedium)
-                    Text(goal.title, role: .titleLarge)
+                    Text(goal.kindLabel, role: .eyebrow, colorRole: .onSurfaceVariant)
+                    Text(goal.title, role: .headlineSmall)
                         .accessibilityAddTraits(.isHeader)
-                    Text(goal.kindLabel, role: .labelLarge, colorRole: .primary)
                     if let sport = goal.sportLabel {
-                        Text("Sport: \(sport)", role: .bodyMedium)
+                        Text("Sport: \(sport)", role: .bodyLarge)
                     }
                     if let target = goal.targetDateText {
-                        Text("Target date: \(target)", role: .bodyMedium, monospacedDigits: true)
+                        Text("Target date: \(target)", role: .bodyLarge, monospacedDigits: true)
                     }
-                    Text(goal.availabilityText, role: .bodyMedium)
+                    Text(goal.availabilityText, role: .bodyLarge)
                     if !goal.constraints.isEmpty {
                         Divider()
                         Text("Constraints", role: .titleSmall)
@@ -114,49 +121,25 @@ struct PlanGenerationScreen: View {
     }
 
     private func generatingView(_ message: String) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                ProgressView()
-                    .accessibilityLabel("Generating plan")
-                Text(message, role: .titleMedium)
-                    .accessibilityAddTraits(.isHeader)
-                Text("This can take a minute.", role: .bodySmall, colorRole: .onSurfaceVariant)
-            }
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            PlanFieldHeader(eyebrow: "New plan", statement: "Hang tight.", showsProgress: true)
+            Text(message, role: .titleMedium)
+            Text("This can take a minute.", role: .bodyMedium, colorRole: .onSurfaceVariant)
         }
     }
 
     private func reviewView(_ review: PlanProposalReview) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            Text(review.summary, role: .titleMedium)
+            PlanFieldHeader(eyebrow: "Proposal", statement: "Your new weeks.")
+            Text(review.summary, role: .titleLarge)
+                .fixedSize(horizontal: false, vertical: true)
             Card {
                 VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Why this plan", role: .titleSmall)
+                    Text("Why this plan", role: .eyebrow, colorRole: .onSurfaceVariant)
                     Text(review.rationale, role: .bodyMedium)
                 }
             }
-            ForEach(review.weeks) { week in
-                Card {
-                    VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                        Text(week.title, role: .titleMedium)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(week.loadText, role: .labelMedium, colorRole: .onSurfaceVariant)
-                        ForEach(week.days) { day in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(
-                                    day.dateText,
-                                    role: .labelSmall,
-                                    colorRole: .onSurfaceVariant,
-                                    monospacedDigits: true
-                                )
-                                Text(day.title, role: .titleSmall)
-                                Text(day.detail, role: .bodySmall, colorRole: .onSurfaceVariant)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                }
-            }
+            ProposalWeekCards(changes: review.changes)
             if let error = model.actionError {
                 Banner("Couldn't save your decision", message: error, kind: .error)
             }
@@ -185,24 +168,22 @@ struct PlanGenerationScreen: View {
     }
 
     private var rejectButton: some View {
-        Button("Reject", variant: .outlined) {
+        Button("Reject", variant: .tonal) {
             Task { await model.reject() }
         }
         .disabled(model.isSubmittingAction)
     }
 
-    private func decisionView(title: String, message: String, symbol: FuelstrideSymbol) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
-                    Icon(symbol, size: 22, colorRole: .primary)
-                    Text(title, role: .titleLarge)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Text(message, role: .bodyMedium)
-                Button("Done", variant: .filled, fillsWidth: true) {
-                    onClose()
-                }
+    private func decisionView(
+        title: String,
+        statement: String,
+        message: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            PlanFieldHeader(eyebrow: title, statement: statement)
+            Text(message, role: .bodyLarge)
+            Button("Done", variant: .filled, fillsWidth: true) {
+                onClose()
             }
         }
     }

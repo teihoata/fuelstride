@@ -84,7 +84,9 @@ final class WorkoutDetailViewModel {
             elevationText: workout.elevationGainM.map { "\(Int($0.rounded())) m" },
             loadText: workout.load.map { TrainingFormat.number($0) },
             zoneSeconds: workout.hrZoneSeconds,
-            notes: workout.notes
+            notes: workout.notes,
+            distanceM: workout.distanceM,
+            durationS: workout.durationS
         )
     }
 }

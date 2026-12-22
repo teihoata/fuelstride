@@ -25,18 +25,14 @@ struct PlannedWorkoutDetailView: View {
         Group {
             switch model.state {
             case .loading:
-                Screen {
-                    Text("Loading workout", role: .titleLarge)
-                        .accessibilityAddTraits(.isHeader)
-                    Skeleton(height: 24, shape: .sm, label: "Loading planned workout")
-                    Skeleton(height: 80, shape: .md, label: "Loading planned workout details")
-                }
+                WorkoutLoadingView(label: "Loading planned workout")
             case .empty:
                 Screen {
                     EmptyState(
                         title: "Workout not found",
                         message: "This session is not in your active plan.",
-                        systemImage: .plan
+                        systemImage: .plan,
+                        shape: .chevron
                     )
                 }
             case .error(let error):
@@ -55,58 +51,91 @@ struct PlannedWorkoutDetailView: View {
             }
         }
         .navigationTitle("Planned workout")
+        .modifier(HeroNavigationBar(isHero: hasHero))
+        .energy(.stride)
         .task {
             await model.loadIfNeeded()
         }
     }
 
+    private var hasHero: Bool {
+        switch model.state {
+        case .loading, .content: true
+        case .empty, .error: false
+        }
+    }
+
     private func contentView(_ content: PlannedWorkoutDetailContent) -> some View {
-        Screen {
-            Card {
+        let seconds = content.durationMinutes * 60
+        let number = WorkoutHero.make(distanceM: content.distanceM, durationS: seconds)
+        return HeroScreen(.stride) {
+            Text("\(content.dateText) · \(content.statusLabel)", role: .eyebrow, monospacedDigits: true)
+            Text(content.title, role: .headlineMedium)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            WorkoutHeroNumber(
+                eyebrow: number.kind == .distance ? "Distance" : "Duration",
+                number: number,
+                distanceM: content.distanceM,
+                durationS: seconds
+            )
+            Text(content.summaryText, role: .labelLarge)
+                .padding(.bottom, GeneratedTokens.Spacing.xl)
+        } content: {
+            HeroCard {
                 VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text(content.dateText, role: .labelLarge, colorRole: .onSurfaceVariant, monospacedDigits: true)
-                    Text(content.title, role: .titleLarge)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(content.summaryText, role: .bodyMedium, colorRole: .onSurfaceVariant)
-                    Text(content.statusLabel, role: .labelLarge, colorRole: .primary)
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Purpose", role: .titleMedium)
-                    Text(content.purpose, role: .bodyLarge)
-                    Divider()
+                    Text("Purpose", role: .eyebrow, colorRole: .onSurfaceVariant)
+                    Text(content.purpose, role: .headlineSmall)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Text("Intensity", role: .bodyMedium, colorRole: .onSurfaceVariant)
                         Spacer(minLength: GeneratedTokens.Spacing.sm)
-                        Text(content.intensityLabel, role: .labelLarge)
+                        Text(content.intensityLabel, role: .titleMedium)
                     }
                     .accessibilityElement(children: .combine)
                 }
+                .padding(.leading, GeneratedTokens.Spacing.sm)
             }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text("Steps", role: .titleMedium)
-                        .accessibilityAddTraits(.isHeader)
-                    if content.steps.isEmpty {
-                        Text("No steps listed for this session.", role: .bodyMedium, colorRole: .onSurfaceVariant)
-                    } else {
-                        ForEach(content.steps) { step in
+            .overlay(alignment: .leading) {
+                IntensityEdge(intensity: content.intensity)
+            }
+            .clipShape(heroCardShape)
+            stepsSection(content.steps)
+        }
+    }
+
+    private func stepsSection(_ steps: [PlannedStepRow]) -> some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            TrainSectionTitle("Steps")
+            if steps.isEmpty {
+                Text("No steps listed for this session.", role: .bodyMedium, colorRole: .onSurfaceVariant)
+            } else {
+                ForEach(steps) { step in
+                    Card {
+                        HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
+                            ScallopBadge(
+                                text: "\(step.id + 1)",
+                                isFilled: true,
+                                size: 48,
+                                accessibilityLabel: "Step \(step.id + 1)"
+                            )
+                            .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(step.title, role: .titleSmall)
+                                Text(step.title, role: .titleMedium)
                                 if !step.detail.isEmpty {
                                     Text(
                                         step.detail,
-                                        role: .bodySmall,
+                                        role: .bodyMedium,
                                         colorRole: .onSurfaceVariant,
                                         monospacedDigits: true
                                     )
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityElement(children: .combine)
                         }
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Step \(step.id + 1), \(step.title), \(step.detail)")
                 }
             }
         }

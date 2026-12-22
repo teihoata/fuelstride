@@ -81,7 +81,7 @@ extension TrainViewModel {
         let workouts = workoutsContent?.items ?? []
         let history = buildHistory(workouts)
         let pending = pendingProposals()
-        return TrainContent(
+        var content = TrainContent(
             today: today,
             selectedDate: selected,
             selectedDateText: TrainingFormat.dateText(selected),
@@ -97,6 +97,44 @@ extension TrainViewModel {
             pendingProposalCount: pending.count,
             generateButtonTitle: plan == nil ? "Generate a plan" : "Regenerate plan"
         )
+        fillHero(&content, plan: plan, today: today)
+        content.proposalFootnote = proposalFootnote(pending, current: plan)
+        return content
+    }
+
+    private func fillHero(_ content: inout TrainContent, plan: TrainingPlan?, today: String) {
+        let week = plan.flatMap { TrainWeek.current(of: $0, today: today) }
+        if let plan, let week {
+            content.heroEyebrow = TrainWeek.eyebrow(index: week.index, count: plan.weeks.count, today: today)
+            content.heroStatement = TrainWeek.statement(index: week.index, focus: week.focus)
+        } else {
+            content.heroEyebrow = "This week"
+            content.heroStatement = "No plan yet. Build one."
+        }
+        var loads: [String: Double] = [:]
+        if case .content(let daily, _)? = dailyState {
+            for day in daily.days {
+                loads[day.date] = day.load
+            }
+        }
+        content.skyline = TrainSkyline.days(
+            today: today,
+            week: week,
+            dailyLoads: loads,
+            statuses: statusOverrides
+        )
+    }
+
+    private func proposalFootnote(_ pending: [Proposal], current: TrainingPlan?) -> String? {
+        guard let first = pending.first else { return nil }
+        var parts: [String] = []
+        if let proposed = try? StrictJSONDecoder().decode(TrainingPlan.self, from: first.payload) {
+            parts.append(PlanComparison.footnote(PlanComparison.weeks(current: current, proposed: proposed)))
+        }
+        if pending.count > 1 {
+            parts.append("\(pending.count - 1) more waiting")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var planContent: TrainingPlan? {
@@ -141,7 +179,11 @@ extension TrainViewModel {
             dateText: TrainingFormat.dateText(planned.date),
             title: planned.title,
             detail: detail,
-            statusLabel: TrainingFormat.plannedStatusLabel(effectiveStatus(planned))
+            statusLabel: TrainingFormat.plannedStatusLabel(effectiveStatus(planned)),
+            status: effectiveStatus(planned),
+            purpose: planned.purpose,
+            durationMinutes: planned.durationMin,
+            intensity: planned.intensity
         )
     }
 
@@ -192,7 +234,10 @@ extension TrainViewModel {
                     id: workout.id,
                     title: titleParts.joined(separator: " · "),
                     detail: detailParts.joined(separator: " · "),
-                    sourceAttribution: TrainingFormat.attribution(for: workout)
+                    sourceAttribution: TrainingFormat.attribution(for: workout),
+                    sport: workout.sport,
+                    headline: workout.distanceM.map { TrainingFormat.distanceText(meters: $0) }
+                        ?? TrainingFormat.durationText(seconds: workout.durationS)
                 )
             }
     }

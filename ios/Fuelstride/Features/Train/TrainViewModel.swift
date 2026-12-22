@@ -20,6 +20,11 @@ final class TrainViewModel {
     var proposalsState: Loadable<ProposalListResponse>?
     var dailyState: Loadable<DailyResponse>?
     var statusOverrides: [String: PlannedWorkoutStatus] = [:]
+    var updatingWorkoutId: String?
+    var actionError: String?
+    var actionNotice: String?
+    /// Counts sessions marked done, so the hero field pulses once for each.
+    var donePulse = 0
 
     init(service: any TrainServicing, now: @escaping () -> Date = { Date() }) {
         self.service = service

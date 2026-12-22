@@ -240,6 +240,8 @@ struct HeroNumber: View {
                         .fixedSize(horizontal: true, vertical: true)
                 }
             }
+            // The number shrinks to fit its width only, never a short height.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)

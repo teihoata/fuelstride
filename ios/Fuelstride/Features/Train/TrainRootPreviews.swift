@@ -9,7 +9,10 @@ enum TrainPreviewData {
         dateText: "22/12/2026",
         title: "Threshold intervals",
         detail: "Run · 50 min · Threshold",
-        statusLabel: "Planned"
+        statusLabel: "Planned",
+        purpose: "4 × 8 min at threshold, 2 min easy between.",
+        durationMinutes: 52,
+        intensity: .threshold
     )
 
     static let proposal: Proposal? = {
@@ -27,8 +30,40 @@ enum TrainPreviewData {
         return try? StrictJSONDecoder().decode(Proposal.self, from: Data(json.utf8))
     }()
 
-    static let content = TrainContent(
-        today: "2026-12-21",
+    /// A week three days in: two done, a rest day and four to come.
+    static let skyline: [SkylineDay] = [
+        ("2026-12-21", 60.0, PlannedWorkoutStatus.done), ("2026-12-22", 92.0, .planned), ("2026-12-23", 0, nil),
+        ("2026-12-24", 45.0, .planned), ("2026-12-25", 70.0, .planned), ("2026-12-26", 105.0, .planned),
+        ("2026-12-27", 30.0, .planned)
+    ].map { date, load, status in
+        SkylineDay(
+            date: date,
+            load: load,
+            isRest: status == nil,
+            isToday: date == "2026-12-22",
+            isFuture: date > "2026-12-22",
+            status: status
+        )
+    }
+
+    static var content: TrainContent {
+        var value = base
+        value.heroEyebrow = "Week 3 of 12 · 21/12 – 27/12"
+        value.heroStatement = "Week 3. Build."
+        value.skyline = skyline
+        value.proposalFootnote = "2 days change across 1 week"
+        return value
+    }
+
+    static var noPlanContent: TrainContent {
+        var value = noPlan
+        value.heroStatement = "No plan yet. Build one."
+        value.skyline = TrainSkyline.days(today: "2026-12-21", week: nil, dailyLoads: [:], statuses: [:])
+        return value
+    }
+
+    private static let base = TrainContent(
+        today: "2026-12-22",
         selectedDate: "2026-12-22",
         selectedDateText: "22/12/2026",
         weekDays: [
@@ -62,13 +97,17 @@ enum TrainPreviewData {
                 id: "workout-1",
                 title: "Run · 10.00 km",
                 detail: "20/12/2026 · 52m · avg 152 bpm",
-                sourceAttribution: "Garmin Connect · Forerunner 265"
+                sourceAttribution: "Garmin Connect · Forerunner 265",
+                sport: .run,
+                headline: "10.00 km"
             ),
             TrainWorkoutRow(
                 id: "workout-2",
                 title: "Ride · 25.40 km",
                 detail: "18/12/2026 · 1h 5m · avg 138 bpm",
-                sourceAttribution: "Strava"
+                sourceAttribution: "Strava",
+                sport: .ride,
+                headline: "25.40 km"
             )
         ],
         historyMessage: nil,
@@ -164,7 +203,7 @@ private struct TrainPreviewHost: View {
 }
 
 #Preview("Train · Content · No plan yet · Light") {
-    TrainPreviewHost(state: .content(TrainPreviewData.noPlan, isStale: false), mode: .light)
+    TrainPreviewHost(state: .content(TrainPreviewData.noPlanContent, isStale: false), mode: .light)
 }
 
 #Preview("Train · Empty · Light") {

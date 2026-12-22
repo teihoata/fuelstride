@@ -61,6 +61,16 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
     case time = "clock"
     case calendar = "calendar"
     case workout = "figure.strengthtraining.traditional"
+    case ride = "figure.outdoor.cycle"
+    case swim = "figure.pool.swim"
+    case hike = "figure.hiking"
+    case row = "figure.rower"
+    case yoga = "figure.yoga"
+    case pilates = "figure.pilates"
+    case hiit = "figure.highintensity.intervaltraining"
+    case ski = "figure.skiing.downhill"
+    case paddle = "oar.2.crossed"
+    case teamSport = "sportscourt"
     case plan = "list.bullet"
     case trend = "chart.line.uptrend.xyaxis"
     case proposal = "text.bubble"
@@ -132,6 +142,16 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
         .time: "Time",
         .calendar: "Calendar",
         .workout: "Workout",
+        .ride: "Ride",
+        .swim: "Swim",
+        .hike: "Hike",
+        .row: "Row",
+        .yoga: "Yoga",
+        .pilates: "Pilates",
+        .hiit: "HIIT",
+        .ski: "Ski",
+        .paddle: "Paddle",
+        .teamSport: "Team sport",
         .plan: "Plan",
         .trend: "Trend",
         .proposal: "Proposal",

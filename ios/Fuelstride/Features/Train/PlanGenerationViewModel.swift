@@ -13,6 +13,8 @@ final class PlanGenerationViewModel {
 
     let service: (any TrainServicing)?
     let initialProposal: Proposal?
+    /// The plan in use, shown as "before" beside each proposed week.
+    let currentPlan: TrainingPlan?
     let pollDelay: @Sendable () async -> Void
     let maxPollAttempts: Int
     var hasLoaded = false
@@ -20,6 +22,7 @@ final class PlanGenerationViewModel {
     init(
         service: any TrainServicing,
         initialProposal: Proposal? = nil,
+        currentPlan: TrainingPlan? = nil,
         maxPollAttempts: Int = 60,
         pollDelay: @escaping @Sendable () async -> Void = {
             try? await Task.sleep(for: .seconds(2))
@@ -27,6 +30,7 @@ final class PlanGenerationViewModel {
     ) {
         self.service = service
         self.initialProposal = initialProposal
+        self.currentPlan = currentPlan
         self.maxPollAttempts = maxPollAttempts
         self.pollDelay = pollDelay
         self.state = .loading
@@ -35,6 +39,7 @@ final class PlanGenerationViewModel {
     init(previewState: PlanGenerationState) {
         self.service = nil
         self.initialProposal = nil
+        self.currentPlan = nil
         self.maxPollAttempts = 1
         self.pollDelay = {}
         self.state = previewState
@@ -213,7 +218,8 @@ final class PlanGenerationViewModel {
             proposalId: proposal.id,
             summary: proposal.summary,
             rationale: plan.rationale,
-            weeks: weeks
+            weeks: weeks,
+            changes: PlanComparison.weeks(current: currentPlan, proposed: plan)
         ))
     }
 
