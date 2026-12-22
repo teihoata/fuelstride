@@ -57,6 +57,7 @@ struct WeekStrip: View {
     @Environment(\.scheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.energy) private var energy
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(days: [WeekDay], selectedID: String, onSelect: @escaping (String) -> Void) {
         self.days = days
@@ -65,19 +66,37 @@ struct WeekStrip: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: GeneratedTokens.Spacing.sm) {
-                ForEach(days) { day in
-                    dayCell(day)
+        Group {
+            if isFrozen {
+                strip
+                    .frame(height: stripHeight, alignment: .leading)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    strip
                 }
+                .frame(height: stripHeight)
             }
-            .padding(.vertical, 2)
         }
         .accessibilityElement(children: .contain)
     }
 
+    private var strip: some View {
+        HStack(alignment: .top, spacing: 6) {
+            ForEach(days) { day in
+                dayCell(day)
+            }
+        }
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var scale: CGFloat {
         min(CGFloat(dynamicTypeSize.typeSizeStep.scale), 1.6)
+    }
+
+    private var stripHeight: CGFloat {
+        let textScale = CGFloat(dynamicTypeSize.typeSizeStep.scale)
+        return 44 * scale + 16 * textScale + 44
     }
 
     private func dayCell(_ day: WeekDay) -> some View {
@@ -108,7 +127,6 @@ struct WeekStrip: View {
                     .frame(height: 16)
             }
             .padding(.vertical, GeneratedTokens.Spacing.xs)
-            .padding(.horizontal, GeneratedTokens.Spacing.xs)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(ShapeScale.sm.roundedRectangle)
         }

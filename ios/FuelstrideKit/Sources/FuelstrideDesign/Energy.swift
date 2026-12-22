@@ -96,17 +96,22 @@ extension Scheme {
         energy.fieldColors(isDark: isDark)
     }
 
-    /// The paper tone for receipts: warm paper in light, light paper on ink in dark.
+    /// The paper tone for receipts: warm paper in both schemes, light ink on dark surfaces.
     public var paper: PaperTone {
         if isDark {
-            let paper = self[.inverseSurface]
-            let ink = self[.inverseOnSurface]
-            let rule = Contrast.composite(foreground: ink, over: paper, alpha: 0.28)
+            guard let light = GeneratedTokens.lightSchemes[.brand] else {
+                return PaperTone(
+                    surface: self[.inverseSurface],
+                    onSurface: self[.inverseOnSurface],
+                    variant: self[.onSurfaceVariant],
+                    rule: self[.outlineVariant]
+                )
+            }
             return PaperTone(
-                surface: paper,
-                onSurface: ink,
-                variant: Contrast.composite(foreground: ink, over: paper, alpha: 0.68),
-                rule: rule
+                surface: light.surfaceContainerLowest,
+                onSurface: light.onSurface,
+                variant: light.onSurfaceVariant,
+                rule: light.outlineVariant
             )
         }
         return PaperTone(

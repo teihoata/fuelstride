@@ -1,7 +1,9 @@
+import Foundation
 import FuelstrideDesign
 import SwiftUI
 
-/// A themed single-line text field using the system text field.
+/// A themed single-line text field using the system text field. Rendered gallery images use a
+/// static text fallback because `ImageRenderer` cannot draw UIKit-backed controls.
 struct TextField: View {
     private let label: String
     @Binding private var text: String
@@ -10,6 +12,7 @@ struct TextField: View {
 
     @Environment(\.scheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(_ label: String, text: Binding<String>, prompt: String? = nil, systemImage: FuelstrideSymbol? = nil) {
         self.label = label
@@ -25,16 +28,16 @@ struct TextField: View {
                 if let systemImage {
                     Icon(systemImage, size: 18, colorRole: .onSurfaceVariant)
                 }
-                SwiftUI.TextField(
-                    "",
-                    text: $text,
-                    prompt: prompt.map { SwiftUI.Text($0) }
-                )
-                .textFieldStyle(.plain)
-                .font(fieldFont)
-                .foregroundStyle(scheme.color(.onSurface))
-                .tint(scheme.color(.primary))
-                .accessibilityLabel(label)
+                if isFrozen {
+                    frozenText
+                } else {
+                    SwiftUI.TextField("", text: $text, prompt: prompt.map { SwiftUI.Text($0) })
+                        .textFieldStyle(.plain)
+                        .font(fieldFont)
+                        .foregroundStyle(scheme.color(.onSurface))
+                        .tint(scheme.color(.primary))
+                        .accessibilityLabel(label)
+                }
             }
             .padding(.horizontal, GeneratedTokens.Spacing.md)
             .padding(.vertical, GeneratedTokens.Spacing.sm)
@@ -43,19 +46,30 @@ struct TextField: View {
         }
     }
 
+    private var frozenText: some View {
+        let shown = text.isEmpty ? (prompt ?? "") : text
+        return SwiftUI.Text(shown)
+            .font(fieldFont)
+            .foregroundStyle(scheme.color(text.isEmpty ? .onSurfaceVariant : .onSurface))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(label)
+            .accessibilityValue(shown)
+    }
+
     private var fieldFont: Font {
         let style = TextRole.bodyLarge.style(at: dynamicTypeSize.typeSizeStep)
         return Font.system(size: style.size, weight: DesignFont.weight(style.weight))
     }
 }
 
-/// A themed system switch.
+/// A themed system switch. Rendered gallery images draw the switch with SwiftUI shapes.
 struct Switch: View {
     private let title: String
     @Binding private var isOn: Bool
     private let accessibilityText: String?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(_ title: String, isOn: Binding<Bool>, accessibilityLabel: String? = nil) {
         self.title = title
@@ -64,18 +78,45 @@ struct Switch: View {
     }
 
     var body: some View {
-        SwiftUI.Toggle(isOn: $isOn) {
-            Text(title, role: .bodyLarge)
+        Group {
+            if isFrozen {
+                HStack {
+                    Text(title, role: .bodyLarge)
+                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                    frozenToggle
+                }
+                .frame(minHeight: 44)
+                .modifier(OptionalAccessibilityLabel(label: accessibilityText))
+            } else {
+                SwiftUI.Toggle(isOn: $isOn) {
+                    Text(title, role: .bodyLarge)
+                }
+                .toggleStyle(.switch)
+                .tint(scheme.color(.primary))
+                .frame(minHeight: 44)
+                .modifier(OptionalAccessibilityLabel(label: accessibilityText))
+                .fuelstrideSensoryFeedback(.selection, trigger: isOn)
+            }
         }
-        .toggleStyle(.switch)
-        .tint(scheme.color(.primary))
-        .frame(minHeight: 44)
-        .modifier(OptionalAccessibilityLabel(label: accessibilityText))
-        .fuelstrideSensoryFeedback(.selection, trigger: isOn)
+    }
+
+    private var frozenToggle: some View {
+        ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule()
+                .fill(isOn ? scheme.color(.primary) : scheme.color(.surfaceContainerHighest))
+            Capsule()
+                .stroke(scheme.color(.outlineVariant), lineWidth: isOn ? 0 : 1)
+            Circle()
+                .fill(scheme.color(.onPrimary))
+                .padding(2)
+                .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+        }
+        .frame(width: 51, height: 31)
+        .accessibilityHidden(true)
     }
 }
 
-/// A themed system slider with a visible label and value.
+/// A themed system slider. Rendered gallery images draw a static track and thumb.
 struct Slider: View {
     private let label: String
     @Binding private var value: Double
@@ -83,6 +124,7 @@ struct Slider: View {
     private let step: Double?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(_ label: String, value: Binding<Double>, in range: ClosedRange<Double>, step: Double? = nil) {
         self.label = label
@@ -92,12 +134,16 @@ struct Slider: View {
     }
 
     var body: some View {
+        if isFrozen {
+            frozenSlider
+        } else {
+            liveSlider
+        }
+    }
+
+    private var liveSlider: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-            HStack {
-                Text(label, role: .labelLarge, colorRole: .onSurfaceVariant)
-                Spacer(minLength: GeneratedTokens.Spacing.sm)
-                Text(DesignFormat.number(value), role: .labelLarge, colorRole: .onSurface, monospacedDigits: true)
-            }
+            sliderHeader
             Group {
                 if let step {
                     SwiftUI.Slider(value: $value, in: range, step: step)
@@ -111,9 +157,52 @@ struct Slider: View {
             .accessibilityValue(DesignFormat.number(value))
         }
     }
+
+    private var frozenSlider: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+            sliderHeader
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                let fraction = fraction
+                let thumbCenter = max(14, min(width - 14, width * fraction))
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(scheme.color(.surfaceContainerHighest))
+                        .frame(height: 4)
+                    Capsule()
+                        .fill(scheme.color(.primary))
+                        .frame(width: max(0, thumbCenter), height: 4)
+                    Circle()
+                        .fill(scheme.color(.primary))
+                        .frame(width: 28, height: 28)
+                        .offset(x: thumbCenter - 14)
+                }
+                .frame(height: 28)
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 44)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(DesignFormat.number(value))
+    }
+
+    private var sliderHeader: some View {
+        HStack {
+            Text(label, role: .labelLarge, colorRole: .onSurfaceVariant)
+            Spacer(minLength: GeneratedTokens.Spacing.sm)
+            Text(DesignFormat.number(value), role: .labelLarge, colorRole: .onSurface, monospacedDigits: true)
+        }
+    }
+
+    private var fraction: Double {
+        let span = range.upperBound - range.lowerBound
+        guard span > 0 else { return 0 }
+        return min(max((value - range.lowerBound) / span, 0), 1)
+    }
 }
 
-/// A segmented picker using the system segmented control.
+/// A segmented picker using the system segmented control, with a static gallery rendering.
 struct SegmentedControl<Option: Hashable>: View {
     private let options: [Option]
     @Binding private var selection: Option
@@ -121,6 +210,7 @@ struct SegmentedControl<Option: Hashable>: View {
     private let accessibilityText: String?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.isDesignFrozen) private var isFrozen
 
     init(
         options: [Option],
@@ -135,113 +225,40 @@ struct SegmentedControl<Option: Hashable>: View {
     }
 
     var body: some View {
-        SwiftUI.Picker("", selection: $selection) {
-            ForEach(options, id: \.self) { option in
-                SwiftUI.Text(title(option)).tag(option)
-            }
-        }
-        .pickerStyle(.segmented)
-        .tint(scheme.color(.primary))
-        .frame(minHeight: 44)
-        .modifier(OptionalAccessibilityLabel(label: accessibilityText))
-        .fuelstrideSensoryFeedback(.selection, trigger: selection)
-    }
-}
-
-/// A menu picker using the system menu style.
-struct Picker<Option: Hashable>: View {
-    private let label: String
-    @Binding private var selection: Option
-    private let options: [Option]
-    private let optionTitle: (Option) -> String
-
-    @Environment(\.scheme) private var scheme
-
-    init(
-        _ label: String,
-        selection: Binding<Option>,
-        options: [Option],
-        title: @escaping (Option) -> String
-    ) {
-        self.label = label
-        self._selection = selection
-        self.options = options
-        self.optionTitle = title
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-            Text(label, role: .labelLarge, colorRole: .onSurfaceVariant)
-            SwiftUI.Picker(label, selection: $selection) {
-                ForEach(options, id: \.self) { option in
-                    SwiftUI.Text(optionTitle(option)).tag(option)
+        Group {
+            if isFrozen {
+                HStack(spacing: 0) {
+                    ForEach(options, id: \.self) { option in
+                        Text(title(option), role: .labelLarge)
+                            .foregroundStyle(
+                                selection == option
+                                    ? scheme.color(.onSurface)
+                                    : scheme.color(.onSurfaceVariant)
+                            )
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .background(
+                                selection == option ? scheme.color(.surfaceContainerLowest) : Color.clear,
+                                in: ShapeScale.xs.roundedRectangle
+                            )
+                            .padding(2)
+                    }
                 }
-            }
-            .pickerStyle(.menu)
-            .tint(scheme.color(.primary))
-            .labelsHidden()
-            .frame(minHeight: 44)
-            .accessibilityLabel(label)
-            .fuelstrideSensoryFeedback(.selection, trigger: selection)
-        }
-    }
-}
-
-/// A themed system date picker.
-struct DatePicker: View {
-    private let label: String
-    @Binding private var selection: Date
-    private let displayedComponents: DatePickerComponents
-
-    @Environment(\.scheme) private var scheme
-
-    init(
-        _ label: String,
-        selection: Binding<Date>,
-        displayedComponents: DatePickerComponents = [.date]
-    ) {
-        self.label = label
-        self._selection = selection
-        self.displayedComponents = displayedComponents
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-            Text(label, role: .labelLarge, colorRole: .onSurfaceVariant)
-            SwiftUI.DatePicker(label, selection: $selection, displayedComponents: displayedComponents)
-                .labelsHidden()
+                .padding(2)
+                .background(scheme.color(.surfaceContainerHighest), in: ShapeScale.xs.roundedRectangle)
+                .frame(minHeight: 44)
+            } else {
+                SwiftUI.Picker("", selection: $selection) {
+                    ForEach(options, id: \.self) { option in
+                        SwiftUI.Text(title(option)).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
                 .tint(scheme.color(.primary))
                 .frame(minHeight: 44)
-                .accessibilityLabel(label)
+                .modifier(OptionalAccessibilityLabel(label: accessibilityText))
                 .fuelstrideSensoryFeedback(.selection, trigger: selection)
+            }
         }
-    }
-}
-
-/// A themed system stepper.
-struct Stepper: View {
-    private let label: String
-    @Binding private var value: Int
-    private let range: ClosedRange<Int>
-    private let step: Int
-
-    @Environment(\.scheme) private var scheme
-
-    init(_ label: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) {
-        self.label = label
-        self._value = value
-        self.range = range
-        self.step = step
-    }
-
-    var body: some View {
-        SwiftUI.Stepper(value: $value, in: range, step: step) {
-            Text(label, role: .bodyLarge)
-        }
-        .tint(scheme.color(.primary))
-        .frame(minHeight: 44)
-        .accessibilityLabel(label)
-        .accessibilityValue("\(value)")
-        .fuelstrideSensoryFeedback(.selection, trigger: value)
+        .modifier(OptionalAccessibilityLabel(label: isFrozen ? accessibilityText : nil))
     }
 }

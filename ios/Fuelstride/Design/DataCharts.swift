@@ -154,13 +154,11 @@ struct TrendChart: View {
                 if points.isEmpty {
                     Text("No data yet.", role: .bodyMedium, colorRole: .onSurfaceVariant)
                 } else {
-                    chart
-                        .overlay(alignment: .topLeading) {
-                            Text("High \(valueText(range.high))", role: .eyebrow, colorRole: .onSurfaceVariant)
-                        }
-                        .overlay(alignment: .bottomLeading) {
-                            Text("Low \(valueText(range.low))", role: .eyebrow, colorRole: .onSurfaceVariant)
-                        }
+                    VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                        Text("High \(valueText(range.high))", role: .eyebrow, colorRole: .onSurfaceVariant)
+                        chart
+                        Text("Low \(valueText(range.low))", role: .eyebrow, colorRole: .onSurfaceVariant)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

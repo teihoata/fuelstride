@@ -15,7 +15,7 @@ struct EnergyFieldSample: View {
                     }
                     .padding(GeneratedTokens.Spacing.lg)
                 }
-                .frame(height: 132)
+                .frame(minHeight: 132)
                 .clipShape(ShapeScale.lg.roundedRectangle)
                 .onFieldContent()
             }
@@ -39,7 +39,7 @@ struct HeroNumberSample: View {
                 HeroNumber(eyebrow: "Readiness", value: 86, unit: "of 100", role: .hero)
                     .padding(GeneratedTokens.Spacing.lg)
             }
-            .frame(height: 190)
+            .frame(minHeight: 190)
             .clipShape(ShapeScale.lg.roundedRectangle)
             .onFieldContent()
         }
@@ -57,7 +57,7 @@ struct StatementSample: View {
                 Statement("Long run tomorrow. Carbs tonight.")
                     .padding(GeneratedTokens.Spacing.lg)
             }
-            .frame(height: 190)
+            .frame(minHeight: 190)
             .clipShape(ShapeScale.lg.roundedRectangle)
             .onFieldContent()
         }
@@ -83,7 +83,7 @@ struct ArcGaugeSample: View {
                     size: 220
                 )
             }
-            .frame(height: 300)
+            .frame(minHeight: 300)
             .clipShape(ShapeScale.lg.roundedRectangle)
         }
     }
@@ -159,7 +159,7 @@ struct LoadSkylineSample: View {
                 LoadSkyline(days: days, selectedID: selectedID, maxHeight: 140) { selectedID = $0 }
                     .padding(GeneratedTokens.Spacing.lg)
             }
-            .frame(height: 240)
+            .frame(minHeight: 240)
             .clipShape(ShapeScale.lg.roundedRectangle)
             .onFieldContent()
             Text("Selected day: \(selectedID)", role: .bodySmall, colorRole: .onSurfaceVariant)
@@ -174,8 +174,7 @@ struct PlateRingSample: View {
                 proteinG: 165,
                 carbsG: 420,
                 fatG: 95,
-                kilojoules: 12_480,
-                eyebrow: "Target"
+                kilojoules: 12_480
             )
             HStack(spacing: GeneratedTokens.Spacing.lg) {
                 PlateRing(proteinG: 120, carbsG: 0, fatG: 0, kilojoules: 8_500, size: 160)
@@ -248,10 +247,16 @@ struct HeroCardSample: View {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
                 Text("Tuesday · Threshold", role: .eyebrow, colorRole: .tertiary)
                 Text("Tempo intervals", role: .titleLarge)
-                HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
-                    HeroNumber(value: 52, unit: "min", role: .heroSmall)
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
-                    Text("4:35 /km", role: .titleMedium, monospacedDigits: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
+                        duration
+                        Spacer(minLength: GeneratedTokens.Spacing.sm)
+                        Text("4:35 /km", role: .titleMedium, monospacedDigits: true)
+                    }
+                    VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                        duration
+                        Text("4:35 /km", role: .titleMedium, monospacedDigits: true)
+                    }
                 }
                 Text("4 × 8 min at threshold, 2 min easy between.", role: .bodyMedium, colorRole: .onSurfaceVariant)
                 HStack(spacing: GeneratedTokens.Spacing.sm) {
@@ -260,6 +265,10 @@ struct HeroCardSample: View {
                 }
             }
         }
+    }
+
+    private var duration: some View {
+        HeroNumber(value: 52, unit: "min", role: .heroSmall)
     }
 }
 

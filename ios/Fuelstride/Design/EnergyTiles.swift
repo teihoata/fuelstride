@@ -61,9 +61,13 @@ struct EnergyTile: View {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value, role: .headlineLarge, colorRole: nil, monospacedDigits: true)
                     .foregroundStyle(onContainerColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .layoutPriority(1)
                 if let unit {
                     Text(unit, role: .titleSmall, colorRole: nil)
                         .foregroundStyle(onContainerColor)
+                        .fixedSize(horizontal: true, vertical: true)
                 }
             }
             Text(line, role: .bodySmall, colorRole: nil)

@@ -36,6 +36,7 @@ struct Statement: View {
         Text(text, role: .statement, colorRole: colorRole)
             .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
             .lineLimit(3)
+            .minimumScaleFactor(0.85)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
@@ -76,7 +77,7 @@ struct RollingNumber: View {
     var body: some View {
         let settled = format(value)
         Group {
-            if isFrozen || reduceMotion {
+            if isFrozen || reduceMotion || !isRolling {
                 settledView(settled)
             } else {
                 rollingView(settled)
@@ -183,6 +184,9 @@ struct StyledNumberText: View {
         SwiftUI.Text(verbatim: text)
             .font(DesignFont.font(for: role, step: dynamicTypeSize.typeSizeStep, monospacedDigits: true))
             .tracking(style.letterSpacing)
+            .lineLimit(1)
+            .minimumScaleFactor(0.35)
+            .allowsTightening(true)
             .foregroundStyle(color)
     }
 }
@@ -223,9 +227,11 @@ struct HeroNumber: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
                 RollingNumber(value: value, format: format, role: role, colorRole: colorRole)
+                    .layoutPriority(1)
                 if let unit {
                     Text(unit, role: .titleMedium, colorRole: onFieldRole)
                         .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
+                        .fixedSize(horizontal: true, vertical: true)
                 }
             }
         }
