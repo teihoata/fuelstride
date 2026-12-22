@@ -140,7 +140,8 @@ struct ReceiptRow: View {
                 if line.price.isEmpty {
                     names
                 } else {
-                    HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.sm) {
+                    // The tighter gap leaves a single long word room beside the price at large text.
+                    HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
                         names
                             .layoutPriority(1)
                         leader(minWidth: 0)
