@@ -497,7 +497,12 @@ export function registerMcpRoutes(
     if (secret === undefined) {
       throw new ApiError('unauthorized', 'Provide a personal access token to use this endpoint.');
     }
-    const identity = await authenticateAccessToken(deps.db, secret, deps.now());
+    const identity = await authenticateAccessToken(
+      deps.db,
+      secret,
+      deps.now(),
+      deps.config.allowedEmails,
+    );
     if (identity === null) {
       throw new ApiError('unauthorized', 'The personal access token is not valid.');
     }

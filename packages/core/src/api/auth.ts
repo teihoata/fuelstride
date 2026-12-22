@@ -31,3 +31,27 @@ export const VerifyOtpResponseSchema = z.strictObject({
   refreshToken: NonEmptyString,
   user: UserSchema,
 });
+
+/** Base64url without padding, as used for PKCE values. */
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+
+export const SignInMethodsResponseSchema = z.strictObject({
+  google: z.boolean(),
+  emailCode: z.boolean(),
+});
+export type SignInMethods = z.infer<typeof SignInMethodsResponseSchema>;
+
+export const StartGoogleSignInBodySchema = z.strictObject({
+  /** base64url(SHA-256(codeVerifier)) without padding. */
+  codeChallenge: z.string().length(43).regex(BASE64URL, 'Must be base64url without padding'),
+});
+
+export const StartGoogleSignInResponseSchema = z.strictObject({
+  authorizationUrl: z.url(),
+  state: NonEmptyString,
+});
+
+export const CompleteGoogleSignInBodySchema = z.strictObject({
+  code: NonEmptyString.max(128),
+  codeVerifier: z.string().min(43).max(128).regex(BASE64URL, 'Must be base64url without padding'),
+});

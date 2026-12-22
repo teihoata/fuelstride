@@ -3,6 +3,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { Logger } from 'pino';
 
+import { isEmailAllowed } from '../auth/allowList.js';
 import { verifyAccessToken } from '../auth/tokens.js';
 import type { Config, RateLimits } from '../config.js';
 import { uuidv7 } from '../crypto.js';
@@ -196,7 +197,7 @@ export function requireAuth(options: MiddlewareOptions): MiddlewareHandler<AppEn
       .where(eq(users.id, userId))
       .limit(1);
     const user = rows[0];
-    if (user === undefined) {
+    if (user === undefined || !isEmailAllowed(options.config.allowedEmails, user.email)) {
       throw new ApiError('unauthorized', 'Sign in to continue.');
     }
     enforceRateLimit(

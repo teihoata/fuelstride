@@ -12,9 +12,10 @@ import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
+import { isEmailAllowed, type AllowedEmails } from '../auth/allowList.js';
 import { hashToken, uuidv7 } from '../crypto.js';
 import type { Database } from '../db/client.js';
-import { accessTokens, type AccessTokenRow } from '../db/schema.js';
+import { accessTokens, users, type AccessTokenRow } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
@@ -60,6 +61,7 @@ export async function authenticateAccessToken(
   db: Database,
   secret: string,
   now: Date,
+  allowedEmails: AllowedEmails,
 ): Promise<AccessTokenIdentity | null> {
   const rows = await db
     .select()
@@ -68,6 +70,13 @@ export async function authenticateAccessToken(
     .limit(1);
   const row = rows[0];
   if (row === undefined) return null;
+  const owners = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, row.userId))
+    .limit(1);
+  const owner = owners[0];
+  if (owner === undefined || !isEmailAllowed(allowedEmails, owner.email)) return null;
   const updated = await db
     .update(accessTokens)
     .set({ lastUsedAt: now })

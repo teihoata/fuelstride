@@ -1,0 +1,9 @@
+{
+  "accessToken": "access-token-example",
+  "refreshToken": "refresh-token-example",
+  "user": {
+    "id": "01936c8e-1c2a-7000-8000-000000000001",
+    "email": "alex.tane@example.test",
+    "createdAt": "2026-12-01T08:00:00Z"
+  }
+}

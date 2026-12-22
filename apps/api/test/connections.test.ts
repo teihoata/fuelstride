@@ -286,6 +286,19 @@ describe('provider connections API', () => {
     await harness.close();
   });
 
+  it('gives providers the public address when PUBLIC_URL is set', async () => {
+    await harness.close();
+    harness = await createHarness({
+      adapters: { oura: fake },
+      env: { PUBLIC_URL: 'https://api.example.test' },
+    });
+    user = await signUp(harness);
+    await connectOura(harness, user);
+    const expected = 'https://api.example.test/v1/connections/oura/callback';
+    expect(fake.authorizeCalls[0]?.redirectUri).toBe(expected);
+    expect(fake.exchangeCalls[0]?.redirectUri).toBe(expected);
+  });
+
   it('lists every source with availability, status and policy notes, with pagination', async () => {
     const unauthorized = await apiRequest(harness.app, '/v1/connections');
     expect(unauthorized.status).toBe(401);

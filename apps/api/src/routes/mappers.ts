@@ -41,7 +41,7 @@ export const DEFAULT_DIETARY: DietaryPrefs = {
   maxWeeknightMinutes: 30,
 };
 
-export function toUser(row: UserRow): User {
+export function toUser(row: Pick<UserRow, 'id' | 'email' | 'createdAt'>): User {
   return { id: row.id, email: row.email, createdAt: row.createdAt.toISOString() };
 }
 

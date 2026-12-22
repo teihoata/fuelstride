@@ -165,6 +165,30 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     response: ok,
   },
 
+  'get-sign-in-methods': {
+    response: { google: true, emailCode: false },
+  },
+  'start-google-sign-in': {
+    request: { body: { codeChallenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM' } },
+    response: {
+      authorizationUrl: 'https://example.test/google/authorize?state=example-state',
+      state: 'example-state',
+    },
+  },
+  'complete-google-sign-in': {
+    request: {
+      body: {
+        code: 'one-time-code-example',
+        codeVerifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+      },
+    },
+    response: {
+      accessToken: 'access-token-example',
+      refreshToken,
+      user: userExample,
+    },
+  },
+
   'get-me': {
     response: { user: userExample, profile: profileExample },
   },

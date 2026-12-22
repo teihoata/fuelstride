@@ -71,6 +71,13 @@
       "when": 1797902283026,
       "tag": "0009_abandoned_menace",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797968619757,
+      "tag": "0010_quick_zodiak",
+      "breakpoints": true
     }
   ]
 }

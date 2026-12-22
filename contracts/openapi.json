@@ -460,6 +460,160 @@
         ]
       }
     },
+    "/v1/auth/google/complete": {
+      "post": {
+        "operationId": "complete-google-sign-in",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signed in with an access token, refresh token and user",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Signed in with an access token, refresh token and user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOtpResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: validation_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: feature_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteGoogleSignInBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/google/start": {
+      "post": {
+        "operationId": "start-google-sign-in",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "The Google address to open and the state to expect back",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The Google address to open and the state to expect back",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartGoogleSignInResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: validation_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: feature_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartGoogleSignInBody"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/logout": {
       "post": {
         "operationId": "logout",
@@ -526,6 +680,48 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LogoutBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/methods": {
+      "get": {
+        "operationId": "get-sign-in-methods",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "The ways to sign in this server has switched on",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The ways to sign in this server has switched on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
               }
             }
           }
@@ -6340,6 +6536,27 @@
         ],
         "additionalProperties": false
       },
+      "CompleteGoogleSignInBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "codeVerifier": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "code",
+          "codeVerifier"
+        ],
+        "additionalProperties": false
+      },
       "Connection": {
         "type": "object",
         "properties": {
@@ -9187,6 +9404,22 @@
         ],
         "additionalProperties": false
       },
+      "SignInMethodsResponse": {
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": "boolean"
+          },
+          "emailCode": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "emailCode"
+        ],
+        "additionalProperties": false
+      },
       "SleepSession": {
         "type": "object",
         "properties": {
@@ -9271,6 +9504,39 @@
           "sourceRecordId",
           "startTime",
           "endTime"
+        ],
+        "additionalProperties": false
+      },
+      "StartGoogleSignInBody": {
+        "type": "object",
+        "properties": {
+          "codeChallenge": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "required": [
+          "codeChallenge"
+        ],
+        "additionalProperties": false
+      },
+      "StartGoogleSignInResponse": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "authorizationUrl",
+          "state"
         ],
         "additionalProperties": false
       },

@@ -54,6 +54,8 @@ const timestampColumns = {
 export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
   email: text('email').notNull().unique(),
+  /** Google's stable account id, set once a person has signed in with Google. */
+  googleSub: text('google_sub').unique(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 });
 
@@ -710,7 +712,34 @@ export const oauthStates = pgTable(
   ],
 );
 
+/** One Google sign-in in progress. Only hashes of the state and one-time code are stored. */
+export const googleSignInAttempts = pgTable(
+  'google_sign_in_attempts',
+  {
+    id: uuid('id').primaryKey(),
+    stateHash: text('state_hash').notNull(),
+    /** The app's PKCE challenge, which its verifier must match at the end. */
+    codeChallenge: text('code_challenge').notNull(),
+    tokenKeyId: text('token_key_id').notNull(),
+    /** AES-256-GCM encrypted PKCE verifier for the exchange with Google. */
+    encryptedCodeVerifier: text('encrypted_code_verifier').notNull(),
+    nonce: text('nonce').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    stateConsumedAt: timestamp('state_consumed_at', { withTimezone: true, mode: 'date' }),
+    codeHash: text('code_hash'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    codeExpiresAt: timestamp('code_expires_at', { withTimezone: true, mode: 'date' }),
+    codeConsumedAt: timestamp('code_consumed_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('google_sign_in_attempts_state_hash_idx').on(table.stateHash),
+    uniqueIndex('google_sign_in_attempts_code_hash_idx').on(table.codeHash),
+  ],
+);
+
 export const schema = {
+  googleSignInAttempts,
   users,
   profiles,
   goals,

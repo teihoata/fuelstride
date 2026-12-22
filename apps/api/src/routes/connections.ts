@@ -55,9 +55,14 @@ export function callbackRedirectUrl(provider: string, status: 'connected' | 'err
   return `fuelstride://connections/callback?${query.toString()}`;
 }
 
-function requestCallbackUrl(c: Context<AppEnv>, provider: ProviderId): string {
-  const url = new URL(c.req.url);
-  return `${url.origin}/v1/connections/${provider}/callback`;
+/** `publicUrl` wins: behind a TLS-terminating proxy the request's own origin says `http://`. */
+function requestCallbackUrl(
+  c: Context<AppEnv>,
+  provider: ProviderId,
+  publicUrl: string | null,
+): string {
+  const origin = publicUrl ?? new URL(c.req.url).origin;
+  return `${origin}/v1/connections/${provider}/callback`;
 }
 
 function wantsBrowserRedirect(c: Context<AppEnv>): boolean {
@@ -176,7 +181,7 @@ export function registerConnectionRoutes(
       const authorizationUrl = adapter.authorizeUrl({
         state,
         codeChallenge: pkce.codeChallenge,
-        redirectUri: requestCallbackUrl(c, provider),
+        redirectUri: requestCallbackUrl(c, provider, config.publicUrl),
       });
       await createOAuthState(db, {
         userId: user.id,
@@ -262,7 +267,7 @@ export function registerConnectionRoutes(
       const tokens = await adapter.exchangeCode({
         code: query.code,
         codeVerifier: consumed.codeVerifier,
-        redirectUri: requestCallbackUrl(c, provider),
+        redirectUri: requestCallbackUrl(c, provider, config.publicUrl),
       });
       const row = await saveConnection(db, {
         userId: consumed.userId,

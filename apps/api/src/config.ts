@@ -1,6 +1,8 @@
 import { resolveGeminiModel } from '@fuelstride/ai';
 import { z } from 'zod';
 
+import { parseAllowedEmails, type AllowedEmails } from './auth/allowList.js';
+
 const LogLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
 export type LogLevel = z.infer<typeof LogLevelSchema>;
 
@@ -59,6 +61,10 @@ const EnvSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
   CORS_ALLOWED_ORIGINS: z.string().default(''),
+  PUBLIC_URL: z.string().default(''),
+  GOOGLE_SIGNIN_CLIENT_ID: z.string().default(''),
+  GOOGLE_SIGNIN_CLIENT_SECRET: z.string().default(''),
+  AUTH_ALLOWED_EMAILS: z.string().optional(),
   BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_IP_MAX: z.coerce.number().int().positive().default(300),
@@ -109,6 +115,46 @@ function parseOrigins(value: string): string[] {
     });
 }
 
+export interface GoogleSignInConfig {
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+}
+
+function parsePublicUrl(value: string): string | null {
+  const given = value.trim().replace(/\/$/, '');
+  if (given === '') return null;
+  if (!URL.canParse(given) || !/^https?:/.test(given) || new URL(given).origin !== given) {
+    throw new Error(
+      'Invalid configuration: PUBLIC_URL must be an origin such as https://api.example.test',
+    );
+  }
+  return given;
+}
+
+function resolveGoogleSignIn(
+  env: z.infer<typeof EnvSchema>,
+  publicUrl: string | null,
+  allowedEmails: AllowedEmails,
+): { googleSignIn: GoogleSignInConfig | null; warning: string | null } {
+  const off = (reason: string) => ({
+    googleSignIn: null,
+    warning: `Google sign-in is disabled: ${reason}`,
+  });
+  const clientId = env.GOOGLE_SIGNIN_CLIENT_ID;
+  const clientSecret = env.GOOGLE_SIGNIN_CLIENT_SECRET;
+  if (clientId === '' || clientSecret === '') {
+    return off('GOOGLE_SIGNIN_CLIENT_ID and GOOGLE_SIGNIN_CLIENT_SECRET are not set.');
+  }
+  if (publicUrl === null) return off('PUBLIC_URL is not set.');
+  const nobody = allowedEmails === null || (allowedEmails !== '*' && allowedEmails.size === 0);
+  if (env.NODE_ENV === 'production' && nobody) {
+    return off('AUTH_ALLOWED_EMAILS lists nobody. Set the allowed addresses, or * for anyone.');
+  }
+  const redirectUri = `${publicUrl}/v1/auth/google/callback`;
+  return { googleSignIn: { clientId, clientSecret, redirectUri }, warning: null };
+}
+
 export interface ProviderCredentials {
   clientId: string;
   clientSecret: string;
@@ -138,6 +184,10 @@ export interface Config {
   geminiApiKey: string | undefined;
   geminiModel: string;
   email: EmailConfig | null;
+  /** The server's public origin, for when it cannot be read from the request. */
+  publicUrl: string | null;
+  googleSignIn: GoogleSignInConfig | null;
+  allowedEmails: AllowedEmails;
   providers: Record<ProviderName, ProviderCredentials | null>;
   corsAllowedOrigins: string[];
   bodyLimitBytes: number;
@@ -230,6 +280,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const { email, warning } = resolveEmail(data);
   if (warning !== null) warnings.push(warning);
 
+  const publicUrl = parsePublicUrl(data.PUBLIC_URL);
+  const allowedEmails = parseAllowedEmails(data.AUTH_ALLOWED_EMAILS);
+  const google = resolveGoogleSignIn(data, publicUrl, allowedEmails);
+  if (google.warning !== null) warnings.push(google.warning);
+
   return {
     nodeEnv: data.NODE_ENV,
     host: data.HOST,
@@ -244,6 +299,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     geminiApiKey: data.GEMINI_API_KEY,
     geminiModel: resolveGeminiModel(data.FUELSTRIDE_GEMINI_MODEL),
     email,
+    publicUrl,
+    googleSignIn: google.googleSignIn,
+    allowedEmails,
     providers,
     corsAllowedOrigins: parseOrigins(data.CORS_ALLOWED_ORIGINS),
     bodyLimitBytes: data.BODY_LIMIT_BYTES,
