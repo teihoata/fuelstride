@@ -210,3 +210,26 @@ func fixedSettingsNow() -> Date {
 func fakeSettingsService() -> FakeSettingsService {
     FakeSettingsService()
 }
+
+final class FakeSettingsHealth: SettingsHealthService, @unchecked Sendable {
+    var statusInfo = SettingsHealthInfo(authorization: .notDetermined, lastSyncAt: nil)
+    var authorizationState: HealthAuthorizationState = .authorized
+    var syncResult: SettingsHealthSyncResult = .success(Date(timeIntervalSince1970: 1_797_807_600))
+    private(set) var requestCount = 0
+    private(set) var syncCount = 0
+
+    func status() async -> SettingsHealthInfo {
+        statusInfo
+    }
+
+    func requestAuthorization() async -> HealthAuthorizationState {
+        requestCount += 1
+        statusInfo = SettingsHealthInfo(authorization: authorizationState, lastSyncAt: statusInfo.lastSyncAt)
+        return authorizationState
+    }
+
+    func syncNow() async -> SettingsHealthSyncResult {
+        syncCount += 1
+        return syncResult
+    }
+}
