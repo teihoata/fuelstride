@@ -135,7 +135,7 @@ struct EnergyTileSample: View {
                 line: "About $86.40",
                 actionTitle: "Open",
                 energy: .fuel
-            )
+            ) {}
         }
     }
 }
