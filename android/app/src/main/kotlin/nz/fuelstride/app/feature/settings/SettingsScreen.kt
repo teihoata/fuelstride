@@ -441,6 +441,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "AI",
                     supportingText = "Use your own Gemini or Claude key",
                     leadingSymbol = FuelstrideSymbols.SmartToy,
+                    leadingEnergy = Energy.Dusk,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open AI",
                     onClick = actions.onOpenAi

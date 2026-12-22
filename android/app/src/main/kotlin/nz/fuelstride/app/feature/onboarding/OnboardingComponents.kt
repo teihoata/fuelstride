@@ -68,7 +68,7 @@ import nz.fuelstride.design.fieldScrim
 /** The energy a step belongs to; the first two steps are dawn itself (design language §9.6). */
 internal fun OnboardingStep.energy(): Energy = when (this) {
     OnboardingStep.WELCOME, OnboardingStep.SIGN_IN, OnboardingStep.GOAL, OnboardingStep.FIRST_PLAN -> Energy.Stride
-    OnboardingStep.ABOUT_YOU, OnboardingStep.AI_CONSENT -> Energy.Dusk
+    OnboardingStep.ABOUT_YOU, OnboardingStep.AI_CONSENT, OnboardingStep.AI_KEY -> Energy.Dusk
     OnboardingStep.CONNECT_SOURCES, OnboardingStep.FIRST_SYNC -> Energy.Fuel
 }
 
