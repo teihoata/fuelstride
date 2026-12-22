@@ -66,7 +66,7 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         openSettings(app: app)
         tapSettingsRow("AI", app: app)
         waitFor(app.navigationBars["AI"])
-        waitFor(app.buttons["Get a free key from Google"])
+        waitFor(app.buttons["Open Google AI Studio"])
         waitFor(app.buttons["Paste key"])
         waitFor(app.buttons["Check and save"])
         waitFor(app.buttons["Remove my key"])

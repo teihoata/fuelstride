@@ -33,7 +33,7 @@ struct AIKeyStepView: View {
             case .loaded:
                 AiKeyContentView(model: model)
             }
-            Button("Continue", variant: .filled, fillsWidth: true) {
+            EnergyFilledButton(title: "Continue", energy: .dusk) {
                 onContinue()
             }
             .disabled(!model.isAIUsable || model.isSaving || model.isRemoving)
@@ -42,6 +42,7 @@ struct AIKeyStepView: View {
             }
             .disabled(model.isSaving || model.isRemoving)
         }
+        .energy(.dusk)
         .task { await model.loadIfNeeded() }
     }
 }

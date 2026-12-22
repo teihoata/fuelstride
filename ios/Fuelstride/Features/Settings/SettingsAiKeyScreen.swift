@@ -25,6 +25,7 @@ struct SettingsAiKeyScreen: View {
             }
         }
         .navigationTitle(AiKeyCopy.screenTitle)
+        .energy(.dusk)
         .task { await model.loadIfNeeded() }
     }
 }
@@ -84,6 +85,7 @@ struct AiKeyContentView: View {
                 removeCard
             }
         }
+        .energy(.dusk)
         .sheet(item: $browserURL) { item in
             SafariView(url: item.url)
                 .ignoresSafeArea()
@@ -124,15 +126,19 @@ struct AiKeyContentView: View {
                     .disabled(model.isSaving || model.isRemoving)
                 }
                 AiKeyStepRow(number: 1) {
-                    Button(AiKeyCopy.getKeyStepTitle(model.selectedProvider), variant: .filled, fillsWidth: true) {
-                        openKeyPage()
-                    }
-                    .disabled(model.isSaving || model.isRemoving)
+                    Text(AiKeyCopy.getKeyStepTitle(model.selectedProvider), role: .titleMedium)
                     Text(
                         AiKeyCopy.getKeyStepDetail(model.selectedProvider),
                         role: .bodyMedium,
                         colorRole: .onSurfaceVariant
                     )
+                    EnergyFilledButton(
+                        title: AiKeyCopy.getKeyActionTitle(model.selectedProvider),
+                        energy: .dusk
+                    ) {
+                        openKeyPage()
+                    }
+                    .disabled(model.isSaving || model.isRemoving)
                 }
                 Divider()
                 AiKeyStepRow(number: 2) {
@@ -149,6 +155,7 @@ struct AiKeyContentView: View {
                 }
                 Divider()
                 AiKeyStepRow(number: 3) {
+                    Text(AiKeyCopy.saveStepTitle, role: .titleMedium)
                     Text(
                         AiKeyCopy.saveStepDetail(model.selectedProvider),
                         role: .bodyMedium,
@@ -158,7 +165,7 @@ struct AiKeyContentView: View {
                         text: $model.keyDraft,
                         isDisabled: model.isSaving || model.isRemoving
                     )
-                    Button(AiKeyCopy.saveButtonTitle, variant: .filled, fillsWidth: true) {
+                    EnergyFilledButton(title: AiKeyCopy.saveButtonTitle, energy: .dusk) {
                         Task { await model.checkAndSave() }
                     }
                     .disabled(!model.canSave)

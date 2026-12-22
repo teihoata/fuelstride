@@ -62,7 +62,9 @@ import Testing
         #expect(AiKeyCopy.providerName(.gemini) == "Gemini")
         #expect(AiKeyCopy.providerName(.anthropic) == "Claude")
         #expect(AiKeyCopy.getKeyStepTitle(.gemini) == "Get a free key from Google")
-        #expect(AiKeyCopy.getKeyStepTitle(.anthropic).contains("Claude Console"))
+        #expect(AiKeyCopy.getKeyStepTitle(.anthropic) == "Get a key from Anthropic")
+        #expect(AiKeyCopy.getKeyActionTitle(.gemini) == "Open Google AI Studio")
+        #expect(AiKeyCopy.getKeyActionTitle(.anthropic) == "Open Claude Console")
         #expect(AiKeyCopy.pasteStepTitle == "Copy the key there, then come back")
         #expect(AiKeyCopy.saveStepTitle == "Check and save")
         #expect(AiKeyCopy.removeButtonTitle == "Remove my key")
@@ -71,6 +73,7 @@ import Testing
         #expect(AiKeyCopy.privacyText(.anthropic).contains("Anthropic"))
         for provider in AiProvider.allCases {
             #expect(!AiKeyCopy.connectTitle(provider).isEmpty)
+            #expect(!AiKeyCopy.getKeyActionTitle(provider).isEmpty)
             #expect(!AiKeyCopy.getKeyStepDetail(provider).isEmpty)
             #expect(!AiKeyCopy.saveStepDetail(provider).isEmpty)
             #expect(!AiKeyCopy.checkingMessage(provider).isEmpty)

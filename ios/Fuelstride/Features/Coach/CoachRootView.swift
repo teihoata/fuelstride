@@ -78,19 +78,23 @@ struct CoachContentView: View {
             ) {
                 Task { await model.refresh() }
             }
-
         case .serverUnavailable:
-            aiOffScreen(
-                title: "Coach is switched off",
-                message: "The coach isn't set up on this server yet. Add your own Gemini or Claude "
-                    + "key, or ask the person running this server to set one up.",
-                symbol: .coach,
-                actionTitle: "Connect an AI",
-                action: onConnectAI,
-                retryTitle: "Try again"
-            ) {
-                Task { await model.refresh() }
+            Screen {
+                EmptyState(
+                    title: "Coach is switched off",
+                    message: "The coach isn't set up on this server yet. Add your own Gemini or Claude "
+                        + "key, or ask the person running this server to set one up.",
+                    systemImage: .coach
+                )
+                EnergyFilledButton(title: "Connect an AI", energy: .dusk) {
+                    onConnectAI()
+                }
+                EnergyTextButton(title: "Try again", energy: .dusk) {
+                    Task { await model.refresh() }
+                }
+                CoachDisclaimer()
             }
+            .energy(.dusk)
         case .error(let error):
             Screen {
                 ErrorState(

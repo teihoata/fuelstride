@@ -209,12 +209,13 @@ struct SettingsAiKeyErrorState: View {
             ErrorState(
                 title: failure == .offline ? "You're offline" : "Couldn't load your AI settings",
                 message: failure.message,
-                systemImage: failure == .offline ? .warning : .error,
-                retryTitle: "Try again"
-            ) {
+                systemImage: failure == .offline ? .warning : .error
+            )
+            EnergyFilledButton(title: "Try again", energy: .dusk) {
                 onRetry()
             }
         }
+        .energy(.dusk)
     }
 }
 

@@ -253,7 +253,14 @@ public enum AiKeyCopy {
     public static func getKeyStepTitle(_ provider: AiProvider) -> String {
         switch provider {
         case .gemini: "Get a free key from Google"
-        case .anthropic: "Get a key from the Claude Console"
+        case .anthropic: "Get a key from Anthropic"
+        }
+    }
+
+    public static func getKeyActionTitle(_ provider: AiProvider) -> String {
+        switch provider {
+        case .gemini: "Open Google AI Studio"
+        case .anthropic: "Open Claude Console"
         }
     }
 

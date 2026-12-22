@@ -290,3 +290,11 @@ struct ShopReceiptJob: Equatable, Sendable {
         self.errorCode = errorCode
     }
 }
+
+/// Sheets presented by the receipt scanner.
+enum ShopReceiptSheet: String, Identifiable {
+    case camera
+    case aiKey
+
+    var id: String { rawValue }
+}

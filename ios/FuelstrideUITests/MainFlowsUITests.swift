@@ -35,16 +35,7 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("21-settings-connections", app: app)
         tapBack(app: app, to: "Settings")
 
-        tapSettingsRow("AI", app: app)
-        waitFor(app.navigationBars["AI"])
-        waitFor(app.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS 'Using your Gemini key (ends WXYZ)'")
-        ).firstMatch)
-        waitFor(app.buttons["Get a free key from Google"])
-        waitFor(app.buttons["Check and save"])
-        waitFor(app.buttons["Remove my key"])
-        capture("21b-settings-ai", app: app)
-        tapBack(app: app, to: "Settings")
+        checkAIScreen(app: app)
 
         tapSettingsRow("Privacy and data", app: app)
         waitFor(app.navigationBars["Privacy and data"])
@@ -72,6 +63,20 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         waitFor(app.staticTexts["Fuelstride"])
         waitFor(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Version '")).firstMatch)
         capture("25-settings-about", app: app)
+    }
+
+    private func checkAIScreen(app: XCUIApplication) {
+        tapSettingsRow("AI", app: app)
+        waitFor(app.navigationBars["AI"])
+        waitFor(app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Using your Gemini key (ends WXYZ)'")
+        ).firstMatch)
+        waitFor(app.staticTexts["Get a free key from Google"])
+        waitFor(app.buttons["Open Google AI Studio"])
+        waitFor(app.buttons["Check and save"])
+        waitFor(app.buttons["Remove my key"])
+        capture("21b-settings-ai", app: app)
+        tapBack(app: app, to: "Settings")
     }
 
     func testTrainFlow() {

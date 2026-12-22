@@ -77,17 +77,20 @@ struct PlanGenerationScreen: View {
     @ViewBuilder
     private func errorView(_ error: LoadError) -> some View {
         if isAIUnavailable(error) {
-            EmptyState(
-                title: errorTitle(error),
-                message: "Add your own Gemini or Claude key to generate a training plan.",
-                systemImage: .plan,
-                actionTitle: "Connect an AI"
-            ) {
-                isShowingAI = true
+            VStack(spacing: GeneratedTokens.Spacing.md) {
+                EmptyState(
+                    title: errorTitle(error),
+                    message: "Add your own Gemini or Claude key to generate a training plan.",
+                    systemImage: .plan
+                )
+                EnergyFilledButton(title: "Connect an AI", energy: .stride) {
+                    isShowingAI = true
+                }
+                EnergyTextButton(title: "Try again", energy: .stride) {
+                    Task { await model.reload() }
+                }
             }
-            Button("Try again", variant: .text, fillsWidth: true) {
-                Task { await model.reload() }
-            }
+            .energy(.stride)
         } else {
             ErrorState(
                 title: errorTitle(error),

@@ -69,17 +69,20 @@ struct ShopReceiptScreen: View {
             savedContent(count)
         case .error(let failure):
             if failure == .unavailable {
-                EmptyState(
-                    title: failure.title,
-                    message: failure.message,
-                    systemImage: .receipt,
-                    actionTitle: "Connect an AI"
-                ) {
-                    activeSheet = .aiKey
+                VStack(spacing: GeneratedTokens.Spacing.md) {
+                    EmptyState(
+                        title: failure.title,
+                        message: failure.message,
+                        systemImage: .receipt
+                    )
+                    EnergyFilledButton(title: "Connect an AI", energy: .fuel) {
+                        activeSheet = .aiKey
+                    }
+                    EnergyTextButton(title: "Try again", energy: .fuel) {
+                        model.reset()
+                    }
                 }
-                Button("Try again", variant: .text, fillsWidth: true) {
-                    model.reset()
-                }
+                .energy(.fuel)
             } else {
                 ErrorState(
                     title: failure.title,
@@ -222,13 +225,6 @@ struct ShopReceiptScreen: View {
     private var cameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
     }
-}
-
-private enum ShopReceiptSheet: String, Identifiable {
-    case camera
-    case aiKey
-
-    var id: String { rawValue }
 }
 
 /// One receipt line in the review step, with local text fields for editing.

@@ -57,17 +57,20 @@ struct FuelErrorView: View {
 
     var body: some View {
         if error == .unavailable, let onConnectAI {
-            EmptyState(
-                title: error.title,
-                message: error.message,
-                systemImage: .fuel,
-                actionTitle: "Connect an AI"
-            ) {
-                onConnectAI()
+            VStack(spacing: GeneratedTokens.Spacing.md) {
+                EmptyState(
+                    title: error.title,
+                    message: error.message,
+                    systemImage: .fuel
+                )
+                EnergyFilledButton(title: "Connect an AI", energy: .fuel) {
+                    onConnectAI()
+                }
+                EnergyTextButton(title: "Try again", energy: .fuel) {
+                    onRetry()
+                }
             }
-            Button("Try again", variant: .text, fillsWidth: true) {
-                onRetry()
-            }
+            .energy(.fuel)
         } else {
             ErrorState(
                 title: error.title,
