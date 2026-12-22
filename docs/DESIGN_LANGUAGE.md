@@ -269,6 +269,11 @@ the platform wins. Its data is invented.
 - Hero, full-bleed, about 55% of the first screen: the field; the date as an `eyebrow`; an
   `ArcGauge` with readiness as `hero`; under it a `Statement` chosen from the day type and
   readiness; the avatar in a glass circle top-trailing.
+  The gauge sits at the leading edge with up to two side stats beside it, trailing-aligned (an
+  `eyebrow` over a value: sleep, HRV), as in `docs/design/reference/today.png`; they are left out
+  when there is no data and at the largest text sizes. The day type comes from today's planned
+  session (threshold, intervals, race and long sessions are hard); with no session, from the fuel
+  day type.
 - Below the hero, overlapping its bottom edge by 24: three `EnergyTile`s in a row that scrolls
   sideways if needed: **Train** (Stride: today's session, its duration as the big value, Done),
   **Fuel** (Fuel: kilojoule target as the big value, next meal, Open), **Shop** (Fuel container on
