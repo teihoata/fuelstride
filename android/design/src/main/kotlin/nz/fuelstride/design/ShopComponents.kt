@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
@@ -181,7 +184,8 @@ public fun ReceiptRow(
     price: String? = null,
     checked: Boolean = false,
     isLastItem: Boolean = false,
-    onCheckedChange: (() -> Unit)? = null
+    onCheckedChange: (() -> Unit)? = null,
+    tickable: Boolean = true
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val reduceMotion = LocalReduceMotion.current
@@ -222,50 +226,52 @@ public fun ReceiptRow(
             .then(tickModifier)
             .semantics(mergeDescendants = true) {
                 contentDescription = itemDescription
-                stateDescription = if (checked) "Ticked" else "Not ticked"
+                if (tickable) stateDescription = if (checked) "Ticked" else "Not ticked"
             }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (checked) colorScheme.onSurface else Color.Transparent)
-                .then(
-                    if (checked) {
-                        Modifier
-                    } else {
-                        Modifier.border(
-                            width = 2.dp,
-                            color = colorScheme.onSurface,
-                            shape = RoundedCornerShape(6.dp)
+        if (tickable) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (checked) colorScheme.onSurface else Color.Transparent)
+                    .then(
+                        if (checked) {
+                            Modifier
+                        } else {
+                            Modifier.border(
+                                width = 2.dp,
+                                color = colorScheme.onSurface,
+                                shape = RoundedCornerShape(6.dp)
+                            )
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (checked) {
+                    Canvas(modifier = Modifier.size(14.dp)) {
+                        val path = Path().apply {
+                            moveTo(size.width * 0.14f, size.height * 0.52f)
+                            lineTo(size.width * 0.40f, size.height * 0.78f)
+                            lineTo(size.width * 0.88f, size.height * 0.22f)
+                        }
+                        drawPath(
+                            path = path,
+                            color = colorScheme.surface,
+                            style = Stroke(
+                                width = 2.2.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
                         )
                     }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (checked) {
-                Canvas(modifier = Modifier.size(14.dp)) {
-                    val path = Path().apply {
-                        moveTo(size.width * 0.14f, size.height * 0.52f)
-                        lineTo(size.width * 0.40f, size.height * 0.78f)
-                        lineTo(size.width * 0.88f, size.height * 0.22f)
-                    }
-                    drawPath(
-                        path = path,
-                        color = colorScheme.surface,
-                        style = Stroke(
-                            width = 2.2.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    )
                 }
             }
         }
         Box(
             modifier = Modifier
-                .padding(start = 10.dp)
+                .padding(start = if (tickable) 10.dp else 0.dp)
                 .drawBehind {
                     if (strike > 0f) {
                         val y = size.height / 2f
@@ -390,6 +396,7 @@ public fun formatMoney(amountCents: Long, symbol: String = "$"): String {
  * it and the actions below. Accept is the only filled button on it.
  */
 @Suppress("LongParameterList", "LongMethod")
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun Ticket(
     title: String,
@@ -400,6 +407,7 @@ public fun Ticket(
     onAccept: (() -> Unit)? = null,
     declineLabel: String? = null,
     onDecline: (() -> Unit)? = null,
+    actionsEnabled: Boolean = true,
     summary: @Composable ColumnScope.() -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -423,7 +431,9 @@ public fun Ticket(
             }
             Text(
                 text = title,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .semantics { heading() },
                 role = TextRole.TitleLarge,
                 colorRole = Role.OnSurface
             )
@@ -434,18 +444,19 @@ public fun Ticket(
         }
         TearLine()
         if (acceptLabel != null || declineLabel != null) {
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(top = 12.dp, bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (acceptLabel != null && onAccept != null) {
                     Button(
                         text = acceptLabel,
                         onClick = onAccept,
+                        enabled = actionsEnabled,
                         role = containerRole
                     )
                 }
@@ -453,7 +464,8 @@ public fun Ticket(
                     Button(
                         text = declineLabel,
                         onClick = onDecline,
-                        style = ButtonStyle.Tonal
+                        style = ButtonStyle.Tonal,
+                        enabled = actionsEnabled
                     )
                 }
             }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -522,7 +523,8 @@ public data class WeekDay(
     public val dateLabel: String,
     public val hasWorkout: Boolean = false,
     public val isComplete: Boolean = false,
-    public val energy: Energy? = null
+    public val energy: Energy? = null,
+    public val plannedLabel: String = "workout planned"
 )
 
 /**
@@ -530,7 +532,7 @@ public data class WeekDay(
  * the screen's energy colour and days with something planned carry a dot in that thing's energy.
  * Each day is a selectable tab for TalkBack.
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 public fun WeekStrip(
     days: List<WeekDay>,
@@ -538,7 +540,8 @@ public fun WeekStrip(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     label: String = "Week",
-    energy: Energy = LocalEnergy.current
+    energy: Energy = LocalEnergy.current,
+    onField: Boolean = false
 ) {
     val haptics = rememberFuelstrideHaptics()
     val colorScheme = MaterialTheme.colorScheme
@@ -554,7 +557,7 @@ public fun WeekStrip(
         days.forEachIndexed { index, day ->
             val selected = index == selectedIndex
             val status = buildList {
-                if (day.hasWorkout) add("workout planned")
+                if (day.hasWorkout) add(day.plannedLabel)
                 if (day.isComplete) add("completed")
             }.joinToString(", ")
             val description = buildString {
@@ -578,13 +581,14 @@ public fun WeekStrip(
                 label = "weekScallop"
             )
             val dotEnergy = day.energy ?: Energy.Stride
-            val dotColor = if (day.isComplete) {
-                colorScheme.energyAccent(dotEnergy)
-            } else if (day.hasWorkout) {
-                colorScheme.energyAccent(dotEnergy)
-            } else {
-                Color.Transparent
+            val dotColor = when {
+                !day.isComplete && !day.hasWorkout -> Color.Transparent
+                onField -> colorScheme.colorFor(Role.OnField)
+                else -> colorScheme.energyAccent(dotEnergy)
             }
+            val textRole = if (onField) Role.OnField else Role.OnSurface
+            // On a field the scallop is white with the field's deep colour as its text.
+            val scallopColor = if (onField) colorScheme.colorFor(Role.OnField) else colorScheme.energyContainer(energy)
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -604,7 +608,7 @@ public fun WeekStrip(
                 Text(
                     text = day.dayLabel,
                     role = TextRole.LabelSmall,
-                    colorRole = Role.OnSurface,
+                    colorRole = textRole,
                     textAlign = TextAlign.Center
                 )
                 Box(
@@ -621,15 +625,24 @@ public fun WeekStrip(
                                 scaleY = scallopScale
                                 alpha = scallopScale
                             }
-                            .background(colorScheme.energyContainer(energy), FuelstrideShapes.scallop)
+                            .background(scallopColor, FuelstrideShapes.scallop)
                     )
-                    Text(
-                        text = day.dateLabel,
-                        role = TextRole.TitleSmall,
-                        colorRole = if (selected) energy.onContainerRole() else Role.OnSurface,
-                        tabularNumbers = true,
-                        textAlign = TextAlign.Center
-                    )
+                    if (selected && onField) {
+                        M3Text(
+                            text = day.dateLabel,
+                            style = TextRole.TitleSmall.style(MaterialTheme.typography)
+                                .copy(fontFeatureSettings = "tnum"),
+                            color = energy.field.deep()
+                        )
+                    } else {
+                        Text(
+                            text = day.dateLabel,
+                            role = TextRole.TitleSmall,
+                            colorRole = if (selected) energy.onContainerRole() else textRole,
+                            tabularNumbers = true,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
                 Box(
                     modifier = Modifier

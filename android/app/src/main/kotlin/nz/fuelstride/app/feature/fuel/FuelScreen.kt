@@ -1,32 +1,49 @@
-@file:Suppress("TooManyFunctions")
+@file:Suppress("TooManyFunctions", "MagicNumber")
 
 package nz.fuelstride.app.feature.fuel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -45,39 +62,54 @@ import java.time.LocalDate
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.formatDate
+import nz.fuelstride.core.formatFluid
 import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.model.NutritionTargets
 import nz.fuelstride.core.model.Recipe
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.Card
-import nz.fuelstride.design.Chip
-import nz.fuelstride.design.Divider
 import nz.fuelstride.design.EmptyState
+import nz.fuelstride.design.Energy
+import nz.fuelstride.design.EnergyField
 import nz.fuelstride.design.ErrorState
+import nz.fuelstride.design.FieldName
+import nz.fuelstride.design.FuelstrideShapes
 import nz.fuelstride.design.FuelstrideSymbols
+import nz.fuelstride.design.FuelstrideTokens
+import nz.fuelstride.design.GlassSurface
+import nz.fuelstride.design.Icon
 import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.IconButtonVariant
-import nz.fuelstride.design.ListGroup
-import nz.fuelstride.design.ListRow
-import nz.fuelstride.design.MacroBar
+import nz.fuelstride.design.LocalEnergy
+import nz.fuelstride.design.MacroLegend
+import nz.fuelstride.design.PlateRing
+import nz.fuelstride.design.RecipeCover
 import nz.fuelstride.design.Role
 import nz.fuelstride.design.Screen
-import nz.fuelstride.design.Sheet
 import nz.fuelstride.design.Skeleton
+import nz.fuelstride.design.Statement
+import nz.fuelstride.design.Surface
 import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 import nz.fuelstride.design.WeekDay
 import nz.fuelstride.design.WeekStrip
 import nz.fuelstride.design.chromeInsets
+import nz.fuelstride.design.fieldHeaderShade
+import nz.fuelstride.design.fieldScrim
 
-/** The shared screen base for Fuel screens: opaque surface, glass backdrop and shell insets. */
+/** The shared screen base for Fuel screens: opaque surface, glass backdrop, shell insets and Fuel's energy. */
 @Composable
-internal fun FuelSurface(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Screen(modifier = modifier, content = content)
+internal fun FuelSurface(
+    modifier: Modifier = Modifier,
+    chrome: @Composable BoxScope.() -> Unit = {},
+    content: @Composable BoxScope.() -> Unit
+) {
+    CompositionLocalProvider(LocalEnergy provides Energy.Fuel) {
+        Screen(modifier = modifier, chrome = chrome, content = content)
+    }
 }
 
 internal object FuelRoutes {
@@ -264,14 +296,29 @@ internal fun FuelScreen(
     modifier: Modifier = Modifier
 ) {
     val chrome = chromeInsets()
-    FuelSurface(modifier = modifier) {
+    var floatingHeight by remember { mutableIntStateOf(0) }
+    FuelSurface(
+        modifier = modifier,
+        chrome = {
+            if (state is FuelUiState.Content) {
+                FloatingGroceryAction(
+                    content = state.content,
+                    isStale = state.isStale,
+                    onAdd = actions.onAddToGroceryList,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(start = 20.dp, end = 20.dp, bottom = chrome.bottom + 12.dp)
+                        .onSizeChanged { floatingHeight = it.height }
+                )
+            }
+        }
+    ) {
         when (state) {
             FuelUiState.Loading -> FuelLoading()
 
             FuelUiState.Empty -> EmptyState(
                 title = "No meal plan yet",
                 message = "Generate a week of meals to see your daily targets and recipes.",
-                symbol = FuelstrideSymbols.RestaurantMenu,
                 actionLabel = "Generate week",
                 onAction = actions.onGenerateWeek,
                 modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
@@ -295,7 +342,11 @@ internal fun FuelScreen(
                 onRetry = actions.onRetry
             )
 
-            is FuelUiState.Content -> FuelContentList(state, actions)
+            is FuelUiState.Content -> FuelContentList(
+                content = state.content,
+                actions = actions,
+                floatingHeight = with(LocalDensity.current) { floatingHeight.toDp() }
+            )
         }
         SwapMealSheet(state = swapState, actions = actions)
     }
@@ -307,60 +358,194 @@ private fun FuelLoading() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = chrome.top, bottom = chrome.bottom)
-            .padding(16.dp)
-            .semantics { heading() },
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .verticalScroll(rememberScrollState())
+            .semantics { heading() }
     ) {
-        Skeleton(modifier = Modifier.width(140.dp), contentDescription = "Loading date")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(7) { Skeleton(modifier = Modifier.height(48.dp)) }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            tonalLevel = SurfaceLevel.Low,
+            shape = RectangleShape
+        ) {
+            Column(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = chrome.top + 20.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(7) {
+                        Skeleton(
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = FuelstrideShapes.scallop,
+                            contentDescription = "Loading date"
+                        )
+                    }
+                }
+                Skeleton(modifier = Modifier.fillMaxWidth().height(40.dp).padding(end = 80.dp))
+                Skeleton(modifier = Modifier.fillMaxWidth().height(40.dp).padding(end = 120.dp))
+                Skeleton(
+                    modifier = Modifier.width(PLATE_SIZE).height(PLATE_SIZE),
+                    shape = CircleShape,
+                    contentDescription = "Loading targets"
+                )
+            }
         }
-        Skeleton(modifier = Modifier.fillMaxWidth().height(160.dp), contentDescription = "Loading targets")
-        repeat(2) {
-            Skeleton(modifier = Modifier.fillMaxWidth().height(120.dp), contentDescription = "Loading meals")
+        Column(
+            modifier = Modifier.padding(20.dp).padding(bottom = chrome.bottom),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            repeat(2) {
+                Skeleton(
+                    modifier = Modifier.fillMaxWidth().height(140.dp),
+                    shape = FuelstrideShapes.heroCard,
+                    contentDescription = "Loading meals"
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun FuelContentList(state: FuelUiState.Content, actions: FuelActions) {
+private fun FuelContentList(content: FuelContent, actions: FuelActions, floatingHeight: Dp) {
     val chrome = chromeInsets()
-    val content = state.content
-    val selectedIndex = content.days.indexOfFirst { it.date == content.selectedDate }.coerceAtLeast(0)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(top = chrome.top + 16.dp, bottom = chrome.bottom + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (state.isStale) {
-            Banner(
-                title = "Showing saved data",
-                message = "This updates when you're back online.",
-                symbol = FuelstrideSymbols.CloudOff,
-                role = Role.SurfaceContainerHigh
+        FuelHero(content, actions)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 16.dp, bottom = chrome.bottom + floatingHeight + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            content.targets?.let { TargetsDetail(it) }
+            MealsSection(content, actions)
+            Button(
+                text = "Generate a new week",
+                onClick = actions.onGenerateWeek,
+                modifier = Modifier.fillMaxWidth(),
+                style = ButtonStyle.Outlined,
+                role = Role.Tertiary
             )
         }
-        WeekStrip(
-            days = content.days.map { day ->
-                WeekDay(dayLabel = day.dayLabel, dateLabel = day.dateLabel, hasWorkout = day.hasMeals)
+    }
+}
+
+/** The week strip, then the day's statement and plate on the Fuel field. */
+@Composable
+private fun FuelHero(content: FuelContent, actions: FuelActions) {
+    val chrome = chromeInsets()
+    val selectedIndex = content.days.indexOfFirst { it.date == content.selectedDate }.coerceAtLeast(0)
+    val date = "${dayTitle(content.selectedDate)} ${formatDate(content.selectedDate)}"
+    val statement = dayStatement(content.targets?.dayType, content.tomorrowType)
+    EnergyField(energy = Energy.Fuel, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fieldScrim()
+                .fieldHeaderShade(FieldName.Fuel, height = chrome.top + HEADER_SHADE)
+                .padding(top = chrome.top + 8.dp, bottom = 24.dp)
+                .semantics { isTraversalGroup = true }
+        ) {
+            WeekStrip(
+                days = content.days.map { day ->
+                    WeekDay(
+                        dayLabel = day.dayLabel,
+                        dateLabel = day.dateLabel,
+                        hasWorkout = day.hasMeals,
+                        plannedLabel = "meals planned"
+                    )
+                },
+                selectedIndex = selectedIndex,
+                onSelect = { index -> actions.onSelectDate(content.days[index].date) },
+                modifier = Modifier.padding(horizontal = 12.dp),
+                label = "Meal plan days",
+                onField = true
+            )
+            HeroSummary(content = content, date = date, statement = statement)
+        }
+    }
+}
+
+/** The one obvious thing: read as a whole, and first, by TalkBack. */
+@Composable
+private fun HeroSummary(content: FuelContent, date: String, statement: String) {
+    val targets = content.targets
+    val summary = if (targets == null) {
+        "$statement $date. $NO_TARGETS"
+    } else {
+        "$statement $date. Target ${formatRecipeEnergy(targets.energyKJ, content.energyUnit)}. " +
+            "Protein ${formatGrams(targets.proteinG)}, carbohydrate ${formatGrams(targets.carbsG)}, " +
+            "fat ${formatGrams(targets.fatG)}."
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(FUEL_HERO_TAG)
+            .clearAndSetSemantics {
+                contentDescription = summary
+                heading()
+                traversalIndex = -1f
             },
-            selectedIndex = selectedIndex,
-            onSelect = { index -> actions.onSelectDate(content.days[index].date) },
-            label = "Meal plan days"
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 8.dp)
+        ) {
+            Text(text = date, role = TextRole.Eyebrow, colorRole = Role.OnField)
+            Statement(text = statement, modifier = Modifier.padding(top = 4.dp), colorRole = Role.OnField)
+        }
+        if (targets == null) {
+            Text(
+                text = NO_TARGETS,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                role = TextRole.BodyLarge,
+                colorRole = Role.OnField
+            )
+        } else {
+            val energy = formatRecipeEnergy(targets.energyKJ, content.energyUnit)
+            val calories = content.energyUnit == EnergyUnit.KCAL
+            PlateRing(
+                kilojoules = energy.filter { it.isDigit() }.toLong(),
+                proteinG = targets.proteinG.toFloat(),
+                carbsG = targets.carbsG.toFloat(),
+                fatG = targets.fatG.toFloat(),
+                modifier = Modifier.padding(top = 8.dp),
+                size = PLATE_SIZE,
+                startFromZero = true,
+                label = "Today's targets",
+                unit = if (calories) "kcal" else "kJ",
+                unitName = if (calories) "kilocalories" else "kilojoules",
+                onField = true
+            )
+        }
+    }
+}
+
+/** The macro key, fibre, fluid and why the day is what it is. */
+@Composable
+private fun TargetsDetail(targets: NutritionTargets) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MacroLegend(
+            proteinG = targets.proteinG.toFloat(),
+            carbsG = targets.carbsG.toFloat(),
+            fatG = targets.fatG.toFloat()
         )
         Text(
-            text = "${dayTitle(content.selectedDate)} ${formatDate(content.selectedDate)}",
-            modifier = Modifier.semantics { heading() },
-            role = TextRole.TitleLarge
+            text = "Fibre ${formatGrams(targets.fibreG)} · Fluid ${formatFluid(targets.fluidMl)}",
+            role = TextRole.TitleSmall,
+            tabularNumbers = true
         )
-        TargetsCard(content)
-        MealsSection(content, actions)
-        FuelMessageAndActions(content, actions)
-        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "${dayTypeLabel(targets.dayType)}. ${dayTypeExplanation(targets.dayType)}",
+            role = TextRole.BodySmall,
+            colorRole = Role.OnSurfaceVariant
+        )
     }
 }
 
@@ -368,8 +553,10 @@ private fun FuelContentList(state: FuelUiState.Content, actions: FuelActions) {
 private fun MealsSection(content: FuelContent, actions: FuelActions) {
     Text(
         text = "Meals",
-        modifier = Modifier.semantics { heading() },
-        role = TextRole.TitleMedium
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .semantics { heading() },
+        role = TextRole.TitleLarge
     )
     if (content.meals.isEmpty()) {
         Card(tonalLevel = SurfaceLevel.Low) {
@@ -386,140 +573,95 @@ private fun MealsSection(content: FuelContent, actions: FuelActions) {
     }
 }
 
+/** A meal with its cover on the leading third, or across the top where there isn't room. */
 @Composable
-private fun FuelMessageAndActions(content: FuelContent, actions: FuelActions) {
-    content.message?.let { message ->
-        Banner(
-            title = message,
-            message = (content.groceryAction as? GroceryAction.Success)?.let { action -> "List: ${action.listTitle}" },
-            symbol = if (content.messageIsError) FuelstrideSymbols.Warning else FuelstrideSymbols.CheckCircle,
-            role = if (content.messageIsError) Role.ErrorContainer else Role.PrimaryContainer
-        )
-    }
-    val action = content.groceryAction
-    Button(
-        text = when (action) {
-            is GroceryAction.Submitting -> "Adding to grocery list…"
-            is GroceryAction.Success, GroceryAction.SavedOffline -> "Added to grocery list"
-            GroceryAction.Idle -> "Add week to grocery list"
-        },
-        onClick = actions.onAddToGroceryList,
+private fun MealCardItem(meal: MealCard, date: String, content: FuelContent, actions: FuelActions) {
+    val recipe = (meal.recipe as? MealRecipe.Ready)?.recipe
+    val open: (() -> Unit)? = recipe?.let { { actions.onOpenRecipe(meal.recipeId, meal.servings) } }
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        symbol = FuelstrideSymbols.ShoppingCart,
-        enabled = action !is GroceryAction.Submitting &&
-            action !is GroceryAction.Success &&
-            action !is GroceryAction.SavedOffline
-    )
-    Button(
-        text = "Generate a new week",
-        onClick = actions.onGenerateWeek,
-        modifier = Modifier.fillMaxWidth(),
-        style = ButtonStyle.Outlined
-    )
-}
-
-@Composable
-private fun TargetsCard(content: FuelContent) {
-    Card(tonalLevel = SurfaceLevel.Container) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Targets",
-                modifier = Modifier.semantics { heading() },
-                role = TextRole.TitleLarge
-            )
-            if (content.targets != null) {
-                val dayType = content.targets.dayType
-                Chip(label = dayTypeLabel(dayType), onClick = {}, selected = null)
+        tonalLevel = SurfaceLevel.Container,
+        onClick = open
+    ) {
+        val details: @Composable (Modifier) -> Unit = { modifier ->
+            MealDetails(meal, content, actions.onRetryRecipe, { actions.onSwap(date, meal.slot) }, modifier)
+        }
+        BoxWithConstraints {
+            val cardWidth = maxWidth
+            if (cardWidth < NARROW_CARD || largeText) {
+                Column {
+                    MealCover(meal, recipe, Modifier.fillMaxWidth().height(96.dp))
+                    details(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                    MealCover(meal, recipe, Modifier.width(cardWidth * COVER_SHARE).fillMaxHeight())
+                    details(Modifier.weight(1f))
+                }
             }
         }
-        content.targets?.let { targets ->
-            Text(
-                text = dayTypeExplanation(targets.dayType),
-                modifier = Modifier.padding(top = 4.dp),
-                role = TextRole.BodySmall,
-                colorRole = Role.OnSurfaceVariant
-            )
-            TargetsMetrics(targets = targets, energyUnit = content.energyUnit)
-        } ?: Text(
-            text = "Daily targets for this day aren't available yet.",
-            modifier = Modifier.padding(top = 8.dp),
-            role = TextRole.BodyMedium,
-            colorRole = Role.OnSurfaceVariant
+    }
+}
+
+@Composable
+private fun MealCover(meal: MealCard, recipe: Recipe?, modifier: Modifier) {
+    if (recipe == null) {
+        Skeleton(modifier = modifier, shape = RectangleShape, contentDescription = "Recipe cover")
+    } else {
+        RecipeCover(
+            recipeId = meal.recipeId,
+            aisles = coverAisles(recipe),
+            modifier = modifier,
+            shape = RectangleShape
         )
-    }
-}
-
-@Composable
-private fun TargetsMetrics(targets: NutritionTargets, energyUnit: EnergyUnit) {
-    MacroBar(
-        proteinG = targets.proteinG.toFloat(),
-        carbsG = targets.carbsG.toFloat(),
-        fatG = targets.fatG.toFloat(),
-        modifier = Modifier.padding(top = 12.dp),
-        label = "Today's macro targets"
-    )
-    Column(modifier = Modifier.padding(top = 12.dp)) {
-        TargetRow("Energy", formatRecipeEnergy(targets.energyKJ, energyUnit))
-        TargetRow("Protein", formatGrams(targets.proteinG))
-        TargetRow("Carbohydrate", formatGrams(targets.carbsG))
-        TargetRow("Fat", formatGrams(targets.fatG))
-        TargetRow("Fibre", formatGrams(targets.fibreG))
-        TargetRow("Fluid", formatMillilitres(targets.fluidMl))
-    }
-}
-
-@Composable
-private fun TargetRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(text = label, role = TextRole.BodyMedium, colorRole = Role.OnSurfaceVariant)
-        Text(text = value, role = TextRole.BodyMedium, tabularNumbers = true)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MealCardItem(meal: MealCard, date: String, content: FuelContent, actions: FuelActions) {
-    Card(tonalLevel = SurfaceLevel.Low) {
-        Text(text = meal.slotLabel, role = TextRole.LabelMedium, colorRole = Role.Primary)
-        MealSummary(meal = meal, content = content, onRetry = actions.onRetryRecipe)
+private fun MealDetails(
+    meal: MealCard,
+    content: FuelContent,
+    onRetry: () -> Unit,
+    onSwap: () -> Unit,
+    modifier: Modifier
+) {
+    Column(modifier = modifier.padding(16.dp)) {
+        Text(text = meal.slotLabel, role = TextRole.Eyebrow, colorRole = Role.Tertiary)
+        MealSummary(meal = meal, onRetry = onRetry)
         FlowRow(
-            modifier = Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            Button(
-                text = "View recipe",
-                onClick = { actions.onOpenRecipe(meal.recipeId, meal.servings) },
-                style = ButtonStyle.Text,
-                enabled = meal.recipe is MealRecipe.Ready
-            )
-            Button(
-                text = "Swap",
-                onClick = { actions.onSwap(date, meal.slot) },
-                style = ButtonStyle.Outlined
-            )
+            val recipe = (meal.recipe as? MealRecipe.Ready)?.recipe
+            Column {
+                if (recipe != null) {
+                    Text(
+                        text = formatRecipeEnergy(recipe.perServing.energyKJ, content.energyUnit),
+                        role = TextRole.HeadlineSmall,
+                        tabularNumbers = true
+                    )
+                    Text(text = "per serving", role = TextRole.LabelSmall, colorRole = Role.OnSurfaceVariant)
+                }
+            }
+            Button(text = "Swap", onClick = onSwap, style = ButtonStyle.Tonal)
         }
     }
 }
 
 @Composable
-private fun MealSummary(meal: MealCard, content: FuelContent, onRetry: () -> Unit) {
+private fun MealSummary(meal: MealCard, onRetry: () -> Unit) {
     when (val recipeState = meal.recipe) {
         MealRecipe.Loading -> {
             Skeleton(
                 modifier = Modifier
                     .padding(top = 4.dp)
                     .width(180.dp)
-                    .height(22.dp),
+                    .height(24.dp),
                 contentDescription = "Loading recipe"
             )
             Skeleton(
@@ -542,11 +684,10 @@ private fun MealSummary(meal: MealCard, content: FuelContent, onRetry: () -> Uni
             Text(
                 text = recipe.title,
                 modifier = Modifier.padding(top = 2.dp),
-                role = TextRole.TitleMedium
+                role = TextRole.HeadlineSmall
             )
             Text(
-                text = "${formatQuantity(recipe.timeMin)} min · ${formatServings(meal.servings)} · " +
-                    "${formatRecipeEnergy(recipe.perServing.energyKJ, content.energyUnit)} per serving",
+                text = "${formatQuantity(recipe.timeMin)} min · ${formatServings(meal.servings)}",
                 modifier = Modifier.padding(top = 2.dp),
                 role = TextRole.BodySmall,
                 colorRole = Role.OnSurfaceVariant
@@ -567,103 +708,84 @@ private fun MealProblem(message: String, onRetry: () -> Unit) {
         text = "Retry",
         onClick = onRetry,
         style = ButtonStyle.Text,
-        symbol = FuelstrideSymbols.Refresh
+        symbol = FuelstrideSymbols.Refresh,
+        role = Role.Tertiary
     )
 }
 
+/**
+ * The screen's one floating action, on glass, with what it has to say above it: how adding the week
+ * went, or that the data is saved rather than live.
+ */
 @Composable
-private fun SwapMealSheet(state: SwapUiState?, actions: FuelActions) {
-    if (state == null) return
-    Sheet(
-        visible = true,
-        onDismissRequest = actions.onDismissSwap,
-        title = "Swap ${state.slotLabel.lowercase()}"
-    ) {
-        when (state) {
-            is SwapUiState.Loading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(3) {
-                    Skeleton(
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        contentDescription = "Loading recipes"
-                    )
-                }
-            }
-
-            is SwapUiState.Empty -> Text(
-                text = "No recipes to choose from yet.",
-                role = TextRole.BodyMedium,
-                colorRole = Role.OnSurfaceVariant
-            )
-
-            is SwapUiState.Error -> ErrorState(
-                title = "Could not load recipes",
-                message = state.message,
-                onRetry = actions.onRetrySwap
-            )
-
-            is SwapUiState.Offline -> ErrorState(
-                title = "You're offline",
-                message = "Connect to the internet to choose a recipe.",
-                onRetry = actions.onRetrySwap
-            )
-
-            is SwapUiState.Content -> SwapSheetContent(state, actions)
-        }
-    }
-}
-
-@Composable
-private fun SwapSheetContent(state: SwapUiState.Content, actions: FuelActions) {
-    Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (state.isStale) {
-            Text(
-                text = "Showing saved recipes.",
-                role = TextRole.BodySmall,
-                colorRole = Role.OnSurfaceVariant
-            )
-        }
-        state.errorMessage?.let { message ->
-            Banner(
-                title = "Could not swap this meal",
-                message = message,
-                symbol = FuelstrideSymbols.Warning,
-                role = Role.ErrorContainer
-            )
-        }
-        ListGroup(tonalLevel = SurfaceLevel.Container) {
-            state.recipes.forEachIndexed { index, recipe ->
-                SwapRecipeRow(
-                    recipe = recipe,
-                    energyUnit = state.energyUnit,
-                    submitting = state.submittingRecipeId == recipe.id,
-                    enabled = state.submittingRecipeId == null,
-                    onClick = { actions.onSelectSwapRecipe(recipe.id) }
-                )
-                if (index < state.recipes.lastIndex) Divider()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SwapRecipeRow(
-    recipe: Recipe,
-    energyUnit: EnergyUnit,
-    submitting: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit
+private fun FloatingGroceryAction(
+    content: FuelContent,
+    isStale: Boolean,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    ListRow(
-        headline = recipe.title,
-        supportingText = "${formatQuantity(recipe.timeMin)} min · " +
-            "${formatRecipeEnergy(recipe.perServing.energyKJ, energyUnit)} per serving",
-        trailingText = if (submitting) "Swapping…" else null,
-        trailingSymbol = if (submitting) null else FuelstrideSymbols.ChevronRight,
-        trailingDescription = if (submitting) null else "Swap to ${recipe.title}",
-        onClick = onClick,
-        enabled = enabled
-    )
+    val action = content.groceryAction
+    val plain = !isStale && content.message == null
+    GlassSurface(modifier = modifier, shape = if (plain) FuelstrideTokens.fullShape else FuelstrideShapes.heroCard) {
+        Column(
+            modifier = Modifier.padding(6.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (isStale) {
+                FloatingNotice(
+                    symbol = FuelstrideSymbols.CloudOff,
+                    title = "Showing saved data",
+                    detail = "This updates when you're back online."
+                )
+            }
+            content.message?.let { message ->
+                FloatingNotice(
+                    symbol = if (content.messageIsError) FuelstrideSymbols.Warning else FuelstrideSymbols.CheckCircle,
+                    title = message,
+                    detail = (action as? GroceryAction.Success)?.let { "List: ${it.listTitle}" }
+                )
+            }
+            Button(
+                text = when (action) {
+                    is GroceryAction.Submitting -> "Adding to grocery list…"
+                    is GroceryAction.Success, GroceryAction.SavedOffline -> "Added to grocery list"
+                    GroceryAction.Idle -> "Add week to grocery list"
+                },
+                onClick = onAdd,
+                symbol = FuelstrideSymbols.ShoppingCart,
+                enabled = action == GroceryAction.Idle,
+                role = Role.TertiaryContainer
+            )
+        }
+    }
 }
+
+@Composable
+private fun FloatingNotice(symbol: ImageVector, title: String, detail: String?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(symbol = symbol, contentDescription = null, size = 20.dp, tintRole = Role.OnSurface)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, role = TextRole.TitleSmall)
+            if (detail != null) {
+                Text(text = detail, role = TextRole.BodySmall, colorRole = Role.OnSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Test tag for the hero's summary node. */
+internal const val FUEL_HERO_TAG: String = "fuel-hero"
+
+private const val NO_TARGETS = "Daily targets for this day aren't available yet."
+private const val COVER_SHARE = 0.32f
+private const val LARGE_TEXT = 1.5f
+private val NARROW_CARD = 320.dp
+private val PLATE_SIZE = 256.dp
+private val HEADER_SHADE = 200.dp
