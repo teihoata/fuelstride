@@ -20,6 +20,10 @@ enum FuelScreenError: Equatable, Sendable {
         self = error.code == .featureUnavailable ? .unavailable : .api(error.message)
     }
 
+    init(_ error: APIErrorDetail) {
+        self = error.code == .featureUnavailable ? .unavailable : .api(error.message)
+    }
+
     var title: String {
         switch self {
         case .offline: "You're offline"
