@@ -36,14 +36,22 @@ private let doNothing: @Sendable () -> Void = {}
         rootView.frame = window.bounds
         rootView.setNeedsLayout()
         rootView.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         var elements: [Element] = []
-        collect(from: rootView, into: &elements)
+        var visited: Set<ObjectIdentifier> = []
+        collect(from: rootView, into: &elements, visited: &visited)
         window.isHidden = true
         return elements
     }
 
-    private func collect(from object: Any, into elements: inout [Element]) {
+    private func collect(
+        from object: Any,
+        into elements: inout [Element],
+        visited: inout Set<ObjectIdentifier>
+    ) {
         guard let nsObject = object as? NSObject else { return }
+        let identifier = ObjectIdentifier(nsObject)
+        guard visited.insert(identifier).inserted else { return }
         let label = nsObject.accessibilityLabel ?? ""
         if !label.isEmpty {
             elements.append(Element(
@@ -54,12 +62,20 @@ private let doNothing: @Sendable () -> Void = {}
         }
         if let view = nsObject as? UIView {
             for subview in view.subviews {
-                collect(from: subview, into: &elements)
+                collect(from: subview, into: &elements, visited: &visited)
+            }
+        }
+        let count = nsObject.accessibilityElementCount()
+        if count > 0, count < 10_000 {
+            for index in 0..<count {
+                if let child = nsObject.accessibilityElement(at: index) {
+                    collect(from: child, into: &elements, visited: &visited)
+                }
             }
         }
         if let children = nsObject.accessibilityElements {
             for child in children {
-                collect(from: child, into: &elements)
+                collect(from: child, into: &elements, visited: &visited)
             }
         }
     }
