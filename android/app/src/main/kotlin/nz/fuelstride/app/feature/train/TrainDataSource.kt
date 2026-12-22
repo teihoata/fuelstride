@@ -13,6 +13,7 @@ import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.ListProposalsRequest
 import nz.fuelstride.core.model.ListWorkoutsRequest
+import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalKind
 import nz.fuelstride.core.model.ProposalListQuery
@@ -20,18 +21,21 @@ import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.ProposalStatus
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.WorkoutListQuery
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.Loadable
 
 /** Everything the Train screen reads and writes. */
+@Suppress("TooManyFunctions")
 interface TrainDataSource {
     fun goals(): Flow<Loadable<GoalListResponse>>
     fun activePlan(): Flow<Loadable<TrainingPlan>>
     fun workouts(): Flow<Loadable<WorkoutListResponse>>
     fun insights(): Flow<Loadable<TrainingInsightsResponse>>
     fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
+    suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout>
     suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse>
     suspend fun getJob(jobId: String): ApiResult<Job>
     suspend fun pendingTrainingPlanProposals(): ApiResult<List<Proposal>>
@@ -40,6 +44,7 @@ interface TrainDataSource {
 }
 
 /** [TrainDataSource] backed by the core repositories and API client. */
+@Suppress("TooManyFunctions")
 internal class CoreTrainDataSource(container: AppContainer, private val clock: () -> Long = System::currentTimeMillis) :
     TrainDataSource {
     private val account = container.accountRepository
@@ -71,6 +76,9 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
             limit = PROPOSAL_PAGE_SIZE
         )
     )
+
+    override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> =
+        training.updatePlannedWorkout(request)
 
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> =
         api.generateTrainingPlan(GenerateTrainingPlanRequest(GeneratePlanBody(goalId)))

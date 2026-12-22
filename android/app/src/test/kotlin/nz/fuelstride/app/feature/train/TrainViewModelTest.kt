@@ -14,11 +14,14 @@ import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.JobStatus
+import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.ProposalStatus
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -75,6 +78,15 @@ internal class FakeTrainDataSource : TrainDataSource {
     override fun insights(): Flow<Loadable<TrainingInsightsResponse>> = insightsFlow
 
     override fun pendingProposals(): Flow<Loadable<ProposalListResponse>> = proposalsFlow
+
+    var updateResult: ApiResult<PlannedWorkout> =
+        ApiResult.Success(SampleData.plannedToday.copy(status = PlannedWorkoutStatus.DONE))
+    val updates = mutableListOf<UpdatePlannedWorkoutRequest>()
+
+    override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> {
+        updates += request
+        return updateResult
+    }
 
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> {
         generatedGoalIds += goalId
@@ -145,6 +157,28 @@ class TrainViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val today = LocalDate.of(2026, 12, 21)
+
+    @Test
+    fun markingDoneUpdatesTheSessionAndSaysSo() {
+        val data = FakeTrainDataSource()
+        val viewModel = viewModel(data)
+        viewModel.markDone(SampleData.plannedToday.id)
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(PlannedWorkoutStatus.DONE, content.selectedDayWorkouts.single().status)
+        assertEquals("Workout marked done.", content.notice)
+        assertNull(content.submittingWorkoutId)
+        assertEquals(SampleData.plan.id, data.updates.single().params.id)
+    }
+
+    @Test
+    fun skippingOfflineKeepsTheChoiceUntilItSyncs() {
+        val data = FakeTrainDataSource().apply { updateResult = ApiResult.Offline }
+        val viewModel = viewModel(data)
+        viewModel.skipWorkout(SampleData.plannedToday.id)
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(PlannedWorkoutStatus.SKIPPED, content.selectedDayWorkouts.single().status)
+        assertEquals("Saved offline. It will sync when you're back online.", content.notice)
+    }
 
     private fun viewModel(data: FakeTrainDataSource): TrainViewModel = TrainViewModel(
         data = data,

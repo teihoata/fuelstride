@@ -1,19 +1,26 @@
 package nz.fuelstride.app.feature.train
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDate
 import java.time.ZoneId
 import nz.fuelstride.core.model.JobStatus
+import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.design.Appearance
 import nz.fuelstride.design.FuelstrideTheme
+import nz.fuelstride.design.Surface
 import nz.fuelstride.design.ThemeSettings
 import org.junit.Rule
 import org.junit.Test
@@ -214,9 +221,10 @@ class TrainScreenshotTest {
     @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
     fun planFlowReviewLight() = capture("plan-flow-review-light") {
         PlanFlowScreen(
-            flow = PlanFlowUi.Review(SampleData.proposal, SampleData.plan),
+            flow = PlanFlowUi.Review(SampleData.proposal, changedPlan()),
             zone = zone,
-            actions = PlanFlowActions()
+            actions = PlanFlowActions(),
+            currentPlan = SampleData.plan
         )
     }
 
@@ -224,9 +232,10 @@ class TrainScreenshotTest {
     @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
     fun planFlowReviewDark() = capture("plan-flow-review-dark", dark = true) {
         PlanFlowScreen(
-            flow = PlanFlowUi.Review(SampleData.proposal, SampleData.plan),
+            flow = PlanFlowUi.Review(SampleData.proposal, changedPlan()),
             zone = zone,
-            actions = PlanFlowActions()
+            actions = PlanFlowActions(),
+            currentPlan = SampleData.plan
         )
     }
 
@@ -260,6 +269,98 @@ class TrainScreenshotTest {
             flow = PlanFlowUi.Failed(OFFLINE_MESSAGE, SampleData.goal, offline = true),
             zone = zone,
             actions = PlanFlowActions()
+        )
+    }
+
+    @Test
+    fun loadingDark() = capture("loading-dark", dark = true) {
+        TrainScreen(state = TrainUiState.Loading, actions = TrainActions())
+    }
+
+    @Test
+    fun emptyDark() = capture("empty-dark", dark = true) {
+        TrainScreen(state = TrainUiState.Empty, actions = TrainActions())
+    }
+
+    @Test
+    fun errorDark() = capture("error-offline-dark", dark = true) {
+        TrainScreen(state = TrainUiState.Error(LoadErrorKind.OFFLINE, message = null), actions = TrainActions())
+    }
+
+    @Test
+    fun offlineDark() = capture("content-offline-dark", dark = true) {
+        TrainScreen(state = TrainUiState.Content(sampleContent(), isStale = true), actions = TrainActions())
+    }
+
+    @Test
+    fun doneDark() = capture("content-done-dark", dark = true) {
+        val done = SampleData.plannedToday.copy(status = PlannedWorkoutStatus.DONE)
+        TrainScreen(
+            state = TrainUiState.Content(sampleContent().copy(selectedDayWorkouts = listOf(done)), isStale = false),
+            actions = TrainActions()
+        )
+    }
+
+    @Test
+    fun restLight() = capture("content-rest-light") {
+        val rest = sampleContent().copy(selectedDayWorkouts = emptyList())
+        TrainScreen(state = TrainUiState.Content(rest, isStale = false), actions = TrainActions())
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun detailFont200() = capture("workout-detail-font200", fontScale = 2f) {
+        WorkoutDetailScreen(workout = SampleData.workout, zone = zone, onBack = {})
+    }
+
+    @Test
+    fun proposalSheetLight() = capture("proposal-sheet-light") {
+        Surface {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ProposalSheetContent(
+                    flow = PlanFlowUi.Review(SampleData.proposal, changedPlan()),
+                    currentPlan = SampleData.plan,
+                    zone = zone,
+                    actions = PlanFlowActions()
+                )
+            }
+        }
+    }
+
+    @Test
+    fun proposalSheetDark() = capture("proposal-sheet-dark", dark = true) {
+        Surface {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ProposalSheetContent(
+                    flow = PlanFlowUi.Review(SampleData.proposal, changedPlan()),
+                    currentPlan = SampleData.plan,
+                    zone = zone,
+                    actions = PlanFlowActions()
+                )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun proposalSheetFont200() = capture("proposal-sheet-font200", fontScale = 2f) {
+        Surface {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ProposalSheetContent(
+                    flow = PlanFlowUi.Review(SampleData.proposal, changedPlan()),
+                    currentPlan = SampleData.plan,
+                    zone = zone,
+                    actions = PlanFlowActions()
+                )
+            }
+        }
+    }
+
+    private fun changedPlan(): TrainingPlan {
+        val first = SampleData.plan.weeks.first()
+        val moved = SampleData.plannedIntervals.copy(date = "2026-12-23", title = "Tempo run")
+        return SampleData.plan.copy(
+            weeks = listOf(first.copy(days = listOf(SampleData.plannedToday, moved))) + SampleData.plan.weeks.drop(1)
         )
     }
 }

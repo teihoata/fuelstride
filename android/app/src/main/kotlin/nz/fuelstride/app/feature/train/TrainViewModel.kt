@@ -30,12 +30,15 @@ import nz.fuelstride.core.model.GoalStatus
 import nz.fuelstride.core.model.JobStatus
 import nz.fuelstride.core.model.PlanWeek
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutParams
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.ProposalStatus
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
+import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.Workout
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
@@ -67,7 +70,8 @@ internal data class TrainContent(
     val insights: TrainingInsightsResponse?,
     val weeklyVolume: List<WeeklyVolumePoint>,
     val pendingProposal: Proposal?,
-    val notice: String?
+    val notice: String?,
+    val submittingWorkoutId: String? = null
 )
 
 internal sealed interface TrainUiState {
@@ -111,6 +115,7 @@ internal class TrainViewModel(
     private val selectedWeekStart = MutableStateFlow(mondayOf(today()))
     private val selectedDate = MutableStateFlow(today())
     private val notice = MutableStateFlow<String?>(null)
+    private val submittingWorkoutId = MutableStateFlow<String?>(null)
 
     private val _uiState = MutableStateFlow<TrainUiState>(TrainUiState.Loading)
     val uiState: StateFlow<TrainUiState> = _uiState.asStateFlow()
@@ -130,8 +135,14 @@ internal class TrainViewModel(
             val loaded = combine(goals, activePlan, workouts, insights, proposals) { g, p, w, i, pr ->
                 TrainSources(g, p, w, i, pr)
             }
-            combine(loaded, selectedWeekStart, selectedDate, notice) { sources, weekStart, date, noticeValue ->
-                buildState(sources, weekStart, date, noticeValue)
+            combine(
+                loaded,
+                selectedWeekStart,
+                selectedDate,
+                notice,
+                submittingWorkoutId
+            ) { sources, weekStart, date, noticeValue, submitting ->
+                buildState(sources, weekStart, date, noticeValue).withSubmitting(submitting)
             }.collect { _uiState.value = it }
         }
     }
@@ -143,6 +154,51 @@ internal class TrainViewModel(
     fun dismissNotice() {
         notice.value = null
     }
+
+    fun markDone(workoutId: String) = updateWorkout(workoutId, PlannedWorkoutStatus.DONE)
+
+    fun skipWorkout(workoutId: String) = updateWorkout(workoutId, PlannedWorkoutStatus.SKIPPED)
+
+    private fun updateWorkout(workoutId: String, status: PlannedWorkoutStatus) {
+        val plan = (activePlan.value as? Loadable.Content)?.data ?: return
+        if (submittingWorkoutId.value != null) return
+        submittingWorkoutId.value = workoutId
+        viewModelScope.launch {
+            val request = UpdatePlannedWorkoutRequest(
+                params = PlannedWorkoutParams(id = plan.id, workoutId = workoutId),
+                body = UpdatePlannedWorkoutBody(status = status)
+            )
+            when (val result = data.updatePlannedWorkout(request)) {
+                is ApiResult.Success -> {
+                    replaceWorkout(workoutId) { result.data }
+                    notice.value = if (status == PlannedWorkoutStatus.DONE) {
+                        "Workout marked done."
+                    } else {
+                        "Workout skipped."
+                    }
+                }
+
+                is ApiResult.Offline -> {
+                    replaceWorkout(workoutId) { it.copy(status = status) }
+                    notice.value = "Saved offline. It will sync when you're back online."
+                }
+
+                is ApiResult.Error -> notice.value = errorMessage(result.code, result.message)
+            }
+            submittingWorkoutId.value = null
+        }
+    }
+
+    private fun replaceWorkout(workoutId: String, transform: (PlannedWorkout) -> PlannedWorkout) {
+        val current = activePlan.value as? Loadable.Content ?: return
+        val weeks = current.data.weeks.map { week ->
+            week.copy(days = week.days.map { if (it.id == workoutId) transform(it) else it })
+        }
+        activePlan.value = current.copy(data = current.data.copy(weeks = weeks))
+    }
+
+    private fun TrainUiState.withSubmitting(workoutId: String?): TrainUiState =
+        if (this is TrainUiState.Content) copy(data = data.copy(submittingWorkoutId = workoutId)) else this
 
     fun selectDay(date: LocalDate) {
         val start = selectedWeekStart.value

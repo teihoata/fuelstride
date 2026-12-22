@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
@@ -41,7 +42,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+
+private val EDGE_WIDTH = 6.dp
 
 /**
  * An opaque content card using the `lg` radius and 16dp padding. No shadows.
@@ -77,8 +81,19 @@ public fun HeroCard(
     modifier: Modifier = Modifier,
     tonalLevel: SurfaceLevel = SurfaceLevel.Low,
     onClick: (() -> Unit)? = null,
+    edgeZone: Int? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val dark = LocalDarkTheme.current
+    val zoneColours = listOf(
+        GeneratedTokens.HeartRateZones.zone1,
+        GeneratedTokens.HeartRateZones.zone2,
+        GeneratedTokens.HeartRateZones.zone3,
+        GeneratedTokens.HeartRateZones.zone4,
+        GeneratedTokens.HeartRateZones.zone5
+    )
+    // The intensity edge: a 6 dp bar in the zone colour of the session's target (§9.2).
+    val edge = edgeZone?.let { zoneColours.getOrNull(it - 1) }?.colorFor(dark)
     Surface(
         tonalLevel = tonalLevel,
         modifier = if (onClick != null) modifier.pressSquash() else modifier,
@@ -88,6 +103,13 @@ public fun HeroCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .drawBehind {
+                    if (edge != null) {
+                        val width = EDGE_WIDTH.toPx()
+                        val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                        drawRect(color = edge, topLeft = Offset(x, 0f), size = Size(width, size.height))
+                    }
+                }
                 .padding(LocalSpacing.current.cardPadding),
             content = content
         )
@@ -348,7 +370,9 @@ public fun Toast(
     message: String,
     modifier: Modifier = Modifier,
     symbol: ImageVector = FuelstrideSymbols.Info,
-    glassState: GlassState? = LocalGlassState.current
+    glassState: GlassState? = LocalGlassState.current,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     GlassSurface(
         modifier = modifier.semantics(mergeDescendants = true) {
@@ -370,7 +394,15 @@ public fun Toast(
                 size = 20.dp,
                 tintRole = Role.OnSurfaceVariant
             )
-            Text(text = message, role = TextRole.BodyMedium, colorRole = Role.OnSurface)
+            Text(
+                text = message,
+                modifier = Modifier.weight(1f, fill = false),
+                role = TextRole.BodyMedium,
+                colorRole = Role.OnSurface
+            )
+            if (actionLabel != null && onAction != null) {
+                Button(text = actionLabel, onClick = onAction, style = ButtonStyle.Text)
+            }
         }
     }
 }

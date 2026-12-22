@@ -7,9 +7,12 @@ internal data class TrainActions(
     val onSelectDay: (LocalDate) -> Unit = {},
     val onPreviousWeek: () -> Unit = {},
     val onNextWeek: () -> Unit = {},
-    val onOpenPlanned: (String) -> Unit = {},
+    /** The session to open and the key of the shape it opens from. */
+    val onOpenPlanned: (id: String, from: String) -> Unit = { _, _ -> },
     val onOpenWorkout: (String) -> Unit = {},
     val onOpenProposal: (String) -> Unit = {},
     val onStartGenerate: () -> Unit = {},
-    val onDismissNotice: () -> Unit = {}
+    val onDismissNotice: () -> Unit = {},
+    val onDone: (String) -> Unit = {},
+    val onSkip: (String) -> Unit = {}
 )
