@@ -33,7 +33,6 @@ import Testing
     }
 
     @Test func aDayKnownFromTargetsBeatsHavingNoPlan() {
-        #expect(text(day: .rest, plan: false) == "Rest. You earned it.")
         #expect(text(day: .easy, plan: false) == "Easy day. Keep it easy.")
     }
 
@@ -63,12 +62,33 @@ import Testing
         #expect(TodayStatement.dayType(target: .rest, plan: other, date: "2026-12-21") == .easy)
     }
 
+    @Test func restReadsAsRestOnlyInsideAPlan() {
+        #expect(text(day: .rest, plan: false) == "No plan yet. Set a goal.")
+    }
+
+    @Test func aRaceIsAHardDay() throws {
+        let race = try plan(intensity: "easy", minutes: 40, status: "planned", sport: "run", title: "Race: 10 km")
+        #expect(TodayStatement.dayType(target: nil, plan: race, date: "2026-12-21") == .hard)
+        let other = try plan(intensity: "easy", minutes: 40, status: "planned", sport: "run", title: "Embrace it")
+        #expect(TodayStatement.dayType(target: nil, plan: other, date: "2026-12-21") == .easy)
+    }
+
+    @Test func theHeroReadingsSayTheChangeAgainstTheRecentMean() {
+        #expect(TodayRules.sleepReading(seconds: 27_720).value == "7 h 42")
+        #expect(TodayRules.sleepReading(seconds: 28_980).value == "8 h 03")
+        #expect(TodayRules.hrvReading(today: 62, earlier: []).value == "62 ms")
+        #expect(TodayRules.hrvReading(today: 62, earlier: [55, 57]).value == "+6 ms")
+        #expect(TodayRules.hrvReading(today: 50, earlier: [56]).value == "-6 ms")
+        #expect(TodayRules.hrvReading(today: 56, earlier: [56]).value == "0 ms")
+        #expect(TodayRules.hrvBaselineStart(today: "2026-12-22") == "2026-11-24")
+    }
+
     @Test func theNextMealFollowsTheClock() {
         let slots: [MealSlot] = [.breakfast, .lunch, .dinner]
         #expect(TodayRules.nextMeal(among: slots, hour: 7) == .breakfast)
         #expect(TodayRules.nextMeal(among: slots, hour: 10) == .lunch)
         #expect(TodayRules.nextMeal(among: slots, hour: 15) == .dinner)
-        #expect(TodayRules.nextMeal(among: slots, hour: 22) == nil)
+        #expect(TodayRules.nextMeal(among: slots, hour: 21) == nil)
         #expect(TodayRules.nextMeal(among: [], hour: 7) == nil)
     }
 
@@ -95,11 +115,17 @@ import Testing
         #expect(TodayRules.initials(nil) == nil)
     }
 
-    private func plan(intensity: String, minutes: Int, status: String, sport: String) throws -> TrainingPlan {
+    private func plan(
+        intensity: String,
+        minutes: Int,
+        status: String,
+        sport: String,
+        title: String = "Session"
+    ) throws -> TrainingPlan {
         let json = """
         {"id":"plan-1","userId":"user-1","goalId":"goal-1","status":"active","startDate":"2026-12-21",
         "weeks":[{"index":0,"focus":"Base","plannedLoad":100,"days":[{"id":"w1","date":"2026-12-21",
-        "sport":"\(sport)","title":"Session","purpose":"Test","durationMin":\(minutes),
+        "sport":"\(sport)","title":"\(title)","purpose":"Test","durationMin":\(minutes),
         "intensity":"\(intensity)","steps":[],"status":"\(status)","completedWorkoutId":null}]}],
         "rationale":"Test","generatedBy":{"model":"test","at":"2026-12-20T00:00:00Z"}}
         """

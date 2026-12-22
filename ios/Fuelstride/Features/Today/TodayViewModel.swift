@@ -16,6 +16,8 @@ final class TodayViewModel {
     let shop: (any ShopService)?
     var shopList: ShopListData?
     var shopTotalCents: Int?
+    /// HRV readings before today, which the hero compares today's with.
+    var earlierHrv: [Double] = []
     let now: () -> Date
     var hasLoaded = false
     var activeStreams = 0
@@ -73,6 +75,7 @@ final class TodayViewModel {
         statusOverrides = [:]
         shopList = nil
         shopTotalCents = nil
+        earlierHrv = []
         activeStreams = 8
         let today = TrainingFormat.todayLocalDate(now: now())
         await withTaskGroup(of: Void.self) { group in
@@ -105,6 +108,10 @@ final class TodayViewModel {
             }
             group.addTask {
                 await self.refreshShop()
+            }
+            group.addTask {
+                let start = TodayRules.hrvBaselineStart(today: today)
+                await self.consumeHrvBaseline(service.daily(from: start, to: today), today: today)
             }
         }
         await loadRecipes(service: service, today: today)
@@ -177,6 +184,15 @@ extension TodayViewModel {
 }
 
 extension TodayViewModel {
+    /// Like the shop, the baseline never holds back or fails the screen.
+    private func consumeHrvBaseline(_ stream: AsyncStream<Loadable<DailyResponse>>, today: String) async {
+        for await update in stream {
+            guard case .content(let daily, _) = update else { continue }
+            earlierHrv = daily.days.filter { $0.date < today }.compactMap(\.hrvMs)
+            recomputeState()
+        }
+    }
+
     private func consumeDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }

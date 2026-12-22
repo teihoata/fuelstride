@@ -122,6 +122,7 @@ struct TodayShop: Equatable {
 struct TodayHeroStat: Equatable, Identifiable {
     let title: String
     let value: String
+    let spoken: String
 
     var id: String { title }
 }

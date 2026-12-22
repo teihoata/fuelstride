@@ -183,11 +183,13 @@ extension TodayViewModel {
 
     private func buildHeroStats() -> [TodayHeroStat] {
         let day = todayDay()
-        let sleep = day?.sleepS.map {
-            TodayHeroStat(title: "Sleep", value: TrainingFormat.sleepText(seconds: $0))
+        let sleep = day?.sleepS.map { seconds in
+            let reading = TodayRules.sleepReading(seconds: seconds)
+            return TodayHeroStat(title: "Sleep", value: reading.value, spoken: reading.spoken)
         }
-        let hrv = day?.hrvMs.map {
-            TodayHeroStat(title: "HRV", value: "\(TrainingFormat.number($0)) ms")
+        let hrv = day?.hrvMs.map { today in
+            let reading = TodayRules.hrvReading(today: today, earlier: earlierHrv)
+            return TodayHeroStat(title: "HRV", value: reading.value, spoken: reading.spoken)
         }
         return [sleep, hrv].compactMap { $0 }
     }

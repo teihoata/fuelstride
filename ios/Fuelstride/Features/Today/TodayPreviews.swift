@@ -20,7 +20,10 @@ enum TodayPreviewData {
             TodayReadinessDriver(key: .sleep, title: "Sleep", detail: "8h", contribution: 8),
             TodayReadinessDriver(key: .load, title: "Recent load", detail: "85 load", contribution: -5)
         ]),
-        heroStats: [TodayHeroStat(title: "Sleep", value: "8h"), TodayHeroStat(title: "HRV", value: "62 ms")],
+        heroStats: [
+            TodayHeroStat(title: "Sleep", value: "7 h 42", spoken: "Sleep 7 hours 42 minutes"),
+            TodayHeroStat(title: "HRV", value: "+6 ms", spoken: "HRV 6 milliseconds above your recent average")
+        ],
         workout: TodayWorkout(
             plannedWorkoutId: "planned-1",
             title: "Threshold intervals",
@@ -120,8 +123,8 @@ enum TodayPreviewData {
             TodayReadinessDriver(key: .sleep, title: "Sleep", detail: "8h 20m", contribution: 14)
         ]),
         heroStats: [
-            TodayHeroStat(title: "Sleep", value: "8h 20m"),
-            TodayHeroStat(title: "HRV", value: "66 ms")
+            TodayHeroStat(title: "Sleep", value: "8 h 20", spoken: "Sleep 8 hours 20 minutes"),
+            TodayHeroStat(title: "HRV", value: "+9 ms", spoken: "HRV 9 milliseconds above your recent average")
         ],
         workout: TodayWorkout(
             plannedWorkoutId: "planned-1",

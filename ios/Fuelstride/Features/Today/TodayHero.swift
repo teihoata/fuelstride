@@ -101,7 +101,7 @@ struct TodayHero: View {
         return TodayRules.heroSummary(
             date: content.eyebrowDate,
             readiness: score,
-            stats: content.heroStats.map { "\($0.title) \($0.value)" },
+            stats: content.heroStats.map(\.spoken),
             statement: content.statement
         )
     }

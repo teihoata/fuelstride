@@ -34,7 +34,8 @@ public enum TodayStatement {
         }
         switch input.dayType {
         case .rest:
-            return "Rest. You earned it."
+            // A day only reads as rest inside an active plan.
+            return input.hasActivePlan ? "Rest. You earned it." : "No plan yet. Set a goal."
         case .hard, .long:
             if let readiness = input.readiness, readiness < goByFeelBelow {
                 return "Hard day planned. Go by feel."
@@ -64,7 +65,9 @@ public enum TodayStatement {
     }
 
     private static func isHard(_ workout: PlannedWorkout) -> Bool {
-        if workout.sport == .hiit {
+        // A plan marks a race by its title; it has no intensity of its own.
+        let isRace = workout.title.range(of: #"\brace\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        if workout.sport == .hiit || isRace {
             return true
         }
         switch workout.intensity {
@@ -74,16 +77,63 @@ public enum TodayStatement {
     }
 }
 
+/// A reading beside the readiness gauge: what is shown and what VoiceOver says.
+public struct HeroReading: Equatable, Sendable {
+    public let value: String
+    public let spoken: String
+}
+
 /// Small pure rules for what Today shows.
 public enum TodayRules {
     /// The hour of the day after which each meal is no longer the next one.
     private static let mealCutoffHours: [(slot: MealSlot, hour: Int)] = [
-        (.breakfast, 10), (.lunch, 14), (.snack, 17), (.dinner, 22)
+        (.breakfast, 10), (.lunch, 14), (.snack, 17), (.dinner, 21)
     ]
 
     /// The next meal still to come among today's slots, or nil once they have all passed.
     public static func nextMeal(among slots: [MealSlot], hour: Int) -> MealSlot? {
         mealCutoffHours.first { slots.contains($0.slot) && hour < $0.hour }?.slot
+    }
+
+    /// How many days before today the HRV baseline covers.
+    public static let hrvBaselineDays = 28
+
+    /// The day the HRV baseline starts, or `today` itself if it is not a date.
+    public static func hrvBaselineStart(today: String) -> String {
+        let calendar = OnboardingDates.calendar()
+        guard let date = OnboardingDates.date(fromLocalDate: today, calendar: calendar),
+              let start = calendar.date(byAdding: .day, value: -hrvBaselineDays, to: date)
+        else {
+            return today
+        }
+        return OnboardingDates.localDateString(from: start, calendar: calendar)
+    }
+
+    /// Last night's sleep for the hero, such as "7 h 42".
+    public static func sleepReading(seconds: Double) -> HeroReading {
+        let total = Int((seconds / 60).rounded())
+        let hours = total / 60
+        let minutes = total % 60
+        let padded = minutes < 10 ? "0\(minutes)" : "\(minutes)"
+        return HeroReading(value: "\(hours) h \(padded)", spoken: "Sleep \(hours) hours \(minutes) minutes")
+    }
+
+    /// Today's HRV as the change against the mean of the earlier readings, or the reading itself
+    /// when there are none.
+    public static func hrvReading(today: Double, earlier: [Double]) -> HeroReading {
+        if earlier.isEmpty {
+            let value = Int(today.rounded())
+            return HeroReading(value: "\(value) ms", spoken: "HRV \(value) milliseconds")
+        }
+        let change = Int((today - earlier.reduce(0, +) / Double(earlier.count)).rounded())
+        if change == 0 {
+            return HeroReading(value: "0 ms", spoken: "HRV the same as your recent average")
+        }
+        let direction = change > 0 ? "above" : "below"
+        return HeroReading(
+            value: change > 0 ? "+\(change) ms" : "\(change) ms",
+            spoken: "HRV \(abs(change)) milliseconds \(direction) your recent average"
+        )
     }
 
     /// What VoiceOver says for Today's hero, in the order it is seen.

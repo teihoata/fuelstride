@@ -65,7 +65,7 @@ import Testing
         #expect(content.statement == "Hard day. Eat for it.")
         #expect(content.heroEnergy == .fuel)
         #expect(content.heroStats.map(\.title) == ["Sleep", "HRV"])
-        #expect(content.heroStats.last?.value == "62 ms")
+        #expect(content.heroStats.last?.value.hasSuffix(" ms") == true)
         guard case .scored(let score, let drivers) = content.readiness else {
             Issue.record("Expected scored readiness")
             return

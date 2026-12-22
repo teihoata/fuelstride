@@ -334,4 +334,6 @@ day for Today's statement and field. The day type comes from the
 active plan's session with the same rules as `packages/core`, and from the nutrition target when
 there is no session. From the design review: the hero shows sleep
 and HRV beside the gauge when there are readings, and the Train tile of a finished workout shows
-only sport and distance, without the source and device.
+only sport and distance, without the source and device. To match D-31 on Android, the HRV side stat
+is the change against the mean of the previous 28 days, a day only reads as rest inside an active
+plan, a session titled as a race is hard, and dinner stops being the next meal at 21:00.
