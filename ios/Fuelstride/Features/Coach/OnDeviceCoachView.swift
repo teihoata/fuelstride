@@ -74,7 +74,7 @@ struct OnDeviceCoachScreen: View {
         }
         .energy(.dusk)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(model.requiresConsent ? .automatic : .hidden, for: .navigationBar)
     }
 
     private var conversation: some View {

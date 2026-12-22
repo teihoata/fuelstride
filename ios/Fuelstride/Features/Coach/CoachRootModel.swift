@@ -66,7 +66,8 @@ final class CoachRootModel {
             return
         }
         var settings: AiSettingsResponse?
-        if case .success(let response) = await service.aiSettings() {
+        let settingsResult = await service.aiSettings()
+        if case .success(let response) = settingsResult {
             settings = response
         }
         let availability = onDevice.availability()
