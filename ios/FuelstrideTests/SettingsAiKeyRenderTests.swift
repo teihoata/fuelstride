@@ -251,10 +251,10 @@ let aiKeyRenderCases: [AiKeyRenderCase] = AiKeyRenderState.allCases.flatMap { st
             _ = controller.view.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true)
         }
         window.isHidden = true
-        return cropBottom(tallImage, background: mode.scheme.color(.surface)) ?? tallImage
+        return cropBottom(tallImage) ?? tallImage
     }
 
-    private func cropBottom(_ image: UIImage, background: UIColor) -> UIImage? {
+    private func cropBottom(_ image: UIImage) -> UIImage? {
         guard let cgImage = image.cgImage,
               let data = cgImage.dataProvider?.data,
               let bytes = CFDataGetBytePtr(data)
