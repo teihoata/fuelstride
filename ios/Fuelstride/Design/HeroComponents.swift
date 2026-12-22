@@ -36,7 +36,7 @@ struct Statement: View {
         Text(text, role: .statement, colorRole: colorRole)
             .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
             .lineLimit(3)
-            .minimumScaleFactor(0.85)
+            .minimumScaleFactor(0.65)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
@@ -185,7 +185,7 @@ struct StyledNumberText: View {
             .font(DesignFont.font(for: role, step: dynamicTypeSize.typeSizeStep, monospacedDigits: true))
             .tracking(style.letterSpacing)
             .lineLimit(1)
-            .minimumScaleFactor(0.35)
+            .minimumScaleFactor(0.2)
             .allowsTightening(true)
             .foregroundStyle(color)
     }

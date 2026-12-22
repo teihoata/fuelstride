@@ -62,7 +62,7 @@ struct EnergyTile: View {
                 Text(value, role: .headlineLarge, colorRole: nil, monospacedDigits: true)
                     .foregroundStyle(onContainerColor)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+                    .minimumScaleFactor(0.4)
                     .layoutPriority(1)
                 if let unit {
                     Text(unit, role: .titleSmall, colorRole: nil)
@@ -161,7 +161,7 @@ struct LoadSkyline: View {
             onSelect(day.id)
         } label: {
             VStack(spacing: GeneratedTokens.Spacing.xs) {
-                Text(day.label, role: .labelSmall, colorRole: .onSurfaceVariant)
+                Text(day.label, role: .labelSmall)
                     .foregroundStyle(labelColor)
                 if day.isRest {
                     Circle()
@@ -196,13 +196,18 @@ struct LoadSkyline: View {
         )
         if day.isFuture {
             shape.stroke(accentColor, lineWidth: 2.5)
+        } else if isOnField && !day.isToday {
+            shape.fill(accentColor.opacity(0.6))
         } else {
             shape.fill(accentColor)
         }
     }
 
     private var accentColor: Color {
-        scheme.accentColor(.stride)
+        if isOnField {
+            return Color(argb: GeneratedTokens.Fields.stride.onField)
+        }
+        return scheme.accentColor(.stride)
     }
 
     private var labelColor: Color {

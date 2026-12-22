@@ -69,6 +69,7 @@ struct WeekStrip: View {
         Group {
             if isFrozen {
                 strip
+                    .fixedSize(horizontal: true, vertical: false)
                     .frame(height: stripHeight, alignment: .leading)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -87,21 +88,16 @@ struct WeekStrip: View {
             }
         }
         .padding(.vertical, 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var scale: CGFloat {
-        min(CGFloat(dynamicTypeSize.typeSizeStep.scale), 1.6)
     }
 
     private var stripHeight: CGFloat {
         let textScale = CGFloat(dynamicTypeSize.typeSizeStep.scale)
-        return 44 * scale + 16 * textScale + 44
+        return 44 + 20 * textScale + 40
     }
 
     private func dayCell(_ day: WeekDay) -> some View {
         let isSelected = day.id == selectedID
-        let numberSize = 44 * scale
+        let numberSize: CGFloat = 44
         let select = { onSelect(day.id) }
         return SwiftUI.Button(action: select) {
             VStack(spacing: GeneratedTokens.Spacing.xs) {

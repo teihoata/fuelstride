@@ -43,7 +43,7 @@ struct PlateRing: View {
                 unit: "kJ",
                 role: .heroSmall
             )
-            .padding(.horizontal, 34)
+            .padding(.horizontal, size * 0.12)
         }
         .frame(width: size, height: size)
         .onAppear { revealed = true }

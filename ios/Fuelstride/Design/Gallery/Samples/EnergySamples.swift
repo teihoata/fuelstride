@@ -5,17 +5,15 @@ struct EnergyFieldSample: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             ForEach(Energy.allCases, id: \.rawValue) { energy in
-                ZStack(alignment: .bottomLeading) {
-                    EnergyField(energy, showsScrim: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(energy.label, role: .eyebrow)
-                        let day = energy == .dusk ? DayKind.rest : (energy == .fuel ? .hard : .easy)
-                        Statement(Statements.day(day))
-                            .lineLimit(2)
-                    }
-                    .padding(GeneratedTokens.Spacing.lg)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(energy.label, role: .eyebrow)
+                    let day = energy == .dusk ? DayKind.rest : (energy == .fuel ? .hard : .easy)
+                    Statement(Statements.day(day))
+                        .lineLimit(2)
                 }
-                .frame(minHeight: 132)
+                .padding(GeneratedTokens.Spacing.lg)
+                .frame(maxWidth: .infinity, minHeight: 132, alignment: .bottomLeading)
+                .background { EnergyField(energy, showsScrim: true) }
                 .clipShape(ShapeScale.lg.roundedRectangle)
                 .onFieldContent()
             }
@@ -34,14 +32,12 @@ struct HeroNumberSample: View {
                 unit: "kJ",
                 role: .heroSmall
             )
-            ZStack(alignment: .bottomLeading) {
-                EnergyField(.stride, showsScrim: true)
-                HeroNumber(eyebrow: "Readiness", value: 86, unit: "of 100", role: .hero)
-                    .padding(GeneratedTokens.Spacing.lg)
-            }
-            .frame(minHeight: 190)
-            .clipShape(ShapeScale.lg.roundedRectangle)
-            .onFieldContent()
+            HeroNumber(eyebrow: "Readiness", value: 86, unit: "of 100", role: .hero)
+                .padding(GeneratedTokens.Spacing.lg)
+                .frame(maxWidth: .infinity, minHeight: 190, alignment: .bottomLeading)
+                .background { EnergyField(.stride, showsScrim: true) }
+                .clipShape(ShapeScale.lg.roundedRectangle)
+                .onFieldContent()
         }
     }
 }
@@ -52,14 +48,12 @@ struct StatementSample: View {
             Statement("Easy day. Keep it easy.")
             Statement("Hard day. Eat for it.")
             Statement("Rest. You earned it.")
-            ZStack(alignment: .bottomLeading) {
-                EnergyField(.dusk, showsScrim: true)
-                Statement("Long run tomorrow. Carbs tonight.")
-                    .padding(GeneratedTokens.Spacing.lg)
-            }
-            .frame(minHeight: 190)
-            .clipShape(ShapeScale.lg.roundedRectangle)
-            .onFieldContent()
+            Statement("Long run tomorrow. Carbs tonight.")
+                .padding(GeneratedTokens.Spacing.lg)
+                .frame(maxWidth: .infinity, minHeight: 190, alignment: .bottomLeading)
+                .background { EnergyField(.dusk, showsScrim: true) }
+                .clipShape(ShapeScale.lg.roundedRectangle)
+                .onFieldContent()
         }
     }
 }
@@ -72,18 +66,16 @@ struct ArcGaugeSample: View {
                 ArcGauge(progress: 0.45, value: 45, label: "Readiness", size: 150)
             }
             ArcGauge(progress: 0.86, value: 86, label: "Readiness", unit: "of 100", size: 230)
-            ZStack {
-                EnergyField(.stride, showsScrim: true)
-                ArcGauge(
-                    progress: 0.86,
-                    value: 86,
-                    label: "Readiness",
-                    unit: "of 100",
-                    onField: true,
-                    size: 220
-                )
-            }
-            .frame(minHeight: 300)
+            ArcGauge(
+                progress: 0.86,
+                value: 86,
+                label: "Readiness",
+                unit: "of 100",
+                onField: true,
+                size: 220
+            )
+            .frame(maxWidth: .infinity, minHeight: 300)
+            .background { EnergyField(.stride, showsScrim: true) }
             .clipShape(ShapeScale.lg.roundedRectangle)
         }
     }
@@ -154,14 +146,12 @@ struct LoadSkylineSample: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            ZStack(alignment: .bottom) {
-                EnergyField(.stride, showsScrim: true)
-                LoadSkyline(days: days, selectedID: selectedID, maxHeight: 140) { selectedID = $0 }
-                    .padding(GeneratedTokens.Spacing.lg)
-            }
-            .frame(minHeight: 240)
-            .clipShape(ShapeScale.lg.roundedRectangle)
-            .onFieldContent()
+            LoadSkyline(days: days, selectedID: selectedID, maxHeight: 140) { selectedID = $0 }
+                .padding(GeneratedTokens.Spacing.lg)
+                .frame(maxWidth: .infinity, minHeight: 240, alignment: .bottom)
+                .background { EnergyField(.stride, showsScrim: true) }
+                .clipShape(ShapeScale.lg.roundedRectangle)
+                .onFieldContent()
             Text("Selected day: \(selectedID)", role: .bodySmall, colorRole: .onSurfaceVariant)
         }
     }
