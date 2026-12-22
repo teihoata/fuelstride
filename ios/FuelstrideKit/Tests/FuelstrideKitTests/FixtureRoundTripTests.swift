@@ -60,7 +60,6 @@ extension UpdateMeBody: FixtureRoundTrip {}
 extension UpdateConsentBody: FixtureRoundTrip {}
 extension UpdateAiSettingsBody: FixtureRoundTrip {}
 extension AiSettingsResponse: FixtureRoundTrip {}
-extension UpdateAiSettingsRequest: FixtureRoundTrip {}
 extension AccountExportResponse: FixtureRoundTrip {}
 extension GoalCreateBody: FixtureRoundTrip {}
 extension GoalUpdateBody: FixtureRoundTrip {}

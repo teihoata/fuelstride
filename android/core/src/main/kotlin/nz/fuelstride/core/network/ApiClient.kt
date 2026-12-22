@@ -45,6 +45,7 @@ import nz.fuelstride.core.model.AccessTokenCreateBody
 import nz.fuelstride.core.model.AccessTokenCreateResponse
 import nz.fuelstride.core.model.AccessTokenListResponse
 import nz.fuelstride.core.model.AccountExportResponse
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.ApiError
 import nz.fuelstride.core.model.AuthTokens
 import nz.fuelstride.core.model.CoachStreamEvent
@@ -157,6 +158,8 @@ import nz.fuelstride.core.model.Sport
 import nz.fuelstride.core.model.StartConnectionRequest
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
+import nz.fuelstride.core.model.UpdateAiSettingsBody
+import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentBody
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateGoalRequest
