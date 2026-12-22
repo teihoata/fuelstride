@@ -27,7 +27,7 @@ struct HeroNavigationBar: ViewModifier {
 /// Skeletons in the shape of the hero, the day's card and the trends.
 struct TrainLoadingView: View {
     var body: some View {
-        HeroScreen(.stride) {
+        Screen(.stride) {
             Skeleton(width: 180, height: 12, label: "Loading Train")
             Skeleton(width: 240, height: 40, shape: .sm, label: "Loading week title")
             Skeleton(width: 160, height: 40, shape: .sm, label: "Loading week title")

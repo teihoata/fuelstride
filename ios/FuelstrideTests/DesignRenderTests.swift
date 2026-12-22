@@ -8,7 +8,6 @@ import UIKit
 /// Every component sample in the gallery, used for rendered images and review.
 enum DesignSample: String, CaseIterable, Sendable {
     case screen
-    case heroScreen
     case glassSurface
     case surface
     case text
@@ -70,7 +69,6 @@ enum DesignSample: String, CaseIterable, Sendable {
     var view: some View {
         switch self {
         case .screen: ScreenSample()
-        case .heroScreen: HeroScreenSample()
         case .glassSurface: GlassSurfaceSample()
         case .surface: SurfaceSample()
         case .text: TextSample()

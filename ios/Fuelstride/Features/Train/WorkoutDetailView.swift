@@ -65,7 +65,7 @@ struct WorkoutDetailView: View {
 
     private func contentView(_ content: WorkoutDetailContent) -> some View {
         let number = WorkoutHero.make(distanceM: content.distanceM, durationS: content.durationS)
-        return HeroScreen(.stride) {
+        return Screen(.stride) {
             Text(content.subtitle, role: .eyebrow)
             Text(content.title, role: .headlineMedium)
                 .accessibilityAddTraits(.isHeader)
@@ -187,7 +187,7 @@ struct WorkoutLoadingView: View {
     let label: String
 
     var body: some View {
-        HeroScreen(.stride) {
+        Screen(.stride) {
             Skeleton(width: 160, height: 12, label: label)
             Skeleton(width: 220, height: 28, shape: .sm, label: "Loading workout title")
             Skeleton(width: 240, height: 96, shape: .md, label: "Loading main number")

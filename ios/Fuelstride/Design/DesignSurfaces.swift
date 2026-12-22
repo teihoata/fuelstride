@@ -64,10 +64,47 @@ extension Screen where Hero == EmptyView {
     }
 }
 
+extension Screen {
+    /// A screen whose hero is a plain energy field with `onField` text, clear of the status bar.
+    /// The caller sets the screen's energy in the environment.
+    init<Banner: View>(
+        _ energy: Energy,
+        pulse: Int = 0,
+        @ViewBuilder hero: () -> Banner,
+        @ViewBuilder content: () -> Content
+    ) where Hero == EnergyBanner<Banner> {
+        let banner = EnergyBanner(energy: energy, pulse: pulse, content: hero())
+        self.init(hero: { banner }, content: content)
+    }
+}
+
+/// The hero `Screen(_:pulse:hero:content:)` draws.
+struct EnergyBanner<Content: View>: View {
+    let energy: Energy
+    let pulse: Int
+    let content: Content
+
+    @Environment(\.heroTopInset) private var topInset
+    @Environment(\.isDesignFrozen) private var isFrozen
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            content
+        }
+        .onFieldContent()
+        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+        .padding(.top, (isFrozen ? DesignLayout.renderedBannerInset : topInset) + GeneratedTokens.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { EnergyField(energy, showsScrim: true, pulse: pulse) }
+    }
+}
+
 /// Layout values the design system needs outside the generated tokens.
 enum DesignLayout {
     /// The status bar height a rendered image leaves above a full-bleed hero.
     static let renderedStatusBar: CGFloat = 59
+    /// The same for an `EnergyBanner`, which rendered images have always drawn slightly shorter.
+    static let renderedBannerInset: CGFloat = 54
 }
 
 private struct HeroTopInsetKey: EnvironmentKey {
