@@ -12,6 +12,10 @@ struct Ticket<Summary: View>: View {
     private let footnote: String?
     private let onAccept: (() -> Void)?
     private let onSecondary: (() -> Void)?
+    private let status: String?
+    private let note: String?
+    private let errorMessage: String?
+    private let isBusy: Bool
     private let summary: Summary
 
     @Environment(\.scheme) private var scheme
@@ -25,8 +29,16 @@ struct Ticket<Summary: View>: View {
         footnote: String? = nil,
         onAccept: (() -> Void)? = nil,
         onSecondary: (() -> Void)? = nil,
+        status: String? = nil,
+        note: String? = nil,
+        errorMessage: String? = nil,
+        isBusy: Bool = false,
         @ViewBuilder summary: () -> Summary
     ) {
+        self.status = status
+        self.note = note
+        self.errorMessage = errorMessage
+        self.isBusy = isBusy
         self.eyebrow = eyebrow
         self.title = title
         self.accent = accent
@@ -53,19 +65,39 @@ struct Ticket<Summary: View>: View {
             .padding(.top, GeneratedTokens.Spacing.lg)
             .padding(.bottom, GeneratedTokens.Spacing.md)
             TicketTearLine()
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                if let footnote {
-                    Text(footnote, role: .bodyMedium, colorRole: .onSurfaceVariant)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                actions
-            }
+            footer
                 .padding(.horizontal, GeneratedTokens.Spacing.cardPadding)
                 .padding(.vertical, GeneratedTokens.Spacing.md)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(scheme.color(.surfaceContainerHigh), in: ShapeScale.lg.roundedRectangle)
         .accessibilityElement(children: .contain)
+    }
+
+    /// The stub under the tear line: the outcome once answered, otherwise the two actions.
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+            if let footnote {
+                Text(footnote, role: .bodyMedium, colorRole: .onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let errorMessage {
+                Text(errorMessage, role: .labelMedium, colorRole: .error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let status {
+                Text(status, role: .eyebrow, colorRole: .onSurface)
+                    .frame(minHeight: 44)
+            } else {
+                actions
+                    .disabled(isBusy)
+                    .opacity(isBusy ? 0.5 : 1)
+            }
+            if let note {
+                Text(note, role: .labelMedium, colorRole: .onSurfaceVariant)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var actions: some View {
@@ -116,7 +148,11 @@ extension Ticket where Summary == EmptyView {
         secondaryTitle: String? = "Not now",
         footnote: String? = nil,
         onAccept: (() -> Void)? = nil,
-        onSecondary: (() -> Void)? = nil
+        onSecondary: (() -> Void)? = nil,
+        status: String? = nil,
+        note: String? = nil,
+        errorMessage: String? = nil,
+        isBusy: Bool = false
     ) {
         self.init(
             eyebrow: eyebrow,
@@ -126,7 +162,11 @@ extension Ticket where Summary == EmptyView {
             secondaryTitle: secondaryTitle,
             footnote: footnote,
             onAccept: onAccept,
-            onSecondary: onSecondary
+            onSecondary: onSecondary,
+            status: status,
+            note: note,
+            errorMessage: errorMessage,
+            isBusy: isBusy
         ) {
             EmptyView()
         }
@@ -200,6 +240,7 @@ struct Bubble: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AccessibilityText.bubble(isPerson: isPerson, text: text))
+        .accessibilityAddTraits(.isStaticText)
     }
 
     @ViewBuilder
@@ -209,6 +250,7 @@ struct Bubble: View {
         } else {
             Text(text, role: .bodyLarge, colorRole: nil)
                 .foregroundStyle(textColor)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -21,6 +21,7 @@ struct CoachRootView: View {
                 }
             }
         }
+        .energy(.dusk)
         .navigationTitle("Coach")
         .sheet(isPresented: $isShowingAI) {
             SettingsAiKeySheet()
@@ -62,58 +63,59 @@ struct CoachContentView: View {
     @Environment(\.scheme) private var scheme
 
     var body: some View {
-        switch model.screen {
-        case .loading:
-            Screen {
-                CoachLoadingView()
-                CoachDisclaimer()
-            }
-        case .noConsent:
-            aiOffScreen(
-                title: "AI is off",
-                message: "Turn on AI processing in Settings › Privacy and data to chat with the coach. "
-                    + "Nothing is sent to AI until you allow it.",
-                symbol: .privacy,
-                actionTitle: "Check again"
-            ) {
-                Task { await model.refresh() }
-            }
-        case .serverUnavailable:
-            Screen {
-                EmptyState(
-                    title: "Coach is switched off",
-                    message: "The coach isn't set up on this server yet. Add your own Gemini or Claude "
-                        + "key, or ask the person running this server to set one up.",
-                    systemImage: .coach
-                )
-                EnergyFilledButton(title: "Connect an AI", energy: .dusk) {
-                    onConnectAI()
+        Group {
+            switch model.screen {
+            case .loading:
+                Screen {
+                    CoachLoadingView()
                 }
-                EnergyTextButton(title: "Try again", energy: .dusk) {
-                    Task { await model.refresh() }
-                }
-                CoachDisclaimer()
-            }
-            .energy(.dusk)
-        case .error(let error):
-            Screen {
-                ErrorState(
-                    title: "Couldn't load the coach",
-                    message: errorMessage(error)
+            case .noConsent:
+                aiOffScreen(
+                    title: "AI is off",
+                    message: "Turn on AI processing in Settings › Privacy and data to chat with the coach. "
+                        + "Nothing is sent to AI until you allow it.",
+                    actionTitle: "Check again"
                 ) {
                     Task { await model.refresh() }
                 }
-                CoachDisclaimer()
+            case .serverUnavailable:
+                aiOffScreen(
+                    title: "Coach is switched off",
+                    message: "The coach isn't set up on this server yet. Add your own Gemini or Claude "
+                        + "key, or ask the person running this server to set one up.",
+                    actionTitle: "Connect an AI",
+                    action: onConnectAI,
+                    retryTitle: "Try again"
+                ) {
+                    Task { await model.refresh() }
+                }
+            case .error(let error):
+                Screen {
+                    ErrorState(
+                        title: error == .offline ? "You're offline" : "Couldn't load the coach",
+                        message: errorMessage(error)
+                    ) {
+                        Task { await model.refresh() }
+                    }
+                    CoachDisclaimer()
+                }
+            case .empty, .content:
+                conversation
             }
-        case .empty, .content:
-            conversation
         }
+        .energy(.dusk)
+        .navigationBarTitleDisplayMode(.inline)
+        // The header carries the title, so the conversation has no system bar above it.
+        .toolbar(hasHeader ? .hidden : .automatic, for: .navigationBar)
+    }
+
+    private var hasHeader: Bool {
+        model.screen == .empty || model.screen == .content
     }
 
     private func aiOffScreen(
         title: String,
         message: String,
-        symbol: FuelstrideSymbol,
         actionTitle: String,
         action: @escaping () -> Void,
         retryTitle: String? = nil,
@@ -123,8 +125,8 @@ struct CoachContentView: View {
             EmptyState(
                 title: title,
                 message: message,
-                systemImage: symbol,
-                actionTitle: actionTitle
+                actionTitle: actionTitle,
+                shape: .scallop
             ) {
                 action()
             }
@@ -140,88 +142,95 @@ struct CoachContentView: View {
     private func errorMessage(_ error: CoachErrorState) -> String {
         switch error {
         case .offline:
-            return "You're offline. Connect to the internet to see your conversation."
+            return "Connect to the internet to see your conversation."
         case .message(let message):
             return message
         }
     }
 
     private var conversation: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                    if model.isStale {
-                        Banner(
-                            "You're offline",
-                            message: "Showing your saved conversation.",
-                            kind: .warning
-                        )
-                    }
-                    if model.messages.isEmpty {
-                        EmptyState(
-                            title: "Ask the coach",
-                            message: "Questions about your training, recovery, meals or grocery list? "
-                                + "The coach reads your data and suggests changes for you to accept.",
-                            systemImage: .coach
-                        )
-                        .padding(.top, GeneratedTokens.Spacing.xl)
-                    } else {
-                        ForEach(model.messages) { message in
-                            CoachMessageBubble(
-                                message: message,
-                                isReconnecting: model.isReconnecting && message.isStreaming,
-                                onRetry: { id in
-                                    Task { await model.retry(messageID: id) }
-                                },
-                                onAccept: { id in
-                                    Task { await model.acceptProposal(id: id) }
-                                },
-                                onReject: { id in
-                                    Task { await model.rejectProposal(id: id) }
-                                }
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+                        if model.messages.isEmpty {
+                            CoachHeader(
+                                topInset: geometry.safeAreaInsets.top,
+                                minHeight: geometry.size.height * 0.42
                             )
                         }
+                        Group {
+                            if model.messages.isEmpty {
+                                CoachSuggestions { suggestion in
+                                    model.input = suggestion
+                                }
+                            } else {
+                                thread
+                            }
+                        }
+                        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+                        Color.clear
+                            .frame(height: 1)
+                            .id("coach-bottom")
                     }
-                    Color.clear
-                        .frame(height: 1)
-                        .id("coach-bottom")
+                    // Clear of the compact bar; the empty header runs to the top edge.
+                    .padding(.top, model.messages.isEmpty ? 0 : GeneratedTokens.Spacing.md)
+                    .padding(.bottom, GeneratedTokens.Spacing.sm)
                 }
-                .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
-                .padding(.vertical, GeneratedTokens.Spacing.md)
-            }
-            .onChange(of: model.messages) { _, _ in
-                proxy.scrollTo("coach-bottom", anchor: .bottom)
-            }
-            .onChange(of: model.isReconnecting) { _, _ in
-                proxy.scrollTo("coach-bottom", anchor: .bottom)
-            }
-            .onAppear {
-                proxy.scrollTo("coach-bottom", anchor: .bottom)
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                bottomBar
+                .onChange(of: model.messages) { _, _ in
+                    proxy.scrollTo("coach-bottom", anchor: .bottom)
+                }
+                .onChange(of: model.isReconnecting) { _, _ in
+                    proxy.scrollTo("coach-bottom", anchor: .bottom)
+                }
+                // A conversation opens at its newest turn. The input bar's inset is only known
+                // after the first layout, so scroll once that has happened.
+                .task {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    if !model.messages.isEmpty {
+                        proxy.scrollTo("coach-bottom", anchor: .bottom)
+                    }
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if !model.messages.isEmpty {
+                        CoachCompactHeader()
+                    }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    bottomBar
+                }
             }
         }
         .background(scheme.color(.surface).ignoresSafeArea())
         .foregroundStyle(scheme.color(.onSurface))
     }
 
-    private var bottomBar: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            if let error = model.composerError {
-                HStack(alignment: .top, spacing: GeneratedTokens.Spacing.xs) {
-                    Icon(.warning, size: 16, colorRole: .error)
-                    Text(error, role: .labelMedium, colorRole: .error)
-                        .fixedSize(horizontal: false, vertical: true)
+    private var thread: some View {
+        ForEach(model.messages) { message in
+            CoachMessageBubble(
+                message: message,
+                isReconnecting: model.isReconnecting && message.isStreaming,
+                onRetry: { id in
+                    Task { await model.retry(messageID: id) }
+                },
+                onAccept: { id in
+                    Task { await model.acceptProposal(id: id) }
+                },
+                onReject: { id in
+                    Task { await model.rejectProposal(id: id) }
                 }
-                .accessibilityElement(children: .combine)
+            )
+        }
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: GeneratedTokens.Spacing.sm) {
+            if model.isStale {
+                Toast("You're offline. Showing your saved conversation.", kind: .warning)
             }
-            CoachDisclaimer()
             CoachComposer(model: model)
         }
-        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
-        .padding(.top, GeneratedTokens.Spacing.sm)
+        .padding(.horizontal, GeneratedTokens.Spacing.md)
         .padding(.bottom, GeneratedTokens.Spacing.sm)
-        .background(scheme.color(.surface).ignoresSafeArea(edges: .bottom))
     }
 }

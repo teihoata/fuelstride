@@ -22,6 +22,7 @@ struct SettingsAiKeyScreen: View {
                 Screen {
                     AiKeyContentView(model: model)
                 }
+                .aiKeyToast(model)
             }
         }
         .navigationTitle(AiKeyCopy.screenTitle)
@@ -132,10 +133,7 @@ struct AiKeyContentView: View {
                         role: .bodyMedium,
                         colorRole: .onSurfaceVariant
                     )
-                    EnergyFilledButton(
-                        title: AiKeyCopy.getKeyActionTitle(model.selectedProvider),
-                        energy: .dusk
-                    ) {
+                    Button(AiKeyCopy.getKeyActionTitle(model.selectedProvider), fillsWidth: true) {
                         openKeyPage()
                     }
                     .disabled(model.isSaving || model.isRemoving)
@@ -165,7 +163,7 @@ struct AiKeyContentView: View {
                         text: $model.keyDraft,
                         isDisabled: model.isSaving || model.isRemoving
                     )
-                    EnergyFilledButton(title: AiKeyCopy.saveButtonTitle, energy: .dusk) {
+                    Button(AiKeyCopy.saveButtonTitle, fillsWidth: true) {
                         Task { await model.checkAndSave() }
                     }
                     .disabled(!model.canSave)

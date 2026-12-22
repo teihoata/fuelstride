@@ -346,3 +346,18 @@ struct HeroScreenSample: View {
         .frame(height: 420)
     }
 }
+
+struct ScallopControlsSample: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.lg) {
+            SectionEyebrow("Scallop controls")
+            ScallopProgress(current: 3, total: 7, label: "Progress")
+            ScallopPicker("Days per week", value: .constant(4), in: 1...7)
+            HStack(spacing: GeneratedTokens.Spacing.sm) {
+                SeedSwatch("Brand", seed: .brand, isSelected: true) {}
+                SeedSwatch("Ocean", seed: .ocean, isSelected: false) {}
+                SeedSwatch("Violet", seed: .violet, isSelected: false) {}
+            }
+        }
+    }
+}

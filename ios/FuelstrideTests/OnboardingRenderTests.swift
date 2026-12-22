@@ -1,0 +1,132 @@
+import FuelstrideKit
+import SwiftUI
+import Testing
+@testable import Fuelstride
+
+/// One onboarding page or state, rendered in every mode.
+enum OnboardingRenderScreen: String, CaseIterable, Sendable {
+    case welcome
+    case signIn
+    case aboutYou
+    case goal
+    case connectSources
+    case connectLoading
+    case connectEmpty
+    case connectOffline
+    case connectError
+    case aiConsent
+    case firstSync
+    case firstPlan
+    case aiKey
+    case signInError
+    case signInOffline
+    case aboutYouOffline
+    case goalError
+    case consentOffline
+    case firstSyncLoading
+    case firstSyncError
+    case firstSyncOffline
+    case firstPlanError
+
+    @MainActor
+    // swiftlint:disable:next cyclomatic_complexity
+    func view(_ mode: PreviewMode) async -> AnyView {
+        switch self {
+        case .welcome: AnyView(WelcomeScreenPreview(mode: mode))
+        case .signIn: AnyView(SignInScreenPreview(mode: mode))
+        case .aboutYou: AnyView(AboutYouScreenPreview(mode: mode))
+        case .goal: AnyView(GoalScreenPreview(mode: mode))
+        case .connectSources: connect(.content, mode)
+        case .connectLoading: connect(.loading, mode)
+        case .connectEmpty: connect(.empty, mode)
+        case .connectOffline: connect(.offline, mode)
+        case .connectError: connect(.error, mode)
+        case .aiConsent: AnyView(AIConsentScreenPreview(mode: mode))
+        case .firstSync: AnyView(FirstSyncScreenPreview(mode: mode))
+        case .firstPlan: AnyView(FirstPlanScreenPreview(mode: mode))
+        case .aiKey: AnyView(AIKeyStepScreenPreview(mode: mode))
+        case .signInError: await signIn(isOffline: false, mode)
+        case .signInOffline: await signIn(isOffline: true, mode)
+        case .aboutYouOffline: await aboutYou(mode)
+        case .goalError: await goal(mode)
+        case .consentOffline: await consent(mode)
+        case .firstSyncLoading: firstSync(.running, mode)
+        case .firstSyncError: firstSync(.error, mode)
+        case .firstSyncOffline: firstSync(.offline, mode)
+        case .firstPlanError: await firstPlan(mode)
+        }
+    }
+
+    @MainActor
+    private func signIn(isOffline: Bool, _ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.signIn(isOffline: isOffline)
+        model.email = "alex.tane@example.test"
+        await model.submitEmail()
+        return AnyView(OnboardingPreviewHost(mode) {
+            SignInStepView(model: model, canGoBack: true, onBack: {}, onSignedIn: {})
+        })
+    }
+
+    @MainActor
+    private func aboutYou(_ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.aboutYou(isOffline: true)
+        model.birthYear = "1990"
+        _ = await model.submit()
+        return AnyView(OnboardingPreviewHost(mode) {
+            AboutYouStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {}, onSignInAgain: {})
+        })
+    }
+
+    @MainActor
+    private func goal(_ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.goal()
+        _ = await model.submit()
+        return AnyView(OnboardingPreviewHost(mode) {
+            GoalStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {}, onSignInAgain: {})
+        })
+    }
+
+    @MainActor
+    private func consent(_ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.aiConsent(isOffline: true)
+        _ = await model.allowAI()
+        return AnyView(OnboardingPreviewHost(mode) {
+            AIConsentStepView(model: model, canGoBack: true, onBack: {}, onCompleted: {}, onSignInAgain: {})
+        })
+    }
+
+    @MainActor
+    private func firstSync(_ outcome: OnboardingPreviewSyncRunner.Outcome, _ mode: PreviewMode) -> AnyView {
+        let model = OnboardingPreviewFactory.firstSync(outcome)
+        return AnyView(OnboardingPreviewHost(mode) {
+            FirstSyncStepView(model: model, onCompleted: {}, onSignInAgain: {})
+        })
+    }
+
+    @MainActor
+    private func firstPlan(_ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.firstPlan()
+        _ = await model.generate()
+        return AnyView(OnboardingPreviewHost(mode) {
+            FirstPlanStepView(model: model, onFinish: {}, onSignInAgain: {})
+        })
+    }
+
+    @MainActor
+    private func connect(_ answer: OnboardingPreviewConnectionsService.Answer, _ mode: PreviewMode) -> AnyView {
+        let model = OnboardingPreviewFactory.connectSources(answer)
+        return AnyView(OnboardingPreviewHost(mode) {
+            ConnectSourcesStepView(model: model, canGoBack: true, onBack: {}, onContinue: {}, onSignInAgain: {})
+        })
+    }
+}
+
+@MainActor
+@Suite(.serialized) struct OnboardingRenderTests {
+    @Test(arguments: OnboardingRenderScreen.allCases, PreviewMode.allCases)
+    func rendersEveryOnboardingPage(screen: OnboardingRenderScreen, mode: PreviewMode) async throws {
+        let view = await screen.view(mode)
+        let image = try await ScreenSnapshot.write(view, name: "onboarding-\(screen.rawValue)", mode: mode)
+        #expect(ScreenSnapshot.hasVisibleContent(image), "Expected \(screen.rawValue) to render")
+    }
+}

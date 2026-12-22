@@ -27,7 +27,7 @@ final class PadLayoutUITests: FuelstrideUITestCase {
         capture("43-ipad-shop-portrait", app: app)
 
         tapTab("Coach", app: app)
-        waitFor(app.staticTexts["For race week, keep the easy runs short."])
+        waitFor(app.staticTexts["Coach: For race week, keep the easy runs short."])
         capture("44-ipad-coach-portrait", app: app)
 
         tapTab("Today", app: app)

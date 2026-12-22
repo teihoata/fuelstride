@@ -13,7 +13,6 @@ struct AIKeyStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .aiKey,
-            title: "Your AI key",
             subtitle: "Add your own Gemini or Claude key, or skip this and add one later in Settings.",
             canGoBack: canGoBack,
             onBack: onBack
@@ -33,7 +32,7 @@ struct AIKeyStepView: View {
             case .loaded:
                 AiKeyContentView(model: model)
             }
-            EnergyFilledButton(title: "Continue", energy: .dusk) {
+            Button("Continue", fillsWidth: true) {
                 onContinue()
             }
             .disabled(!model.isAIUsable || model.isSaving || model.isRemoving)
@@ -43,6 +42,7 @@ struct AIKeyStepView: View {
             .disabled(model.isSaving || model.isRemoving)
         }
         .energy(.dusk)
+        .aiKeyToast(model)
         .task { await model.loadIfNeeded() }
     }
 }

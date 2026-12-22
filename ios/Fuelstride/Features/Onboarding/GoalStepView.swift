@@ -10,6 +10,8 @@ struct GoalStepView: View {
     let onCompleted: () -> Void
     let onSignInAgain: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var sportOptions: [Sport?] {
         [nil] + Sport.allCases.map { Optional($0) }
     }
@@ -17,13 +19,29 @@ struct GoalStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .goal,
-            title: "Your goal",
             subtitle: "This shapes your training plan. You can change it later in Train.",
             canGoBack: canGoBack,
             onBack: onBack
         ) {
-            Picker("Goal type", selection: $model.kind, options: GoalKind.allCases) { kind in
-                OnboardingLabels.goalKind(kind)
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text("Goal type", role: .titleMedium)
+                LazyVGrid(
+                    columns: [
+                        GridItem(
+                            .adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 260 : 132),
+                            spacing: GeneratedTokens.Spacing.sm
+                        )
+                    ],
+                    alignment: .leading,
+                    spacing: GeneratedTokens.Spacing.sm
+                ) {
+                    ForEach(GoalKind.allCases, id: \.self) { kind in
+                        Chip(OnboardingLabels.goalKind(kind), isSelected: model.kind == kind) {
+                            model.kind = kind
+                        }
+                    }
+                }
+                .fuelstrideSensoryFeedback(.selection, trigger: model.kind)
             }
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
                 TextField(
@@ -49,11 +67,7 @@ struct GoalStepView: View {
                 }
             }
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                Stepper(
-                    "Days per week: \(model.daysPerWeek)",
-                    value: $model.daysPerWeek,
-                    in: 1...7
-                )
+                ScallopPicker("Days per week", value: $model.daysPerWeek, in: 1...7)
                 if let message = model.daysError {
                     OnboardingFieldError(message: message)
                 }

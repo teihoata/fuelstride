@@ -78,26 +78,33 @@ struct AiKeyStepRow<Content: View>: View {
     }
 }
 
+/// A problem stays beside the controls it is about; good news is a toast (see `aiKeyToast`).
 struct AiKeyNoticeBanner: View {
     let notice: AiKeyNotice
     let onDismiss: () -> Void
 
     var body: some View {
-        Banner(
-            notice.title,
-            message: notice.message,
-            kind: noticeKind,
-            actionTitle: "Dismiss",
-            action: onDismiss
-        )
+        if notice.kind == .error || notice.kind == .warning {
+            Banner(
+                notice.title,
+                message: notice.message,
+                kind: notice.kind == .error ? .error : .warning,
+                actionTitle: "Dismiss",
+                action: onDismiss
+            )
+        }
     }
+}
 
-    private var noticeKind: NoticeKind {
-        switch notice.kind {
-        case .success: .success
-        case .error: .error
-        case .warning: .warning
-        case .info: .info
+extension View {
+    /// Shows a saved or removed key as a toast, so the screen doesn't move.
+    func aiKeyToast(_ model: AiKeySettingsViewModel) -> some View {
+        let notice = model.notice.flatMap { $0.kind == .success || $0.kind == .info ? $0 : nil }
+        return toast(
+            notice.map { [$0.title, $0.message].compactMap { $0 }.joined(separator: ". ") },
+            kind: notice?.kind == .success ? .success : .info
+        ) {
+            model.dismissNotice()
         }
     }
 }
@@ -209,9 +216,9 @@ struct SettingsAiKeyErrorState: View {
             ErrorState(
                 title: failure == .offline ? "You're offline" : "Couldn't load your AI settings",
                 message: failure.message,
-                systemImage: failure == .offline ? .warning : .error
-            )
-            EnergyFilledButton(title: "Try again", energy: .dusk) {
+                systemImage: failure == .offline ? .warning : .error,
+                retryTitle: "Try again"
+            ) {
                 onRetry()
             }
         }

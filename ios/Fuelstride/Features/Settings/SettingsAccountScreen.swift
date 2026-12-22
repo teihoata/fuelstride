@@ -70,13 +70,6 @@ struct SettingsAccountScreen: View {
     @ViewBuilder
     private func contentScreen(_ content: SettingsAccountContent, isStale: Bool) -> some View {
         Screen {
-            if isStale {
-                Banner(
-                    "Showing saved details",
-                    message: "Connect to the internet to refresh your account.",
-                    kind: .warning
-                )
-            }
             detailsCard(content)
             profileCard(content)
             if let deleteError = model.deleteError {
@@ -88,6 +81,7 @@ struct SettingsAccountScreen: View {
             }
             actionsCard
         }
+        .toast(isStale ? "Showing saved details. Connect to the internet to refresh your account." : nil)
     }
 
     private func detailsCard(_ content: SettingsAccountContent) -> some View {

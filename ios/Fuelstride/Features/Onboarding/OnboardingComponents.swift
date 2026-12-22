@@ -2,78 +2,122 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-/// The shared header and surface for every onboarding screen.
+/// The shared page for every onboarding screen: a full-bleed field leaning from dawn into the
+/// step's energy, progress on glass, the question as a statement and the controls on a sheet.
 struct OnboardingStepScaffold<Content: View>: View {
     private let step: OnboardingStep
-    private let title: String
+    private let page: OnboardingPageCopy
     private let subtitle: String?
     private let canGoBack: Bool
     private let onBack: () -> Void
+    private let offlineMessage: String?
     private let content: Content
 
     @Environment(\.scheme) private var scheme
 
     init(
         step: OnboardingStep,
-        title: String,
+        awaitingCode: Bool = false,
         subtitle: String? = nil,
         canGoBack: Bool = false,
         onBack: @escaping () -> Void = {},
+        offlineMessage: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
+        self.offlineMessage = offlineMessage
         self.step = step
-        self.title = title
+        self.page = OnboardingPageCopy.page(for: step, awaitingCode: awaitingCode)
         self.subtitle = subtitle
         self.canGoBack = canGoBack
         self.onBack = onBack
         self.content = content()
     }
 
-    var body: some View {
-        Screen {
-            if step != .welcome {
-                chrome
-            }
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                Text(title, role: .headlineSmall)
-                    .accessibilityAddTraits(.isHeader)
-                if let subtitle {
-                    Text(subtitle, role: .bodyMedium, colorRole: .onSurfaceVariant)
-                }
-            }
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.lg) {
-                content
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    private var energy: Energy {
+        switch page.tone {
+        case .dawn: .dawn
+        case .stride: .stride
+        case .dusk: .dusk
+        case .fuel: .fuel
         }
     }
 
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.lg) {
+                    if step != .welcome {
+                        chrome
+                            .accessibilitySortPriority(ReadingPart.navigation.priority)
+                    }
+                    headline
+                    Spacer(minLength: 0)
+                    sheet
+                    Spacer(minLength: 0)
+                }
+                .padding(GeneratedTokens.Spacing.screenGutter)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
+                .accessibilityElement(children: .contain)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .toast(offlineMessage)
+        }
+        .background {
+            EnergyField(.dawn, toward: energy, layout: .page)
+                .ignoresSafeArea()
+        }
+        .energy(energy)
+    }
+
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+            Text(page.eyebrow, role: .eyebrow)
+                .accessibilityLabel(page.eyebrow)
+                .accessibilitySortPriority(ReadingPart.eyebrow.priority)
+            Statement(page.question)
+                .accessibilitySortPriority(ReadingPart.headline.priority)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onFieldContent()
+        .accessibilityElement(children: .contain)
+    }
+
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.lg) {
+            if let subtitle {
+                Text(subtitle, role: .bodyLarge, colorRole: .onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            content
+        }
+        .padding(GeneratedTokens.Spacing.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(scheme.color(.surface), in: ShapeScale.xl.roundedRectangle)
+        .foregroundStyle(scheme.color(.onSurface))
+        .accessibilityElement(children: .contain)
+        .accessibilitySortPriority(ReadingPart.content.priority)
+    }
+
     private var chrome: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+        GlassSurface(shape: .full) {
             HStack(spacing: GeneratedTokens.Spacing.sm) {
                 if canGoBack {
                     Button("Back", variant: .text, action: onBack)
                 }
                 Spacer(minLength: 0)
                 if let number = step.number {
-                    Text(
-                        "Step \(number) of \(OnboardingStep.numberedSteps.count)",
-                        role: .labelMedium,
-                        colorRole: .onSurfaceVariant
+                    ScallopProgress(
+                        current: number,
+                        total: OnboardingStep.numberedSteps.count,
+                        label: "Onboarding progress"
                     )
                 }
+                Spacer(minLength: 0)
             }
-            ProgressView(value: step.progress)
-                .progressViewStyle(.linear)
-                .tint(scheme.color(.primary))
-                .accessibilityLabel("Onboarding progress")
-                .accessibilityValue(progressValue)
+            .padding(.horizontal, GeneratedTokens.Spacing.sm)
+            .padding(.vertical, GeneratedTokens.Spacing.xs)
         }
-    }
-
-    private var progressValue: String {
-        guard let number = step.number else { return "" }
-        return "Step \(number) of \(OnboardingStep.numberedSteps.count)"
     }
 }
 
@@ -124,11 +168,16 @@ struct OnboardingPointRow: View {
     let symbol: FuelstrideSymbol
     let text: String
 
+    @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
+
     var body: some View {
-        HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
-            Icon(symbol, size: 20, colorRole: .primary)
-                .padding(.top, 2)
-            Text(text, role: .bodyLarge)
+        HStack(alignment: .center, spacing: GeneratedTokens.Spacing.md) {
+            Icon(symbol, size: 18)
+                .foregroundStyle(scheme.onContainerColor(energy))
+                .frame(width: 40, height: 40)
+                .background(scheme.containerColor(energy), in: ScallopShape())
+            Text(text, role: .titleMedium)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)

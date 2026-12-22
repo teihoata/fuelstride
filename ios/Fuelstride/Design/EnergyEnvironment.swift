@@ -55,7 +55,15 @@ extension View {
 /// iOS 18+ uses an animated `MeshGradient`; iOS 17, Reduce Motion, Low Power Mode and rendered
 /// images use the layered radial-gradient fallback. The highlight stays in the top-trailing corner.
 struct EnergyField: View {
+    /// How the four colours sit: a hero band, or a whole page whose top stays deep for text.
+    enum Layout {
+        case hero
+        case page
+    }
+
     private let energy: Energy
+    private let target: Energy?
+    private let layout: Layout
     private let showsScrim: Bool
     private let freezesDrift: Bool
     private let pulseTrigger: Int
@@ -69,9 +77,13 @@ struct EnergyField: View {
         _ energy: Energy,
         showsScrim: Bool = false,
         staticFrame: Bool = false,
-        pulse: Int = 0
+        pulse: Int = 0,
+        toward target: Energy? = nil,
+        layout: Layout = .hero
     ) {
         self.energy = energy
+        self.target = target
+        self.layout = layout
         self.showsScrim = showsScrim
         self.freezesDrift = staticFrame
         self.pulseTrigger = pulse
@@ -79,7 +91,9 @@ struct EnergyField: View {
 
     var body: some View {
         ZStack {
-            if usesStaticFallback {
+            if layout == .page {
+                pageGradients
+            } else if usesStaticFallback {
                 layeredGradients
             } else if #available(iOS 18.0, *) {
                 driftingMesh
@@ -100,7 +114,51 @@ struct EnergyField: View {
     }
 
     private var colors: [Color] {
-        scheme.fieldColors(energy)
+        FieldBlend.colors(energy, toward: target, isDark: scheme.isDark).map { Color(argb: $0) }
+    }
+
+    /// A full page: deep and mid run down from the top, where the question sits, the vivid colour
+    /// glows from low on the page and drifts, and the highlight is a small lick in the corner.
+    @ViewBuilder
+    private var pageGradients: some View {
+        if usesStaticFallback {
+            page(drift: 0)
+        } else {
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { timeline in
+                let period = 20.0
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                page(drift: sin(time.truncatingRemainder(dividingBy: period) / period * 2 * Double.pi) * 0.12)
+            }
+        }
+    }
+
+    private func page(drift: Double) -> some View {
+        GeometryReader { geometry in
+            let side = min(geometry.size.width, geometry.size.height)
+            ZStack {
+                LinearGradient(
+                    stops: [
+                        .init(color: colors[0], location: 0),
+                        .init(color: colors[1], location: 0.55),
+                        .init(color: colors[0], location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                RadialGradient(
+                    colors: [colors[2], colors[2].opacity(0)],
+                    center: UnitPoint(x: 0.85 - drift, y: 0.82 + drift * 0.5),
+                    startRadius: 0,
+                    endRadius: side * 0.95
+                )
+                RadialGradient(
+                    colors: [colors[3], colors[3].opacity(0)],
+                    center: UnitPoint(x: 1.0, y: 0.0),
+                    startRadius: 0,
+                    endRadius: side * 0.3
+                )
+            }
+        }
     }
 
     /// The fallback for iOS 17, Reduce Motion, Low Power Mode and tests: deep and mid fill the

@@ -12,7 +12,7 @@ struct SignInStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .signIn,
-            title: "Sign in",
+            awaitingCode: model.phase == .code,
             subtitle: "We'll email you a 6-digit code. No password to remember.",
             canGoBack: canGoBack,
             onBack: onBack

@@ -11,7 +11,6 @@ struct FirstSyncStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .firstSync,
-            title: "First sync",
             subtitle: "Fuelstride is getting your data ready."
         ) {
             switch model.state {
@@ -32,25 +31,24 @@ struct FirstSyncStepView: View {
             detail: "Getting things ready",
             fraction: 0.05
         )
-        return Card {
-            VStack(spacing: GeneratedTokens.Spacing.md) {
-                Ring(
-                    progress: current.fraction,
-                    label: "First sync progress",
-                    centerText: AccessibilitySummary.percent(current.fraction),
-                    size: 112
-                )
-                Text(current.detail, role: .titleSmall)
-                    .multilineTextAlignment(.center)
-                Text(
-                    "Keep the app open while this finishes.",
-                    role: .bodySmall,
-                    colorRole: .onSurfaceVariant
-                )
+        return VStack(spacing: GeneratedTokens.Spacing.md) {
+            ArcGauge(
+                progress: current.fraction,
+                value: (current.fraction * 100).rounded(),
+                label: "Synced",
+                unit: "percent",
+                size: 220
+            )
+            Text(current.detail, role: .titleMedium)
                 .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
+            Text(
+                "Keep the app open while this finishes.",
+                role: .bodyMedium,
+                colorRole: .onSurfaceVariant
+            )
+            .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
