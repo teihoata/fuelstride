@@ -49,6 +49,9 @@ services:
       TRUST_PROXY: 'true'
       # The tunnel ends TLS, so the server cannot read its public https address from a request.
       PUBLIC_URL: ${PUBLIC_URL:-https://fuelstride.marcusball.nz}
+      # Who /privacy and /terms say to contact. Both are optional.
+      LEGAL_OPERATOR_NAME: ${LEGAL_OPERATOR_NAME:-}
+      LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
     ports:
       - '${API_HOST_PORT:-3187}:8787'
     healthcheck:

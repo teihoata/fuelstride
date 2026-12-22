@@ -58,6 +58,8 @@ container. Compose-only settings are replaced by the container environment in `d
 | `GEMINI_API_KEY` | no | off | Operator Gemini key, used when `FUELSTRIDE_AI_PROVIDER=gemini`. |
 | `FUELSTRIDE_GEMINI_MODEL` | no | `gemini-helium` | Gemini model override (default checked 22/12/2026). |
 | `PUBLIC_URL` | for Google sign-in | unset (`https://fuelstride.marcusball.nz` on the NAS) | The server's public origin. Builds the redirect addresses for Google sign-in and, when set, for provider connections. |
+| `LEGAL_OPERATOR_NAME` | no | unset | Who `/privacy` and `/terms` say runs the server. |
+| `LEGAL_CONTACT_EMAIL` | no | unset | The address those pages give for questions. Must be a valid email address. Unset, they say to contact the person who runs the server. |
 | `GOOGLE_SIGNIN_CLIENT_ID`, `GOOGLE_SIGNIN_CLIENT_SECRET` | no | off | Google sign-in OAuth client. Not the `GOOGLE_HEALTH_*` client. |
 | `AUTH_ALLOWED_EMAILS` | for Google sign-in in production | unset | Addresses that may sign in, comma separated; `*` for anyone. See "Who may sign in" below. |
 | `EMAIL_PROVIDER` | no | off in production, `log` in development | `resend` or `log`. `log` writes sign-in codes to the log: development only. |
@@ -100,6 +102,14 @@ the line lifts the restriction. Restart the API container after a change
 
 Back up the `.env` secrets (or keep them in a secret manager). In particular,
 `TOKEN_ENCRYPTION_KEY` cannot be recovered from a database dump.
+
+### Privacy and terms pages
+
+The server publishes `docs/PRIVACY.md` and `docs/TERMS.md` as web pages at `/privacy` and `/terms`,
+with no sign-in. It reads both files when it starts and the image carries them, so a text change
+reaches the live server through the usual build and deploy. When you change the text, change its
+`Effective date` (dd/mm/yyyy, New Zealand time). Set `LEGAL_OPERATOR_NAME` and
+`LEGAL_CONTACT_EMAIL` in `.env` to say who to contact.
 
 ## First deploy
 
@@ -243,7 +253,8 @@ against `/readyz`, `restart: unless-stopped` and the same 10 MB × 5 log limits 
    `GOOGLE_SIGNIN_CLIENT_SECRET` and `AUTH_ALLOWED_EMAILS` (`PUBLIC_URL` already defaults to the
    public address); see `docs/OWNER_CHECKLIST.md`. Then: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`; `ANTHROPIC_API_KEY`
    (or `FUELSTRIDE_AI_PROVIDER=gemini` and `GEMINI_API_KEY`); provider `*_CLIENT_ID` /
-   `*_CLIENT_SECRET` pairs and webhook secrets; `LOG_LEVEL`; `API_HOST_PORT`.
+   `*_CLIENT_SECRET` pairs and webhook secrets; `LEGAL_OPERATOR_NAME` and `LEGAL_CONTACT_EMAIL`;
+   `LOG_LEVEL`; `API_HOST_PORT`.
 
    The public API address is `https://fuelstride.marcusball.nz` (decision D-36). Put the public
    web origin (the browser app URL that calls the API) in `CORS_ALLOWED_ORIGINS` in `.env`. OAuth

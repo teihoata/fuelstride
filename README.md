@@ -12,7 +12,8 @@ plan and a grocery list for the goal you set. Groceries are modelled for New Zea
   your own agents can read your data with a token you control.
 - **Your data, your rules**: health data reaches a model only with your consent, each source's
   terms are enforced in code, and you can export your data and delete your account. The draft
-  privacy policy is `docs/PRIVACY.md` and the draft terms are `docs/TERMS.md`.
+  privacy policy is `docs/PRIVACY.md` and the terms are `docs/TERMS.md`; the server publishes them
+  at `/privacy` and `/terms`.
 
 ## Screenshots
 
@@ -218,7 +219,7 @@ accounts and approvals the owner still has to provide.
 - [Plan](docs/PLAN.md) — tasks and progress.
 - [Design language](docs/DESIGN_LANGUAGE.md) — version 2, "Two energies".
 - [Runbook](docs/RUNBOOK.md) — deploying and operating the API.
-- [Privacy policy (draft)](docs/PRIVACY.md) and [terms (draft)](docs/TERMS.md).
+- [Privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md), published at `/privacy` and `/terms`.
 - [Owner checklist](docs/OWNER_CHECKLIST.md) — accounts, keys, approvals and attributions.
 - [Attributions](docs/ATTRIBUTIONS.md) — FOODfiles, Stats NZ, provider brand rules, open source.
 - [Changelog](CHANGELOG.md) — releases and known limits.

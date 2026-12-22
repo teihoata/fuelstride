@@ -10,6 +10,10 @@ export default defineConfig({
         replacement: fileURLToPath(new URL('../../packages/core/src/index.ts', import.meta.url)),
       },
       {
+        find: /^@fuelstride\/design$/,
+        replacement: fileURLToPath(new URL('../../design/src/index.ts', import.meta.url)),
+      },
+      {
         find: /^@fuelstride\/connectors$/,
         replacement: fileURLToPath(
           new URL('../../packages/connectors/src/index.ts', import.meta.url),

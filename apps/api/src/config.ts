@@ -62,6 +62,12 @@ const EnvSchema = z.object({
   EMAIL_FROM: z.string().min(3).optional(),
   CORS_ALLOWED_ORIGINS: z.string().default(''),
   PUBLIC_URL: z.string().default(''),
+  LEGAL_OPERATOR_NAME: z.string().trim().default(''),
+  LEGAL_CONTACT_EMAIL: z
+    .string()
+    .trim()
+    .pipe(z.union([z.literal(''), z.email()]))
+    .default(''),
   GOOGLE_SIGNIN_CLIENT_ID: z.string().default(''),
   GOOGLE_SIGNIN_CLIENT_SECRET: z.string().default(''),
   AUTH_ALLOWED_EMAILS: z.string().optional(),
@@ -186,6 +192,8 @@ export interface Config {
   email: EmailConfig | null;
   /** The server's public origin, for when it cannot be read from the request. */
   publicUrl: string | null;
+  /** Who `/privacy` and `/terms` say to contact. */
+  legal: { operatorName: string | null; contactEmail: string | null };
   googleSignIn: GoogleSignInConfig | null;
   allowedEmails: AllowedEmails;
   providers: Record<ProviderName, ProviderCredentials | null>;
@@ -300,6 +308,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     geminiModel: resolveGeminiModel(data.FUELSTRIDE_GEMINI_MODEL),
     email,
     publicUrl,
+    legal: {
+      operatorName: data.LEGAL_OPERATOR_NAME || null,
+      contactEmail: data.LEGAL_CONTACT_EMAIL || null,
+    },
     googleSignIn: google.googleSignIn,
     allowedEmails,
     providers,

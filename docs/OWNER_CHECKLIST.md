@@ -8,15 +8,32 @@ landed yet, the task is named in `docs/PLAN.md`.
 
 ## 1. Company details, legal review and public URLs
 
-- [ ] Decide the legal entity and privacy officer contact. Fill the placeholders in
-      `docs/PRIVACY.md` and `docs/TERMS.md`, and have a New Zealand privacy lawyer review both.
+- [ ] **No lawyer has reviewed the privacy policy or terms.** Have a New Zealand privacy lawyer
+      review `docs/PRIVACY.md` and `docs/TERMS.md` (they are what the server publishes at
+      `/privacy` and `/terms`), including the NZ$100 liability cap.
+- [ ] Set `LEGAL_OPERATOR_NAME` and `LEGAL_CONTACT_EMAIL` in the server's `.env` so the pages say who
+      to contact, and decide whether you need a legal entity, NZBN or named privacy officer.
 - [x] API domain chosen: `https://fuelstride.marcusball.nz` (the owner's Synology NAS behind a
       Cloudflare Tunnel; see decision D-36).
-- [ ] Choose the public web domain for `https://<web-domain>/privacy` and `/terms`. Both app
-      stores require an active privacy policy URL.
-- [ ] Fix the code gaps listed at the bottom of `docs/PRIVACY.md` (OTP cleanup, backups/log
-      retention values, Health Connect privacy link, export completeness, provider revocation on
-      account deletion) or decide to state them in the published policy.
+- [x] The API server publishes `/privacy` and `/terms`
+      (`https://fuelstride.marcusball.nz/privacy`). Both app stores require an active privacy policy
+      URL.
+- [ ] Point the apps and store listings at it. The apps still link to the GitHub copy or to
+      `https://fuelstride.nz/privacy`.
+- [ ] Code gaps found while writing the policy; close them or keep the policy's wording matching:
+  - Sign-in code rows for addresses that never complete sign-up are not removed by a cleanup job.
+  - Job rows can hold copies of submitted health data (for example an imported workout file) until
+    account deletion.
+  - The export does not include coach conversations, connections or personal access tokens.
+  - Account deletion erases local tokens and data but does not call provider revocation endpoints;
+    disconnecting a provider first does.
+  - The daily clean-up job first runs 24 hours after the server starts, so frequent restarts
+    delay the deletion of expired Strava records (they are still hidden).
+  - The apps' About screens credit FOODfiles, but the recipe library uses Fuelstride's own values.
+- [ ] Decide and record the facts the policy leaves out: backup schedule, location, encryption and
+      retention; how you handle a privacy breach; what you do if an account belongs to a child;
+      which AI provider and kind of key the server uses, its data terms and region; where
+      Cloudflare, Google and Resend process data.
 
 ## 2. Apple Developer Program and App Store Connect
 
@@ -211,13 +228,12 @@ NAS (the highlighted alternative).
       weighted average prices CSV and run
       `npm run prices:import --workspace=@fuelstride/api -- /path/to/file.csv` against the
       database, following `apps/api/scripts/README.md`.
-- [ ] Set a log retention and backup retention policy, record them in `docs/PRIVACY.md`, and
+- [ ] Set a backup retention policy, record it in `docs/PRIVACY.md` (changing its effective date), and
       configure server/firewall monitoring.
 
 ## 10. Privacy policy URL, terms URL and required attributions
 
-- [ ] Publish `docs/PRIVACY.md` and `docs/TERMS.md` (with placeholders filled and legal review
-      done) at stable HTTPS URLs and put those URLs in App Store Connect, Play Console, the
+- [ ] After legal review, put the `/privacy` and `/terms` URLs in App Store Connect, Play Console, the
       Health Connect rationale screen and the app's About/Settings screens where needed.
 - [ ] Check that the required attributions in `docs/ATTRIBUTIONS.md` are shown in the apps and
       on any public website:

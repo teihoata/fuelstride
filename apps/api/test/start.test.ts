@@ -222,6 +222,7 @@ function createHarnessConfigStub(): Config {
     geminiModel: 'gemini-helium',
     email: { provider: 'log' as const },
     publicUrl: null,
+    legal: { operatorName: null, contactEmail: null },
     googleSignIn: null,
     allowedEmails: null,
     providers: {

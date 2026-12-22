@@ -53,6 +53,9 @@ COPY --from=build --chown=node:node /app/packages/ai/dist ./packages/ai/dist
 COPY --chown=node:node design/package.json ./design/package.json
 COPY --from=build --chown=node:node /app/design/dist ./design/dist
 
+# The text of /privacy and /terms, read when the server starts.
+COPY --chown=node:node docs/PRIVACY.md docs/TERMS.md ./docs/
+
 USER node
 EXPOSE 8787
 

@@ -45,6 +45,7 @@ import { registerGroceryRoutes } from './routes/grocery.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerIngestRoutes } from './routes/ingest.js';
 import { registerInsightRoutes } from './routes/insights.js';
+import { registerLegalRoutes } from './routes/legal.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerMealPlanRoutes } from './routes/mealPlans.js';
 import { registerNutritionRoutes } from './routes/nutrition.js';
@@ -175,6 +176,7 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
 
   const guard = requireAuth(middlewareOptions);
 
+  registerLegalRoutes(app, deps);
   registerAuthRoutes(app, deps);
   registerGoogleSignInRoutes(app, deps);
   registerAccountRoutes(app, deps, guard);

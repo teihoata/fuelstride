@@ -9,6 +9,8 @@ on:
       - Dockerfile
       - apps/api/**
       - design/**
+      - docs/PRIVACY.md
+      - docs/TERMS.md
       - package-lock.json
       - package.json
       - packages/**
