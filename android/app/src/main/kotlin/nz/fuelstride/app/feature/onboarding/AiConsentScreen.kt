@@ -54,8 +54,10 @@ fun AiConsentScreen(
             Text(text = "Who receives it", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Anthropic's Claude API, called by Fuelstride's server for each request. " +
-                    "Strava data is never used by AI.",
+                text = "Anthropic's Claude API or Google's Gemini API, called by Fuelstride's " +
+                    "server for each request. If you add your own key, your data goes to that " +
+                    "provider under your account and its terms; a free Gemini key may let Google " +
+                    "use prompts to improve its products. Strava data is never used by AI.",
                 role = TextRole.BodyMedium,
                 colorRole = Role.OnSurfaceVariant
             )

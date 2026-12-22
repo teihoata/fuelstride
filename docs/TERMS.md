@@ -69,7 +69,11 @@ Do not:
 ## 6. AI features and proposals
 
 Training plans, meal plans and coach suggestions are proposals until you accept them. The coach
-cannot change an active plan, meal plan or grocery list directly. Generated recipes, nutrition
+cannot change an active plan, meal plan or grocery list directly. AI requests go to Anthropic's
+Claude API or Google's Gemini API as described in the Privacy Policy. If you add your own provider
+key, requests go to that provider under your own account and its terms; with a free Gemini key,
+Google may use prompts and responses to improve its products, so do not use a free Gemini key for
+information you consider sensitive. Generated recipes, nutrition
 figures and receipt readings may contain mistakes; receipt lines are only saved as prices after
 you confirm them. Nutrition targets follow the Nutrient Reference Values for Australia and New
 Zealand and are general estimates, not personalised clinical advice.

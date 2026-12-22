@@ -75,8 +75,10 @@ struct SettingsPrivacyScreen: View {
                 Text("AI features", role: .titleMedium)
                 Text(
                     "If you turn AI on, Fuelstride sends data from the sources you choose to "
-                        + "Anthropic's Claude API to write training plans, meal plans and coach replies. "
-                        + "It sends only what each request needs.",
+                        + "Anthropic's Claude API or Google's Gemini API to write training plans, "
+                        + "meal plans and coach replies. It sends only what each request needs. "
+                        + "With your own key, data goes to that provider under your account and its "
+                        + "terms; a free Gemini key may let Google use prompts to improve its products.",
                     role: .bodyMedium,
                     colorRole: .onSurfaceVariant
                 )

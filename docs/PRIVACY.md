@@ -32,6 +32,7 @@ We collect only what the features you use need.
 | Receipt photos | Image, media type, retailer or store hint if supplied, and upload time, held only while the reading job runs | You |
 | Coach conversations | Messages in your coach thread, including hidden tool-call and tool-result turns kept so the conversation can continue; a daily count of messages sent | You and the coach |
 | Connections | Provider account identifier, connection status, sync cursor and timestamps; OAuth tokens encrypted with AES-256-GCM; OAuth state hashed and the PKCE verifier encrypted | The provider and the connection flow |
+| AI keys (optional) | If you add your own AI provider key: the provider (`anthropic` or `gemini`), the key encrypted with AES-256-GCM, the last four characters kept as a hint, and the time it changed | You |
 | Agent access | Personal access token name, scopes, creation and last-used times and a SHA-256 hash of the secret (the secret itself is shown once and never stored) | You |
 | Technical | Request logs (request id, method, path, status and duration); short-lived rate-limit counters in server memory keyed by IP address or user id | Your requests |
 
@@ -83,16 +84,40 @@ What reaches the model:
   agent. You create and revoke these tokens in the app; the secret is shown once.
 - **Receipt reading:** the receipt image and any retailer or store hint you supplied. This is not
   health data and does not depend on the health-data AI consent toggle, but it does call the same
-  AI service and is unavailable when the operator has not configured an AI key.
+  AI service and is unavailable when neither the operator nor you have an AI key configured.
 
-AI requests go to Anthropic's Claude API. Fuelstride runs the conversation loop itself and keeps
-the thread in its own database; it sends the model only what each request needs rather than keeping
-a session on Anthropic's side. Anthropic's handling is governed by its
-[Privacy Policy](https://www.anthropic.com/legal/privacy) and commercial terms. [Owner: confirm the
-Anthropic data-processing terms and region before publishing.]
+AI requests go to Anthropic's Claude API or Google's Gemini API (Google AI Studio / Gemini
+Developer API), called by Fuelstride's server for each request. Fuelstride runs the conversation
+loop itself and keeps the thread in its own database; it sends the model only what each request
+needs rather than keeping a session on the provider's side.
 
-If the operator has not configured an AI key, AI features are switched off and their routes answer
-`503 feature_unavailable`.
+- **Operator key:** the operator configures one provider (`anthropic` or `gemini`) and its key, so
+  requests go to that provider under the operator's account and that provider's terms.
+- **Your own key:** if you add a personal key in the app, requests go to the provider you chose
+  (Anthropic or Google) under your own provider account and that provider's terms. Your key always
+  takes precedence over the operator's key for your calls. It is stored encrypted, is never shown
+  back to you except its last four characters, and can be removed at any time; deleting your
+  account removes it.
+
+Provider handling:
+
+- **Anthropic (Claude):** governed by Anthropic's
+  [Privacy Policy](https://www.anthropic.com/legal/privacy) and commercial terms. [Owner: confirm
+  the Anthropic data-processing terms and region before publishing.]
+- **Google (Gemini):** governed by Google's
+  [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms) and
+  [Privacy Policy](https://policies.google.com/privacy). Under Google's current terms, a free
+  (unpaid) Gemini API key — including the free tier in Google AI Studio — lets Google use the
+  content you submit and the generated responses to provide, improve and develop Google products
+  and machine learning technologies, and human reviewers may read and process that content. Google
+  says not to submit sensitive, confidential or personal information to unpaid services. With a
+  paid Gemini API key (paid services), Google does not use prompts or responses to improve its
+  products and processes them under its Data Processing Addendum. Whether a Gemini key is free or
+  paid depends on the key and Google account used; check Google's terms before adding one.
+
+If neither the operator nor you have configured an AI key, AI features are switched off and their
+routes answer `503 feature_unavailable`. Adding a personal key does not change your consent:
+without `aiProcessing` turned on and the source selected, nothing is sent to any provider.
 
 ## 4. Each source's policy
 
@@ -132,8 +157,9 @@ Data you read from a provider is also governed by that provider's own privacy po
   last 15 minutes; refresh tokens last 30 days and rotate on every use (all defaults, configurable
   by the operator). Expired or revoked token rows are kept until the account is deleted, but no
   longer work.
-- **Provider tokens:** kept encrypted until you disconnect the provider or delete your account.
-- **Server logs:** request logs contain no bodies, emails, tokens or health data. The Compose
+- **Provider tokens and personal AI keys:** kept encrypted until you disconnect the provider or
+  delete your account (or replace or remove a personal AI key).
+- **Server logs:** request logs contain no bodies, emails, tokens, AI keys or health data. The Compose
   deployment rotates container logs at 10 MB with 5 files per service; [owner: state your hosted
   log retention].
 - **Backups:** [owner: state your Postgres backup schedule, location, encryption and retention].
@@ -151,17 +177,18 @@ containing your account and profile, consent record, goals, health records still
 source's retention window, derived daily summaries, training plans, meal plans and their recipes,
 grocery lists, pantry items, price observations and proposals.
 
-Coach conversations, provider connections and personal access tokens are **not** included in this
-export in the current release. You can read coach messages in the app and manage connections and
-tokens in Settings, or contact the privacy officer.
+Coach conversations, provider connections, personal access tokens and personal AI keys are **not**
+included in this export in the current release (an AI key is never returned by any route; only its
+last four characters can be seen in Settings). You can read coach messages in the app and manage
+connections, tokens and AI keys in Settings, or contact the privacy officer.
 
 ### Deletion
 
 **Settings › Account › Delete account** (or `DELETE /v1/me`) immediately and permanently deletes
 your account and data from the live database: profile, consent, goals, health records, plans,
 meal plans, proposals, coach threads and messages, grocery lists, pantry, prices, receipt uploads,
-connections and encrypted tokens, jobs, refresh tokens, personal access tokens, sign-in code
-records for your email and the account itself. Sessions and access tokens stop working at once.
+connections and encrypted tokens, personal AI key, jobs, refresh tokens, personal access tokens,
+sign-in code records for your email and the account itself. Sessions and access tokens stop working at once.
 This cannot be undone, so export first.
 
 Deleting your account removes the stored provider tokens but does not call each provider's
@@ -178,10 +205,12 @@ the privacy officer. You can complain to the Office of the Privacy Commissioner.
 
 ## 7. Security
 
-- Provider OAuth tokens and PKCE verifiers are encrypted at rest with AES-256-GCM; sign-in codes
-  are stored as keyed HMAC hashes, and refresh and personal access tokens as SHA-256 hashes.
+- Provider OAuth tokens, PKCE verifiers and personal AI keys are encrypted at rest with AES-256-GCM
+  under `TOKEN_ENCRYPTION_KEY` (with the key id kept for rotation); sign-in codes are stored as
+  keyed HMAC hashes, and refresh and personal access tokens as SHA-256 hashes.
 - The mobile apps keep session tokens in platform secure storage (Android Keystore-protected
-  storage, iOS Keychain); provider client secrets and the Anthropic key stay on the server.
+  storage, iOS Keychain); provider client secrets, the operator AI key and encrypted personal AI
+  keys stay on the server, and no route returns a personal AI key.
 - The API uses bearer authentication, strict CORS, request body limits, rate limits and
   security headers, and logs no request bodies, emails, tokens or health data.
 - A production server must be behind TLS; see `docs/RUNBOOK.md`.
@@ -193,10 +222,12 @@ process before publishing.]
 ## 8. Overseas disclosure and service providers
 
 We use these service providers to run Fuelstride: [hosting provider and region], Anthropic (Claude
-AI requests) and [email provider] (sign-in emails; Resend is the supported provider). [Owner:
-confirm where each stores and processes data and add the safeguards you rely on for the Privacy
-Act's cross-border rules.] Provider integrations send OAuth tokens to the provider you connected
-and receive your data from it.
+AI requests when the operator or you use a Claude key), Google (Gemini AI requests when the operator
+or you use a Gemini key) and [email provider] (sign-in emails; Resend is the supported provider).
+[Owner: confirm where each stores and processes data and add the safeguards you rely on for the
+Privacy Act's cross-border rules.] AI requests made with your own provider key go to that provider
+under your own account and its terms. Provider integrations send OAuth tokens to the provider you
+connected and receive your data from it.
 
 ## 9. Children
 

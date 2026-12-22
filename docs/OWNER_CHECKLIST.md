@@ -59,17 +59,23 @@ landed yet, the task is named in `docs/PLAN.md`.
 - [ ] When the Android release-readiness task (A10) lands, use its `docs/store/android` listing
       text, declarations and screenshots, and upload the signed bundle.
 
-## 4. Anthropic API key
+## 4. AI provider key
 
-- [ ] Create an API key in the [Anthropic Console](https://console.anthropic.com/settings/keys) and
-      set spending limits/alerts appropriate to your traffic. Set it on the server as
-      `ANTHROPIC_API_KEY` (never in the apps).
-- [ ] Confirm the current model (`claude-opus-5-5` is the default in `packages/ai/src/model.ts`)
-      is available to your account. The server currently creates its AI clients with that default;
-      an environment override is not wired into `apps/api` yet.
-- [ ] Check Anthropic's current data-processing terms and region against `docs/PRIVACY.md`.
-- [ ] Without the key the server still starts and AI routes answer `503 feature_unavailable`;
-      coach, plan generation, meal-plan generation and receipt reading stay off.
+- [ ] Choose the operator's provider with `FUELSTRIDE_AI_PROVIDER=anthropic` (default) or
+      `gemini`. People can still add their own Gemini or Anthropic key from the app's AI key screen.
+- [ ] For Anthropic, create an API key in the
+      [Anthropic Console](https://console.anthropic.com/settings/keys) and set spending limits/alerts
+      appropriate to your traffic. Set it on the server as `ANTHROPIC_API_KEY` (never in the apps).
+      The default model is `claude-opus-5-5`, overridable with `FUELSTRIDE_AI_MODEL`.
+- [ ] For Google, create a Gemini API key in [Google AI Studio](https://aistudio.google.com/) and
+      set it as `GEMINI_API_KEY`. The default model is `gemini-helium`, overridable with
+      `FUELSTRIDE_GEMINI_MODEL` (checked 22/12/2026).
+- [ ] Check the provider's current data-processing terms and region against `docs/PRIVACY.md`. A
+      free Gemini API key lets Google use prompts and responses to improve its products; use a paid
+      key if the operator will process people's health data with it.
+- [ ] Without the operator key the server still starts and AI routes answer
+      `503 feature_unavailable` unless a person has added a personal key; coach, plan generation,
+      meal-plan generation and receipt reading stay off for people with no key.
 
 ## 5. Register each provider app
 

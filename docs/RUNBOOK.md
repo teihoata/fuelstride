@@ -10,8 +10,8 @@ to `main`.
 
 - Docker Engine with the Compose plugin (`docker compose version`). This runbook was checked with
   Docker 29.10 and Compose 5.8 on Linux.
-- Outbound HTTPS from the host for the Anthropic API, Resend and any provider OAuth endpoints you
-  enable.
+- Outbound HTTPS from the host for the Anthropic or Gemini API (whichever provider you configure),
+  Resend and any provider OAuth endpoints you enable.
 - A server running the API for real users needs a domain name and a TLS-terminating reverse proxy
   in front of port 8787 (Caddy, nginx or similar). The API itself speaks plain HTTP and expects the
   proxy to terminate TLS.
@@ -34,7 +34,7 @@ container. Compose-only settings are replaced by the container environment in `d
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | `fuelstride` (development only) | Postgres password, also used to build `DATABASE_URL`. Use URL-safe characters (for example `openssl rand -hex 16`); it is embedded in the connection URL. Only read by Postgres when the volume is first created: to change it later, update the role password in Postgres first (see below), then change `.env` and recreate the API. |
 | `JWT_SECRET` | development value | Signs access tokens and peppers hashed sign-in codes. At least 32 characters. |
-| `TOKEN_ENCRYPTION_KEY` | development value | 32 bytes as 64 hex characters or base64. Encrypts provider tokens with AES-256-GCM. |
+| `TOKEN_ENCRYPTION_KEY` | development value | 32 bytes as 64 hex characters or base64. Encrypts provider tokens and personal AI keys with AES-256-GCM. |
 | `API_IMAGE` | `fuelstride-api:local` | Image the API service runs. Set to the GHCR image on a server; pin a `:<sha>` tag for rollbacks. |
 | `API_PORT` | `8787` | Host port (or `127.0.0.1:8787` behind a reverse proxy) published for the API. |
 | `LOG_LEVEL` | `info` | One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`. |
@@ -52,7 +52,11 @@ container. Compose-only settings are replaced by the container environment in `d
 | `HOST` | no | `0.0.0.0` | Listen address. |
 | `PORT` | no | `8787` | Listen port inside the container. |
 | `LOG_LEVEL` | no | `info` | Pino log level. |
-| `ANTHROPIC_API_KEY` | no | off | Enables AI features (coach, plan generators, receipt reader). |
+| `FUELSTRIDE_AI_PROVIDER` | no | `anthropic` | AI provider for the operator key: `anthropic` or `gemini`. |
+| `ANTHROPIC_API_KEY` | no | off | Operator Claude key, used when `FUELSTRIDE_AI_PROVIDER=anthropic` (the default). |
+| `FUELSTRIDE_AI_MODEL` | no | `claude-opus-5-5` | Optional Claude model override. |
+| `GEMINI_API_KEY` | no | off | Operator Gemini key, used when `FUELSTRIDE_AI_PROVIDER=gemini`. |
+| `FUELSTRIDE_GEMINI_MODEL` | no | `gemini-helium` | Gemini model override (default checked 22/12/2026). |
 | `EMAIL_PROVIDER` | no | off in production, `log` in development | `resend` or `log`. `log` writes sign-in codes to the log: development only. |
 | `RESEND_API_KEY` | for Resend email | - | Resend API key. |
 | `EMAIL_FROM` | for Resend email | - | Sender address, for example `Fuelstride <noreply@example.test>`. |
@@ -221,7 +225,7 @@ For example, a daily 02:15 job on the server running Compose in `/srv/fuelstride
 ```
 
 Keep the `.env` file (especially `TOKEN_ENCRYPTION_KEY`) in a separate secret store. A dump restored
-without the matching `TOKEN_ENCRYPTION_KEY` cannot decrypt stored provider tokens.
+without the matching `TOKEN_ENCRYPTION_KEY` cannot decrypt stored provider tokens or personal AI keys.
 
 If you use the gzipped cron backup above, decompress it while restoring:
 `gunzip -c /var/backups/fuelstride-YYYY-MM-DD.dump.gz | docker compose exec -T postgres pg_restore -U fuelstride -d fuelstride --no-owner`.
@@ -274,9 +278,9 @@ refreshes.
 
 ### Rotating `TOKEN_ENCRYPTION_KEY`
 
-`TOKEN_ENCRYPTION_KEY` is the AES-256-GCM key for provider connection tokens. The API currently
-reads a single key, so ciphertext written under the old key cannot be decrypted after the key
-changes:
+`TOKEN_ENCRYPTION_KEY` is the AES-256-GCM key for provider connection tokens and personal AI keys.
+The API currently reads a single key, so ciphertext written under the old key cannot be decrypted
+after the key changes:
 
 - changing the key makes existing provider connections unreadable until each affected person
   disconnects and reconnects that provider (which stores new tokens under the new key); each
@@ -322,8 +326,12 @@ docker compose logs --tail=30 api   # the matching "is disabled" warning is gone
 
 Startup warnings name exactly what is missing:
 
-- **AI features**: set `ANTHROPIC_API_KEY`. Without it the log says
-  `AI features are disabled: ANTHROPIC_API_KEY is not set.`
+- **AI features**: choose `FUELSTRIDE_AI_PROVIDER` (`anthropic` by default, or `gemini`) and set
+  its operator key (`ANTHROPIC_API_KEY` or `GEMINI_API_KEY`). Without it the log says
+  `AI features have no operator key: provider "anthropic" is configured but ANTHROPIC_API_KEY is not set.`
+  (or the matching `gemini`/`GEMINI_API_KEY` line). People can still add a personal AI key with
+  `PUT /v1/settings/ai`; with no operator key and no personal key, AI routes answer
+  `503 feature_unavailable`.
 - **Email sign-in**: set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM`. Without a
   sender in production the log says `Email is disabled: set EMAIL_PROVIDER=resend with
   RESEND_API_KEY and EMAIL_FROM to send sign-in codes.` and sign-in routes answer

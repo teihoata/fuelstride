@@ -93,8 +93,10 @@ private fun PrivacyContentColumn(content: PrivacyContent, actions: PrivacyAction
             checked = content.aiProcessing,
             onCheckedChange = actions.onToggleAiProcessing,
             label = "Use AI features",
-            supportingText = "Send summaries from the sources you choose to Anthropic's Claude API " +
-                "for plans and the coach.",
+            supportingText = "Send summaries from the sources you choose to Anthropic's Claude " +
+                "API or Google's Gemini API for plans and the coach. With your own key, data goes " +
+                "to that provider under your account and its terms; a free Gemini key may let " +
+                "Google use prompts to improve its products.",
             enabled = !content.saving && !content.deleting
         )
         SettingsNote("Your email and exact birth date are never sent. Strava data is never used by AI.")

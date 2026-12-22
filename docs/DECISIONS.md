@@ -243,3 +243,34 @@ and removals in one transaction and increments each changed item's `version` lik
 route, so offline tick-offs still merge. A missing, inactive or changed target (including a stale
 item version) returns `409 conflict` and changes nothing. Pending proposals do not expire; that
 behaviour is unchanged.
+
+## D-28 Gemini as a second provider and personal AI keys (22/12/2026)
+
+The owner mostly uses Gemini, and one Anthropic key on the server is hard for ordinary people to
+set up. Neither Google nor Anthropic offers a way for an app to use a person's Gemini or Claude
+subscription by signing in, so each person can give Fuelstride their own free Gemini key (created
+in Google AI Studio) or Anthropic key. This supersedes the "Claude only" part of D-07; the loop
+still runs inside Fuelstride and conversation state stays in its own database.
+
+`packages/ai` now offers Gemini implementations of `AiClient` and the coach model through Google's
+official `@google/genai` SDK (3.12.0 at the time of writing), behind the same `completeStructured`
+and `CoachModelClient` interfaces and with the same tools, Zod schemas, validators, SSE events and
+proposal-only write rule. The default Gemini model is `gemini-helium`, the current stable
+general-purpose model checked on 22/12/2026 against Google's Gemini API documentation and
+overridable with `FUELSTRIDE_GEMINI_MODEL`. Structured output uses `responseJsonSchema` validated
+against the same Zod schema; the coach uses an app-hosted tool loop over `generateContentStream`
+and keeps Gemini thought signatures on stored blocks so function calling works across turns.
+`FUELSTRIDE_AI_PROVIDER` picks `anthropic` (default) or `gemini`, and the startup warning names the
+configured provider when its operator key is missing. Gemini has no sampling parameters and maps
+effort to `thinkingConfig.thinkingLevel`; finish reasons are checked before reading output
+(`MAX_TOKENS` to `max_tokens`, safety/recitation blocks to `refusal`).
+
+Personal keys are stored in `personal_ai_keys`, one row per person, encrypted with the same
+AES-256-GCM scheme and `TOKEN_ENCRYPTION_KEY` as provider connections, with the key id kept for
+rotation. `PUT /v1/settings/ai` checks the key with one small models-list request and stores it only
+if accepted; `GET` returns only the last four characters as `keyHint` and says whose key is in use
+(`source`), and `DELETE` falls back to the operator's key. Every AI call site resolves its client
+per person in one place: personal key and provider first, operator key next, otherwise unavailable.
+Stored keys change nothing without AI consent, are never available to personal access tokens or
+`/mcp`, and are deleted with the account. With no operator key and no personal key, AI routes keep
+answering `503 feature_unavailable`.
