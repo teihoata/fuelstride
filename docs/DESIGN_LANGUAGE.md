@@ -66,9 +66,19 @@ dark, generated with the schemes:
 | `field.dusk` | indigo → violet → a little rose | Rest days, sleep, Coach |
 | `field.dawn` | Stride meeting Fuel through a warm middle | Onboarding, the app icon, the splash |
 
-- Text on a field uses `onField` (white on every field, in both schemes) and sits on a scrim
-  gradient at the text's edge so it measures 4.5:1 at every point of the animation. The contrast
-  test samples the field's lightest colour.
+- A field's four colours are, in order: **deep**, **mid**, **vivid** (the energy's seed) and
+  **highlight**. The deep and mid colours fill the leading and lower part of the field, where text
+  goes. The vivid colour glows through the middle. The highlight is a small lick in the top-trailing
+  corner and never has text over it.
+- Text on a field uses `onField` (white on every field, in both schemes). Small text (anything
+  below `statement`) sits only over the deep and mid colours and measures 4.5:1 against both with no
+  scrim at all. Large text (`hero`, `heroSmall`, `statement`) may run over the vivid colour, helped
+  by the scrim, and measures at least 3:1 there.
+- The **scrim** is a smooth vertical gradient of black from 0% at the top of the text block to at
+  most 35% at its bottom: never a flat band, never a visible edge, and never strong enough to turn
+  the field brown or grey. If text does not pass with that, darken the field's deep and mid
+  colours; do not thicken the scrim. The contrast test checks these pairs for every field in both
+  schemes.
 - Fields are content, not chrome. Glass may sit over a field; a field never sits on glass.
 
 ### 1.4 Data colours
@@ -310,6 +320,7 @@ the platform wins. Its data is invented.
 
 - Contrast is at least 4.5:1 for text and 3:1 for meaningful graphics on every role pair in use, in
   both schemes, checked by a unit test over the generated schemes, the data colours and the fields.
+  On an energy field, `hero`, `heroSmall` and `statement` count as large text (3:1); see §1.3.
 - Everything is reachable and labelled for VoiceOver and TalkBack. Charts, gauges, the skyline, the
   plate and recipe covers expose a text summary (a cover is decorative and hidden).
 - Nothing depends on colour, motion or transparency alone. Reduce motion and reduce transparency
