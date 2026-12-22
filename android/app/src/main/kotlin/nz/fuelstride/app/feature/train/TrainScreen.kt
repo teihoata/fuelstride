@@ -122,8 +122,8 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId) {
         onSelectDay = viewModel::selectDay,
         onPreviousWeek = viewModel::previousWeek,
         onNextWeek = viewModel::nextWeek,
-        onOpenPlanned = { id ->
-            openKey = if (content?.selectedDayWorkouts?.any { it.id == id } == true) cardKey(id) else rowKey(id)
+        onOpenPlanned = { id, from ->
+            openKey = from
             selectedPlannedId = id
         },
         onOpenWorkout = { id ->

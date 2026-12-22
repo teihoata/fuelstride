@@ -104,7 +104,7 @@ internal fun SelectedDay(content: TrainContent, actions: TrainActions) {
 @Composable
 private fun SessionCard(workout: PlannedWorkout, content: TrainContent, actions: TrainActions, hero: Boolean) {
     val key = cardKey(workout.id)
-    val open = { actions.onOpenPlanned(workout.id) }
+    val open = { actions.onOpenPlanned(workout.id, key) }
     val modifier = Modifier.openAsShape(key)
     val busy = content.submittingWorkoutId == workout.id
     if (hero) {
@@ -257,7 +257,7 @@ internal fun PlanCalendar(weekWorkouts: List<PlannedWorkout>, hasPlan: Boolean, 
                         leadingSymbol = sportSymbol(workout.sport),
                         trailingSymbol = FuelstrideSymbols.ChevronRight,
                         trailingDescription = "Open planned workout",
-                        onClick = { actions.onOpenPlanned(workout.id) }
+                        onClick = { actions.onOpenPlanned(workout.id, rowKey(workout.id)) }
                     )
                 }
             }

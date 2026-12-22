@@ -97,4 +97,15 @@ class TrainSemanticsTest {
         composeRule.onNodeWithContentDescription("Done").performClick()
         assertEquals(SampleData.plannedToday.id, done)
     }
+
+    @Test
+    fun aSessionOpensFromTheShapeThatWasTapped() {
+        val opened = mutableListOf<String>()
+        show(TrainActions(onOpenPlanned = { _, from -> opened += from }))
+
+        composeRule.onNodeWithText("Build aerobic base").performClick()
+        composeRule.onNodeWithText("Mon 21/12/2026", substring = true).performClick()
+
+        assertEquals(listOf(cardKey(SampleData.plannedToday.id), rowKey(SampleData.plannedToday.id)), opened)
+    }
 }
