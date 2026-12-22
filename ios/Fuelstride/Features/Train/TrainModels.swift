@@ -44,6 +44,10 @@ struct TrainContent: Equatable {
     let pendingProposal: Proposal?
     let pendingProposalCount: Int
     let generateButtonTitle: String
+    var heroEyebrow = "This week"
+    var heroStatement = "Your week."
+    var skyline: [SkylineDay] = []
+    var proposalFootnote: String?
 }
 
 struct TrainPlannedRow: Equatable, Identifiable {
@@ -53,6 +57,10 @@ struct TrainPlannedRow: Equatable, Identifiable {
     let title: String
     let detail: String
     let statusLabel: String
+    var status: PlannedWorkoutStatus = .planned
+    var purpose = ""
+    var durationMinutes: Double = 0
+    var intensity: WorkoutIntensity?
 }
 
 struct TrainPlanWeek: Equatable, Identifiable {
@@ -67,6 +75,9 @@ struct TrainWorkoutRow: Equatable, Identifiable {
     let title: String
     let detail: String
     let sourceAttribution: String
+    var sport: Sport = .other
+    /// Distance, or duration when there is no distance.
+    var headline = ""
 }
 
 struct TrainTrends: Equatable {
@@ -112,6 +123,8 @@ struct WorkoutDetailContent: Equatable {
     let loadText: String?
     let zoneSeconds: [Double]?
     let notes: String?
+    var distanceM: Double?
+    var durationS: Double = 0
 }
 
 /// One state shape for a planned workout's detail screen.
@@ -131,6 +144,9 @@ struct PlannedWorkoutDetailContent: Equatable {
     let intensityLabel: String
     let statusLabel: String
     let steps: [PlannedStepRow]
+    var distanceM: Double?
+    var durationMinutes: Double = 0
+    var intensity: WorkoutIntensity?
 }
 
 struct PlannedStepRow: Equatable, Identifiable {
@@ -166,4 +182,5 @@ struct PlanProposalReview: Equatable {
     let summary: String
     let rationale: String
     let weeks: [TrainPlanWeek]
+    var changes: [PlanWeekChange] = []
 }

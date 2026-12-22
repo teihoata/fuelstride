@@ -11,6 +11,9 @@ extension TrainViewModel {
         proposalsState = nil
         dailyState = nil
         statusOverrides = [:]
+        updatingWorkoutId = nil
+        actionError = nil
+        actionNotice = nil
         activeStreams = 5
         let today = TrainingFormat.todayLocalDate(now: now())
         selectedDate = today

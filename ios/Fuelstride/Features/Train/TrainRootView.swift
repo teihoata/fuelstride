@@ -72,96 +72,21 @@ struct TrainScreen: View {
             }
         }
         .navigationTitle("Train")
+        .modifier(HeroNavigationBar(isHero: hasHero))
+        .energy(.stride)
         .task {
             await model.loadIfNeeded()
         }
     }
 
+    private var hasHero: Bool {
+        switch model.state {
+        case .loading, .content: true
+        case .empty, .error: false
+        }
+    }
+
     private func reload() {
         Task { await model.reload() }
-    }
-}
-
-struct TrainLoadingView: View {
-    var body: some View {
-        Screen {
-            Text("Loading Train", role: .titleLarge)
-                .accessibilityAddTraits(.isHeader)
-            Skeleton(height: 92, shape: .lg, label: "Loading week strip")
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 120, height: 12, label: "Loading plan")
-                    Skeleton(width: 200, height: 24, shape: .sm, label: "Loading workout title")
-                    Skeleton(height: 14, label: "Loading workout detail")
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 110, height: 12, label: "Loading trends")
-                    Skeleton(height: 120, shape: .md, label: "Loading trend chart")
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 90, height: 12, label: "Loading history")
-                    Skeleton(height: 40, shape: .sm, label: "Loading completed workout")
-                }
-            }
-        }
-    }
-}
-
-struct TrainEmptyView: View {
-    let onGenerate: (Proposal?) -> Void
-    let onRetry: () -> Void
-
-    var body: some View {
-        Screen {
-            EmptyState(
-                title: "No training yet",
-                message: "Generate a plan or sync a workout to see your training here.",
-                systemImage: .train,
-                actionTitle: "Generate a plan"
-            ) {
-                onGenerate(nil)
-            }
-            Button("Refresh", variant: .outlined, fillsWidth: true) {
-                onRetry()
-            }
-        }
-    }
-}
-
-struct TrainErrorView: View {
-    let error: LoadError
-    let onRetry: () -> Void
-
-    var body: some View {
-        Screen {
-            ErrorState(
-                title: title,
-                message: message,
-                systemImage: .warning,
-                retryTitle: "Try again"
-            ) {
-                onRetry()
-            }
-        }
-    }
-
-    private var title: String {
-        switch error {
-        case .offline: "You're offline"
-        case .api: "Couldn't load Train"
-        }
-    }
-
-    private var message: String {
-        switch error {
-        case .offline:
-            "Connect to the internet and try again. Saved data will show when you reconnect."
-        case .api(let apiError):
-            apiError.message
-        }
     }
 }

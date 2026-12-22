@@ -2,7 +2,7 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-private enum TrainDetailPreviewData {
+enum TrainDetailPreviewData {
     static let planned = PlannedWorkoutDetailContent(
         id: "planned-1",
         title: "Threshold intervals",
@@ -22,7 +22,10 @@ private enum TrainDetailPreviewData {
                 title: "Easy warm-up",
                 detail: "15 min"
             )
-        ]
+        ],
+        distanceM: nil,
+        durationMinutes: 50,
+        intensity: .threshold
     )
 
     static let workout = WorkoutDetailContent(
@@ -41,7 +44,9 @@ private enum TrainDetailPreviewData {
         elevationText: "85 m",
         loadText: "85",
         zoneSeconds: [600, 1200, 900, 300, 0],
-        notes: "Felt strong on the hills."
+        notes: "Felt strong on the hills.",
+        distanceM: 10_000,
+        durationS: 3120
     )
 
     static let workoutWithoutZones = WorkoutDetailContent(
@@ -60,7 +65,8 @@ private enum TrainDetailPreviewData {
         elevationText: nil,
         loadText: nil,
         zoneSeconds: nil,
-        notes: nil
+        notes: nil,
+        durationS: 2100
     )
 }
 

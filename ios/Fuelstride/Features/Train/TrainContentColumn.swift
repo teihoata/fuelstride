@@ -2,88 +2,75 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-/// The Train content column: week strip, selected day, plan calendar, trends, history and
-/// the generate or regenerate plan entry point.
+/// The Train content: the week's hero and skyline, the selected day, proposals, the plan calendar,
+/// trends and history.
 struct TrainContentColumn: View {
     let model: TrainViewModel
     let content: TrainContent
     let isStale: Bool
     let onGenerate: (Proposal?) -> Void
 
+    @Namespace private var namespace
+    @Environment(\.scheme) private var scheme
+
     var body: some View {
-        Screen {
-            if isStale {
-                Banner(
-                    "Offline — showing saved data",
-                    message: "Your latest data will load when you reconnect.",
-                    kind: .warning
-                )
+        HeroScreen(.stride, pulse: model.donePulse) {
+            TrainHero(content: content) { id in
+                model.selectDay(id)
             }
-            if content.pendingProposalCount > 0, let proposal = content.pendingProposal {
-                let extra = content.pendingProposalCount > 1
-                    ? " And \(content.pendingProposalCount - 1) more waiting."
-                    : ""
-                Banner(
-                    "Plan ready to review",
-                    message: proposal.summary + extra,
-                    kind: .info,
-                    actionTitle: "Review"
-                ) {
-                    onGenerate(proposal)
-                }
-            }
-            Button(
-                content.generateButtonTitle,
-                variant: content.hasPlan ? .tonal : .filled,
-                fillsWidth: true
-            ) {
-                onGenerate(nil)
-            }
-            weekSection
+        } content: {
+            selectedDaySection
+            proposalSection
             planCalendarSection
-            trendsSection
-            historySection
+            TrainTrendsSection(trends: content.trends)
+            TrainHistorySection(model: model, content: content, namespace: namespace)
+        }
+        .overlay(alignment: .bottom) {
+            notices
+        }
+        .fuelstrideSensoryFeedback(.selection, trigger: content.selectedDate)
+    }
+
+    private var selectedDaySection: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+            Text("This week", role: .eyebrow, colorRole: .onSurfaceVariant)
+                .accessibilityAddTraits(.isHeader)
+            if let first = content.selectedPlanned.first {
+                TrainSessionCard(
+                    model: model,
+                    row: first,
+                    today: content.today,
+                    namespace: namespace
+                )
+                ForEach(content.selectedPlanned.dropFirst()) { row in
+                    Card {
+                        TrainPlanRow(model: model, row: row, namespace: namespace, idPrefix: "extra")
+                    }
+                }
+            } else {
+                TrainQuietDayCard(content: content, onGenerate: onGenerate)
+            }
         }
     }
 
-    private var weekSection: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            Text("This week", role: .titleMedium)
-                .accessibilityAddTraits(.isHeader)
-            WeekStrip(days: content.weekDays, selectedID: content.selectedDate) { id in
-                model.selectDay(id)
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Text(
-                        content.selectedDateText,
-                        role: .titleSmall,
-                        colorRole: .onSurfaceVariant,
-                        monospacedDigits: true
-                    )
-                    if content.selectedPlanned.isEmpty {
-                        Text(
-                            content.selectedDayMessage ?? "Rest day — no session planned.",
-                            role: .bodyMedium,
-                            colorRole: .onSurfaceVariant
-                        )
-                    } else {
-                        ForEach(Array(content.selectedPlanned.enumerated()), id: \.element.id) { index, row in
-                            plannedLink(row)
-                            if index < content.selectedPlanned.count - 1 {
-                                Divider()
-                            }
-                        }
-                    }
-                }
-            }
+    @ViewBuilder
+    private var proposalSection: some View {
+        if content.pendingProposalCount > 0, let proposal = content.pendingProposal {
+            // Passed by name: a trailing closure would bind to Accept, which this ticket has none of.
+            let review = { onGenerate(proposal) }
+            Ticket(
+                eyebrow: proposal.createdBy == .coach ? "Proposal · from your coach" : "Proposal · new plan",
+                title: proposal.summary,
+                secondaryTitle: "Review",
+                footnote: content.proposalFootnote,
+                onSecondary: review
+            )
         }
     }
 
     private var planCalendarSection: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            Text("Plan calendar", role: .titleMedium)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            TrainSectionTitle("Plan calendar")
             if content.planWeeks.isEmpty {
                 Card {
                     Text(
@@ -94,20 +81,30 @@ struct TrainContentColumn: View {
                 }
             } else {
                 ForEach(content.planWeeks) { week in
-                    Card {
-                        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                            Text(week.title, role: .titleSmall)
-                            Text(week.loadText, role: .labelMedium, colorRole: .onSurfaceVariant)
-                            if week.days.isEmpty {
-                                Text("No sessions this week.", role: .bodySmall, colorRole: .onSurfaceVariant)
-                            } else {
-                                ForEach(Array(week.days.enumerated()), id: \.element.id) { index, row in
-                                    plannedLink(row)
-                                    if index < week.days.count - 1 {
-                                        Divider()
-                                    }
-                                }
-                            }
+                    weekCard(week)
+                }
+            }
+            if content.hasPlan {
+                Button(content.generateButtonTitle, variant: .tonal, fillsWidth: true) {
+                    onGenerate(nil)
+                }
+            }
+        }
+    }
+
+    private func weekCard(_ week: TrainPlanWeek) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text(week.title, role: .titleMedium)
+                    .accessibilityAddTraits(.isHeader)
+                Text(week.loadText, role: .eyebrow, colorRole: .onSurfaceVariant)
+                if week.days.isEmpty {
+                    Text("No sessions this week.", role: .bodySmall, colorRole: .onSurfaceVariant)
+                } else {
+                    ForEach(Array(week.days.enumerated()), id: \.element.id) { index, row in
+                        TrainPlanRow(model: model, row: row, namespace: namespace, idPrefix: "plan")
+                        if index < week.days.count - 1 {
+                            Divider()
                         }
                     }
                 }
@@ -115,77 +112,34 @@ struct TrainContentColumn: View {
         }
     }
 
-    private func plannedLink(_ row: TrainPlannedRow) -> some View {
-        NavigationLink {
-            PlannedWorkoutDetailView(workoutId: row.id, service: model.service)
-        } label: {
-            HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.dateText, role: .labelSmall, colorRole: .onSurfaceVariant, monospacedDigits: true)
-                    Text(row.title, role: .titleSmall)
-                    Text(row.detail, role: .bodySmall, colorRole: .onSurfaceVariant)
-                }
-                Spacer(minLength: GeneratedTokens.Spacing.sm)
-                Text(row.statusLabel, role: .labelMedium, colorRole: .primary)
-                Icon(.chevronRight, size: 12, colorRole: .onSurfaceVariant)
+    private var notices: some View {
+        VStack(spacing: GeneratedTokens.Spacing.sm) {
+            if isStale {
+                Toast("Offline — showing saved data", kind: .warning)
             }
-            .padding(.vertical, GeneratedTokens.Spacing.xs)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            if let notice = model.actionNotice {
+                Toast(notice, kind: .info) { model.actionNotice = nil }
+            }
+            if let error = model.actionError {
+                Toast(error, kind: .error) { model.actionError = nil }
+            }
         }
-        .buttonStyle(PressedButtonStyle())
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+        .padding(.bottom, GeneratedTokens.Spacing.sm)
+    }
+}
+
+/// A section heading below the hero.
+struct TrainSectionTitle: View {
+    private let title: String
+
+    init(_ title: String) {
+        self.title = title
     }
 
-    private var trendsSection: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            Text("Trends", role: .titleMedium)
-                .accessibilityAddTraits(.isHeader)
-            TrendChart("Training load", points: content.trends.loadPoints)
-            if let average = content.trends.averageWeeklyLoadText {
-                Text(average, role: .bodySmall, colorRole: .onSurfaceVariant, monospacedDigits: true)
-            }
-            TrendChart("Fitness", points: content.trends.fitnessPoints, unit: "load")
-            TrendChart("Fatigue", points: content.trends.fatiguePoints, unit: "load")
-            Text(
-                "Fitness is your 42-day load; fatigue is your 7-day load.",
-                role: .bodySmall,
-                colorRole: .onSurfaceVariant
-            )
-            TrendChart("Weekly volume", points: content.trends.volumePoints, unit: content.trends.volumeUnit)
-        }
-    }
-
-    private var historySection: some View {
-        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            Text("History", role: .titleMedium)
-                .accessibilityAddTraits(.isHeader)
-            if content.history.isEmpty {
-                Card {
-                    Text(
-                        content.historyMessage ?? "No completed workouts yet.",
-                        role: .bodyMedium,
-                        colorRole: .onSurfaceVariant
-                    )
-                }
-            } else {
-                ListGroup {
-                    ForEach(Array(content.history.enumerated()), id: \.element.id) { index, row in
-                        NavigationLink {
-                            WorkoutDetailView(workoutId: row.id, service: model.service)
-                        } label: {
-                            ListRow(
-                                row.title,
-                                subtitle: "\(row.detail) · \(row.sourceAttribution)",
-                                systemImage: .workout,
-                                showsChevron: true,
-                                showsDivider: index < content.history.count - 1
-                            )
-                        }
-                        .buttonStyle(PressedButtonStyle())
-                    }
-                }
-            }
-        }
+    var body: some View {
+        Text(title, role: .headlineSmall)
+            .padding(.top, GeneratedTokens.Spacing.md)
+            .accessibilityAddTraits(.isHeader)
     }
 }
