@@ -95,13 +95,15 @@ jobs:
       - name: Test the app
         run: |
           set -o pipefail
-          TEST_DEVICE=$(xcrun simctl list devicetypes -j | jq -r '
-            ([.devicetypes[] | select(.name == "iPhone 18 Pro Max")][0]
-              // [.devicetypes[] | select(.name | test("iPhone.*Pro Max"))][0]
-              // [.devicetypes[] | select(.name | test("^iPhone"))][0]).identifier')
-          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '
-            [.runtimes[] | select(.isAvailable and (.identifier | test("SimRuntime.iOS-")))]
-            | sort_by(.version) | last.identifier')
+          SELECTED=$(xcrun simctl list devices available -j | jq -c '
+            .devices as $devices
+            | [ $devices | to_entries[] as $rt
+                | $rt.value[]
+                | select(.isAvailable and (.name | test("^iPhone")) and (.name | test("Duo") | not))
+                | {name, deviceTypeIdentifier, runtime: $rt.key} ]
+            | (map(select(.name | test("Pro Max")))[0] // .[0])')
+          TEST_DEVICE=$(printf '%s' "$SELECTED" | jq -r .deviceTypeIdentifier)
+          RUNTIME=$(printf '%s' "$SELECTED" | jq -r .runtime)
           DEVICE_ID=$(xcrun simctl create "Fuelstride-iPhone-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$TEST_DEVICE" "$RUNTIME")
           cleanup_sim() {
             xcrun simctl shutdown "$DEVICE_ID" >/dev/null 2>&1 || true
@@ -126,12 +128,15 @@ jobs:
       - name: Check iPad layout
         run: |
           set -o pipefail
-          TEST_DEVICE=$(xcrun simctl list devicetypes -j | jq -r '
-            ([.devicetypes[] | select(.name | test("^iPad Pro 13-inch"))][0]
-              // [.devicetypes[] | select(.name | test("^iPad"))][0]).identifier')
-          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '
-            [.runtimes[] | select(.isAvailable and (.identifier | test("SimRuntime.iOS-")))]
-            | sort_by(.version) | last.identifier')
+          SELECTED=$(xcrun simctl list devices available -j | jq -c '
+            .devices as $devices
+            | [ $devices | to_entries[] as $rt
+                | $rt.value[]
+                | select(.isAvailable and (.name | test("^iPad")))
+                | {name, deviceTypeIdentifier, runtime: $rt.key} ]
+            | (map(select(.name | test("Pro 13")))[0] // .[0])')
+          TEST_DEVICE=$(printf '%s' "$SELECTED" | jq -r .deviceTypeIdentifier)
+          RUNTIME=$(printf '%s' "$SELECTED" | jq -r .runtime)
           IPAD_ID=$(xcrun simctl create "Fuelstride-iPad-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$TEST_DEVICE" "$RUNTIME")
           cleanup_ipad() {
             xcrun simctl shutdown "$IPAD_ID" >/dev/null 2>&1 || true
