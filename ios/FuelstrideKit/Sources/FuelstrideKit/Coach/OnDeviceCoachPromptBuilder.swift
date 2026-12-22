@@ -173,10 +173,14 @@ public struct OnDeviceCoachPromptBuilder: Sendable {
             }
         }
         let available = max(0, context.budget.input - context.instructionTokens - base.tokens)
-        let allTokens = await context.runtime.tokenCount(
-            for: context.conversation.map(historyLine).joined(separator: "\n")
+        let allHistoryPrompt = composeFresh(
+            base: base.text,
+            summary: "",
+            recent: context.conversation
         )
-        let needsSummary = mustSummarize || allTokens > available
+        let allHistoryPromptTokens = await context.runtime.tokenCount(for: allHistoryPrompt)
+        let allHistoryTokens = context.instructionTokens + allHistoryPromptTokens
+        let needsSummary = mustSummarize || allHistoryTokens > context.budget.input
         let summaryReserve = needsSummary
             ? max(4, min(summaryTokenLimit, max(4, available / 3)))
             : 0
