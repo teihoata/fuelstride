@@ -43,7 +43,8 @@ data class OnboardingProgress(
     val aiConsentOn: Boolean? = null,
     val aiSources: Set<SourceId> = emptySet(),
     val aiSourcesTouched: Boolean = false,
-    val firstPlanStarted: Boolean = false
+    val firstPlanStarted: Boolean = false,
+    val completed: Boolean = false
 ) {
     companion object {
         /** Index of "Prefer not to say" in the About you sex control. */
@@ -89,7 +90,8 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
         },
         aiSources = readSources(),
         aiSourcesTouched = preferences.getBoolean(KEY_AI_SOURCES_TOUCHED, false),
-        firstPlanStarted = preferences.getBoolean(KEY_FIRST_PLAN_STARTED, false)
+        firstPlanStarted = preferences.getBoolean(KEY_FIRST_PLAN_STARTED, false),
+        completed = preferences.getBoolean(KEY_COMPLETED, false)
     )
 
     override fun save(progress: OnboardingProgress) {
@@ -113,6 +115,7 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
             .putString(KEY_AI_SOURCES, progress.aiSources.joinToString(",") { it.name })
             .putBoolean(KEY_AI_SOURCES_TOUCHED, progress.aiSourcesTouched)
             .putBoolean(KEY_FIRST_PLAN_STARTED, progress.firstPlanStarted)
+            .putBoolean(KEY_COMPLETED, progress.completed)
             .apply()
     }
 
@@ -158,6 +161,7 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
         const val KEY_AI_SOURCES: String = "ai_sources"
         const val KEY_AI_SOURCES_TOUCHED: String = "ai_sources_touched"
         const val KEY_FIRST_PLAN_STARTED: String = "first_plan_started"
+        const val KEY_COMPLETED: String = "completed"
         const val NO_DATE: Long = -1L
     }
 }
@@ -172,6 +176,11 @@ class OnboardingProgressRepository(private val store: OnboardingProgressStore) {
         val next = transform(mutableProgress.value)
         mutableProgress.value = next
         store.save(next)
+    }
+
+    /** Marks onboarding finished so the next launch opens the main tabs. */
+    fun complete() {
+        update { OnboardingProgress(completed = true) }
     }
 
     fun reset() {

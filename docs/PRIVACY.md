@@ -252,6 +252,7 @@ policy is published as final:
 - The export does not yet include coach conversations, connections or personal access tokens.
 - Account deletion erases local tokens and data but does not call provider revocation endpoints;
   disconnecting a provider first does.
-- The Android Health Connect rationale screen has the required text but no link to this policy yet;
-  Play's Health Connect review expects a privacy policy link from the app and the store listing.
+- The Android Health Connect rationale screen shows the required text and now links to
+  `https://fuelstride.nz/privacy`; Play's Health Connect review still expects that URL to be live
+  before submission.
 - Backup, log, hosting and email-provider retention and regions need the owner's actual values.

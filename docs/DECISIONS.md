@@ -337,3 +337,29 @@ and HRV beside the gauge when there are readings, and the Train tile of a finish
 only sport and distance, without the source and device. To match D-31 on Android, the HRV side stat
 is the change against the mean of the previous 28 days, a day only reads as rest inside an active
 plan, a session titled as a race is hard, and dinner stops being the next meal at 21:00.
+
+## D-34 Android release build, signing, version and onboarding launch (22/12/2026)
+
+`android/scripts/version.sh` mirrors `ios/scripts/version.sh`: `vMAJOR.MINOR.PATCH` tags give the
+version name (0.1.0 before the first tag) and the commit count gives the version code. Release
+enables R8 and resource shrinking with keep rules in `app/proguard-rules.pro` (checked by
+`ReleaseConfigurationTest`) and reads signing credentials from `FUELSTRIDE_KEYSTORE_FILE`,
+`FUELSTRIDE_KEYSTORE_PASSWORD`, `FUELSTRIDE_KEY_ALIAS` and `FUELSTRIDE_KEY_PASSWORD`; without them
+the bundle is unsigned. The release build uses `https://api.fuelstride.nz` and `usesCleartextTraffic`
+is false in the main manifest; only the debug source set adds a network security config for
+`10.0.2.2`, `localhost` and `127.0.0.1`. The workflow builds `check assembleDebug bundleRelease`
+with a throwaway CI key and uploads the `.aab` on `main` as `release-bundle`. Like iOS's
+`AppEnvironment.hasCompletedOnboarding`, Android persists whether onboarding finished in
+`OnboardingProgress.completed`: a fresh install starts on Welcome, finishing opens the tabs, and
+signing out or deleting the account clears it and returns to Welcome. Predictive back
+(`enableOnBackInvokedCallback`), a locale config for `en-NZ` and `en`, and an explicit splash icon
+are declared in the manifest and resources.
+
+## D-35 Android durations and estimate captions use one format (22/12/2026)
+
+Workout, recipe and plan durations show the compact form from `:core` (`40m`, `1h 5m`) everywhere,
+including Today's Train tile and the Train hero, with `formatDurationSpoken` (`40 minutes`) on the
+semantics node so TalkBack never reads `m` as metres. Grocery estimate labels and captions are
+sentences that start with a capital (`From your prices, 12/12/2026`, `Mixed estimate: your prices
+and national average, 12/12/2026`). Fluid uses litres with one decimal from 1 L up (`3.0 L`) via
+`formatFluid`.

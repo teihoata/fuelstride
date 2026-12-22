@@ -40,7 +40,7 @@ class OnboardingCoordinator(private val progressRepository: OnboardingProgressRe
     }
 
     fun finish() {
-        progressRepository.reset()
+        progressRepository.complete()
         mutableFinished.value = true
     }
 }

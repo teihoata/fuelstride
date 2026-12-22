@@ -50,13 +50,16 @@ class OnboardingCoordinatorTest {
     }
 
     @Test
-    fun finishMarksTheFlowDone() {
-        val (repository, _) = testRepository()
+    fun finishMarksTheFlowDoneAndRemembersIt() {
+        val (repository, store) = testRepository()
         val coordinator = OnboardingCoordinator(repository)
 
         assertFalse(coordinator.finished.value)
         coordinator.finish()
         assertTrue(coordinator.finished.value)
+        assertTrue(repository.progress.value.completed)
+        assertTrue(store.stored.completed)
+        assertEquals(OnboardingStep.WELCOME, repository.progress.value.step)
     }
 
     @Test

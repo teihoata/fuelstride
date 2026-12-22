@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.R
 import nz.fuelstride.app.feature.coach.coachGraph
 import nz.fuelstride.app.feature.fuel.fuelGraph
@@ -58,7 +60,7 @@ import nz.fuelstride.design.rememberGlassTopBarState
  * glass top bar and tab bar shown only on the tabs. Content fills the screen behind both bars and
  * receives the chrome insets through [LocalChromeInsets].
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun FuelstrideApp(
     navController: NavHostController = rememberNavController(),
@@ -66,6 +68,7 @@ fun FuelstrideApp(
     onDeepLinkHandled: () -> Unit = {}
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
+    val onboardingCompleted = rememberOnboardingCompleted()
     var pendingConnectionCallback by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(deepLinkUri) {
         val uri = deepLinkUri ?: return@LaunchedEffect
@@ -123,7 +126,11 @@ fun FuelstrideApp(
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = TopLevelDestination.Today.route,
+                    startDestination = if (onboardingCompleted) {
+                        TopLevelDestination.Today.route
+                    } else {
+                        Routes.ONBOARDING
+                    },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(start = railInset)
@@ -163,6 +170,15 @@ fun FuelstrideApp(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun rememberOnboardingCompleted(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        val application = context.applicationContext as? FuelstrideApplication
+        application?.container?.onboardingDependencies?.progressRepository?.progress?.value?.completed ?: true
     }
 }
 

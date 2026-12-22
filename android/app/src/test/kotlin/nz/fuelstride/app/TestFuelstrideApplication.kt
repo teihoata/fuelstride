@@ -11,6 +11,7 @@ import nz.fuelstride.app.feature.onboarding.FakeHealthReader
 import nz.fuelstride.app.feature.onboarding.FakeOnboardingGateway
 import nz.fuelstride.app.feature.onboarding.FakeSyncRunner
 import nz.fuelstride.app.feature.onboarding.OnboardingDependencies
+import nz.fuelstride.app.feature.onboarding.OnboardingProgress
 import nz.fuelstride.app.feature.onboarding.testRepository
 import nz.fuelstride.app.feature.settings.FakeSettingsGateway
 import nz.fuelstride.app.feature.settings.SettingsGateway
@@ -38,8 +39,8 @@ internal class FakeAppDependencies(
     override val settingsGateway: SettingsGateway = FakeSettingsGateway()
 ) : AppDependencies
 
-internal fun fakeOnboardingDependencies(): OnboardingDependencies {
-    val (progressRepository, _) = testRepository()
+internal fun fakeOnboardingDependencies(completed: Boolean = true): OnboardingDependencies {
+    val (progressRepository, _) = testRepository(OnboardingProgress(completed = completed))
     return OnboardingDependencies(
         progressRepository = progressRepository,
         gateway = FakeOnboardingGateway(),
