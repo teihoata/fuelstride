@@ -65,7 +65,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 
 ### Hosting
 
-- [ ] H01 NAS deploy workflow (the server on the owner's Synology NAS, gated by `NAS_DEPLOY`)
+- [x] H01 NAS deploy workflow (the server on the owner's Synology NAS, gated by `NAS_DEPLOY`)
 
 ### Release
 - [x] R01 Docs and privacy pack
