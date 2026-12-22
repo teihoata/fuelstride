@@ -67,7 +67,6 @@ struct FuelGenerateWeekSheet: View {
         Ticket(
             eyebrow: "Seven days of meals",
             title: preferences.weekTitle,
-            accent: .fuel,
             acceptTitle: "Generate the week",
             secondaryTitle: nil,
             onAccept: { Task { await model.generate() } },
@@ -106,7 +105,6 @@ struct FuelGenerateWeekSheet: View {
         Ticket(
             eyebrow: "Proposed week",
             title: review.weekTitle,
-            accent: .fuel,
             acceptTitle: "Accept week",
             secondaryTitle: "Reject proposal",
             onAccept: { Task { await model.accept() } },

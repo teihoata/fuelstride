@@ -129,7 +129,6 @@ struct FuelSwapMealView: View {
         Ticket(
             eyebrow: "Your swap",
             title: content.recipes.first { $0.id == model.selectedRecipeId }?.title ?? "Pick a recipe above",
-            accent: .fuel,
             acceptTitle: "Swap this meal",
             secondaryTitle: nil,
             onAccept: { Task { await model.confirmSwap() } },

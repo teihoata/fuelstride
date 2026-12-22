@@ -50,7 +50,6 @@ struct FuelAddWeekSheet: View {
         Ticket(
             eyebrow: "Grocery list",
             title: summary.title,
-            accent: .fuel,
             acceptTitle: "Add to grocery list",
             secondaryTitle: nil,
             onAccept: { Task { await model.add() } },

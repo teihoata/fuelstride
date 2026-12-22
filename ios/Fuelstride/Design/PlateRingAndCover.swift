@@ -129,15 +129,14 @@ struct PlateRing: View {
 struct RecipeCover: View {
     private let art: RecipeCoverArt
 
-    @Environment(\.scheme) private var scheme
-
     init(recipeID: String, ingredients: [RecipeCoverIngredient]) {
         self.art = RecipeCoverRules.art(recipeID: recipeID, ingredients: ingredients)
     }
 
     var body: some View {
         Canvas { context, size in
-            let colors = art.argb(isDark: scheme.isDark).map { Color(argb: $0) }
+            // A cover is artwork: the bright tones in both schemes.
+            let colors = art.argb(isDark: true).map { Color(argb: $0) }
             let side = max(size.width, size.height)
             let origin = CGPoint(x: (size.width - side) / 2, y: (size.height - side) / 2)
             switch art.layout {
