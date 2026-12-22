@@ -83,7 +83,7 @@ Android release readiness and Release 0.1.0 wait for all of it:
 - [x] P03 iOS design system v2 and rendered images (after P01)
 - [ ] P04 Android bold Today and shell (after P02)
 - [x] P05 Android bold Train (after P02)
-- [ ] P06 Android bold Fuel (after P02)
+- [x] P06 Android bold Fuel (after P02)
 - [ ] P07 Android bold Shop (after P02)
 - [ ] P08 Android bold Coach and rest (after P02)
 - [ ] P09 iOS bold Today and shell (after P03)
