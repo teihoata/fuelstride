@@ -10,7 +10,8 @@
   "references": [
     { "path": "../../packages/ai/tsconfig.build.json" },
     { "path": "../../packages/core/tsconfig.build.json" },
-    { "path": "../../packages/connectors/tsconfig.build.json" }
+    { "path": "../../packages/connectors/tsconfig.build.json" },
+    { "path": "../../design/tsconfig.build.json" }
   ],
   "include": ["src/**/*.ts"]
 }

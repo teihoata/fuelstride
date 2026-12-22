@@ -459,3 +459,14 @@ the one exception to the design language's "no bundled fonts" on iOS. It is Goog
 paper and their light button on ink. After an account is refused, the next tap on the button opens a private
 browser session, so the refused account is not chosen again. The Kit uses CryptoKit for the PKCE challenge, and
 swift-crypto on Linux only, where CryptoKit does not exist.
+
+## D-41 Privacy and terms pages from the repository documents (23/12/2026)
+
+The API server publishes `/privacy` and `/terms` as server-rendered pages with no script, cookies
+or outside requests. `docs/PRIVACY.md` and `docs/TERMS.md` are the only copy of the text: the
+server reads them at start and the Docker image carries them, so there is no generated copy to go
+stale. `server.yml` and `server-image.yml` run when either changes. `marked` (no dependencies of
+its own) renders the Markdown, because the documents use tables and nested lists that are not worth
+parsing by hand. The API now depends on `@fuelstride/design` for the pages' colours. Notes for the
+owner live in `docs/OWNER_CHECKLIST.md`, not in the published text. The apps still link to their
+old privacy addresses; pointing them here is a later task.

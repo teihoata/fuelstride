@@ -1,14 +1,21 @@
-# Fuelstride terms of use (draft)
+# Fuelstride terms of use
 
-**Draft for review. Not legal advice.** Before publishing, the owner must complete the placeholders
-in square brackets and have a New Zealand lawyer review the terms against the shipped build.
+**Effective date:** 23/12/2026
 
-- **Operator:** [legal name, NZBN and address]
-- **Contact:** [support email]
-- **Effective date:** [dd/mm/yyyy]
+## Who runs Fuelstride
 
-By creating an account or using Fuelstride you agree to these terms and to the
-[Privacy Policy](PRIVACY.md). If you do not agree, do not use the app.
+One person runs this Fuelstride server privately, on their own hardware in New Zealand, behind
+Cloudflare. Only accounts that person allows can use it. In these terms, "we" and "us" mean that
+person.
+
+<!-- operator -->
+To ask a question about these terms, contact the person who runs this server (the person who gave
+you access).
+<!-- /operator -->
+
+By creating an account or using Fuelstride you agree to these terms. The
+[Privacy Policy](PRIVACY.md) explains what happens to your information. If you do not agree, do not
+use the app.
 
 ## 1. Health and fitness disclaimer
 
@@ -37,15 +44,15 @@ Zealand supermarkets. Features that need an operator key or a provider approval 
 or unavailable. We may change, suspend or withdraw features; provider integrations depend on
 third-party services we do not control.
 
-Fuelstride is currently [free / priced as stated in the app]. [Owner: remove or complete this
-sentence before launch.]
+Fuelstride is free and takes no payments.
 
 ## 3. Your account
 
-You sign in with a one-time code sent to your email address. Use an email address you control, keep
-your phone and email secure, and tell us at [security contact] if you think someone else has
-access. You are responsible for activity under your account. You can delete your account in the
-app; deletion is permanent, so export your data first as described in the Privacy Policy.
+You sign in with Google, and only accounts we allow can sign in. If we have turned on email codes,
+you can also sign in with a one-time code sent to your email address. Keep your email account,
+Google account and phone secure, and tell us if you think someone else has access. You are
+responsible for activity under your account. You can delete your account in the app; deletion is
+permanent, so export your data first as described in the Privacy Policy.
 
 ## 4. Your data and your choices
 
@@ -61,7 +68,8 @@ Do not:
 - use Fuelstride for anyone else's data without their authority, or try to access another person's
   account or data;
 - attempt to bypass authentication, rate limits or source policies, or probe the service for
-  vulnerabilities except under `SECURITY.md`;
+  vulnerabilities except under the
+  [security policy](https://github.com/teihoata/fuelstride/blob/main/SECURITY.md);
 - copy, scrape or resell the service or its data except as the law or an open-source licence
   permits; or
 - use Fuelstride to give medical advice or to provide regulated health services.
@@ -81,13 +89,13 @@ Zealand and are general estimates, not personalised clinical advice.
 ## 7. Prices, nutrition data and third parties
 
 - **Grocery prices are estimates only.** Fuelstride does not scrape supermarket prices and has no
-  official price feed unless an operator configures one. The price book uses prices you enter or
-  confirm from receipts; national averages are labelled estimates from Stats NZ data. A retailer's
+  official price feed. The price book uses prices you enter or confirm from receipts and, where
+  they have been loaded, national averages from Stats NZ data labelled as estimates. A retailer's
   own shelf or checkout price governs. Every estimate shows its basis and age.
 - **Retailer links** open a retailer's own site. Fuelstride is not affiliated with or endorsed by
   any retailer, and their terms and availability apply.
-- **Food composition data** comes from the source identified in `docs/ATTRIBUTIONS.md` and the
-  app's About screen. Food products and recipes can change; check labels.
+- **Recipe nutrition figures** are estimates worked out from Fuelstride's own rounded reference
+  values. Food products and recipes can change; check labels.
 - **Connected services** (Oura, WHOOP, Polar, Withings, Google Health, Garmin, Strava, Apple
   Health, Health Connect) are governed by their owners' terms. You authorise Fuelstride to fetch
   from a service only through the permission screen it provides. Disconnect in Settings to stop the
@@ -95,8 +103,11 @@ Zealand and are general estimates, not personalised clinical advice.
 
 ## 8. Intellectual property and licences
 
-Fuelstride's source code is released under the MIT licence (see `LICENSE`). Third-party data,
-marks and open-source components are credited in `docs/ATTRIBUTIONS.md` and the app's About screen.
+Fuelstride's source code is released under the
+[MIT licence](https://github.com/teihoata/fuelstride/blob/main/LICENSE). Third-party data, marks and
+open-source components are credited in the
+[attributions list](https://github.com/teihoata/fuelstride/blob/main/docs/ATTRIBUTIONS.md) and the
+app's About screen.
 We do not grant any right to use another company's marks except as needed to describe the service.
 You may use plans and outputs generated for you for your own personal, non-commercial use.
 
@@ -113,19 +124,19 @@ Fuelstride for business purposes, the Consumer Guarantees Act does not apply to 
 To the extent permitted by law, we are not liable for indirect, incidental or consequential loss,
 or for loss caused by your reliance on a generated plan, an estimate or a third-party service. Our
 total liability for any claim is limited to the greater of the amount you paid us for the service
-in the 12 months before the claim and NZ$100. [Owner/lawyer: confirm this cap is suitable.]
+in the 12 months before the claim and NZ$100.
 
 ## 10. Suspension and termination
 
-You may stop using Fuelstride at any time and delete your account in the app. We may suspend or
-close an account that abuses the service, breaks these terms or creates a security or legal risk.
-If we close an account we will keep data only as long as needed for the reasons in the Privacy
-Policy or to comply with law.
+You may stop using Fuelstride at any time and delete your account in the app. We may remove your
+access or delete an account that abuses the service, breaks these terms or creates a security or
+legal risk, and we may stop running the server. Removing your access ends your sessions; it does
+not by itself delete your data, so ask us if you want it deleted.
 
 ## 11. Changes and governing law
 
-We may update these terms; the effective date will change and we will give notice in the app or by
-email of a material change. Continued use after the effective date accepts the updated terms.
-These terms are governed by the laws of New Zealand, and the New Zealand courts have
-non-exclusive jurisdiction, without limiting any right you have to complain to a regulator or
-dispute resolution scheme. Questions about these terms: [support email].
+We may update these terms; the effective date at the top will change. Continued use after that date
+accepts the updated terms. These terms are governed by the laws of New Zealand, and the New Zealand
+courts have non-exclusive jurisdiction, without limiting any right you have to complain to a
+regulator or dispute resolution scheme. Questions about these terms: see
+[Who runs Fuelstride](#who-runs-fuelstride).

@@ -9,6 +9,8 @@ on:
       - .prettierrc.json
       - apps/api/**
       - design/**
+      - docs/PRIVACY.md
+      - docs/TERMS.md
       - eslint.config.js
       - package-lock.json
       - package.json
