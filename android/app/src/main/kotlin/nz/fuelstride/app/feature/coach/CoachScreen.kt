@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +52,9 @@ import androidx.navigation.compose.composable
 import kotlinx.coroutines.launch
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.feature.settings.SettingsRoutes
+import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
+import nz.fuelstride.app.navigation.heroTopInset
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.Chip
@@ -238,6 +241,9 @@ private fun CoachConversation(
             listState.animateScrollToItem(state.messages.lastIndex)
         }
     }
+    // The empty thread's hero runs under the shell's top bar; a conversation starts below it.
+    val heroInset = heroTopInset()
+    val toastTop = if (state.messages.isEmpty()) heroInset else chrome.top
     Screen(
         modifier = modifier,
         chrome = {
@@ -257,7 +263,7 @@ private fun CoachConversation(
                     symbol = FuelstrideSymbols.CloudOff,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = chrome.top)
+                        .padding(top = toastTop)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .onSizeChanged { toastHeightPx = it.height }
                 )
@@ -266,7 +272,7 @@ private fun CoachConversation(
     ) {
         if (state.messages.isEmpty()) {
             CoachEmptyThread(
-                topInset = chrome.top + toastInset,
+                topInset = heroInset + toastInset,
                 bottomInset = bottomInset,
                 showDisclaimer = !disclaimerInBar,
                 enabled = !state.isSending,
@@ -313,16 +319,18 @@ private fun CoachEmptyThread(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val heroHeight = maxHeight * HERO_FRACTION
+        val scrollState = rememberScrollState()
+        HeroUnderTopBar(scrolled = scrollState.canScrollBackward)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(bottom = bottomInset)
         ) {
             EnergyField(
                 energy = Energy.Dusk,
                 shape = RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().testTag(COACH_HERO_TAG)
             ) {
                 Column(
                     modifier = Modifier
@@ -366,5 +374,6 @@ private fun CoachEmptyThread(
     }
 }
 
+internal const val COACH_HERO_TAG: String = "coach-hero"
 private const val HERO_FRACTION: Float = 0.55f
 private const val DISCLAIMER_PINNED_MAX_FONT_SCALE: Float = 1.3f

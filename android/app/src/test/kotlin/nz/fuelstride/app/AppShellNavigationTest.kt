@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import nz.fuelstride.app.feature.coach.COACH_HERO_TAG
 import nz.fuelstride.app.feature.coach.FakeCoachService
 import nz.fuelstride.app.feature.coach.makeConsent
 import nz.fuelstride.app.feature.coach.makeThreadPage
@@ -93,8 +94,8 @@ class AppShellNavigationTest {
             composeRule.onNode(tab(label)).assertIsSelected()
             if (label == "Today") {
                 composeRule.onNode(hasTestTag(TODAY_HERO_TAG) and isHeading()).assertExists()
-            } else if (label == "Shop" || label == "Coach") {
-                // Train and Fuel open with a hero, so their bar is clear and untitled until scrolled.
+            } else if (label == "Shop") {
+                // Train, Fuel and the empty Coach open with a hero: a clear, untitled bar until scrolled.
                 composeRule.onNode(hasText(label) and isHeading()).assertExists()
             }
         }
@@ -142,6 +143,8 @@ class AppShellNavigationTest {
             composeRule.onAllNodesWithText("Ask me about your week.").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
+        val hero = composeRule.onNodeWithTag(COACH_HERO_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("The empty thread's hero runs to the top edge", 0f, hero.top, 0f)
         val topBar = composeRule.onNodeWithTag("app-top-bar").fetchSemanticsNode().boundsInRoot
         val send = composeRule.onNodeWithContentDescription("Send message")
             .fetchSemanticsNode().boundsInRoot
