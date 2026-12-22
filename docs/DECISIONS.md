@@ -230,3 +230,16 @@ and labels always visible on every tab, as the F03 brief requires (version 2's `
 pill with unselected glyphs only and custom glyphs is P02 and P04's bold shell work). Tab screens
 use `Screen` with shell-provided `LocalChromeInsets` so their content scrolls behind both bars and
 clears them; pushed and modal routes outside the tab shell keep their own safe-drawing insets.
+
+## D-27 Coach proposal payloads carry targets and expected item versions (22/12/2026)
+
+Coach proposals store the change, not a copy of the plan or list. A meal swap payload is
+`{ mealPlanId, date, slot, recipeId, servings? }`; a grocery change payload is
+`{ listId, changes }` where each removal or update carries the item `version` the coach saw. The
+strict schemas in `packages/core/src/schemas/proposals.ts` validate both the coach tool output and
+the accept route, so anything the coach can propose can be accepted. Accepting a swap updates only
+that day and slot of the active meal plan; accepting a grocery change applies additions, updates
+and removals in one transaction and increments each changed item's `version` like the item PATCH
+route, so offline tick-offs still merge. A missing, inactive or changed target (including a stale
+item version) returns `409 conflict` and changes nothing. Pending proposals do not expire; that
+behaviour is unchanged.

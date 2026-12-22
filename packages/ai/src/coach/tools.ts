@@ -2,19 +2,18 @@ import { z } from 'zod';
 
 import {
   addDays,
-  AisleSchema,
   daysBetween,
+  GroceryChangePayloadSchema,
   LocalDate,
   localDateInTimeZone,
   MealSlotSchema,
+  MealSwapPayloadSchema,
   NonEmptyString,
+  PlanAdjustmentPayloadSchema,
   PositiveNumber,
   ProposalSchema,
-  QuantityUnitSchema,
   Uuid,
   weekdayMondayZero,
-  WorkoutIntensitySchema,
-  WorkoutStepSchema,
   type CoachStreamEvent,
   type DailySummary,
   type GroceryItem,
@@ -305,6 +304,7 @@ function compactGroceryItem(item: GroceryItem) {
     unit: item.unit,
     aisle: item.aisle,
     checked: item.checked,
+    version: item.version,
     estimate: item.estimate,
   };
 }
@@ -340,32 +340,10 @@ const GetNutritionTargetsInputSchema = z.strictObject({
   to: LocalDate.optional(),
 });
 
-const PlanAdjustmentChangeSchema = z
-  .strictObject({
-    workoutId: Uuid,
-    status: z.enum(['planned', 'skipped', 'moved']).optional(),
-    date: LocalDate.optional(),
-    title: NonEmptyString.optional(),
-    purpose: NonEmptyString.optional(),
-    durationMin: PositiveNumber.optional(),
-    intensity: WorkoutIntensitySchema.optional(),
-    steps: z.array(WorkoutStepSchema).optional(),
-  })
-  .refine(
-    (change) =>
-      (['status', 'date', 'title', 'purpose', 'durationMin', 'intensity', 'steps'] as const).some(
-        (field) => change[field] !== undefined,
-      ),
-    {
-      error: 'Each change needs at least one field to change besides workoutId',
-      path: ['workoutId'],
-    },
-  );
-
 const ProposePlanAdjustmentInputSchema = z.strictObject({
   summary: NonEmptyString,
   rationale: NonEmptyString,
-  changes: z.array(PlanAdjustmentChangeSchema).min(1).max(20),
+  changes: PlanAdjustmentPayloadSchema.shape.changes,
 });
 
 const ProposeMealSwapInputSchema = z.strictObject({
@@ -376,36 +354,9 @@ const ProposeMealSwapInputSchema = z.strictObject({
   servings: PositiveNumber.optional(),
 });
 
-const GroceryChangeSchema = z.union([
-  z.strictObject({
-    action: z.literal('add'),
-    name: NonEmptyString,
-    quantity: PositiveNumber,
-    unit: QuantityUnitSchema,
-    aisle: AisleSchema.optional(),
-  }),
-  z.strictObject({
-    action: z.literal('remove'),
-    itemId: Uuid,
-  }),
-  z
-    .strictObject({
-      action: z.literal('update'),
-      itemId: Uuid,
-      name: NonEmptyString.optional(),
-      quantity: PositiveNumber.optional(),
-      unit: QuantityUnitSchema.optional(),
-    })
-    .refine(
-      (change) =>
-        (['name', 'quantity', 'unit'] as const).some((field) => change[field] !== undefined),
-      { error: 'An update needs name, quantity or unit', path: ['itemId'] },
-    ),
-]);
-
 const ProposeGroceryChangeInputSchema = z.strictObject({
   summary: NonEmptyString,
-  changes: z.array(GroceryChangeSchema).min(1).max(30),
+  changes: GroceryChangePayloadSchema.shape.changes,
 });
 
 function asProposal(proposal: Proposal): Proposal {
@@ -627,25 +578,16 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
           }
           seen.add(change.workoutId);
         }
-        const changes = input.changes.map((change) => ({
-          workoutId: change.workoutId,
-          status: change.status,
-          date: change.date,
-          title: change.title,
-          purpose: change.purpose,
-          durationMin: change.durationMin,
-          intensity: change.intensity,
-          steps: change.steps,
-        }));
+        const payload = PlanAdjustmentPayloadSchema.parse({
+          planId: plan.id,
+          goalId: plan.goalId,
+          rationale: input.rationale,
+          changes: input.changes,
+        });
         const proposal = await createProposal(context, {
           kind: 'plan_adjustment',
           summary: input.summary,
-          payload: cleanPayload({
-            planId: plan.id,
-            goalId: plan.goalId,
-            rationale: input.rationale,
-            changes,
-          }),
+          payload: cleanPayload(payload),
         });
         return { content: proposalContent(proposal), proposal };
       },
@@ -668,9 +610,8 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
         if (day === undefined) {
           throw new Error(`The meal plan has no meals for ${input.date}.`);
         }
-        const dayIndex = plan.days.indexOf(day);
-        const mealIndex = day.meals.findIndex((meal) => meal.slot === input.slot);
-        if (mealIndex === -1) {
+        const meal = day.meals.find((candidate) => candidate.slot === input.slot);
+        if (meal === undefined) {
           throw new Error(`There is no ${input.slot} meal on ${input.date} to swap.`);
         }
         const recipes = await context.port.listRecipes();
@@ -678,39 +619,17 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
         if (recipe === undefined) {
           throw new Error(`Recipe ${input.recipeId} is not in the recipe library.`);
         }
-        const days = plan.days.map((planDay, index) =>
-          index === dayIndex
-            ? {
-                date: planDay.date,
-                meals: planDay.meals.map((meal, mealPosition) =>
-                  mealPosition === mealIndex
-                    ? {
-                        slot: meal.slot,
-                        recipeId: input.recipeId,
-                        servings: input.servings ?? meal.servings,
-                      }
-                    : { slot: meal.slot, recipeId: meal.recipeId, servings: meal.servings },
-                ),
-              }
-            : {
-                date: planDay.date,
-                meals: planDay.meals.map((meal) => ({
-                  slot: meal.slot,
-                  recipeId: meal.recipeId,
-                  servings: meal.servings,
-                })),
-              },
-        );
+        const payload = MealSwapPayloadSchema.parse({
+          mealPlanId: plan.id,
+          date: input.date,
+          slot: input.slot,
+          recipeId: input.recipeId,
+          ...(input.servings === undefined ? {} : { servings: input.servings }),
+        });
         const proposal = await createProposal(context, {
           kind: 'meal_plan',
           summary: input.summary,
-          payload: cleanPayload({
-            id: plan.id,
-            userId: plan.userId,
-            weekStart: plan.weekStart,
-            status: 'proposed',
-            days,
-          }),
+          payload: cleanPayload(payload),
         });
         return { content: proposalContent(proposal), proposal };
       },
@@ -729,52 +648,26 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
         if (list === null) {
           throw new Error('There is no grocery list to change.');
         }
-        const items: GroceryItem[] = list.items.map((item) => ({ ...item }));
         for (const change of input.changes) {
-          if (change.action === 'add') {
-            items.push({
-              id: context.newId(),
-              name: change.name,
-              quantity: change.quantity,
-              unit: change.unit,
-              aisle: change.aisle ?? 'other',
-              checked: false,
-              fromRecipeIds: [],
-              version: 1,
-            });
-            continue;
-          }
-          const index = items.findIndex((item) => item.id === change.itemId);
-          const existing = items[index];
+          if (change.action === 'add') continue;
+          const existing = list.items.find((item) => item.id === change.itemId);
           if (existing === undefined) {
             throw new Error(`Grocery item ${change.itemId} is not on the list.`);
           }
-          if (change.action === 'remove') {
-            items.splice(index, 1);
-            continue;
+          if (existing.version !== change.version) {
+            throw new Error(
+              `Grocery item ${change.itemId} changed since it was read; read the list again.`,
+            );
           }
-          const updated: GroceryItem = {
-            ...existing,
-            name: change.name ?? existing.name,
-            quantity: change.quantity ?? existing.quantity,
-            unit: change.unit ?? existing.unit,
-            ...(change.unit !== undefined && change.unit !== existing.unit
-              ? { grams: undefined }
-              : {}),
-          };
-          items[index] = updated;
         }
+        const payload = GroceryChangePayloadSchema.parse({
+          listId: list.id,
+          changes: input.changes,
+        });
         const proposal = await createProposal(context, {
           kind: 'grocery_list',
           summary: input.summary,
-          payload: cleanPayload({
-            id: list.id,
-            userId: list.userId,
-            mealPlanId: list.mealPlanId,
-            title: list.title,
-            retailer: list.retailer,
-            items,
-          }),
+          payload: cleanPayload(payload),
         });
         return { content: proposalContent(proposal), proposal };
       },

@@ -1,25 +1,27 @@
 import {
-  LocalDate,
+  GroceryChangePayloadSchema,
   MealPlanSchema,
-  NonEmptyString,
-  PositiveNumber,
+  MealSwapPayloadSchema,
+  PlanAdjustmentPayloadSchema,
   ProposalListQuerySchema,
   ProposalParamsSchema,
   RejectProposalBodySchema,
   TrainingPlanSchema,
   Uuid,
-  WorkoutIntensitySchema,
-  WorkoutStepSchema,
 } from '@fuelstride/core';
 import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
-import { z } from 'zod';
+import type { z } from 'zod';
 
+import { uuidv7 } from '../crypto.js';
 import {
   goals,
+  groceryItems,
+  groceryLists,
   mealPlans,
   plannedWorkouts,
   proposals,
+  recipes,
   trainingPlans,
   users,
 } from '../db/schema.js';
@@ -37,34 +39,9 @@ export type RejectProposalBody = z.infer<typeof RejectProposalBodySchema>;
 
 const DEFAULT_PAGE_SIZE = 50;
 
-const PlanAdjustmentChangeSchema = z
-  .strictObject({
-    workoutId: Uuid,
-    status: z.enum(['planned', 'skipped', 'moved']).optional(),
-    date: LocalDate.optional(),
-    title: NonEmptyString.optional(),
-    purpose: NonEmptyString.optional(),
-    durationMin: PositiveNumber.optional(),
-    intensity: WorkoutIntensitySchema.optional(),
-    steps: z.array(WorkoutStepSchema).optional(),
-  })
-  .refine(
-    (change) =>
-      (['status', 'date', 'title', 'purpose', 'durationMin', 'intensity', 'steps'] as const).some(
-        (field) => change[field] !== undefined,
-      ),
-    {
-      error: 'Each change needs at least one field to change besides workoutId',
-      path: ['workoutId'],
-    },
-  );
-
-const PlanAdjustmentPayloadSchema = z.strictObject({
-  planId: Uuid,
-  goalId: Uuid.optional(),
-  rationale: NonEmptyString.optional(),
-  changes: z.array(PlanAdjustmentChangeSchema).min(1),
-});
+function hasKey(value: unknown, key: string): boolean {
+  return typeof value === 'object' && value !== null && key in value;
+}
 
 function invalidCursor(message: string): ApiError {
   return new ApiError('validation_error', 'Invalid request', [
@@ -161,27 +138,95 @@ export function registerProposalRoutes(
             .where(and(eq(trainingPlans.userId, user.id), eq(trainingPlans.status, 'active')));
           await insertTrainingPlan(tx, plan, 'active', at);
         } else if (proposal.kind === 'meal_plan') {
-          const parsed = MealPlanSchema.safeParse(proposal.payload);
-          if (!parsed.success) {
-            throw new ApiError('validation_error', 'The proposed meal plan is not valid.');
+          if (hasKey(proposal.payload, 'mealPlanId')) {
+            const parsed = MealSwapPayloadSchema.safeParse(proposal.payload);
+            if (!parsed.success) {
+              throw new ApiError('validation_error', 'The proposed meal swap is not valid.');
+            }
+            const swap = parsed.data;
+            const planRows = await tx
+              .select()
+              .from(mealPlans)
+              .where(and(eq(mealPlans.id, swap.mealPlanId), eq(mealPlans.userId, user.id)))
+              .limit(1)
+              .for('update');
+            const plan = planRows[0];
+            if (plan === undefined) {
+              throw new ApiError('conflict', 'The meal plan for this swap no longer exists.');
+            }
+            if (plan.status !== 'active') {
+              throw new ApiError('conflict', 'Only the active meal plan can be swapped.');
+            }
+            const day = plan.days.find((entry) => entry.date === swap.date);
+            const meal = day?.meals.find((entry) => entry.slot === swap.slot);
+            if (day === undefined || meal === undefined) {
+              throw new ApiError(
+                'conflict',
+                'The meal this swap was for is no longer in the meal plan.',
+              );
+            }
+            const recipeRows = await tx
+              .select({ id: recipes.id })
+              .from(recipes)
+              .where(eq(recipes.id, swap.recipeId))
+              .limit(1);
+            if (recipeRows[0] === undefined) {
+              throw new ApiError('conflict', 'The recipe for this meal swap no longer exists.');
+            }
+            const days = plan.days.map((entry) =>
+              entry.date === swap.date
+                ? {
+                    date: entry.date,
+                    meals: entry.meals.map((existing) =>
+                      existing.slot === swap.slot
+                        ? {
+                            slot: existing.slot,
+                            recipeId: swap.recipeId,
+                            servings: swap.servings ?? existing.servings,
+                          }
+                        : {
+                            slot: existing.slot,
+                            recipeId: existing.recipeId,
+                            servings: existing.servings,
+                          },
+                    ),
+                  }
+                : {
+                    date: entry.date,
+                    meals: entry.meals.map((existing) => ({
+                      slot: existing.slot,
+                      recipeId: existing.recipeId,
+                      servings: existing.servings,
+                    })),
+                  },
+            );
+            await tx
+              .update(mealPlans)
+              .set({ days, updatedAt: at })
+              .where(and(eq(mealPlans.id, plan.id), eq(mealPlans.userId, user.id)));
+          } else {
+            const parsed = MealPlanSchema.safeParse(proposal.payload);
+            if (!parsed.success) {
+              throw new ApiError('validation_error', 'The proposed meal plan is not valid.');
+            }
+            const plan = parsed.data;
+            if (plan.userId !== user.id) {
+              throw new ApiError('conflict', 'The proposed meal plan belongs to another user.');
+            }
+            await tx
+              .update(mealPlans)
+              .set({ status: 'archived', updatedAt: at })
+              .where(and(eq(mealPlans.userId, user.id), eq(mealPlans.status, 'active')));
+            await tx.insert(mealPlans).values({
+              id: plan.id,
+              userId: user.id,
+              weekStart: plan.weekStart,
+              status: 'active',
+              days: plan.days,
+              createdAt: at,
+              updatedAt: at,
+            });
           }
-          const plan = parsed.data;
-          if (plan.userId !== user.id) {
-            throw new ApiError('conflict', 'The proposed meal plan belongs to another user.');
-          }
-          await tx
-            .update(mealPlans)
-            .set({ status: 'archived', updatedAt: at })
-            .where(and(eq(mealPlans.userId, user.id), eq(mealPlans.status, 'active')));
-          await tx.insert(mealPlans).values({
-            id: plan.id,
-            userId: user.id,
-            weekStart: plan.weekStart,
-            status: 'active',
-            days: plan.days,
-            createdAt: at,
-            updatedAt: at,
-          });
         } else if (proposal.kind === 'plan_adjustment') {
           const parsed = PlanAdjustmentPayloadSchema.safeParse(proposal.payload);
           if (!parsed.success) {
@@ -239,10 +284,117 @@ export function registerProposalRoutes(
             .set({ updatedAt: at })
             .where(and(eq(trainingPlans.id, plan.id), eq(trainingPlans.userId, user.id)));
         } else {
-          throw new ApiError(
-            'conflict',
-            'Only training plan and meal plan proposals can be accepted.',
-          );
+          const parsed = GroceryChangePayloadSchema.safeParse(proposal.payload);
+          if (!parsed.success) {
+            throw new ApiError('validation_error', 'The proposed grocery change is not valid.');
+          }
+          const change = parsed.data;
+          const listRows = await tx
+            .select()
+            .from(groceryLists)
+            .where(and(eq(groceryLists.id, change.listId), eq(groceryLists.userId, user.id)))
+            .limit(1)
+            .for('update');
+          const list = listRows[0];
+          if (list === undefined) {
+            throw new ApiError('conflict', 'The grocery list for this change no longer exists.');
+          }
+          const existingItems = await tx
+            .select()
+            .from(groceryItems)
+            .where(eq(groceryItems.listId, list.id))
+            .orderBy(asc(groceryItems.position), asc(groceryItems.id))
+            .for('update');
+          const itemsById = new Map(existingItems.map((item) => [item.id, item]));
+          let nextPosition =
+            existingItems.reduce((max, item) => Math.max(max, item.position), -1) + 1;
+          for (const itemChange of change.changes) {
+            if (itemChange.action === 'add') {
+              await tx.insert(groceryItems).values({
+                id: uuidv7(at.getTime()),
+                listId: list.id,
+                position: nextPosition,
+                name: itemChange.name,
+                quantity: itemChange.quantity,
+                unit: itemChange.unit,
+                grams: null,
+                aisle: itemChange.aisle ?? 'other',
+                checked: false,
+                fromRecipeIds: [],
+                version: 1,
+                createdAt: at,
+                updatedAt: at,
+              });
+              nextPosition += 1;
+              continue;
+            }
+            const existing = itemsById.get(itemChange.itemId);
+            if (existing === undefined) {
+              throw new ApiError(
+                'conflict',
+                'The grocery item this change refers to is no longer on the list.',
+              );
+            }
+            if (existing.version !== itemChange.version) {
+              throw new ApiError(
+                'conflict',
+                'The grocery list changed since this proposal was made.',
+              );
+            }
+            if (itemChange.action === 'remove') {
+              const deleted = await tx
+                .delete(groceryItems)
+                .where(
+                  and(
+                    eq(groceryItems.id, itemChange.itemId),
+                    eq(groceryItems.listId, list.id),
+                    eq(groceryItems.version, itemChange.version),
+                  ),
+                )
+                .returning({ id: groceryItems.id });
+              if (deleted[0] === undefined) {
+                throw new ApiError(
+                  'conflict',
+                  'The grocery list changed since this proposal was made.',
+                );
+              }
+              itemsById.delete(itemChange.itemId);
+              continue;
+            }
+            const updates: Partial<typeof groceryItems.$inferInsert> = {
+              version: existing.version + 1,
+              updatedAt: at,
+            };
+            if (itemChange.name !== undefined) updates.name = itemChange.name;
+            if (itemChange.quantity !== undefined) updates.quantity = itemChange.quantity;
+            if (itemChange.unit !== undefined) {
+              updates.unit = itemChange.unit;
+              if (itemChange.unit !== existing.unit) updates.grams = null;
+            }
+            const updatedRows = await tx
+              .update(groceryItems)
+              .set(updates)
+              .where(
+                and(
+                  eq(groceryItems.id, itemChange.itemId),
+                  eq(groceryItems.listId, list.id),
+                  eq(groceryItems.version, itemChange.version),
+                ),
+              )
+              .returning();
+            const updated = updatedRows[0];
+            if (updated === undefined) {
+              throw new ApiError(
+                'conflict',
+                'The grocery list changed since this proposal was made.',
+              );
+            }
+            itemsById.set(itemChange.itemId, updated);
+          }
+          await tx
+            .update(groceryLists)
+            .set({ updatedAt: at })
+            .where(and(eq(groceryLists.id, list.id), eq(groceryLists.userId, user.id)));
         }
 
         const updated = await tx

@@ -128,6 +128,10 @@ source, then file import, then health store, then Strava.
 - `MealPlan { id, userId, weekStart, status: 'proposed'|'active'|'archived', days: { date, meals: { slot: 'breakfast'|'lunch'|'dinner'|'snack', recipeId, servings }[] }[] }`
 - `Proposal { id, userId, kind: 'training_plan'|'meal_plan'|'grocery_list'|'plan_adjustment', payload, summary, status: 'pending'|'accepted'|'rejected', createdBy: 'coach'|'generator' }`.
   **Agents never change a user's active plan directly.** They create proposals; the user accepts.
+  Coach payloads (`PlanAdjustmentPayload`, `MealSwapPayload`, `GroceryChangePayload` in
+  `packages/core/src/schemas/proposals.ts`) name the target and the change, and are the same strict
+  schemas the coach tools validate against. Accepting applies the proposal in one transaction and
+  returns `409 conflict` when its target is gone or has changed.
 
 ### 3.4 Groceries (New Zealand)
 

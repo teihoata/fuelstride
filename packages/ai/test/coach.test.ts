@@ -781,23 +781,10 @@ describe('coach proposal tools', () => {
           userId: USER_ID,
           kind: 'meal_plan',
           payload: {
-            id: MEAL_PLAN_ID,
-            userId: USER_ID,
-            weekStart: TODAY,
-            status: 'proposed',
-            days: [
-              {
-                date: TODAY,
-                meals: [
-                  { slot: 'breakfast', recipeId: RECIPE_2_ID, servings: 1 },
-                  { slot: 'lunch', recipeId: RECIPE_ID, servings: 1 },
-                ],
-              },
-              {
-                date: '2026-12-22',
-                meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }],
-              },
-            ],
+            mealPlanId: MEAL_PLAN_ID,
+            date: TODAY,
+            slot: 'breakfast',
+            recipeId: RECIPE_2_ID,
           },
           summary: 'Swap breakfast on 21/12 to rice porridge',
           status: 'pending',
@@ -867,8 +854,6 @@ describe('coach proposal tools', () => {
 
   it('creates a grocery change proposal with add, update and remove changes', async () => {
     const { port, drafts } = portWithProposal();
-    let nextId = 0;
-    const newIds = ['01936c8e-1c2a-7000-8000-000000000201', MESSAGE_ID];
     const client = createFakeCoachClient({
       responses: [
         {
@@ -886,8 +871,8 @@ describe('coach proposal tools', () => {
                     unit: 'g',
                     aisle: 'produce',
                   },
-                  { action: 'update', itemId: ITEM_2_ID, quantity: 6 },
-                  { action: 'remove', itemId: ITEM_1_ID },
+                  { action: 'update', itemId: ITEM_2_ID, version: 1, quantity: 6 },
+                  { action: 'remove', itemId: ITEM_1_ID, version: 1 },
                 ],
               },
             },
@@ -897,22 +882,16 @@ describe('coach proposal tools', () => {
       ],
     });
     const { events } = await collect(
-      runCoachTurn(
-        client,
-        input({
-          port,
-          newId: () => newIds[nextId++] ?? MESSAGE_ID,
-        }),
-      ),
+      runCoachTurn(client, input({ port, newId: () => MESSAGE_ID })),
     );
     expect(events.some((event) => event.type === 'proposal')).toBe(true);
     expect(drafts[0]?.kind).toBe('grocery_list');
-    expect(drafts[0]?.payload).toMatchObject({
-      id: LIST_ID,
-      title: 'Week of 21/12/2026',
-      items: [
-        { id: ITEM_2_ID, name: 'Bananas', quantity: 6, unit: 'each' },
-        { id: newIds[0], name: 'Kūmara', quantity: 1, unit: 'g', aisle: 'produce' },
+    expect(drafts[0]?.payload).toEqual({
+      listId: LIST_ID,
+      changes: [
+        { action: 'add', name: 'Kūmara', quantity: 1, unit: 'g', aisle: 'produce' },
+        { action: 'update', itemId: ITEM_2_ID, version: 1, quantity: 6 },
+        { action: 'remove', itemId: ITEM_1_ID, version: 1 },
       ],
     });
   });
@@ -948,12 +927,23 @@ describe('coach proposal tools', () => {
       'propose_grocery_change',
       {
         summary: 'Remove something',
-        changes: [{ action: 'remove', itemId: '01936c8e-1c2a-7000-8000-000000000998' }],
+        changes: [{ action: 'remove', itemId: '01936c8e-1c2a-7000-8000-000000000998', version: 1 }],
       },
       { createProposal: (draft) => port.createProposal(draft) },
     );
     expect(missingItem.toolResult.is_error).toBe(true);
     expect(missingItem.toolResult.content).toContain('not on the list');
+
+    const staleItem = await runSingleTool(
+      'propose_grocery_change',
+      {
+        summary: 'Update a changed item',
+        changes: [{ action: 'update', itemId: ITEM_1_ID, version: 2, quantity: 600 }],
+      },
+      { createProposal: (draft) => port.createProposal(draft) },
+    );
+    expect(staleItem.toolResult.is_error).toBe(true);
+    expect(staleItem.toolResult.content).toContain('read the list again');
   });
 });
 
@@ -1286,7 +1276,7 @@ describe('coach default queries and edge cases', () => {
 
     const emptyUpdate = await runSingleTool(
       'propose_grocery_change',
-      { summary: 'Update', changes: [{ action: 'update', itemId: ITEM_1_ID }] },
+      { summary: 'Update', changes: [{ action: 'update', itemId: ITEM_1_ID, version: 1 }] },
       { createProposal: (draft) => port.createProposal(draft) },
     );
     expect(emptyUpdate.toolResult.is_error).toBe(true);
@@ -1326,17 +1316,12 @@ describe('coach default queries and edge cases', () => {
       ],
     });
     await collect(runCoachTurn(client, input({ port, newId: () => MESSAGE_ID })));
-    expect(drafts[0]?.payload).toMatchObject({
-      days: [
-        {
-          date: TODAY,
-          meals: [
-            { slot: 'breakfast', recipeId: RECIPE_2_ID, servings: 2 },
-            { slot: 'lunch', recipeId: RECIPE_ID, servings: 1 },
-          ],
-        },
-        { date: '2026-12-22', meals: [{ slot: 'breakfast', recipeId: RECIPE_ID, servings: 1 }] },
-      ],
+    expect(drafts[0]?.payload).toEqual({
+      mealPlanId: MEAL_PLAN_ID,
+      date: TODAY,
+      slot: 'breakfast',
+      recipeId: RECIPE_2_ID,
+      servings: 2,
     });
   });
 
@@ -1353,10 +1338,20 @@ describe('coach default queries and edge cases', () => {
                 summary: 'Tidy the list',
                 changes: [
                   { action: 'add', name: 'Kūmara', quantity: 1, unit: 'g' },
-                  { action: 'update', itemId: ITEM_1_ID, name: 'Rolled oats 500g' },
-                  { action: 'update', itemId: ITEM_1_ID, unit: 'cup' },
-                  { action: 'update', itemId: ITEM_2_ID, unit: 'each' },
-                  { action: 'update', itemId: ITEM_2_ID, quantity: 5, unit: 'each' },
+                  {
+                    action: 'update',
+                    itemId: ITEM_1_ID,
+                    version: 1,
+                    name: 'Rolled oats 500g',
+                    unit: 'cup',
+                  },
+                  {
+                    action: 'update',
+                    itemId: ITEM_2_ID,
+                    version: 1,
+                    quantity: 5,
+                    unit: 'each',
+                  },
                 ],
               },
             },
@@ -1365,25 +1360,21 @@ describe('coach default queries and edge cases', () => {
         { type: 'text', text: 'Proposal sent.' },
       ],
     });
-    let nextId = 0;
-    const ids = ['01936c8e-1c2a-7000-8000-000000000201', MESSAGE_ID];
-    await collect(runCoachTurn(client, input({ port, newId: () => ids[nextId++] ?? MESSAGE_ID })));
-    expect(drafts[0]?.payload).toMatchObject({
-      items: [
+    await collect(runCoachTurn(client, input({ port, newId: () => MESSAGE_ID })));
+    expect(drafts[0]?.payload).toEqual({
+      listId: LIST_ID,
+      changes: [
+        { action: 'add', name: 'Kūmara', quantity: 1, unit: 'g' },
         {
-          id: ITEM_1_ID,
+          action: 'update',
+          itemId: ITEM_1_ID,
+          version: 1,
           name: 'Rolled oats 500g',
-          quantity: 500,
           unit: 'cup',
         },
-        { id: ITEM_2_ID, name: 'Bananas', quantity: 5, unit: 'each' },
-        { id: ids[0], name: 'Kūmara', quantity: 1, unit: 'g', aisle: 'other' },
+        { action: 'update', itemId: ITEM_2_ID, version: 1, quantity: 5, unit: 'each' },
       ],
     });
-    const payload = drafts[0]?.payload as {
-      items: { id: string; grams?: number }[];
-    };
-    expect(payload.items[0]).not.toHaveProperty('grams');
   });
 
   it('covers fake turn options, push, missing inputs and plain errors', async () => {

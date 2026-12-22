@@ -698,6 +698,7 @@ describe('coach message stream', () => {
       body: { title: 'Week of 21/12/2026' },
     });
     expect(listResponse.status).toBe(201);
+    const list = await readJson<{ id: string }>(listResponse);
     const thread = await createThread(harness, user);
     harness.clock.advance(1_000);
 
@@ -744,9 +745,11 @@ describe('coach message stream', () => {
       createdBy: 'coach',
     });
     const payload = proposal.payload as {
-      items: { name: string; quantity: number; unit: string; aisle: string }[];
+      listId: string;
+      changes: { name: string; quantity: number; unit: string; aisle: string }[];
     };
-    expect(payload.items).toEqual([
+    expect(payload.listId).toBe(list.id);
+    expect(payload.changes).toEqual([
       expect.objectContaining({ name: 'Kūmara', quantity: 2, unit: 'each', aisle: 'produce' }),
     ]);
 
