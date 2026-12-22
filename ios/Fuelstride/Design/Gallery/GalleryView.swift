@@ -17,6 +17,8 @@ struct GalleryView: View {
             ControlGallerySection()
             ContainerGallerySection()
             DataGallerySection()
+            EnergyGallerySection()
+            ShopCoachGallerySection()
         }
     }
 }

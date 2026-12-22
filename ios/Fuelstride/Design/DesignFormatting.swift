@@ -10,4 +10,22 @@ enum DesignFormat {
         let sign = value < 0 ? "-" : ""
         return fraction == 0 ? "\(sign)\(whole)" : "\(sign)\(whole).\(fraction)"
     }
+
+    /// Groups a whole number with commas, for example `11,200`.
+    static func grouped(_ value: Int) -> String {
+        let digits = String(abs(value))
+        var grouped = ""
+        for (index, character) in digits.enumerated() {
+            if index > 0 && (digits.count - index) % 3 == 0 {
+                grouped.append(",")
+            }
+            grouped.append(character)
+        }
+        return (value < 0 ? "-" : "") + grouped
+    }
+
+    /// Groups a double as whole kilojoules, for example `11,200`.
+    static func grouped(_ value: Double) -> String {
+        grouped(Int(value.rounded()))
+    }
 }

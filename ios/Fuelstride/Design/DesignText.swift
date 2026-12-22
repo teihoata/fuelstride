@@ -11,6 +11,7 @@ struct Text: View {
     @Environment(\.scheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.font) private var environmentFont: Font?
+    @Environment(\.isOnFieldContent) private var isOnField
 
     init(
         _ key: LocalizedStringKey,
@@ -50,7 +51,18 @@ struct Text: View {
 
     var body: some View {
         styled
-            .modifier(OptionalForegroundStyle(color: colorRole.map { scheme.color($0) }))
+            .textCase(role.token.uppercase ? .uppercase : nil)
+            .modifier(OptionalForegroundStyle(color: resolvedColor))
+    }
+
+    private var resolvedColor: Color? {
+        if let colorRole {
+            return scheme.color(colorRole)
+        }
+        if isOnField {
+            return Color(argb: GeneratedTokens.Fields.stride.onField)
+        }
+        return nil
     }
 
     @ViewBuilder

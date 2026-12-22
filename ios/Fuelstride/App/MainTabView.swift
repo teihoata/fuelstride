@@ -1,20 +1,32 @@
+import FuelstrideDesign
 import SwiftUI
 
 /// The five-tab shell, with settings as a modal entry point from Today.
+///
+/// Uses the system `TabView` with the generated custom glyphs (outline, filled when selected) and
+/// tints the chrome with the selected tab's energy colour.
 struct MainTabView: View {
     @State private var selectedTab = AppTab.today
     @State private var isShowingSettings = false
+
+    @Environment(\.scheme) private var scheme
 
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(AppTab.allCases) { tab in
                 tabRoot(for: tab)
                     .tabItem {
-                        Label(tab.title, systemImage: tab.systemImage)
+                        Label {
+                            SwiftUI.Text(tab.title)
+                        } icon: {
+                            Image(uiImage: TabGlyph.image(glyph: tab.glyph, isFilled: selectedTab == tab))
+                        }
                     }
                     .tag(tab)
             }
         }
+        .tint(scheme.accentColor(selectedTab.energy))
+        .fuelstrideSensoryFeedback(.selection, trigger: selectedTab)
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
                 SettingsRootView()

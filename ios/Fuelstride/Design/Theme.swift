@@ -33,6 +33,57 @@ extension Scheme {
     func dataColor(_ token: GeneratedTokens.DataColor) -> Color {
         Color(argb: argb(for: token))
     }
+
+    /// The SwiftUI colours of an energy's field, deep to highlight.
+    func fieldColors(_ energy: Energy) -> [Color] {
+        self.argb(for: energy).map { Color(argb: $0) }
+    }
+
+    /// The SwiftUI colour for an energy's accent role.
+    func accentColor(_ energy: Energy) -> Color {
+        color(energy.role.accent)
+    }
+
+    /// The colour for text or glyphs: an explicit role, white on an energy field, or ink.
+    func inkColor(_ role: ColorRole?, onField: Bool) -> Color {
+        if let role {
+            return color(role)
+        }
+        if onField {
+            return Color(argb: GeneratedTokens.Fields.stride.onField)
+        }
+        return color(.onSurface)
+    }
+
+    /// The SwiftUI colour for an energy's filled container role.
+    func containerColor(_ energy: Energy) -> Color {
+        color(energy.role.container)
+    }
+
+    /// The SwiftUI colour for text on an energy's filled container role.
+    func onContainerColor(_ energy: Energy) -> Color {
+        color(energy.role.onContainer)
+    }
+
+    /// The paper background colour for receipts.
+    var paperSurface: Color { Color(argb: paper.surface) }
+    /// The ink colour on receipts.
+    var paperOnSurface: Color { Color(argb: paper.onSurface) }
+    /// The muted ink colour on receipts.
+    var paperVariant: Color { Color(argb: paper.variant) }
+    /// The rule colour on receipts.
+    var paperRule: Color { Color(argb: paper.rule) }
+
+    /// The aisle colour in this scheme's tone.
+    func aisleColor(_ aisle: DesignAisle) -> Color {
+        Color(argb: aisle.argb(isDark: isDark))
+    }
+
+    /// The readable label colour on a filled aisle tab.
+    func aisleLabelColor(_ aisle: DesignAisle) -> Color {
+        let fill = aisle.argb(isDark: isDark)
+        return Contrast.relativeLuminance(of: fill) > 0.3 ? color(.surface) : color(.onPrimary)
+    }
 }
 
 extension ShapeScale {
@@ -40,6 +91,18 @@ extension ShapeScale {
     var roundedRectangle: RoundedRectangle {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
+}
+
+/// A hero card's asymmetric continuous corners: `xl` on top-leading and bottom-trailing, `lg` on
+/// the other two, from `docs/DESIGN_LANGUAGE.md` §3.
+var heroCardShape: UnevenRoundedRectangle {
+    UnevenRoundedRectangle(
+        topLeadingRadius: GeneratedTokens.Shape.xl,
+        bottomLeadingRadius: GeneratedTokens.Shape.lg,
+        bottomTrailingRadius: GeneratedTokens.Shape.xl,
+        topTrailingRadius: GeneratedTokens.Shape.lg,
+        style: .continuous
+    )
 }
 
 extension DynamicTypeSize {
@@ -65,6 +128,12 @@ extension DynamicTypeSize {
 
 enum DesignFont {
     static func weight(_ tokenWeight: Int) -> Font.Weight {
+        if tokenWeight >= 800 {
+            return .heavy
+        }
+        if tokenWeight >= 700 {
+            return .bold
+        }
         if tokenWeight >= 600 {
             return .semibold
         }
@@ -76,7 +145,10 @@ enum DesignFont {
 
     static func font(for role: TextRole, step: TypeSizeStep, monospacedDigits: Bool = false) -> Font {
         let style = role.style(at: step)
-        let font = Font.system(size: style.size, weight: weight(style.weight))
+        var font = Font.system(size: style.size, weight: weight(style.weight))
+        if style.width == .expanded {
+            font = font.width(.expanded)
+        }
         return monospacedDigits ? font.monospacedDigit() : font
     }
 }

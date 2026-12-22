@@ -4,6 +4,7 @@ import SwiftUI
 /// The sensory feedback kinds from `docs/DESIGN_LANGUAGE.md` §6.
 enum SensoryFeedbackKind: String, CaseIterable, Sendable {
     case selection
+    case tap
     case success
     case warning
 
@@ -11,9 +12,24 @@ enum SensoryFeedbackKind: String, CaseIterable, Sendable {
     var feedback: SensoryFeedback {
         switch self {
         case .selection: .selection
+        case .tap: .impact(weight: .light)
         case .success: .success
         case .warning: .warning
         }
+    }
+}
+
+/// The motion springs resolved for SwiftUI.
+enum DesignMotion {
+    /// The spring animation for a generated motion role.
+    static func spring(_ role: MotionRole) -> Animation {
+        let token = role.token
+        return .spring(response: token.response, dampingFraction: token.dampingRatio)
+    }
+
+    /// The cross-fade used when Reduce Motion is on.
+    static var crossfade: Animation {
+        .easeInOut(duration: Motion.crossfadeDuration)
     }
 }
 

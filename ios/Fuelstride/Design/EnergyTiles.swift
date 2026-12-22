@@ -1,0 +1,224 @@
+import FuelstrideDesign
+import SwiftUI
+
+/// A square-ish tile filled with an energy's container colour: eyebrow, big value, one line and
+/// one action, used in threes on Today.
+struct EnergyTile: View {
+    private let eyebrow: String
+    private let value: String
+    private let unit: String?
+    private let line: String
+    private let actionTitle: String
+    private let energy: Energy?
+    private let action: () -> Void
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var environmentEnergy
+
+    init(
+        _ eyebrow: String,
+        value: String,
+        unit: String? = nil,
+        line: String,
+        actionTitle: String,
+        energy: Energy? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.eyebrow = eyebrow
+        self.value = value
+        self.unit = unit
+        self.line = line
+        self.actionTitle = actionTitle
+        self.energy = energy
+        self.action = action
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            staticContent
+            Spacer(minLength: GeneratedTokens.Spacing.sm)
+            SwiftUI.Button(action: action) {
+                Text(actionTitle, role: .labelLarge, colorRole: nil)
+                    .foregroundStyle(containerColor)
+                    .padding(.horizontal, GeneratedTokens.Spacing.md)
+                    .frame(minHeight: 44)
+                    .background(onContainerColor, in: ShapeScale.full.roundedRectangle)
+            }
+            .buttonStyle(PressedButtonStyle())
+            .accessibilityLabel("\(eyebrow), \(actionTitle)")
+        }
+        .padding(GeneratedTokens.Spacing.lg)
+        .frame(minWidth: 152, maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .background(containerColor, in: ShapeScale.lg.roundedRectangle)
+        .foregroundStyle(onContainerColor)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var staticContent: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+            Text(eyebrow, role: .eyebrow, colorRole: nil)
+                .foregroundStyle(onContainerColor)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value, role: .headlineLarge, colorRole: nil, monospacedDigits: true)
+                    .foregroundStyle(onContainerColor)
+                if let unit {
+                    Text(unit, role: .titleSmall, colorRole: nil)
+                        .foregroundStyle(onContainerColor)
+                }
+            }
+            Text(line, role: .bodySmall, colorRole: nil)
+                .foregroundStyle(onContainerColor)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel([eyebrow, [value, unit].compactMap { $0 }.joined(separator: " "), line]
+            .joined(separator: ", "))
+    }
+
+    private var resolvedEnergy: Energy { energy ?? environmentEnergy }
+    private var containerColor: Color { scheme.containerColor(resolvedEnergy) }
+    private var onContainerColor: Color { scheme.onContainerColor(resolvedEnergy) }
+}
+
+/// One day of the weekly training load skyline.
+struct LoadDay: Identifiable, Equatable, Sendable {
+    let id: String
+    let label: String
+    let load: Double
+    let isToday: Bool
+    let isRest: Bool
+    let isFuture: Bool
+
+    init(
+        id: String,
+        label: String,
+        load: Double,
+        isToday: Bool = false,
+        isRest: Bool = false,
+        isFuture: Bool = false
+    ) {
+        self.id = id
+        self.label = label
+        self.load = load
+        self.isToday = isToday
+        self.isRest = isRest
+        self.isFuture = isFuture
+    }
+}
+
+/// The week as seven rounded bars of training load; today's bar in full Stride, past bars solid,
+/// future bars outlined, a rest day as a Dusk dot. Tapping a bar selects the day.
+struct LoadSkyline: View {
+    private let days: [LoadDay]
+    private let selectedID: String
+    private let onSelect: (String) -> Void
+    private let maxHeight: CGFloat
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isDesignFrozen) private var isFrozen
+    @Environment(\.isOnFieldContent) private var isOnField
+
+    @State private var appeared = false
+
+    init(
+        days: [LoadDay],
+        selectedID: String,
+        maxHeight: CGFloat = 130,
+        onSelect: @escaping (String) -> Void
+    ) {
+        self.days = days
+        self.selectedID = selectedID
+        self.onSelect = onSelect
+        self.maxHeight = maxHeight
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: GeneratedTokens.Spacing.sm) {
+            ForEach(days.indices, id: \.self) { index in
+                bar(for: days[index], index: index)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear { appeared = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Training load")
+        .accessibilityValue(AccessibilitySummary.trend(values: days.map(\.load)))
+    }
+
+    private func bar(for day: LoadDay, index: Int) -> some View {
+        let height = barHeight(for: day)
+        let isSelected = day.id == selectedID
+        return SwiftUI.Button {
+            onSelect(day.id)
+        } label: {
+            VStack(spacing: GeneratedTokens.Spacing.xs) {
+                Text(day.label, role: .labelSmall, colorRole: .onSurfaceVariant)
+                    .foregroundStyle(labelColor)
+                if day.isRest {
+                    Circle()
+                        .fill(scheme.accentColor(.dusk))
+                        .frame(width: 14, height: 14)
+                        .frame(height: maxHeight, alignment: .bottom)
+                        .padding(.bottom, GeneratedTokens.Spacing.sm)
+                } else {
+                    barShape(height: height, day: day)
+                        .frame(width: 22, height: height)
+                        .frame(height: maxHeight, alignment: .bottom)
+                        .scaleEffect(y: appeared || isFrozen || reduceMotion ? 1 : 0.001, anchor: .bottom)
+                        .animation(barAnimation(index: index), value: appeared)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .bottom)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressedButtonStyle())
+        .accessibilityLabel(accessibilityLabel(for: day))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func barShape(height: CGFloat, day: LoadDay) -> some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: 8,
+            bottomLeadingRadius: 2,
+            bottomTrailingRadius: 2,
+            topTrailingRadius: 8,
+            style: .continuous
+        )
+        if day.isFuture {
+            shape.stroke(accentColor, lineWidth: 2.5)
+        } else {
+            shape.fill(accentColor)
+        }
+    }
+
+    private var accentColor: Color {
+        scheme.accentColor(.stride)
+    }
+
+    private var labelColor: Color {
+        isOnField ? Color(argb: GeneratedTokens.Fields.stride.onField) : scheme.color(.onSurfaceVariant)
+    }
+
+    private func barHeight(for day: LoadDay) -> CGFloat {
+        guard !day.isRest else { return 0 }
+        let peak = max(days.map { $0.isRest ? 0 : $0.load }.max() ?? 0, 1)
+        let fraction = min(max(day.load / peak, 0), 1)
+        return max(CGFloat(fraction) * maxHeight, 4)
+    }
+
+    private func barAnimation(index: Int) -> Animation? {
+        if reduceMotion || isFrozen {
+            return nil
+        }
+        return DesignMotion.spring(.spatialDefault).delay(Double(index) * 0.04)
+    }
+
+    private func accessibilityLabel(for day: LoadDay) -> String {
+        if day.isRest {
+            return "\(day.label), rest day"
+        }
+        return "\(day.label), load \(DesignFormat.number(day.load))"
+    }
+}

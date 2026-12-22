@@ -5,7 +5,7 @@ import Testing
 import UIKit
 @testable import Fuelstride
 
-/// Every component sample in the gallery, used for rendered tests.
+/// Every component sample in the gallery, used for rendered images and review.
 enum DesignSample: String, CaseIterable, Sendable {
     case screen
     case glassSurface
@@ -37,9 +37,28 @@ enum DesignSample: String, CaseIterable, Sendable {
     case metricTile
     case ring
     case trendChart
+    case trendChartEmpty
     case zoneBar
+    case zoneBarEmpty
     case macroBar
     case weekStrip
+    case energyField
+    case heroNumber
+    case statement
+    case arcGauge
+    case scallopBadge
+    case rollingNumber
+    case heroCard
+    case energyTile
+    case loadSkyline
+    case plateRing
+    case recipeCover
+    case receiptList
+    case receiptRow
+    case tillTotal
+    case ticket
+    case bubble
+    case tabGlyph
 
     @MainActor @ViewBuilder
     var view: some View {
@@ -74,9 +93,28 @@ enum DesignSample: String, CaseIterable, Sendable {
         case .metricTile: MetricTileSample()
         case .ring: RingSample()
         case .trendChart: TrendChartSample()
+        case .trendChartEmpty: TrendChartEmptySample()
         case .zoneBar: ZoneBarSample()
+        case .zoneBarEmpty: ZoneBarEmptySample()
         case .macroBar: MacroBarSample()
         case .weekStrip: WeekStripSample()
+        case .energyField: EnergyFieldSample()
+        case .heroNumber: HeroNumberSample()
+        case .statement: StatementSample()
+        case .arcGauge: ArcGaugeSample()
+        case .scallopBadge: ScallopBadgeSample()
+        case .rollingNumber: RollingNumberSample()
+        case .heroCard: HeroCardSample()
+        case .energyTile: EnergyTileSample()
+        case .loadSkyline: LoadSkylineSample()
+        case .plateRing: PlateRingSample()
+        case .recipeCover: RecipeCoverSample()
+        case .receiptList: ReceiptListSample()
+        case .receiptRow: ReceiptRowSample()
+        case .tillTotal: TillTotalSample()
+        case .ticket: TicketSample()
+        case .bubble: BubbleSample()
+        case .tabGlyph: TabGlyphSample()
         }
     }
 }
@@ -97,42 +135,67 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
 @MainActor
 @Suite struct DesignRenderTests {
     @Test(arguments: designRenderCases)
-    func rendersEveryComponentInLightDarkAndLargestText(renderCase: DesignRenderCase) {
-        let image = render(renderCase.sample, mode: renderCase.mode)
-        #expect(image.size == CGSize(width: 390, height: 1200))
+    func rendersEveryGallerySample(renderCase: DesignRenderCase) throws {
+        let image = try #require(render(renderCase.sample.view, mode: renderCase.mode))
+        #expect(image.size.width == 390)
+        #expect(image.size.height >= 844)
         #expect(
             hasVisibleContent(image),
             "Expected \(renderCase.description) to render visible content"
         )
+        try write(image, name: renderCase.description)
     }
 
-    private func render(_ sample: DesignSample, mode: PreviewMode) -> UIImage {
-        let content = AnyView(
-            sample.view
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(mode.scheme.color(.surface))
-                .foregroundStyle(mode.scheme.color(.onSurface))
-                .fuelstrideScheme(mode.scheme)
-                .dynamicTypeSize(mode.dynamicTypeSize)
-        )
-        let controller = UIHostingController(rootView: content)
-        let frame = CGRect(x: 0, y: 0, width: 390, height: 1200)
-        let window = UIWindow(frame: frame)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        controller.view.frame = window.bounds
-        controller.view.setNeedsLayout()
-        controller.view.layoutIfNeeded()
-
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let renderer = UIGraphicsImageRenderer(bounds: controller.view.bounds, format: format)
-        let image = renderer.image { _ in
-            _ = controller.view.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true)
+    @Test func rendersEveryRegisteredScreenInEveryMode() throws {
+        for entry in ScreenGallery.entries {
+            for mode in PreviewMode.allCases {
+                let name = "screen-\(entry.name)-\(mode.rawValue)"
+                let image = try #require(render(entry.makeView(), mode: mode, phoneSized: true))
+                #expect(image.size.width == 390)
+                #expect(image.size.height >= 844)
+                #expect(hasVisibleContent(image), "Expected \(name) to render visible content")
+                try write(image, name: name)
+            }
         }
-        window.isHidden = true
-        return image
+    }
+
+    /// Renders a view to a PNG with time frozen at iPhone width, in the chosen mode.
+    @MainActor
+    func render<Content: View>(_ view: Content, mode: PreviewMode, phoneSized: Bool = false) -> UIImage? {
+        let content = view
+            .padding(phoneSized ? 0 : GeneratedTokens.Spacing.screenGutter)
+            .frame(width: 390, alignment: .topLeading)
+            .frame(minHeight: 844, maxHeight: phoneSized ? 844 : nil, alignment: .topLeading)
+            .background(mode.scheme.color(.surface))
+            .foregroundStyle(mode.scheme.color(.onSurface))
+            .fuelstrideScheme(mode.scheme)
+            .dynamicTypeSize(mode.dynamicTypeSize)
+            .designFrozen()
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 2
+        renderer.proposedSize = ProposedViewSize(width: 390, height: phoneSized ? 844 : nil)
+        return renderer.uiImage
+    }
+
+    private func outputDirectory() throws -> URL {
+        let directory: URL
+        if let override = ProcessInfo.processInfo.environment["IOS_SCREENS_DIR"], !override.isEmpty {
+            directory = URL(fileURLWithPath: override, isDirectory: true)
+        } else {
+            let source = URL(fileURLWithPath: #filePath)
+            directory = source
+                .deletingLastPathComponent()
+                .appendingPathComponent("../build/ios-screens")
+                .standardizedFileURL
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    private func write(_ image: UIImage, name: String) throws {
+        let directory = try outputDirectory()
+        let data = try #require(image.pngData())
+        try data.write(to: directory.appendingPathComponent("\(name).png"), options: .atomic)
     }
 
     private func hasVisibleContent(_ image: UIImage) -> Bool {

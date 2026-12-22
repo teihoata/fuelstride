@@ -132,7 +132,8 @@ private struct DesignButtonChrome: View {
                 }
             }
             .contentShape(shape.roundedRectangle)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.38)
+            .opacity(isEnabled ? 1 : 0.38)
+            .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
     }
 
     private var horizontalPadding: CGFloat {

@@ -1,0 +1,334 @@
+import FuelstrideDesign
+import SwiftUI
+
+/// The 12-lobed scallop "cookie" shape from the generated token.
+struct ScallopShape: Shape {
+    var lobes: Int = ScallopGeometry.defaultLobes
+    var depth: Double = ScallopGeometry.defaultDepth
+
+    func path(in rect: CGRect) -> Path {
+        let points = ScallopGeometry.points(lobes: lobes, depth: depth)
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: CGPoint(x: rect.minX + first.unitX * rect.width, y: rect.minY + first.unitY * rect.height))
+        for point in points.dropFirst() {
+            path.addLine(to: CGPoint(x: rect.minX + point.unitX * rect.width, y: rect.minY + point.unitY * rect.height))
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// The spoken headline in the statement style, at most three lines.
+struct Statement: View {
+    private let text: String
+    private let colorRole: ColorRole?
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.isOnFieldContent) private var isOnField
+
+    init(_ text: String, colorRole: ColorRole? = nil) {
+        self.text = text
+        self.colorRole = colorRole
+    }
+
+    var body: some View {
+        Text(text, role: .statement, colorRole: colorRole)
+            .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A number whose digits roll to a new value, from `docs/DESIGN_LANGUAGE.md` §8.
+struct RollingNumber: View {
+    private let value: Double
+    private let format: (Double) -> String
+    private let role: TextRole
+    private let colorRole: ColorRole?
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isDesignFrozen) private var isFrozen
+    @Environment(\.isOnFieldContent) private var isOnField
+
+    @State private var fromText = "0"
+    @State private var progress = 1.0
+
+    init(
+        value: Double,
+        format: @escaping (Double) -> String = { DesignFormat.number($0) },
+        role: TextRole = .hero,
+        colorRole: ColorRole? = nil
+    ) {
+        self.value = value
+        self.format = format
+        self.role = role
+        self.colorRole = colorRole
+    }
+
+    var body: some View {
+        let settled = format(value)
+        Group {
+            if isFrozen || reduceMotion {
+                settledView(settled)
+            } else {
+                rollingView(settled)
+            }
+        }
+        .animation(reduceMotion && !isFrozen ? DesignMotion.crossfade : nil, value: settled)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(settled)
+    }
+
+    private func rollingView(_ settled: String) -> some View {
+        RollingDigits(
+            from: fromText,
+            to: settled,
+            progress: progress,
+            role: role,
+            color: scheme.inkColor(colorRole, onField: isOnField && colorRole == nil)
+        )
+        .onAppear {
+            fromText = format(0)
+            progress = 0
+            withAnimation(DesignMotion.spring(.spatialDefault)) {
+                progress = 1
+            }
+        }
+        .onChange(of: settled) { oldValue, _ in
+            fromText = oldValue
+            progress = 0
+            withAnimation(DesignMotion.spring(.spatialDefault)) {
+                progress = 1
+            }
+        }
+    }
+
+    private func settledView(_ settled: String) -> some View {
+        StyledNumberText(
+            text: settled,
+            role: role,
+            color: scheme.inkColor(colorRole, onField: isOnField && colorRole == nil)
+        )
+    }
+}
+
+/// One animated column set of rolling digits.
+private struct RollingDigits: View, Animatable {
+    let from: String
+    let to: String
+    var progress: Double
+    let role: TextRole
+    let color: Color
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let plan = RollingNumbers.plan(from: from, to: to)
+        let lineHeight = role.style(at: dynamicTypeSize.typeSizeStep).lineHeight
+        HStack(spacing: 0) {
+            ForEach(plan.columns.indices, id: \.self) { index in
+                columnView(plan.columns[index], lineHeight: lineHeight)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func columnView(_ column: RollingNumberPlan.Column, lineHeight: CGFloat) -> some View {
+        if column.changes {
+            ZStack {
+                if let old = column.from {
+                    StyledNumberText(text: String(old), role: role, color: color)
+                        .offset(y: -CGFloat(progress) * lineHeight)
+                }
+                StyledNumberText(text: String(column.to), role: role, color: color)
+                    .offset(y: (1 - CGFloat(progress)) * lineHeight)
+            }
+            .frame(height: lineHeight * 1.15)
+            .clipped()
+        } else {
+            StyledNumberText(text: String(column.to), role: role, color: color)
+                .opacity(column.to == " " ? 0 : 1)
+        }
+    }
+}
+
+/// A number in a design-system style with tabular figures.
+struct StyledNumberText: View {
+    let text: String
+    let role: TextRole
+    let color: Color
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let style = role.style(at: dynamicTypeSize.typeSizeStep)
+        SwiftUI.Text(verbatim: text)
+            .font(DesignFont.font(for: role, step: dynamicTypeSize.typeSizeStep, monospacedDigits: true))
+            .tracking(style.letterSpacing)
+            .foregroundStyle(color)
+    }
+}
+
+/// A number in `hero` or `heroSmall` with its unit and an eyebrow, rolling up on arrive.
+struct HeroNumber: View {
+    private let eyebrow: String?
+    private let value: Double
+    private let format: (Double) -> String
+    private let unit: String?
+    private let role: TextRole
+    private let colorRole: ColorRole?
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.isOnFieldContent) private var isOnField
+
+    init(
+        eyebrow: String? = nil,
+        value: Double,
+        format: @escaping (Double) -> String = { DesignFormat.number($0) },
+        unit: String? = nil,
+        role: TextRole = .hero,
+        colorRole: ColorRole? = nil
+    ) {
+        self.eyebrow = eyebrow
+        self.value = value
+        self.format = format
+        self.unit = unit
+        self.role = role
+        self.colorRole = colorRole
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let eyebrow {
+                Text(eyebrow, role: .eyebrow, colorRole: onFieldRole)
+                    .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
+            }
+            HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
+                RollingNumber(value: value, format: format, role: role, colorRole: colorRole)
+                if let unit {
+                    Text(unit, role: .titleMedium, colorRole: onFieldRole)
+                        .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var onFieldRole: ColorRole? {
+        isOnField && colorRole == nil ? nil : colorRole
+    }
+
+    private var accessibilityText: String {
+        var parts: [String] = []
+        if let eyebrow {
+            parts.append(eyebrow)
+        }
+        parts.append(format(value))
+        if let unit {
+            parts.append(unit)
+        }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// A 270-degree arc gauge that sweeps to a value, with a hero number in the middle.
+struct ArcGauge: View {
+    private let progress: Double
+    private let value: Double
+    private let label: String
+    private let format: (Double) -> String
+    private let unit: String?
+    private let colorRole: ColorRole?
+    private let onField: Bool
+    private let size: CGFloat
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isDesignFrozen) private var isFrozen
+
+    @State private var revealed = false
+
+    init(
+        progress: Double,
+        value: Double,
+        label: String,
+        format: @escaping (Double) -> String = { DesignFormat.number($0) },
+        unit: String? = nil,
+        colorRole: ColorRole? = nil,
+        onField: Bool = false,
+        size: CGFloat = 240
+    ) {
+        self.progress = progress
+        self.value = value
+        self.label = label
+        self.format = format
+        self.unit = unit
+        self.colorRole = colorRole
+        self.onField = onField
+        self.size = size
+    }
+
+    var body: some View {
+        let clamped = min(max(progress, 0), 1)
+        let shown = revealed || isFrozen || reduceMotion ? clamped : 0
+        ZStack {
+            Circle()
+                .trim(from: 0, to: 0.75)
+                .stroke(trackColor, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                .rotationEffect(.degrees(135))
+            Circle()
+                .trim(from: 0, to: 0.75 * CGFloat(shown))
+                .stroke(accentColor, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                .rotationEffect(.degrees(135))
+            HeroNumber(
+                eyebrow: label,
+                value: value,
+                format: format,
+                unit: unit,
+                role: .hero,
+                colorRole: colorRole
+            )
+            .environment(\.isOnFieldContent, onField)
+            .padding(.horizontal, 24)
+        }
+        .frame(width: size, height: size)
+        .onAppear {
+            withAnimation(DesignMotion.spring(.spatialDefault)) {
+                revealed = true
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) gauge")
+        .accessibilityValue(
+            "\(format(value))\(unit.map { " \($0)" } ?? ""), \(AccessibilitySummary.percent(clamped))"
+        )
+    }
+
+    private var accentColor: Color {
+        if let colorRole {
+            return scheme.color(colorRole)
+        }
+        if onField {
+            return Color(argb: GeneratedTokens.Fields.stride.onField)
+        }
+        return scheme.accentColor(.stride)
+    }
+
+    private var trackColor: Color {
+        if onField {
+            return Color(argb: GeneratedTokens.Fields.stride.onField).opacity(0.28)
+        }
+        return scheme.color(.surfaceContainerHighest)
+    }
+}

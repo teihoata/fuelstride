@@ -27,23 +27,28 @@ struct WeekDay: Identifiable, Equatable, Sendable {
     let dayNumber: Int
     let isToday: Bool
     let marker: WeekDayMarker
+    /// The energy of the thing planned on this day, for its marker dot.
+    let plannedEnergy: Energy?
 
     init(
         id: String,
         weekday: String,
         dayNumber: Int,
         isToday: Bool = false,
-        marker: WeekDayMarker = .none
+        marker: WeekDayMarker = .none,
+        plannedEnergy: Energy? = nil
     ) {
         self.id = id
         self.weekday = weekday
         self.dayNumber = dayNumber
         self.isToday = isToday
         self.marker = marker
+        self.plannedEnergy = plannedEnergy
     }
 }
 
-/// A scrollable seven-day strip with a selected day and a non-colour status marker per day.
+/// A scrollable seven-day strip. The selected day sits on a scallop in the screen's energy colour;
+/// days with something planned carry a dot in that thing's energy.
 struct WeekStrip: View {
     private let days: [WeekDay]
     private let selectedID: String
@@ -51,6 +56,7 @@ struct WeekStrip: View {
 
     @Environment(\.scheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.energy) private var energy
 
     init(days: [WeekDay], selectedID: String, onSelect: @escaping (String) -> Void) {
         self.days = days
@@ -76,7 +82,7 @@ struct WeekStrip: View {
 
     private func dayCell(_ day: WeekDay) -> some View {
         let isSelected = day.id == selectedID
-        let numberSize = 36 * scale
+        let numberSize = 44 * scale
         let select = { onSelect(day.id) }
         return SwiftUI.Button(action: select) {
             VStack(spacing: GeneratedTokens.Spacing.xs) {
@@ -84,17 +90,21 @@ struct WeekStrip: View {
                 Text(
                     "\(day.dayNumber)",
                     role: .titleMedium,
-                    colorRole: isSelected ? .onPrimary : .onSurface,
+                    colorRole: isSelected ? energy.role.onAccent : .onSurface,
                     monospacedDigits: true
                 )
                 .frame(width: numberSize, height: numberSize)
-                .background(isSelected ? scheme.color(.primary) : Color.clear, in: Circle())
-                .overlay {
-                    if day.isToday && !isSelected {
-                        Circle().stroke(scheme.color(.primary), lineWidth: 1.5)
+                .background {
+                    if isSelected {
+                        ScallopShape().fill(scheme.accentColor(energy))
                     }
                 }
-                marker(day.marker)
+                .overlay {
+                    if day.isToday && !isSelected {
+                        ScallopShape().stroke(scheme.accentColor(energy), lineWidth: 1.5)
+                    }
+                }
+                marker(day.marker, day: day)
                     .frame(height: 16)
             }
             .padding(.vertical, GeneratedTokens.Spacing.xs)
@@ -105,21 +115,29 @@ struct WeekStrip: View {
         .buttonStyle(PressedButtonStyle())
         .accessibilityLabel(accessibilityLabel(for: day))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .fuelstrideSensoryFeedback(.selection, trigger: isSelected)
     }
 
     @ViewBuilder
-    private func marker(_ marker: WeekDayMarker) -> some View {
+    private func marker(_ marker: WeekDayMarker, day: WeekDay) -> some View {
+        let markerEnergy = day.plannedEnergy ?? energy
         switch marker {
         case .none:
             Color.clear.frame(width: 8, height: 8)
         case .planned:
-            Circle().fill(scheme.color(.primary)).frame(width: 6, height: 6)
+            Circle().fill(scheme.accentColor(markerEnergy)).frame(width: 8, height: 8)
         case .done:
-            Icon(.check, size: 10, colorRole: .primary)
+            Image(systemName: FuelstrideSymbol.check.systemName)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(scheme.accentColor(markerEnergy))
         case .skipped:
-            Icon(.close, size: 10, colorRole: .error)
+            Image(systemName: FuelstrideSymbol.close.systemName)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(scheme.color(.error))
         case .rest:
-            Icon(.sleep, size: 10, colorRole: .onSurfaceVariant)
+            Image(systemName: FuelstrideSymbol.sleep.systemName)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(scheme.accentColor(.dusk))
         }
     }
 

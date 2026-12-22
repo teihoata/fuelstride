@@ -60,7 +60,8 @@ private struct IconButtonChrome: View {
             .frame(width: 44, height: 44)
             .background(background, in: Circle())
             .contentShape(Circle())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.38)
+            .opacity(isEnabled ? 1 : 0.38)
+            .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
     }
 
     private var foreground: Color {
@@ -201,7 +202,8 @@ struct Chip: View {
     }
 }
 
-/// A plain press style used by controls that draw their own background.
+/// A plain press style used by controls that draw their own background. It squashes to 96% with
+/// the bouncy spring and springs back, or does nothing with Reduce Motion on.
 struct PressedButtonStyle: SwiftUI.ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         PressedButtonContent(configuration: configuration)
@@ -215,6 +217,21 @@ private struct PressedButtonContent: View {
 
     var body: some View {
         configuration.label
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.38)
+            .opacity(isEnabled ? 1 : 0.38)
+            .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
+    }
+}
+
+/// Squashes a pressable view to 96% with the bouncy spring; Reduce Motion keeps it still.
+struct PressSquashModifier: ViewModifier {
+    let isPressed: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let pressed = isPressed && !reduceMotion
+        content
+            .scaleEffect(pressed ? 0.96 : 1)
+            .animation(reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialBouncy), value: isPressed)
     }
 }

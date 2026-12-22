@@ -71,6 +71,7 @@ struct Switch: View {
         .tint(scheme.color(.primary))
         .frame(minHeight: 44)
         .modifier(OptionalAccessibilityLabel(label: accessibilityText))
+        .fuelstrideSensoryFeedback(.selection, trigger: isOn)
     }
 }
 
@@ -143,6 +144,7 @@ struct SegmentedControl<Option: Hashable>: View {
         .tint(scheme.color(.primary))
         .frame(minHeight: 44)
         .modifier(OptionalAccessibilityLabel(label: accessibilityText))
+        .fuelstrideSensoryFeedback(.selection, trigger: selection)
     }
 }
 
@@ -180,6 +182,7 @@ struct Picker<Option: Hashable>: View {
             .labelsHidden()
             .frame(minHeight: 44)
             .accessibilityLabel(label)
+            .fuelstrideSensoryFeedback(.selection, trigger: selection)
         }
     }
 }
