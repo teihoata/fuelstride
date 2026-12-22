@@ -73,7 +73,7 @@ Found during the build:
 - [x] F02 Fix flaky app shell screenshot (the shell test rendered a live load)
 - [x] F03 Android glass app shell (the shell still used the stock navigation bar; A10 waits for it)
 - [x] F04 Fix iOS double token refresh (concurrent requests could refresh the session twice; I10 waits for it)
-- [ ] F05 Accept all coach proposals (the journey test found that a coach meal swap or grocery change could be offered but not accepted)
+- [x] F05 Accept all coach proposals (the journey test found that a coach meal swap or grocery change could be offered but not accepted)
 
 Design pass, version 2 of the design language ("Two energies", `docs/DESIGN_LANGUAGE.md`, D-24).
 Android release readiness and Release 0.1.0 wait for all of it:
