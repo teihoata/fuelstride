@@ -185,7 +185,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
         let content = view
             .padding(phoneSized || edgeToEdge ? 0 : GeneratedTokens.Spacing.screenGutter)
             .frame(width: 390, alignment: .topLeading)
-            .frame(minHeight: 844, maxHeight: fixedHeight, alignment: .topLeading)
+            .frame(minHeight: 844, maxHeight: phoneSized ? 844 : nil, alignment: .topLeading)
             .background(mode.scheme.color(.surface))
             .foregroundStyle(mode.scheme.color(.onSurface))
             .fuelstrideScheme(mode.scheme)
