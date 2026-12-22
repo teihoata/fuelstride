@@ -1,13 +1,21 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package nz.fuelstride.design
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,13 +28,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal data class ComponentCase(
     val name: String,
     val glass: Boolean = false,
+    val height: Dp? = null,
+    val bleed: Boolean = false,
     val semantics: SemanticsMatcher,
     val content: @Composable () -> Unit
 )
@@ -369,17 +381,6 @@ internal val componentCases: List<ComponentCase> = listOf(
         }
     ),
     ComponentCase(
-        name = "error-state",
-        semantics = hasText("Could not load your plan"),
-        content = {
-            ErrorState(
-                title = "Could not load your plan",
-                message = "Check your connection and try again.",
-                onRetry = {}
-            )
-        }
-    ),
-    ComponentCase(
         name = "metric-tile",
         semantics = hasText("Readiness"),
         content = {
@@ -450,8 +451,548 @@ internal val componentCases: List<ComponentCase> = listOf(
                 onSelect = {}
             )
         }
+    ),
+    ComponentCase(
+        name = "energy-field-stride",
+        bleed = true,
+        height = 220.dp,
+        semantics = hasText("Easy day. Keep it easy."),
+        content = {
+            EnergyField(energy = Energy.Stride, modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .fieldScrim()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(text = "Readiness", role = TextRole.Eyebrow, colorRole = Role.OnField)
+                    Statement(
+                        text = "Easy day. Keep it easy.",
+                        modifier = Modifier.padding(top = 8.dp),
+                        colorRole = Role.OnField
+                    )
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "energy-field-fuel",
+        bleed = true,
+        height = 220.dp,
+        semantics = hasText("Hard day. Eat for it."),
+        content = {
+            EnergyField(energy = Energy.Fuel, modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .fieldScrim()
+                        .padding(20.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Statement(text = "Hard day. Eat for it.", colorRole = Role.OnField)
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "energy-field-dusk",
+        bleed = true,
+        height = 220.dp,
+        semantics = hasText("Rest. You earned it."),
+        content = {
+            EnergyField(energy = Energy.Dusk, modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .fieldScrim()
+                        .padding(20.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Statement(text = "Rest. You earned it.", colorRole = Role.OnField)
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "energy-field-dawn",
+        bleed = true,
+        height = 220.dp,
+        semantics = hasText("Fuelstride"),
+        content = {
+            EnergyField(field = FieldName.Dawn, modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Fuelstride", role = TextRole.Statement, colorRole = Role.OnField)
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "hero-number",
+        semantics = hasContentDescription("86"),
+        content = {
+            HeroNumber(
+                value = 86,
+                eyebrow = "Readiness",
+                unit = "/ 100",
+                startFromZero = true
+            )
+        }
+    ),
+    ComponentCase(
+        name = "hero-number-small",
+        semantics = hasContentDescription("12,480"),
+        content = {
+            HeroNumber(
+                value = 12480,
+                eyebrow = "Target",
+                unit = "kJ",
+                style = HeroNumberStyle.HeroSmall,
+                formatter = { "%,d".format(it) }
+            )
+        }
+    ),
+    ComponentCase(
+        name = "statement",
+        semantics = hasText("Hard day. Eat for it."),
+        content = { Statement(text = "Hard day. Eat for it.") }
+    ),
+    ComponentCase(
+        name = "arc-gauge",
+        bleed = true,
+        height = 280.dp,
+        semantics = hasContentDescription("Readiness, 86 out of 100."),
+        content = {
+            EnergyField(energy = Energy.Stride, modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ArcGauge(value = 86, label = "Readiness", startFromZero = true)
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "scallop-badge-empty",
+        semantics = hasContentDescription("Day 12"),
+        content = { ScallopBadge(contentDescription = "Day 12", value = "12") }
+    ),
+    ComponentCase(
+        name = "scallop-badge-filled",
+        semantics = hasContentDescription("Readiness 86"),
+        content = { ScallopBadge(contentDescription = "Readiness 86", value = "86", filled = true) }
+    ),
+    ComponentCase(
+        name = "scallop-badge-glyph",
+        semantics = hasContentDescription("Done"),
+        content = {
+            ScallopBadge(
+                contentDescription = "Done",
+                symbol = FuelstrideSymbols.CheckCircle,
+                filled = true,
+                energy = Energy.Fuel
+            )
+        }
+    ),
+    ComponentCase(
+        name = "energy-tile-stride",
+        semantics = hasContentDescription("Done"),
+        content = {
+            EnergyTile(
+                eyebrow = "Train",
+                value = "40",
+                unit = "min",
+                line = "Easy run · Zone 2",
+                actionLabel = "Done",
+                onAction = {},
+                energy = Energy.Stride,
+                modifier = Modifier.width(156.dp)
+            )
+        }
+    ),
+    ComponentCase(
+        name = "energy-tile-fuel",
+        semantics = hasContentDescription("Open"),
+        content = {
+            EnergyTile(
+                eyebrow = "Fuel",
+                value = "11,200",
+                unit = "kJ",
+                line = "Next: lunch at 12:30",
+                actionLabel = "Open",
+                onAction = {},
+                energy = Energy.Fuel,
+                modifier = Modifier.width(156.dp)
+            )
+        }
+    ),
+    ComponentCase(
+        name = "energy-tile-dusk",
+        semantics = hasContentDescription("Open"),
+        content = {
+            EnergyTile(
+                eyebrow = "Rest",
+                value = "8",
+                unit = "h",
+                line = "Sleep goal tonight",
+                actionLabel = "Open",
+                onAction = {},
+                energy = Energy.Dusk,
+                modifier = Modifier.width(156.dp)
+            )
+        }
+    ),
+    ComponentCase(
+        name = "load-skyline",
+        bleed = true,
+        height = 200.dp,
+        semantics = hasContentDescription(
+            "Training load for the week. M 55, T 92, W rest day, T 40, F 70, S 100, S 30."
+        ),
+        content = {
+            EnergyField(energy = Energy.Stride, modifier = Modifier.fillMaxSize()) {
+                LoadSkyline(
+                    loads = listOf(55f, 92f, 0f, 40f, 70f, 100f, 30f),
+                    todayIndex = 1,
+                    selectedIndex = 1,
+                    onSelect = {},
+                    onField = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "plate-ring",
+        semantics = hasContentDescription(
+            "Macros. Protein 165 grams, carbohydrate 420 grams, fat 95 grams. Energy 12,480 kilojoules."
+        ),
+        content = {
+            PlateRing(
+                kilojoules = 12480,
+                proteinG = 165f,
+                carbsG = 420f,
+                fatG = 95f,
+                size = 220.dp,
+                startFromZero = true
+            )
+        }
+    ),
+    ComponentCase(
+        name = "recipe-cover-arcs",
+        semantics = hasTestTag("shot"),
+        content = {
+            RecipeCover(
+                recipeId = "chicken-kumara-bowl",
+                aisles = listOf(Aisle.MeatSeafood, Aisle.Produce, Aisle.Pantry),
+                modifier = Modifier.size(160.dp)
+            )
+        }
+    ),
+    ComponentCase(
+        name = "recipe-cover-circles",
+        semantics = hasTestTag("shot"),
+        content = {
+            RecipeCover(
+                recipeId = "porridge-with-berries",
+                aisles = listOf(Aisle.Pantry, Aisle.DairyEggs, Aisle.Produce),
+                modifier = Modifier.size(160.dp)
+            )
+        }
+    ),
+    ComponentCase(
+        name = "recipe-cover-bands",
+        semantics = hasTestTag("shot"),
+        content = {
+            RecipeCover(
+                recipeId = "lentil-soup",
+                aisles = listOf(Aisle.Pantry, Aisle.Produce, Aisle.DairyEggs),
+                modifier = Modifier.size(160.dp)
+            )
+        }
+    ),
+    ComponentCase(
+        name = "receipt-row-unticked",
+        semantics = hasContentDescription("Not ticked: Kūmara, 1.2 kg, 5.40"),
+        content = {
+            ReceiptList {
+                ReceiptRow(name = "Kūmara", quantity = "1.2 kg", price = "5.40")
+            }
+        }
+    ),
+    ComponentCase(
+        name = "receipt-row-ticked",
+        semantics = hasContentDescription("Ticked: Chicken thighs, 900 g, 14.50"),
+        content = {
+            ReceiptList {
+                ReceiptRow(
+                    name = "Chicken thighs",
+                    quantity = "900 g",
+                    price = "14.50",
+                    checked = true,
+                    isLastItem = true
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "receipt-list",
+        semantics = hasText("PRODUCE"),
+        content = {
+            ReceiptList(
+                header = {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "Fuelstride", role = TextRole.Eyebrow)
+                        Text(text = "Week of 21/12/2026", role = TextRole.Eyebrow)
+                    }
+                }
+            ) {
+                ReceiptAisleHeader(aisle = Aisle.Produce)
+                ReceiptRow(name = "Kūmara", quantity = "1.2 kg", price = "5.40")
+                ReceiptRow(name = "Spinach", quantity = "1 bag", price = "3.90")
+                ReceiptAisleHeader(aisle = Aisle.Pantry)
+                ReceiptRow(name = "Rolled oats", quantity = "1.5 kg", price = "6.20")
+            }
+        }
+    ),
+    ComponentCase(
+        name = "till-total",
+        semantics = hasContentDescription("86.40"),
+        content = {
+            TillTotal(
+                amountCents = 8640,
+                estimateLabel = "Estimated total · 14 items left",
+                startFromZero = true
+            )
+        }
+    ),
+    ComponentCase(
+        name = "ticket",
+        semantics = hasText("Move the long run to Saturday"),
+        content = {
+            Ticket(
+                title = "Move the long run to Saturday",
+                eyebrow = "Proposal · training plan",
+                energy = Energy.Dusk,
+                acceptLabel = "Accept",
+                onAccept = {},
+                declineLabel = "Not now",
+                onDecline = {}
+            ) {
+                Text(
+                    text = "2 changes this week",
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "bubble-coach",
+        semantics = hasText("HRV is up 6 ms and you slept 7 h 42."),
+        content = {
+            Bubble(
+                text = "HRV is up 6 ms and you slept 7 h 42.",
+                author = BubbleAuthor.Coach
+            )
+        }
+    ),
+    ComponentCase(
+        name = "bubble-user",
+        semantics = hasText("Can I move the long run to Saturday?"),
+        content = {
+            Bubble(
+                text = "Can I move the long run to Saturday?",
+                author = BubbleAuthor.User
+            )
+        }
+    ),
+    ComponentCase(
+        name = "bubble-streaming",
+        semantics = hasText("Yes. Saturday keeps two easy days before it."),
+        content = {
+            Bubble(
+                text = "Yes. Saturday keeps two easy days before it.",
+                author = BubbleAuthor.Coach,
+                streaming = true
+            )
+        }
+    ),
+    ComponentCase(
+        name = "rolling-number",
+        semantics = hasContentDescription("2,480"),
+        content = {
+            RollingNumber(
+                value = 2480L,
+                role = TextRole.HeadlineMedium,
+                startFromZero = true,
+                formatter = { "%,d".format(it) }
+            )
+        }
+    ),
+    ComponentCase(
+        name = "floating-tab-bar",
+        glass = true,
+        height = 120.dp,
+        semantics = hasText("Today"),
+        content = {
+            FloatingTabBar(
+                inset = false,
+                items = sampleTabs(0) {}
+            )
+        }
+    ),
+    ComponentCase(
+        name = "floating-tab-bar-fuel",
+        glass = true,
+        height = 120.dp,
+        semantics = hasText("Fuel"),
+        content = {
+            FloatingTabBar(
+                inset = false,
+                items = sampleTabs(2) {}
+            )
+        }
+    ),
+    ComponentCase(
+        name = "floating-tab-bar-rail",
+        glass = true,
+        height = 340.dp,
+        semantics = hasText("Today"),
+        content = {
+            FloatingTabBar(
+                inset = false,
+                rail = true,
+                items = sampleTabs(0) {}
+            )
+        }
+    ),
+    ComponentCase(
+        name = "empty-state-scallop",
+        bleed = true,
+        height = 560.dp,
+        semantics = hasText("No meals planned yet"),
+        content = {
+            CompositionLocalProvider(LocalEnergy provides Energy.Fuel) {
+                EmptyState(
+                    title = "No meals planned yet",
+                    message = "Generate a week and we'll fill your days.",
+                    actionLabel = "Plan a week",
+                    onAction = {},
+                    shape = StateShape.Scallop
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "empty-state-arc",
+        bleed = true,
+        height = 560.dp,
+        semantics = hasText("No workouts yet"),
+        content = {
+            CompositionLocalProvider(LocalEnergy provides Energy.Stride) {
+                EmptyState(
+                    title = "No workouts yet",
+                    message = "Connect a source or import a file to see your training.",
+                    actionLabel = "Connect a source",
+                    onAction = {},
+                    shape = StateShape.Arc
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "empty-state-chevron",
+        bleed = true,
+        height = 560.dp,
+        semantics = hasText("Nothing here yet"),
+        content = {
+            CompositionLocalProvider(LocalEnergy provides Energy.Dusk) {
+                EmptyState(
+                    title = "Nothing here yet",
+                    message = "Try again in a moment.",
+                    actionLabel = "Refresh",
+                    onAction = {},
+                    shape = StateShape.Chevron
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "error-state",
+        bleed = true,
+        height = 560.dp,
+        semantics = hasText("Could not load your plan"),
+        content = {
+            CompositionLocalProvider(LocalEnergy provides Energy.Dusk) {
+                ErrorState(
+                    title = "Could not load your plan",
+                    message = "Check your connection and try again.",
+                    onRetry = {},
+                    shape = StateShape.Arc
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "hero-card",
+        semantics = hasText("Tempo intervals"),
+        content = {
+            HeroCard {
+                Text(text = "Tuesday · Threshold", role = TextRole.Eyebrow, colorRole = Role.Tertiary)
+                Text(
+                    text = "Tempo intervals",
+                    modifier = Modifier.padding(top = 4.dp),
+                    role = TextRole.TitleLarge
+                )
+                HeroNumber(value = 52, unit = "min", style = HeroNumberStyle.HeroSmall)
+                Text(
+                    text = "4 × 8 min at threshold, 2 min easy between.",
+                    modifier = Modifier.padding(top = 8.dp),
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "week-strip-energies",
+        semantics = hasContentDescription("Sat 20, workout planned"),
+        content = {
+            WeekStrip(
+                days = listOf(
+                    WeekDay("Mon", "15", hasWorkout = true, isComplete = true),
+                    WeekDay("Tue", "16"),
+                    WeekDay("Wed", "17"),
+                    WeekDay("Thu", "18", hasWorkout = true, energy = Energy.Dusk),
+                    WeekDay("Fri", "19"),
+                    WeekDay("Sat", "20", hasWorkout = true, energy = Energy.Fuel),
+                    WeekDay("Sun", "21")
+                ),
+                selectedIndex = 1,
+                onSelect = {},
+                energy = Energy.Fuel
+            )
+        }
     )
 )
+
+private fun sampleTabs(selected: Int, onSelect: (Int) -> Unit): List<FloatingTabItem> {
+    val tabs = listOf(
+        Triple("Today", Energy.Stride, TabGlyph.Today),
+        Triple("Train", Energy.Stride, TabGlyph.Train),
+        Triple("Fuel", Energy.Fuel, TabGlyph.Fuel),
+        Triple("Shop", Energy.Fuel, TabGlyph.Shop),
+        Triple("Coach", Energy.Dusk, TabGlyph.Coach)
+    )
+    return tabs.mapIndexed { index, (label, energy, glyph) ->
+        FloatingTabItem(label, energy, glyph, selected = index == selected) { onSelect(index) }
+    }
+}
 
 @Suppress("LongMethod")
 @Composable
@@ -462,7 +1003,7 @@ internal fun ComponentCaseFrame(case: ComponentCase, dark: Boolean, fontScale: F
             dynamicColor = false
         ),
         reduceMotion = true,
-        reduceTransparency = false
+        reduceTransparency = true
     ) {
         val density = LocalDensity.current
         CompositionLocalProvider(
@@ -473,7 +1014,7 @@ internal fun ComponentCaseFrame(case: ComponentCase, dark: Boolean, fontScale: F
                     modifier = Modifier
                         .testTag("shot")
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .height(case.height ?: 200.dp)
                 ) {
                     Screen(
                         chrome = {
@@ -514,6 +1055,16 @@ internal fun ComponentCaseFrame(case: ComponentCase, dark: Boolean, fontScale: F
                             )
                         }
                     }
+                }
+            } else if (case.bleed) {
+                Box(
+                    modifier = Modifier
+                        .testTag("shot")
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .then(if (case.height != null) Modifier.height(case.height) else Modifier)
+                ) {
+                    case.content()
                 }
             } else {
                 Box(

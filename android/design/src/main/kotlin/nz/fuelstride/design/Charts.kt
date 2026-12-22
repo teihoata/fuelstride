@@ -1,0 +1,423 @@
+@file:Suppress("MagicNumber", "TooManyFunctions")
+
+package nz.fuelstride.design
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * The week as seven rounded bars of training load (docs/DESIGN_LANGUAGE.md §8): today's bar in
+ * full Stride, past bars solid, future bars outlined, and a rest day as a Dusk dot. Tapping a bar
+ * selects the day.
+ */
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
+@Composable
+public fun LoadSkyline(
+    loads: List<Float>,
+    modifier: Modifier = Modifier.fillMaxWidth().height(160.dp),
+    todayIndex: Int = 2,
+    selectedIndex: Int = todayIndex,
+    onSelect: (Int) -> Unit = {},
+    labels: List<String> = listOf("M", "T", "W", "T", "F", "S", "S"),
+    energy: Energy = Energy.Stride,
+    onField: Boolean = false,
+    onFieldRole: Role = Role.OnField
+) {
+    val dark = LocalDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+    val haptics = rememberFuelstrideHaptics()
+    val accent = if (onField) colorScheme.colorFor(onFieldRole) else colorScheme.energyAccent(energy)
+    val past = if (onField) accent.copy(alpha = 0.5f) else accent
+    val rest = if (onField) {
+        GeneratedTokens.Fields.dusk.stops(dark)[3]
+    } else {
+        colorScheme.energyAccent(Energy.Dusk)
+    }
+    val topShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+    val dayLoads = List(7) { index -> loads.getOrElse(index) { 0f }.let { if (it.isFinite() && it > 0f) it else 0f } }
+    val peak = max(dayLoads.maxOrNull() ?: 0f, 1f)
+    val summary = buildString {
+        append("Training load for the week. ")
+        dayLoads.forEachIndexed { index, load ->
+            if (index > 0) append(", ")
+            append(labels.getOrElse(index) { "Day ${index + 1}" })
+            if (load <= 0f) append(" rest day") else append(" ${load.roundToInt()}")
+        }
+        append(".")
+    }
+    val reduceMotion = LocalReduceMotion.current
+    BoxWithConstraints(
+        modifier = modifier
+            .selectableGroup()
+            .semantics { contentDescription = summary }
+    ) {
+        val labelHeight = 20.dp
+        val barArea = (maxHeight - labelHeight - 8.dp).coerceAtLeast(24.dp)
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            dayLoads.forEachIndexed { index, load ->
+                val selected = index == selectedIndex
+                val isToday = index == todayIndex
+                val isPast = index < todayIndex
+                val description = buildList {
+                    add(labels.getOrElse(index) { "Day ${index + 1}" })
+                    if (load <= 0f) add("rest day") else add("load ${load.roundToInt()}")
+                    if (isToday) add("today")
+                }.joinToString(", ")
+                val grow = rememberArriveProgress(reduceMotion = reduceMotion, index = index)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .pressSquash()
+                        .selectable(
+                            selected = selected,
+                            role = SemanticsRole.Tab,
+                            onClick = {
+                                haptics.selection()
+                                onSelect(index)
+                            }
+                        )
+                        .semantics { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        if (load <= 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 6.dp)
+                                    .size(14.dp)
+                                    .background(rest, CircleShape)
+                            )
+                        } else {
+                            val barHeight = (barArea * (load / peak) * grow).coerceAtLeast(8.dp)
+                            when {
+                                isToday -> Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(barHeight)
+                                        .clip(topShape)
+                                        .background(accent)
+                                )
+
+                                isPast -> Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(barHeight)
+                                        .clip(topShape)
+                                        .background(past)
+                                )
+
+                                else -> Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(barHeight)
+                                        .clip(topShape)
+                                        .border(2.dp, accent, topShape)
+                                )
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.height(1.5.dp).fillMaxWidth(0.5f)) {
+                        if (selected) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(accent, FuelstrideTokens.fullShape)
+                            )
+                        }
+                    }
+                    Text(
+                        text = labels.getOrElse(index) { "${index + 1}" },
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .clearAndSetSemantics {},
+                        role = TextRole.LabelSmall,
+                        colorRole = if (onField) onFieldRole else Role.OnSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One aisle of the supermarket, with its fixed data colour from docs/DESIGN_LANGUAGE.md §1.4. */
+public enum class Aisle(public val token: GeneratedTokens.DataColor, public val label: String) {
+    Produce(GeneratedTokens.Aisles.produce, "Produce"),
+    Bakery(GeneratedTokens.Aisles.bakery, "Bakery"),
+    MeatSeafood(GeneratedTokens.Aisles.meat_seafood, "Meat and seafood"),
+    DairyEggs(GeneratedTokens.Aisles.dairy_eggs, "Dairy and eggs"),
+    Chilled(GeneratedTokens.Aisles.chilled, "Chilled"),
+    Frozen(GeneratedTokens.Aisles.frozen, "Frozen"),
+    Pantry(GeneratedTokens.Aisles.pantry, "Pantry"),
+    Drinks(GeneratedTokens.Aisles.drinks, "Drinks"),
+    Health(GeneratedTokens.Aisles.health, "Health"),
+    Household(GeneratedTokens.Aisles.household, "Household"),
+    Other(GeneratedTokens.Aisles.other, "Other")
+}
+
+/**
+ * Macro split as a thick three-part ring ("the plate") with kilojoules as a [HeroNumber] in the
+ * middle (docs/DESIGN_LANGUAGE.md §8).
+ */
+@Suppress("LongParameterList", "LongMethod")
+@Composable
+public fun PlateRing(
+    kilojoules: Long,
+    proteinG: Float,
+    carbsG: Float,
+    fatG: Float,
+    modifier: Modifier = Modifier,
+    size: Dp = 260.dp,
+    startFromZero: Boolean = false,
+    label: String = "Macros"
+) {
+    val dark = LocalDarkTheme.current
+    val colorScheme = MaterialTheme.colorScheme
+    val protein = max(proteinG, 0f)
+    val carbs = max(carbsG, 0f)
+    val fat = max(fatG, 0f)
+    val total = protein + carbs + fat
+    val colours = listOf(
+        GeneratedTokens.Macros.protein.colorFor(dark),
+        GeneratedTokens.Macros.carbs.colorFor(dark),
+        GeneratedTokens.Macros.fat.colorFor(dark)
+    )
+    val formattedEnergy = String.format(java.util.Locale.ROOT, "%,d", kilojoules)
+    val summary = "$label. Protein ${protein.roundToInt()} grams, " +
+        "carbohydrate ${carbs.roundToInt()} grams, fat ${fat.roundToInt()} grams. " +
+        "Energy $formattedEnergy kilojoules."
+    val reduceMotion = LocalReduceMotion.current
+    val sweep = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            sweep.snapTo(1f)
+        } else {
+            sweep.snapTo(0f)
+            sweep.animateTo(1f, animationSpec = FuelstrideMotion.spatialDefault(reduceMotion = false))
+        }
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .clearAndSetSemantics { contentDescription = summary },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokeWidth = this.size.minDimension * 0.17f
+            val radius = (this.size.minDimension - strokeWidth) / 2f
+            val centre = Offset(this.size.width / 2f, this.size.height / 2f)
+            if (total <= 0f) {
+                drawCircle(
+                    color = colorScheme.surfaceContainerHighest,
+                    radius = radius,
+                    center = centre,
+                    style = Stroke(width = strokeWidth)
+                )
+            } else {
+                val fractions = listOf(protein / total, carbs / total, fat / total)
+                val gap = 14f
+                var start = -90f
+                fractions.forEachIndexed { index, fraction ->
+                    val span = fraction * 360f
+                    val sweepStart = start + gap / 2f
+                    val sweepSpan = max(span - gap, 0.5f) * sweep.value
+                    if (fraction > 0f) {
+                        drawArc(
+                            color = colours[index],
+                            startAngle = sweepStart,
+                            sweepAngle = sweepSpan,
+                            useCenter = false,
+                            topLeft = Offset(centre.x - radius, centre.y - radius),
+                            size = Size(radius * 2f, radius * 2f),
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                    }
+                    start += span
+                }
+            }
+        }
+        HeroNumber(
+            value = kilojoules,
+            modifier = Modifier.width(size * 0.56f),
+            style = HeroNumberStyle.HeroSmall,
+            colorRole = Role.OnSurface,
+            startFromZero = startFromZero,
+            fit = true,
+            formatter = { String.format(java.util.Locale.ROOT, "%,d", it) }
+        )
+    }
+}
+
+/** A deterministic piece of recipe cover art: one of three layouts and three resolved colours. */
+public data class RecipeCoverArt(public val layout: RecipeCoverLayout, public val colours: List<Color>)
+
+/** The three cover art layouts, in the order the hash chooses them. */
+public enum class RecipeCoverLayout {
+    StackedArcs,
+    OverlappingCircles,
+    DiagonalBands
+}
+
+/**
+ * Recipe cover art rules, shared with the iOS task so both platforms draw the same cover for the
+ * same recipe.
+ *
+ * Hash: 32-bit FNV-1a over the recipe id's Unicode scalar values, with integer maths only:
+ * `hash = 2166136261` then for each scalar `c`: `hash = hash XOR c` (unsigned 32-bit), then
+ * `hash = (hash * 16777619) mod 2^32`. The layout is `layoutIndex = hash mod 3` in this order:
+ * 0 stacked arcs, 1 overlapping circles, 2 diagonal bands.
+ *
+ * Colours: the aisle colours of the three heaviest ingredients, heaviest first, resolved for the
+ * active scheme (light or dark). Fewer than three aisles repeat the last (or use Other when empty).
+ *
+ * Geometry on a 112 x 112 unit square, scaled to the bounds:
+ * - StackedArcs: background colour A; circle centred (56, 124) radius 86 in B; radius 56 in C;
+ *   radius 28 in A.
+ * - OverlappingCircles: background C; circle centred (36, 44) radius 40 in A; circle centred
+ *   (82, 74) radius 40 in B multiplied over it.
+ * - DiagonalBands: background A; band 1 polygon (-10,70) (70,-10) (114,-10) (-10,114) in B;
+ *   band 2 polygon (30,122) (122,30) (122,74) (74,122) in C.
+ */
+@Suppress("MagicNumber")
+public fun recipeCoverHash(recipeId: String): Long {
+    var hash = 2_166_136_261L
+    var index = 0
+    while (index < recipeId.length) {
+        val codePoint = recipeId.codePointAt(index)
+        hash = hash xor codePoint.toLong()
+        hash = (hash * 16_777_619L) and 0xFFFFFFFFL
+        index += Character.charCount(codePoint)
+    }
+    return hash
+}
+
+/** The layout and resolved colours [RecipeCover] uses for [recipeId], deterministically. */
+public fun recipeCoverArt(recipeId: String, aisles: List<Aisle>, dark: Boolean): RecipeCoverArt {
+    val hash = recipeCoverHash(recipeId)
+    val layout = RecipeCoverLayout.entries[(hash % 3L).toInt()]
+    val padded = List(3) { index ->
+        val aisle = aisles.getOrNull(index) ?: aisles.lastOrNull() ?: Aisle.Other
+        aisle.token.colorFor(dark)
+    }
+    return RecipeCoverArt(layout = layout, colours = padded)
+}
+
+/**
+ * Generated cover art for a recipe (docs/DESIGN_LANGUAGE.md §8). Same recipe id and aisles give
+ * the same art on both platforms. Decorative, so hidden from accessibility; see [recipeCoverHash]
+ * for the shared rules.
+ */
+@Composable
+public fun RecipeCover(
+    recipeId: String,
+    aisles: List<Aisle>,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = FuelstrideTokens.cardShape
+) {
+    val dark = LocalDarkTheme.current
+    val art = remember(recipeId, aisles, dark) { recipeCoverArt(recipeId, aisles, dark) }
+    Canvas(
+        modifier = modifier
+            .clip(shape)
+            .clearAndSetSemantics {}
+    ) {
+        val sx = size.width / 112f
+        val sy = size.height / 112f
+        val a = art.colours[0]
+        val b = art.colours[1]
+        val c = art.colours[2]
+        fun x(value: Float): Float = value * sx
+        fun y(value: Float): Float = value * sy
+        when (art.layout) {
+            RecipeCoverLayout.StackedArcs -> {
+                drawRect(color = a)
+                drawCircle(color = b, radius = 86f * max(sx, sy), center = Offset(x(56f), y(124f)))
+                drawCircle(color = c, radius = 56f * max(sx, sy), center = Offset(x(56f), y(124f)))
+                drawCircle(color = a, radius = 28f * max(sx, sy), center = Offset(x(56f), y(124f)))
+            }
+
+            RecipeCoverLayout.OverlappingCircles -> {
+                drawRect(color = c)
+                drawCircle(color = a, radius = 40f * max(sx, sy), center = Offset(x(36f), y(44f)))
+                drawCircle(
+                    color = b,
+                    radius = 40f * max(sx, sy),
+                    center = Offset(x(82f), y(74f)),
+                    blendMode = BlendMode.Multiply
+                )
+            }
+
+            RecipeCoverLayout.DiagonalBands -> {
+                drawRect(color = a)
+                val bandOne = Path().apply {
+                    moveTo(x(-10f), y(70f))
+                    lineTo(x(70f), y(-10f))
+                    lineTo(x(114f), y(-10f))
+                    lineTo(x(-10f), y(114f))
+                    close()
+                }
+                val bandTwo = Path().apply {
+                    moveTo(x(30f), y(122f))
+                    lineTo(x(122f), y(30f))
+                    lineTo(x(122f), y(74f))
+                    lineTo(x(74f), y(122f))
+                    close()
+                }
+                drawPath(path = bandOne, color = b)
+                drawPath(path = bandTwo, color = c)
+            }
+        }
+    }
+}

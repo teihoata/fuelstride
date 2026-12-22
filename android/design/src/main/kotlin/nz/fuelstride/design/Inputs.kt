@@ -119,6 +119,7 @@ public fun Switch(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .pressSquash(enabled = enabled)
             .heightIn(min = 48.dp)
             .toggleable(
                 value = checked,
@@ -232,6 +233,7 @@ public fun SegmentedControl(
             options.forEachIndexed { index, option ->
                 SegmentedButton(
                     selected = index == selectedIndex,
+                    modifier = Modifier.pressSquash(),
                     onClick = {
                         haptics.selection()
                         onSelect(index)
@@ -270,6 +272,7 @@ public fun DatePicker(
         onClick = { showDialog = true },
         modifier = modifier
             .fillMaxWidth()
+            .pressSquash(enabled = enabled)
             .heightIn(min = 56.dp)
             .semantics { contentDescription = "$label, $formatted" },
         enabled = enabled,
@@ -356,6 +359,7 @@ public fun Picker(
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
                 .fillMaxWidth()
+                .pressSquash(enabled = enabled)
                 .semantics { contentDescription = "$label, $selectedText" },
             enabled = enabled,
             readOnly = true,

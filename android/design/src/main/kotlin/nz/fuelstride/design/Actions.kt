@@ -80,6 +80,7 @@ public fun Button(
         ButtonStyle.Outlined, ButtonStyle.Text -> role
     }
     val shapedModifier = modifier
+        .pressSquash(enabled = enabled)
         .heightIn(min = 48.dp)
         .semantics { contentDescription = text }
     val label: @Composable RowScope.() -> Unit = {
@@ -177,7 +178,9 @@ public fun IconButton(
         IconButtonVariant.Filled, IconButtonVariant.Tonal -> role.onRole()
         IconButtonVariant.Standard, IconButtonVariant.Outlined -> role
     }
-    val iconModifier = modifier.size(48.dp)
+    val iconModifier = modifier
+        .size(48.dp)
+        .pressSquash(enabled = enabled)
     val icon: @Composable () -> Unit = {
         Icon(symbol = symbol, contentDescription = contentDescription, size = 24.dp, tintRole = iconRole)
     }
@@ -238,10 +241,11 @@ public fun Fab(
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = colorScheme.colorFor(role)
     val contentColor = colorScheme.colorFor(role.onRole())
+    val squashed = modifier.pressSquash()
     if (extendedText != null) {
         ExtendedFloatingActionButton(
             onClick = onClick,
-            modifier = modifier.heightIn(min = 56.dp),
+            modifier = squashed.heightIn(min = 56.dp),
             shape = FuelstrideTokens.fullShape,
             containerColor = containerColor,
             contentColor = contentColor,
@@ -251,7 +255,7 @@ public fun Fab(
     } else {
         FloatingActionButton(
             onClick = onClick,
-            modifier = modifier.size(56.dp),
+            modifier = squashed.size(56.dp),
             shape = FuelstrideTokens.fullShape,
             containerColor = containerColor,
             contentColor = contentColor,
@@ -342,11 +346,12 @@ public fun Chip(
             )
         }
     }
+    val chipModifier = modifier.pressSquash(enabled = enabled)
     if (selected != null) {
         FilterChip(
             selected = selected,
             onClick = handleClick,
-            modifier = modifier.heightIn(min = 48.dp),
+            modifier = chipModifier.heightIn(min = 48.dp),
             enabled = enabled,
             label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
             leadingIcon = leadingIcon,
@@ -356,7 +361,7 @@ public fun Chip(
     } else {
         AssistChip(
             onClick = handleClick,
-            modifier = modifier.heightIn(min = 48.dp),
+            modifier = chipModifier.heightIn(min = 48.dp),
             enabled = enabled,
             label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
             leadingIcon = leadingIcon,
