@@ -1,0 +1,55 @@
+{
+  "groups": [
+    {
+      "name": "stride",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.8
+      },
+      "lighting": "combined",
+      "layers": [
+        {
+          "name": "stride",
+          "image-name": "stride.svg"
+        }
+      ]
+    },
+    {
+      "name": "fuel",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "lighting": "individual",
+      "layers": [
+        {
+          "name": "fuel",
+          "image-name": "fuel.svg"
+        }
+      ]
+    }
+  ],
+  "fill": {
+    "automatic-gradient": "display-p3:0.122,0.541,0.439,1.0"
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "automatic-gradient": "display-p3:0.047,0.267,0.216,1.0"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "solid": "gray:0.16,1.0"
+      }
+    }
+  ],
+  "color-space-for-untagged-svg-colors": "display-p3",
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

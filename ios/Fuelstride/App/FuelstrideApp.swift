@@ -9,9 +9,18 @@ struct FuelstrideApp: App {
         HealthSyncService.registerBackgroundTasks()
     }
 
+    @ViewBuilder
+    private var rootView: some View {
+        #if DEBUG
+        UITestSupport.configure(RootView())
+        #else
+        RootView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            rootView
                 .environment(environment)
                 .environment(theme)
                 .fuelstrideTheme(theme)

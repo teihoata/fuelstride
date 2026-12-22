@@ -1,5 +1,5 @@
 // Settings shared by every configuration.
 //
-// In xcconfig files "//" starts a comment, so the two slashes in the URL are
+// In xcconfig files "//" starts a comment, so the two slashes in a URL are
 // written as "/$()/" ($() expands to nothing).
-API_BASE_URL = http:/$()/localhost:8787
+// API_BASE_URL is set per configuration in Debug.xcconfig and Release.xcconfig.

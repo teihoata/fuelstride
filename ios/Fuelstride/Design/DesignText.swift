@@ -148,8 +148,13 @@ struct Skeleton: View {
     var label: String = "Loading"
 
     @Environment(\.scheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.accessibilityOverrides) private var overrides
     @State private var isPulsing = false
+
+    private var reduceMotion: Bool {
+        overrides.reduceMotion(system: systemReduceMotion)
+    }
 
     init(width: CGFloat? = nil, height: CGFloat = 16, shape: ShapeScale = .xs, label: String = "Loading") {
         self.width = width

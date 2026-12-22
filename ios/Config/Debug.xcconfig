@@ -1,1 +1,5 @@
 #include "Shared.xcconfig"
+
+// Local development talks to the API on the Mac over HTTP. Only the Debug
+// Info.plist carries the localhost App Transport Security exception.
+API_BASE_URL = http:/$()/localhost:8787

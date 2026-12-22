@@ -75,12 +75,17 @@ struct GlassSurface<Content: View>: View {
     private let content: Content
 
     @Environment(\.scheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
+    @Environment(\.accessibilityOverrides) private var overrides
     @Environment(\.isInGlassContainer) private var isInGlassContainer
 
     init(shape: ShapeScale = .lg, @ViewBuilder content: () -> Content) {
         self.shape = shape
         self.content = content()
+    }
+
+    private var reduceTransparency: Bool {
+        overrides.reduceTransparency(system: systemReduceTransparency)
     }
 
     var body: some View {

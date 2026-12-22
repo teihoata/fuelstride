@@ -22,7 +22,18 @@ final class AppEnvironment {
     }
 
     static func live(bundle: Bundle = .main) -> AppEnvironment {
-        AppEnvironment(apiBaseURL: APIConfiguration.baseURL(in: bundle))
+        #if DEBUG
+        if UITestSupport.isActive {
+            UITestSupport.prepare()
+        }
+        #endif
+        let environment = AppEnvironment(apiBaseURL: APIConfiguration.baseURL(in: bundle))
+        #if DEBUG
+        if UITestSupport.isActive, UITestSupport.startsOnMain {
+            environment.completeOnboarding()
+        }
+        #endif
+        return environment
     }
 
     func completeOnboarding() {

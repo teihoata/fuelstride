@@ -5,8 +5,8 @@ extension FuelServices {
     /// Builds the live Fuel services from the app's Keychain and SwiftData stores.
     @MainActor
     static func live(baseURL: URL) -> FuelServices {
-        let api = APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
-        let stores = try? AppDataStores.make()
+        let api = AppServices.apiClient(baseURL: baseURL)
+        let stores = AppDataStores.live()
         let cache: any CacheStore = stores?.cache ?? InMemoryCacheStore()
         let outbox: any OutboxStore = stores?.outbox ?? InMemoryOutboxStore()
         return FuelServices(

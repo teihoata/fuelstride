@@ -33,6 +33,7 @@ included:
   - FuelstrideKit/Sources
   - FuelstrideKit/Tests
   - FuelstrideTests
+  - FuelstrideUITests
 
 excluded:
   - FuelstrideKit/.build

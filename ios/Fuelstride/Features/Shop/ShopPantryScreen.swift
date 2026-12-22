@@ -1,13 +1,17 @@
 import FuelstrideDesign
 import SwiftUI
 
+private struct PantryFormSheetItem: Identifiable {
+    let id = UUID()
+    let item: ShopPantryItem?
+}
+
 /// The pantry: what is already at home, so grocery lists leave it out.
 struct ShopPantryScreen: View {
     let model: ShopPantryViewModel
     var autoLoad = true
 
-    @State private var showingForm = false
-    @State private var editingItem: ShopPantryItem?
+    @State private var formSheet: PantryFormSheetItem?
     @State private var itemToDelete: ShopPantryItem?
     @State private var deleteConfirmTrigger = 0
 
@@ -76,9 +80,9 @@ struct ShopPantryScreen: View {
                 await model.load()
             }
         }
-        .sheet(isPresented: $showingForm) {
-            ShopPantryForm(model: model, item: editingItem) {
-                showingForm = false
+        .sheet(item: $formSheet) { sheet in
+            ShopPantryForm(model: model, item: sheet.item) {
+                formSheet = nil
             }
         }
         .confirmationDialog(
@@ -114,14 +118,12 @@ struct ShopPantryScreen: View {
 
     private func openAdd() {
         model.clearFormError()
-        editingItem = nil
-        showingForm = true
+        formSheet = PantryFormSheetItem(item: nil)
     }
 
     private func openEdit(_ item: ShopPantryItem) {
         model.clearFormError()
-        editingItem = item
-        showingForm = true
+        formSheet = PantryFormSheetItem(item: item)
     }
 }
 

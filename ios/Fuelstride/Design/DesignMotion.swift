@@ -21,10 +21,11 @@ private struct MotionAnimationModifier<Value: Equatable>: ViewModifier {
     let role: MotionRole
     let value: Value
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.accessibilityOverrides) private var overrides
 
     func body(content: Content) -> some View {
-        let spec = Motion.spec(for: role, reduceMotion: reduceMotion)
+        let spec = Motion.spec(for: role, reduceMotion: overrides.reduceMotion(system: systemReduceMotion))
         content.animation(animation(for: spec), value: value)
     }
 

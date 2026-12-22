@@ -29,8 +29,9 @@ landed yet, the task is named in `docs/PLAN.md`.
       [App Store Review Guidelines §5.1.3 Health and Health Research](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research)
       and [HealthKit documentation](https://developer.apple.com/documentation/healthkit).
 - [ ] Fill **App Privacy** answers accurately from `docs/PRIVACY.md` and the HealthKit usage
-      strings already in `ios/project.yml` (`NSHealthShareUsageDescription`,
-      `NSHealthUpdateUsageDescription`). Health data must not be used for advertising or sold.
+      strings in `ios/Config/Info-Release.plist` (`NSHealthShareUsageDescription`; the app never
+      writes to Apple Health, so there is no `NSHealthUpdateUsageDescription`). Health data must
+      not be used for advertising or sold. The store answers are in `docs/store/ios/app-privacy.md`.
 - [ ] When the iOS release-readiness task (I10) lands, use its `docs/store/ios` listing text,
       HealthKit review notes and screenshots; upload the build (signing is owner-only). Check the
       privacy policy URL is live before submitting.

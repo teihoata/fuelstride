@@ -1,13 +1,17 @@
 import FuelstrideDesign
 import SwiftUI
 
+private struct ReceiptSheetItem: Identifiable {
+    let model: ShopReceiptViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
+}
+
 /// The price book: add a price by hand or scan a receipt.
 struct ShopPriceBookScreen: View {
     let model: ShopPriceBookViewModel
 
     @State private var showingManualPrice = false
-    @State private var showingReceipt = false
-    @State private var receiptModel: ShopReceiptViewModel?
+    @State private var receiptSheet: ReceiptSheetItem?
 
     var body: some View {
         Screen {
@@ -30,11 +34,9 @@ struct ShopPriceBookScreen: View {
                 showingManualPrice = false
             }
         }
-        .sheet(isPresented: $showingReceipt) {
-            if let receiptModel {
-                ShopReceiptScreen(model: receiptModel) {
-                    showingReceipt = false
-                }
+        .sheet(item: $receiptSheet) { sheet in
+            ShopReceiptScreen(model: sheet.model) {
+                receiptSheet = nil
             }
         }
     }
@@ -107,8 +109,7 @@ struct ShopPriceBookScreen: View {
     }
 
     private func openReceipt() {
-        receiptModel = ShopReceiptViewModel(service: model.shopService)
-        showingReceipt = true
+        receiptSheet = ReceiptSheetItem(model: ShopReceiptViewModel(service: model.shopService))
     }
 }
 

@@ -142,10 +142,10 @@ final class SettingsWebAuthenticator: NSObject, SettingsWebAuthenticating,
 @MainActor
 enum SettingsLiveServices {
     static func makeService(baseURL: URL) -> any SettingsService {
-        APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
+        AppServices.apiClient(baseURL: baseURL)
     }
 
     static func makeHealthService() -> any SettingsHealthService {
-        SettingsLiveHealthService()
+        AppServices.settingsHealthService()
     }
 }

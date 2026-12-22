@@ -97,8 +97,8 @@ final class LiveTrainingStack {
 
     private init() {
         let baseURL = APIConfiguration.baseURL(in: .main)
-        let api = APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
-        let dataStores = try? AppDataStores.make()
+        let api = AppServices.apiClient(baseURL: baseURL)
+        let dataStores = AppDataStores.live()
         let cache: any CacheStore = dataStores?.cache ?? InMemoryCacheStore()
         let outbox: any OutboxStore = dataStores?.outbox ?? InMemoryOutboxStore()
         stores = dataStores

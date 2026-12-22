@@ -20,14 +20,14 @@ final class LiveShopService: ShopService {
     static func live(baseURL: URL) -> LiveShopService {
         let cache: any CacheStore
         let outbox: any OutboxStore
-        if let stores = try? AppDataStores.make() {
+        if let stores = AppDataStores.live() {
             cache = stores.cache
             outbox = stores.outbox
         } else {
             cache = InMemoryCacheStore()
             outbox = InMemoryOutboxStore()
         }
-        let api = APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
+        let api = AppServices.apiClient(baseURL: baseURL)
         let repository = GroceryRepository(api: api, cache: cache, outbox: outbox)
         return LiveShopService(repository: repository, api: api, outbox: outbox)
     }
