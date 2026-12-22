@@ -7,7 +7,14 @@ on:
       - "contracts/**"
       - "docs/store/ios/**"
       - ".github/workflows/ios.yml"
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      full:
+        description: "Run the full job: UI tests, screenshots and the unsigned archive"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.workflow }}-${{ github.ref }}
@@ -54,13 +61,17 @@ jobs:
 
       - name: Install XcodeGen and SwiftLint
         run: |
-          if command -v xcodegen >/dev/null; then
-            brew upgrade xcodegen || true
-          else
+          set -eu
+          if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
-          xcodegen --version
-          command -v swiftlint >/dev/null || brew install swiftlint
+          version=$(xcodegen --version | awk '{print $2}')
+          if [ "$(printf '%s\n%s\n' '2.45.1' "$version" | sort -V | head -n 1)" != '2.45.1' ]; then
+            echo "XcodeGen 2.45.1 or newer is required for the layered AppIcon.icon (found $version). Install or update XcodeGen, then rerun." >&2
+            exit 1
+          fi
+          echo "Using XcodeGen $version"
+          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
 
       - name: Check release configuration
         run: |
@@ -95,6 +106,75 @@ jobs:
       - name: Test the app
         run: |
           set -o pipefail
+          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '
+            [.devices[][] | select(.name | test("^iPhone")) | select(.name | test("Duo") | not)]
+            | (map(select(.name | test("Pro Max")))[0] // .[0]) | .udid')
+          if [ -z "$DEVICE_ID" ] || [ "$DEVICE_ID" = "null" ]; then
+            echo "No iPhone simulator is available on this runner." >&2
+            exit 1
+          fi
+          echo "Testing unit tests on simulator $DEVICE_ID"
+          xcodebuild test \
+            -project Fuelstride.xcodeproj \
+            -scheme FuelstrideUnit \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+  full:
+    name: Full (UI tests, screenshots and unsigned archive)
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.full)
+    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-26"') }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode 26.6
+        if: runner.environment == 'github-hosted'
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Put Homebrew on the path
+        if: runner.environment != 'github-hosted'
+        run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Read version from git tags
+        run: |
+          set -eu
+          read -r version build <<< "$(scripts/version.sh)"
+          echo "MARKETING_VERSION=$version" >> "$GITHUB_ENV"
+          echo "CURRENT_PROJECT_VERSION=$build" >> "$GITHUB_ENV"
+          echo "App version $version ($build)"
+
+      - name: Install XcodeGen and SwiftLint
+        run: |
+          set -eu
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          version=$(xcodegen --version | awk '{print $2}')
+          if [ "$(printf '%s\n%s\n' '2.45.1' "$version" | sort -V | head -n 1)" != '2.45.1' ]; then
+            echo "XcodeGen 2.45.1 or newer is required for the layered AppIcon.icon (found $version). Install or update XcodeGen, then rerun." >&2
+            exit 1
+          fi
+          echo "Using XcodeGen $version"
+          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Test UI on iPhone
+        run: |
+          set -o pipefail
           SELECTED=$(xcrun simctl list devices available -j | jq -c '
             .devices as $devices
             | [ $devices | to_entries[] as $rt
@@ -110,13 +190,14 @@ jobs:
             xcrun simctl delete "$DEVICE_ID" >/dev/null 2>&1 || true
           }
           trap cleanup_sim EXIT
-          echo "Testing on simulator $DEVICE_ID ($TEST_DEVICE, $RUNTIME)"
+          echo "Testing UI on simulator $DEVICE_ID ($TEST_DEVICE, $RUNTIME)"
           xcrun simctl bootstatus "$DEVICE_ID" -b
           rm -rf build/UITests.xcresult
           xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme Fuelstride \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -only-testing:FuelstrideUITests \
             -skip-testing:FuelstrideUITests/PadLayoutUITests \
             -resultBundlePath build/UITests.xcresult \
             MARKETING_VERSION="$MARKETING_VERSION" \
@@ -223,7 +304,6 @@ jobs:
           echo "Archive version $version ($build) has no ATS exceptions and includes the privacy manifest"
 
       - name: Upload unsigned archive
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: ios-unsigned-archive

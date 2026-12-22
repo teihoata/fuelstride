@@ -15,7 +15,9 @@ future change alters what the app collects or asks the system for, update both.
 
 ## Refreshing the screenshots
 
-The iOS workflow captures the screenshots in `FuelstrideUITests` on every push. On a run:
+The iOS workflow's `full` job captures the screenshots in `FuelstrideUITests` on pushes to
+`main`, tags, and manual dispatch (`gh workflow run ios.yml --ref <branch> -f full=true`). On a
+run:
 
 1. Open the run's **ios-ui-screenshots** artifact (or run
    `gh run download <run-id> -n ios-ui-screenshots -D docs/store/ios/screenshots`).

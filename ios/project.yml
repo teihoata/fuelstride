@@ -103,6 +103,23 @@ targets:
         TEST_TARGET_NAME: Fuelstride
 
 schemes:
+  FuelstrideUnit:
+    build:
+      targets:
+        Fuelstride: all
+        FuelstrideTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FuelstrideTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
   Fuelstride:
     build:
       targets:
