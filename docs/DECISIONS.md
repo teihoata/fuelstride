@@ -56,8 +56,9 @@ Swift and hides the model from the people maintaining each app.
 The coach and generators call the Claude API directly with `@anthropic-ai/sdk` (tool runner and
 structured outputs) rather than Claude Managed Agents. Managed Agents keeps session history on
 Anthropic's side until deleted; health data is sensitive, so Fuelstride keeps conversation state in
-its own database and sends only what each request needs. The default model is `claude-opus-5-5`,
-set by `FUELSTRIDE_AI_MODEL`.
+its own database and sends only what each request needs. The default model is `claude-opus-5-5`
+(`packages/ai/src/model.ts`); the server does not read an override environment variable in the
+current build.
 
 ## D-08 Agents propose, people accept (21/12/2026)
 

@@ -79,6 +79,8 @@ container. Compose-only settings are replaced by the container environment in `d
 | `ACCESS_TOKEN_TTL_SECONDS` | no | `900` | Access JWT lifetime. |
 | `REFRESH_TOKEN_TTL_DAYS` | no | `30` | Refresh token lifetime. |
 | `REFRESH_REUSE_GRACE_SECONDS` | no | `30` | Retry grace for a just-rotated refresh token before reuse revokes the session family. |
+| `COACH_DAILY_MESSAGE_LIMIT` | no | `50` | Maximum coach messages per signed-in user per local day. |
+| `SSE_HEARTBEAT_MS` | no | `15000` | Interval for coach stream heartbeat comments. |
 
 Back up the `.env` secrets (or keep them in a secret manager). In particular,
 `TOKEN_ENCRYPTION_KEY` cannot be recovered from a database dump.
@@ -276,10 +278,10 @@ refreshes.
 reads a single key, so ciphertext written under the old key cannot be decrypted after the key
 changes:
 
-- no provider connection tokens are stored yet in this release, so rotating now has no data impact;
-- once provider connections store encrypted tokens, changing the key makes existing connections
-  unreadable until each affected person reconnects that provider (which stores new tokens under the
-  new key). Plan the rotation for a quiet period and tell people they may need to reconnect.
+- changing the key makes existing provider connections unreadable until each affected person
+  disconnects and reconnects that provider (which stores new tokens under the new key); each
+  connection's stored key id is kept so a future multi-key rotation can read older ciphertext;
+- plan the rotation for a quiet period and tell people they may need to reconnect.
 
 Procedure:
 
