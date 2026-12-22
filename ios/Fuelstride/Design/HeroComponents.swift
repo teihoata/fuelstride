@@ -183,7 +183,7 @@ struct StyledNumberText: View {
             .font(DesignFont.font(for: role, step: dynamicTypeSize.typeSizeStep, monospacedDigits: true))
             .tracking(style.letterSpacing)
             .lineLimit(1)
-            .minimumScaleFactor(0.2)
+            .minimumScaleFactor(0.1)
             .allowsTightening(true)
             .foregroundStyle(color)
     }
