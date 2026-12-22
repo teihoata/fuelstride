@@ -196,7 +196,7 @@ private fun ShopTile(shop: TodayShopUi?, onOpen: () -> Unit, modifier: Modifier)
         line = when {
             shop == null -> "No shopping list yet"
             shop.totalCents == null -> "No estimate yet"
-            else -> "About ${formatMoney(shop.totalCents)} in total"
+            else -> "About ${formatMoney(shop.totalCents)} still to buy"
         },
         actionLabel = "Open",
         actionText = "Open Shop",

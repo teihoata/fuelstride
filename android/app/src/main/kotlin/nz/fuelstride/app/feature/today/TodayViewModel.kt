@@ -79,6 +79,15 @@ internal data class TodayWorkoutUi(
 /** The current grocery list as the Shop tile shows it. */
 internal data class TodayShopUi(val itemsLeft: Int, val totalCents: Long?)
 
+/** The count and the total cover what is still to buy: unticked items only. */
+private fun shopUi(snapshot: ShopSnapshot): TodayShopUi {
+    val left = snapshot.list.items.filterNot { it.checked }.map { it.id }.toSet()
+    return TodayShopUi(
+        itemsLeft = left.size,
+        totalCents = snapshot.estimate?.items?.filter { it.itemId in left }?.sumOf { it.estimate.cents }
+    )
+}
+
 internal data class TodayContent(
     val date: LocalDate,
     val initials: String?,
@@ -326,12 +335,7 @@ internal class TodayViewModel(
                 readiness = (readinessUi as? ReadinessUi.Ready)?.score
             ),
             dayType = dayType,
-            shop = shopSnapshot?.let { snapshot ->
-                TodayShopUi(
-                    itemsLeft = snapshot.list.items.count { !it.checked },
-                    totalCents = snapshot.estimate?.totalCents
-                )
-            },
+            shop = shopSnapshot?.let(::shopUi),
             nextMeal = nextMeal(meals, hour()),
             energyUnit = meResponse?.profile?.energyUnit ?: EnergyUnit.KJ,
             readiness = readinessUi,

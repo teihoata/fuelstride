@@ -146,7 +146,7 @@ internal class FakeTodayDataSource : TodayDataSource {
     }
 }
 
-/** A list with two items still to buy and one in the trolley, estimated at $86.40. */
+/** A list with two items still to buy and one in the trolley, each with an estimate. */
 internal fun sampleShopSnapshot(): ShopSnapshot {
     val items = listOf(
         sampleItem(id = "item-1"),
@@ -209,7 +209,9 @@ class TodayViewModelTest {
         assertEquals("AT", content.initials)
         assertEquals("Hard day. Eat for it.", content.statement)
         assertEquals(DayType.HARD, content.dayType)
-        assertEquals(TodayShopUi(itemsLeft = 2, totalCents = 8640), content.shop)
+        // The ticked item's price is left out.
+        val perItem = sampleShopSnapshot().estimate!!.items.first().estimate.cents
+        assertEquals(TodayShopUi(itemsLeft = 2, totalCents = perItem * 2), content.shop)
         assertEquals(MealSlot.BREAKFAST, content.nextMeal?.slot)
         assertEquals(today, content.date)
         val readiness = content.readiness as ReadinessUi.Ready
