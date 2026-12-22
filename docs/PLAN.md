@@ -100,6 +100,10 @@ release readiness and Release 0.1.0 wait for the screens:
 - [ ] G02 Android AI key screen (after G01 and P02)
 - [ ] G03 iOS AI key screen (after G01 and P03)
 
+After Release 0.1.0:
+
+- [ ] N01 iPhone on-device coach (the coach's fallback when no AI is connected; iPhone only, read-only)
+
 ## Screen specifications
 
 Both apps build these screens with the same content, order and copy. Every screen has loading,
