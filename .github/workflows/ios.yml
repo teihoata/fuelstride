@@ -2,13 +2,15 @@ name: iOS
 
 on:
   push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
     paths:
       - "ios/**"
       - "contracts/**"
       - "docs/store/ios/**"
       - ".github/workflows/ios.yml"
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       full:

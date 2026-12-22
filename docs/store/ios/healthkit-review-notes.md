@@ -29,7 +29,8 @@ HealthKit store is the primary data source, as described in `docs/ARCHITECTURE.m
 1. Shown in Today, Train and Fuel (readiness, training load, history, nutrition targets).
 2. Synced to the person's Fuelstride account (over HTTPS in Release) so the same account has a
    consistent history across sessions.
-3. Sent to Anthropic's Claude API **only** if the person turns on AI processing in onboarding or
+3. Sent to the configured AI provider (Anthropic's Claude API or Google's Gemini API, or a
+   personal key the person adds) **only** if the person turns on AI processing in onboarding or
    Settings › Privacy and data, and only for the Apple Health source they explicitly allow. The
    consent step has a clear **Not now** option and can be changed at any time.
 4. HealthKit data is never used for advertising or marketing, never sold, and never shared with

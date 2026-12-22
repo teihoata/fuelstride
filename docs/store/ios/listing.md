@@ -53,8 +53,9 @@ then a clearly labelled Stats NZ national average. Fuelstride does not scrape su
 **A coach that works from your data, only when you allow it**
 Ask questions about your training, recovery, meals or list. The coach reads your data only from
 the sources you choose in AI settings, and it suggests changes as proposals you accept or reject.
-Turn AI off with one switch, or choose Not now during setup. Strava data is shown to you only,
-never sent to AI, and kept for 7 days.
+Depending on the server and the key in use, AI requests go to Anthropic's Claude API or Google's
+Gemini API (or a personal key you add). Turn AI off with one switch, or choose Not now during
+setup. Strava data is shown to you only, never sent to AI, and kept for 7 days.
 
 **Your data stays yours**
 Your data comes from Apple Health on your iPhone and the services you connect. You choose each

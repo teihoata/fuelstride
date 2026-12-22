@@ -23,13 +23,15 @@ advertising or third-party advertising.
 | Email Address | Yes | Yes | No | App Functionality | Passwordless sign-in code and account identity |
 | Name | Yes | Yes | No | App Functionality | Optional display name in the profile |
 | User ID | Yes | Yes | No | App Functionality | Account identifier that ties records to the signed-in person |
-| Other User Content | Yes | Yes | No | App Functionality | Coach messages, goals, pantry items, grocery lists and the person's own prices |
+| Other User Content | Yes | Yes | No | App Functionality | Coach messages, goals, pantry items, grocery lists, the person's own prices, and a personal AI provider key if one is stored (encrypted at rest; never available to personal access tokens or external agents) |
 | Photos or Videos | Yes | Yes | No | App Functionality | A receipt photo the person chooses to upload is sent to the API, read for price lines, and deleted once the reading job finishes |
 | Contacts, Location, Payment, Browsing, Search, Diagnostics, Purchases, Usage | No | — | — | — | Not collected; the app has no location, contacts, payment, analytics or crash-reporting SDK |
 
 Receipt photos are never kept after the reading job finishes; the price lines the person
 confirms are saved to their own price book. Strava data fetched through Strava's API is display
-only, never sent to AI or external agents, and kept for 7 days.
+only, never sent to AI or external agents, and kept for 7 days. AI requests go to the configured
+provider: Anthropic's Claude API or Google's Gemini API, or a personal key the person adds; with
+no AI consent or key, AI routes are unavailable.
 
 ## Required reason APIs
 
