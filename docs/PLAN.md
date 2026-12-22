@@ -80,7 +80,7 @@ Android release readiness and Release 0.1.0 wait for all of it:
 
 - [x] P01 Design tokens v2 (schemes, fields, type, shape, motion, data and aisle colours, glyphs)
 - [ ] P02 Android design system v2 (after P01 and F03)
-- [ ] P03 iOS design system v2 and rendered images (after P01)
+- [x] P03 iOS design system v2 and rendered images (after P01)
 - [ ] P04 Android bold Today and shell (after P02)
 - [ ] P05 Android bold Train (after P02)
 - [ ] P06 Android bold Fuel (after P02)
