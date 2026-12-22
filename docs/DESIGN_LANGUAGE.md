@@ -342,7 +342,8 @@ the platform wins. Its data is invented.
   one corner, never a blend that passes through olive or brown. Settings rows lead with a
   `ScallopBadge` icon in the energy the row belongs to.
 
-- Onboarding: one full-bleed page per step on `field.dawn` shifting toward the step's energy, a
+- Onboarding: one full-bleed page per step, Welcome and sign in on `field.dawn` and each later step
+  on its energy's field (a part-way blend from dawn turns muddy), a
   `Statement` as the question, the control large and central, a progress line of scallops.
 - Settings: grouped lists on paper or ink; Appearance shows live swatches of each seed as scallops
   and a small preview of Today.
