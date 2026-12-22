@@ -548,7 +548,6 @@ public fun Ticket(
     val colorScheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(GeneratedTokens.Shape.lg.dp)
     val accentRole = energy.accentRole()
-    val containerRole = energy.containerRole()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -592,7 +591,7 @@ public fun Ticket(
                         text = acceptLabel,
                         onClick = onAccept,
                         enabled = actionsEnabled,
-                        role = containerRole
+                        role = Role.SecondaryContainer
                     )
                 }
                 if (declineLabel != null && onDecline != null) {
