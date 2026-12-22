@@ -85,7 +85,7 @@ Android release readiness and Release 0.1.0 wait for all of it:
 - [x] P05 Android bold Train (after P02)
 - [x] P06 Android bold Fuel (after P02)
 - [x] P07 Android bold Shop (after P02)
-- [ ] P08 Android bold Coach and rest (after P02)
+- [x] P08 Android bold Coach and rest (after P02)
 - [ ] P09 iOS bold Today and shell (after P03)
 - [ ] P10 iOS bold Train (after P03)
 - [ ] P11 iOS bold Fuel (after P03)
