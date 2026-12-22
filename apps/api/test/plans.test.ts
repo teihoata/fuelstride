@@ -839,7 +839,7 @@ describe('GET /v1/proposals, reject and accept validation', () => {
     expect(noAuth.status).toBe(401);
   });
 
-  it('accepts only pending, valid, owned training plans and marks unsupported kinds', async () => {
+  it('accepts only pending, valid, owned training plans and rejects invalid payloads', async () => {
     const now = harness.clock.now();
     const goalId = await createGoal(harness, user);
     const other = await signUp(harness, 'other-accept@example.test');
@@ -899,7 +899,8 @@ describe('GET /v1/proposals, reject and accept validation', () => {
       method: 'POST',
       token: user.accessToken,
     });
-    expect(grocery.status).toBe(409);
+    expect(grocery.status).toBe(400);
+    expect((await readJson<ErrorBody>(grocery)).error.code).toBe('validation_error');
 
     const otherCannotAccept = await apiRequest(harness.app, `/v1/proposals/${ids.valid}/accept`, {
       method: 'POST',

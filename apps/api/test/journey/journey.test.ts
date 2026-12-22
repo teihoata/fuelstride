@@ -14,9 +14,11 @@ import {
   CoachThreadDetailSchema,
   CoachThreadSchema,
   GoalSchema,
+  GroceryChangePayloadSchema,
   GroceryListEstimateResponseSchema,
   GroceryListSchema,
   MealPlanSchema,
+  MealSwapPayloadSchema,
   PriceObservationSchema,
   ProposalSchema,
   RecipeSchema,
@@ -839,6 +841,33 @@ describe('API journey test', () => {
     const thread = CoachThreadSchema.parse(await readJson(threadResponse));
     const plannedWorkout = activePlan.weeks[0]!.days[0]!;
     expect(plannedWorkout.title).toBe('Easy run');
+    const firstMealDay = currentMealPlan.days[0]!;
+    const breakfastMeal = firstMealDay.meals.find((meal) => meal.slot === 'breakfast')!;
+    const swapRecipe = SEED_RECIPE_LIBRARY.find((recipe) => recipe.id !== breakfastMeal.recipeId);
+    if (swapRecipe === undefined) throw new Error('No second recipe in the library');
+    const groceryRemoveItem = groceryList.items.find((item) => item.id !== firstItem.id);
+    if (groceryRemoveItem === undefined) throw new Error('Need a second grocery item');
+    const changedQuantity = firstItem.quantity + 1;
+    const groceryChanges = [
+      {
+        action: 'add' as const,
+        name: 'Kūmara',
+        quantity: 2,
+        unit: 'each' as const,
+        aisle: 'produce' as const,
+      },
+      {
+        action: 'update' as const,
+        itemId: firstItem.id,
+        version: firstItem.version,
+        quantity: changedQuantity,
+      },
+      {
+        action: 'remove' as const,
+        itemId: groceryRemoveItem.id,
+        version: groceryRemoveItem.version,
+      },
+    ];
     coachModel.push(
       {
         type: 'tool_use',
@@ -857,9 +886,26 @@ describe('API journey test', () => {
               ],
             },
           },
+          {
+            name: 'propose_meal_swap',
+            input: {
+              summary: 'Swap breakfast on 21/12',
+              date: WEEK_START,
+              slot: breakfastMeal.slot,
+              recipeId: swapRecipe.id,
+              servings: 1.5,
+            },
+          },
+          {
+            name: 'propose_grocery_change',
+            input: {
+              summary: 'Tidy the grocery list',
+              changes: groceryChanges,
+            },
+          },
         ],
       },
-      { type: 'text', text: 'I prepared a proposal to ease in your first run.' },
+      { type: 'text', text: 'I prepared proposals for your run, meal plan and grocery list.' },
     );
     const messageResponse = await apiRequest(
       harness.app,
@@ -873,16 +919,26 @@ describe('API journey test', () => {
     expect(messageResponse.status).toBe(200);
     expect(messageResponse.headers.get('content-type')).toContain('text/event-stream');
     const events = parseSse(await messageResponse.text());
-    expect(events.map((event) => event.type)).toEqual([
-      'tool_activity',
-      'tool_activity',
-      'proposal',
-      'text_delta',
-      'done',
-    ]);
-    const proposalEvent = events.find((event) => event.type === 'proposal');
-    if (proposalEvent?.type !== 'proposal') throw new Error('No coach proposal event');
-    const coachProposal = ProposalSchema.parse(proposalEvent.proposal);
+    expect(
+      events
+        .slice(0, -2)
+        .every((event) => event.type === 'tool_activity' || event.type === 'proposal'),
+    ).toBe(true);
+    expect(events.filter((event) => event.type === 'tool_activity')).toHaveLength(6);
+    expect(events.filter((event) => event.type === 'proposal')).toHaveLength(3);
+    expect(events.slice(-2).map((event) => event.type)).toEqual(['text_delta', 'done']);
+    const proposalsFromEvents = events
+      .filter((event) => event.type === 'proposal')
+      .map((event) => ProposalSchema.parse(event.proposal));
+    expect(proposalsFromEvents).toHaveLength(3);
+    const [coachProposal, mealSwapProposal, groceryChangeProposal] = proposalsFromEvents;
+    if (
+      coachProposal === undefined ||
+      mealSwapProposal === undefined ||
+      groceryChangeProposal === undefined
+    ) {
+      throw new Error('Missing coach proposal event');
+    }
     expect(coachProposal).toMatchObject({
       userId: user.userId,
       kind: 'plan_adjustment',
@@ -890,9 +946,36 @@ describe('API journey test', () => {
       status: 'pending',
       createdBy: 'coach',
     });
+    expect(mealSwapProposal).toMatchObject({
+      userId: user.userId,
+      kind: 'meal_plan',
+      summary: 'Swap breakfast on 21/12',
+      status: 'pending',
+      createdBy: 'coach',
+    });
+    expect(MealSwapPayloadSchema.parse(mealSwapProposal.payload)).toEqual({
+      mealPlanId: currentMealPlan.id,
+      date: WEEK_START,
+      slot: breakfastMeal.slot,
+      recipeId: swapRecipe.id,
+      servings: 1.5,
+    });
+    expect(groceryChangeProposal).toMatchObject({
+      userId: user.userId,
+      kind: 'grocery_list',
+      summary: 'Tidy the grocery list',
+      status: 'pending',
+      createdBy: 'coach',
+    });
+    expect(GroceryChangePayloadSchema.parse(groceryChangeProposal.payload)).toEqual({
+      listId: groceryList.id,
+      changes: groceryChanges,
+    });
     expect(coachModel.requests).toHaveLength(1);
     const coachTools = coachModel.requests[0]?.tools.map((tool) => tool.name) ?? [];
     expect(coachTools).toContain('propose_plan_adjustment');
+    expect(coachTools).toContain('propose_meal_swap');
+    expect(coachTools).toContain('propose_grocery_change');
 
     const threadDetailResponse = await apiRequest(harness.app, `/v1/coach/threads/${thread.id}`, {
       token: user.accessToken,
@@ -901,16 +984,18 @@ describe('API journey test', () => {
     const threadDetail = CoachThreadDetailSchema.parse(await readJson(threadDetailResponse));
     expect(threadDetail.messages.map((message) => message.role)).toEqual(['user', 'assistant']);
     expect(threadDetail.messages[1]?.content).toBe(
-      'I prepared a proposal to ease in your first run.',
+      'I prepared proposals for your run, meal plan and grocery list.',
     );
 
-    const acceptCoachResponse = await apiRequest(
-      harness.app,
-      `/v1/proposals/${coachProposal.id}/accept`,
-      { method: 'POST', token: user.accessToken },
-    );
-    expect(acceptCoachResponse.status).toBe(200);
-    expect(ProposalSchema.parse(await readJson(acceptCoachResponse)).status).toBe('accepted');
+    for (const proposal of proposalsFromEvents) {
+      const acceptCoachResponse = await apiRequest(
+        harness.app,
+        `/v1/proposals/${proposal.id}/accept`,
+        { method: 'POST', token: user.accessToken },
+      );
+      expect(acceptCoachResponse.status).toBe(200);
+      expect(ProposalSchema.parse(await readJson(acceptCoachResponse)).status).toBe('accepted');
+    }
 
     const adjustedPlanResponse = await apiRequest(harness.app, '/v1/plans/active', {
       token: user.accessToken,
@@ -924,6 +1009,56 @@ describe('API journey test', () => {
       purpose: plannedWorkout.purpose,
       status: 'planned',
     });
+
+    const swappedMealResponse = await apiRequest(harness.app, '/v1/meal-plans/current', {
+      token: user.accessToken,
+    });
+    const swappedMealPlan = MealPlanSchema.parse(await readJson(swappedMealResponse));
+    expect(swappedMealPlan.id).toBe(currentMealPlan.id);
+    expect(swappedMealPlan.days).toHaveLength(7);
+    const swappedDay = swappedMealPlan.days.find((day) => day.date === WEEK_START);
+    expect(swappedDay?.meals.find((meal) => meal.slot === breakfastMeal.slot)).toEqual({
+      slot: breakfastMeal.slot,
+      recipeId: swapRecipe.id,
+      servings: 1.5,
+    });
+    expect(swappedDay?.meals.filter((meal) => meal.slot !== breakfastMeal.slot)).toEqual(
+      firstMealDay.meals.filter((meal) => meal.slot !== breakfastMeal.slot),
+    );
+
+    const updatedGroceryResponse = await apiRequest(
+      harness.app,
+      `/v1/grocery-lists/${groceryList.id}`,
+      { token: user.accessToken },
+    );
+    expect(updatedGroceryResponse.status).toBe(200);
+    const updatedGroceryList = GroceryListSchema.parse(await readJson(updatedGroceryResponse));
+    expect(updatedGroceryList.items).toHaveLength(groceryList.items.length);
+    expect(updatedGroceryList.items.find((item) => item.name === 'Kūmara')).toMatchObject({
+      quantity: 2,
+      unit: 'each',
+      aisle: 'produce',
+      checked: false,
+      version: 1,
+    });
+    expect(updatedGroceryList.items.find((item) => item.id === firstItem.id)).toMatchObject({
+      name: firstItem.name,
+      quantity: changedQuantity,
+      version: 2,
+    });
+    expect(
+      updatedGroceryList.items.find((item) => item.id === groceryRemoveItem.id),
+    ).toBeUndefined();
+    const updatedEstimateResponse = await apiRequest(
+      harness.app,
+      `/v1/grocery-lists/${groceryList.id}/estimate`,
+      { token: user.accessToken },
+    );
+    expect(updatedEstimateResponse.status).toBe(200);
+    const updatedEstimate = GroceryListEstimateResponseSchema.parse(
+      await readJson(updatedEstimateResponse),
+    );
+    expect(updatedEstimate.items).toHaveLength(updatedGroceryList.items.length);
 
     // 11. Read the data over MCP with a personal access token.
     const tokenResponse = await apiRequest(harness.app, '/v1/access-tokens', {
@@ -1000,7 +1135,7 @@ describe('API journey test', () => {
       };
       expect(mcpMealPlan.id).toBe(currentMealPlan.id);
       expect(mcpMealPlan.days).toHaveLength(7);
-      expect(mcpMealPlan.days[0]?.meals[0]?.recipeTitle).toBeTruthy();
+      expect(mcpMealPlan.days[0]?.meals[0]?.recipeTitle).toBe(swapRecipe.title);
 
       const groceryResult = await callJson(client, 'get_grocery_list');
       const mcpGroceryList = groceryResult.groceryList as {
@@ -1008,7 +1143,7 @@ describe('API journey test', () => {
         items: { id: string; name: string }[];
       };
       expect(mcpGroceryList.id).toBe(groceryList.id);
-      expect(mcpGroceryList.items).toHaveLength(groceryList.items.length);
+      expect(mcpGroceryList.items).toHaveLength(updatedGroceryList.items.length);
       expect(mcpGroceryList.items[0]?.name).toBe(firstItem.name);
 
       const toolOutput = JSON.stringify([
@@ -1062,14 +1197,16 @@ describe('API journey test', () => {
       id: groceryList.id,
       mealPlanId: currentMealPlan.id,
     });
-    expect(exported.groceryLists[0]?.items).toHaveLength(groceryList.items.length);
+    expect(exported.groceryLists[0]?.items).toHaveLength(updatedGroceryList.items.length);
     expect(exported.priceObservations).toHaveLength(1);
     expect(exported.priceObservations[0]).toMatchObject({
       id: confirmedPrice.id,
       origin: 'receipt',
     });
-    expect(exported.proposals).toHaveLength(3);
+    expect(exported.proposals).toHaveLength(5);
     expect(exported.proposals.map((proposal) => proposal.kind).sort()).toEqual([
+      'grocery_list',
+      'meal_plan',
       'meal_plan',
       'plan_adjustment',
       'training_plan',

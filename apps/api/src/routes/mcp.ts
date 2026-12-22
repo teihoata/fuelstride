@@ -244,6 +244,11 @@ function weeklyRecoveryTrend(days: readonly DailySummary[]) {
 
 const EmptyInputSchema = z.strictObject({});
 
+const DEFAULT_TRAINING_SUMMARY_WEEKS = 4;
+const DEFAULT_WORKOUT_LIMIT = 20;
+const DEFAULT_RECOVERY_TREND_DAYS = 14;
+const DEFAULT_NUTRITION_TARGET_DAYS = 7;
+
 const GetTrainingSummaryInputSchema = z.strictObject({
   weeks: z.int().min(1).max(12).optional(),
 });
@@ -284,15 +289,14 @@ function buildServer(context: ToolContext): McpServer {
       server.registerTool(
         'get_training_summary',
         {
-          description:
-            'Read weekly training load summaries for the recent weeks (default 4, at most 12).',
+          description: `Read weekly training load summaries for the recent weeks (default ${String(DEFAULT_TRAINING_SUMMARY_WEEKS)}, at most 12).`,
           inputSchema: GetTrainingSummaryInputSchema,
         },
         async (input) => {
           requireScope(scopes, 'read:training', 'get_training_summary');
           const timeZone = await timeZoneOf();
           const today = localDateInTimeZone(now.toISOString(), timeZone);
-          const weeks = input.weeks ?? 4;
+          const weeks = input.weeks ?? DEFAULT_TRAINING_SUMMARY_WEEKS;
           const from = addDays(today, -(weeks * 7 - 1));
           const data = await selectForExternalAgents(db, userId, {
             now,
@@ -327,7 +331,7 @@ function buildServer(context: ToolContext): McpServer {
             from,
             to,
           });
-          const limit = input.limit ?? 20;
+          const limit = input.limit ?? DEFAULT_WORKOUT_LIMIT;
           const workouts = dedupeWorkouts(data.workouts)
             .slice()
             .sort((a, b) => {
@@ -343,15 +347,14 @@ function buildServer(context: ToolContext): McpServer {
       server.registerTool(
         'get_recovery_trend',
         {
-          description:
-            'Read a weekly trend of sleep, resting heart rate, HRV, steps, active energy, load and readiness for the recent days (default 14, at most 42).',
+          description: `Read a weekly trend of sleep, resting heart rate, HRV, steps, active energy, load and readiness for the recent days (default ${String(DEFAULT_RECOVERY_TREND_DAYS)}, at most 42).`,
           inputSchema: GetRecoveryTrendInputSchema,
         },
         async (input) => {
           requireScope(scopes, 'read:recovery', 'get_recovery_trend');
           const timeZone = await timeZoneOf();
           const today = localDateInTimeZone(now.toISOString(), timeZone);
-          const days = input.days ?? 14;
+          const days = input.days ?? DEFAULT_RECOVERY_TREND_DAYS;
           const from = addDays(today, -(days - 1));
           const data = await selectForExternalAgents(db, userId, { now, timeZone });
           const summaries = buildDailySummaries({
@@ -385,8 +388,7 @@ function buildServer(context: ToolContext): McpServer {
       server.registerTool(
         'get_nutrition_targets',
         {
-          description:
-            'Read daily nutrition targets (energy, protein, carbohydrate, fat, fibre, fluid and day type). Defaults to the next 7 days.',
+          description: `Read daily nutrition targets (energy, protein, carbohydrate, fat, fibre, fluid and day type). Defaults to the next ${String(DEFAULT_NUTRITION_TARGET_DAYS)} days.`,
           inputSchema: GetNutritionTargetsInputSchema,
         },
         async (input) => {
@@ -394,7 +396,7 @@ function buildServer(context: ToolContext): McpServer {
           const timeZone = await timeZoneOf();
           const today = localDateInTimeZone(now.toISOString(), timeZone);
           const from = input.from ?? today;
-          const to = input.to ?? addDays(today, 6);
+          const to = input.to ?? addDays(today, DEFAULT_NUTRITION_TARGET_DAYS - 1);
           if (from > to) {
             throw new Error('The nutrition target date range must start on or before it ends.');
           }
