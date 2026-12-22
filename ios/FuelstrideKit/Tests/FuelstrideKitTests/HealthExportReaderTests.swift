@@ -1,3 +1,5 @@
+// Invented records read best a line or two each.
+// swiftlint:disable multiline_arguments
 import Foundation
 import Testing
 @testable import FuelstrideKit
@@ -233,3 +235,4 @@ private func metrics(_ data: HealthExportData, _ kind: HealthMetricKind) -> [Hea
         }
     }
 }
+// swiftlint:enable multiline_arguments

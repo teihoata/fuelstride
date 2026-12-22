@@ -225,6 +225,7 @@ public enum OnboardingError: Equatable, Sendable {
     case offline
     case api(APIErrorCode)
     case healthPermissionFailed
+    case healthNotAllowedForApp
     case invalidFile(String)
     case custom(String)
 
@@ -237,6 +238,9 @@ public enum OnboardingError: Equatable, Sendable {
             Self.message(for: code)
         case .healthPermissionFailed:
             "Couldn't ask Apple Health for permission. Try again."
+        case .healthNotAllowedForApp:
+            "Apple Health is not available to this copy of the app. You can import an export from the "
+                + "Health app instead."
         case .invalidFile(let text), .custom(let text):
             text
         }

@@ -148,8 +148,8 @@ private func rateLimited() -> APIResult<IngestBatchResponse> {
         let server = FakeIngest()
         let importer = model(server)
         importer.period = .last90Days
-        try await run(importer, Fixture.record("BodyMass", value: "70", unit: "kg",
-                                               start: "2020-01-01 07:00:00 +1300"))
+        let old = Fixture.record("BodyMass", value: "70", unit: "kg", start: "2020-01-01 07:00:00 +1300")
+        try await run(importer, old)
         #expect(importer.phase == .nothingFound(.last90Days))
         #expect(await server.requests == 0)
     }
@@ -183,5 +183,22 @@ private func rateLimited() -> APIResult<IngestBatchResponse> {
         #expect(isCopy("/app/Documents/Inbox/export.zip"))
         #expect(!isCopy("/app/Documents/export.zip"))
         #expect(!isCopy("/files/export.zip"))
+    }
+}
+
+@Suite struct HealthHourlyTests {
+    @Test func changedHoursCoverNewSamplesAndAFortnightAfterADeletion() {
+        let start = Date(timeIntervalSince1970: 7200)
+        let added = [(start: start, end: start.addingTimeInterval(3600))]
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(HealthHourly.changedHours(added: added, hasDeletions: false, now: now) == [7200])
+        #expect(HealthHourly.changedHours(added: [], hasDeletions: true, now: now).count == 14 * 24 + 1)
+    }
+
+    @Test func onlyAnUnentitledAppIsToldHealthIsNotAvailableToIt() {
+        let refused = HealthSourceError.fromHealthKit(domain: "com.apple.healthkit", code: 4, description: "x")
+        #expect(refused == .notAllowedForApp)
+        let locked = HealthSourceError.fromHealthKit(domain: "com.apple.healthkit", code: 6, description: "x")
+        #expect(locked == .queryFailed("x"))
     }
 }

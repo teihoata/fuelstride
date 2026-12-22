@@ -15,6 +15,7 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
     case connectEmpty
     case connectOffline
     case connectError
+    case connectHealthNotAllowed
     case aiConsent
     case firstSync
     case firstPlan
@@ -55,6 +56,7 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
         case .connectEmpty: connect(.empty, mode)
         case .connectOffline: connect(.offline, mode)
         case .connectError: connect(.error, mode)
+        case .connectHealthNotAllowed: await healthNotAllowed(mode)
         case .aiConsent: AnyView(AIConsentScreenPreview(mode: mode))
         case .firstSync: AnyView(FirstSyncScreenPreview(mode: mode))
         case .firstPlan: AnyView(FirstPlanScreenPreview(mode: mode))
@@ -187,11 +189,30 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
     }
 
     @MainActor
+    private func healthNotAllowed(_ mode: PreviewMode) async -> AnyView {
+        let model = ConnectSourcesViewModel(
+            connections: OnboardingPreviewConnectionsService(answer: .empty),
+            health: NotAllowedHealthSource(),
+            store: InMemoryOnboardingProgressStore()
+        )
+        await model.requestHealthAccess()
+        return AnyView(OnboardingPreviewHost(mode) {
+            ConnectSourcesStepView(model: model, canGoBack: true, onBack: {}, onContinue: {}, onSignInAgain: {})
+        })
+    }
+
+    @MainActor
     private func connect(_ answer: OnboardingPreviewConnectionsService.Answer, _ mode: PreviewMode) -> AnyView {
         let model = OnboardingPreviewFactory.connectSources(answer)
         return AnyView(OnboardingPreviewHost(mode) {
             ConnectSourcesStepView(model: model, canGoBack: true, onBack: {}, onContinue: {}, onSignInAgain: {})
         })
+    }
+}
+
+private struct NotAllowedHealthSource: HealthSource {
+    func requestAuthorization() async throws -> HealthPermissionStatus {
+        throw HealthSourceError.notAllowedForApp
     }
 }
 

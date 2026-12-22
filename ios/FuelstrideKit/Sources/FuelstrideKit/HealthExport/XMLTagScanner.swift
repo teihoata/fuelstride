@@ -48,30 +48,45 @@ struct XMLTagScanner {
 
     private mutating func step(_ byte: UInt8, onTag: (Tag) throws -> Void) throws {
         switch state {
-        case .text:
-            break
         case .opening:
             try open(byte, onTag: onTag)
         case .tag(let quote):
             try tag(byte, quote: quote, onTag: onTag)
+        case .comment, .cdata, .instruction, .doctype:
+            skip(byte)
+        case .text:
+            break
+        }
+    }
+
+    /// Passes over markup that carries no data.
+    private mutating func skip(_ byte: UInt8) {
+        switch state {
         case .comment(let dashes):
-            if byte == UInt8(ascii: ">"), dashes >= 2 {
-                state = .text
-            } else {
-                state = .comment(dashes: byte == UInt8(ascii: "-") ? dashes + 1 : 0)
-            }
+            skipToEnd(byte, seen: dashes, filler: "-") { .comment(dashes: $0) }
         case .cdata(let brackets):
-            if byte == UInt8(ascii: ">"), brackets >= 2 {
-                state = .text
-            } else {
-                state = .cdata(brackets: byte == UInt8(ascii: "]") ? brackets + 1 : 0)
-            }
+            skipToEnd(byte, seen: brackets, filler: "]") { .cdata(brackets: $0) }
         case .instruction(let question):
-            state = question && byte == UInt8(ascii: ">")
-                ? .text
-                : .instruction(question: byte == UInt8(ascii: "?"))
+            instruction(byte, question: question)
         case .doctype(let depth, let quote, let comment):
             doctype(byte, depth: depth, quote: quote, comment: comment)
+        case .text, .opening, .tag:
+            break
+        }
+    }
+
+    private mutating func instruction(_ byte: UInt8, question: Bool) {
+        state = question && byte == UInt8(ascii: ">")
+            ? .text
+            : .instruction(question: byte == UInt8(ascii: "?"))
+    }
+
+    /// Comments end `-->` and CDATA ends `]]>`: a `>` after at least two of the filler.
+    private mutating func skipToEnd(_ byte: UInt8, seen: Int, filler: UnicodeScalar, next: (Int) -> State) {
+        if byte == UInt8(ascii: ">"), seen >= 2 {
+            state = .text
+        } else {
+            state = next(byte == UInt8(ascii: filler) ? seen + 1 : 0)
         }
     }
 
@@ -155,7 +170,7 @@ struct XMLTagScanner {
 
 extension XMLTagScanner.Tag {
     var name: String {
-        String(decoding: body.prefix { !Self.isSpace($0) }, as: UTF8.self)
+        String(bytes: body.prefix { !Self.isSpace($0) }, encoding: .utf8) ?? ""
     }
 
     /// The tag's attributes with entities decoded. A repeated attribute keeps the last value.
@@ -175,7 +190,7 @@ extension XMLTagScanner.Tag {
             index += 1
             let valueStart = index
             while index < body.count, body[index] != quote { index += 1 }
-            result[String(decoding: name, as: UTF8.self)] = Self.decode(body[valueStart..<index])
+            result[String(bytes: name, encoding: .utf8) ?? ""] = Self.decode(body[valueStart..<index])
             index += 1
         }
         return result
@@ -186,7 +201,7 @@ extension XMLTagScanner.Tag {
     }
 
     private static func decode(_ bytes: ArraySlice<UInt8>) -> String {
-        let text = String(decoding: bytes, as: UTF8.self)
+        let text = String(bytes: bytes, encoding: .utf8) ?? ""
         guard text.utf8.contains(UInt8(ascii: "&")) else { return text }
         var result = ""
         var rest = Substring(text)

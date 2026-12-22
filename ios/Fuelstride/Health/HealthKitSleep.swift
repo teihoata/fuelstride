@@ -5,100 +5,36 @@ import FuelstrideKit
 /// One sleep analysis sample from HealthKit.
 struct HealthKitSleepSample: Equatable {
     let sourceRecordId: String
-    let sourceBundle: String
+    let sourceName: String
     let start: Date
     let end: Date
-    let stage: HealthKitSleepStage
-}
-
-enum HealthKitSleepStage: Equatable {
-    case inBed
-    case awake
-    case light
-    case deep
-    case rem
+    let stage: HealthSleepStage
 }
 
 /// Where a sleep sample belongs, persisted in the sync cursor so deletions can
 /// rebuild the right night.
 struct HealthKitSleepContext: Codable, Equatable {
-    let sourceBundle: String
+    let sourceName: String
     let dayStart: Double
 }
 
 struct HealthKitSleepDayKey: Hashable {
-    let sourceBundle: String
+    let sourceName: String
     let dayStart: Double
 }
 
-/// Groups HealthKit sleep stage samples into one session per source and night.
+/// Groups HealthKit sleep samples into one session per source and night, the same way an export
+/// import does.
 enum HealthKitSleepAggregator {
-    static func dayStart(for date: Date) -> Date {
-        Calendar.current.startOfDay(for: date)
-    }
-
-    static func recordID(dayStart: Date, sourceBundle: String) -> String {
-        "sleep-\(Int(dayStart.timeIntervalSince1970))-\(sourceBundle)"
-    }
-
     static func session(
         samples: [HealthKitSleepSample],
-        sourceBundle: String,
+        sourceName: String,
         dayStart: Date
     ) -> HealthSleepRecord? {
-        let daySamples = samples.filter { sample in
-            sample.sourceBundle == sourceBundle && Self.dayStart(for: sample.end) == dayStart
-        }
-        guard let first = daySamples.min(by: { $0.start < $1.start }),
-              let last = daySamples.max(by: { $0.end < $1.end })
-        else {
-            return nil
-        }
-        let stages = stageDurations(daySamples)
-        var efficiency: Double?
-        if let stages {
-            let total = stages.awakeS + stages.lightS + stages.deepS + stages.remS
-            let asleep = stages.lightS + stages.deepS + stages.remS
-            if total > 0 {
-                efficiency = (asleep / total * 100).rounded()
-            }
-        }
-        return HealthSleepRecord(
-            sourceRecordId: recordID(dayStart: dayStart, sourceBundle: sourceBundle),
-            start: first.start,
-            end: last.end,
-            stages: stages,
-            efficiencyPct: efficiency
-        )
-    }
-
-    private static func stageDurations(_ samples: [HealthKitSleepSample]) -> HealthSleepStages? {
-        var awake = 0.0
-        var light = 0.0
-        var deep = 0.0
-        var rem = 0.0
-        var hasStage = false
-        for sample in samples {
-            let duration = max(0, sample.end.timeIntervalSince(sample.start))
-            switch sample.stage {
-            case .inBed:
-                continue
-            case .awake:
-                awake += duration
-                hasStage = true
-            case .light:
-                light += duration
-                hasStage = true
-            case .deep:
-                deep += duration
-                hasStage = true
-            case .rem:
-                rem += duration
-                hasStage = true
-            }
-        }
-        guard hasStage else { return nil }
-        return HealthSleepStages(awakeS: awake, lightS: light, deepS: deep, remS: rem)
+        let segments = samples
+            .filter { $0.sourceName == sourceName && HealthSleepAggregator.dayStart(for: $0.end) == dayStart }
+            .map { HealthSleepSegment(sourceName: $0.sourceName, start: $0.start, end: $0.end, stage: $0.stage) }
+        return HealthSleepAggregator.session(segments, sourceName: sourceName, dayStart: dayStart)
     }
 }
 
@@ -156,7 +92,7 @@ extension HealthKitSyncSource {
         for id in deletedIDs {
             guard let context = updated.removeValue(forKey: id) else { continue }
             let key = HealthKitSleepDayKey(
-                sourceBundle: context.sourceBundle,
+                sourceName: context.sourceName,
                 dayStart: context.dayStart
             )
             affected.insert(key)
@@ -172,21 +108,21 @@ extension HealthKitSyncSource {
             )
             if let record = HealthKitSleepAggregator.session(
                 samples: samples,
-                sourceBundle: key.sourceBundle,
+                sourceName: key.sourceName,
                 dayStart: day
             ) {
                 recordsByID[record.sourceRecordId] = record
-                for sample in samples where sample.sourceBundle == key.sourceBundle
-                    && HealthKitSleepAggregator.dayStart(for: sample.end) == day {
+                for sample in samples where sample.sourceName == key.sourceName
+                    && HealthSleepAggregator.dayStart(for: sample.end) == day {
                     updated[sample.sourceRecordId] = HealthKitSleepContext(
-                        sourceBundle: key.sourceBundle,
+                        sourceName: key.sourceName,
                         dayStart: key.dayStart
                     )
                 }
             } else if deletedDays.contains(key) {
-                let id = HealthKitSleepAggregator.recordID(
+                let id = HealthSleepAggregator.recordID(
                     dayStart: day,
-                    sourceBundle: key.sourceBundle
+                    sourceName: key.sourceName
                 )
                 deletionsByID[id] = HealthDeletion(kind: .sleep, sourceRecordId: id)
             }
@@ -204,13 +140,13 @@ extension HealthKitSyncSource {
     ) -> Set<HealthKitSleepDayKey> {
         var affected = Set<HealthKitSleepDayKey>()
         for sample in samples {
-            let day = HealthKitSleepAggregator.dayStart(for: sample.end)
+            let day = HealthSleepAggregator.dayStart(for: sample.end)
             let key = HealthKitSleepDayKey(
-                sourceBundle: sample.sourceBundle,
+                sourceName: sample.sourceName,
                 dayStart: day.timeIntervalSince1970
             )
             contexts[sample.sourceRecordId] = HealthKitSleepContext(
-                sourceBundle: key.sourceBundle,
+                sourceName: key.sourceName,
                 dayStart: key.dayStart
             )
             affected.insert(key)

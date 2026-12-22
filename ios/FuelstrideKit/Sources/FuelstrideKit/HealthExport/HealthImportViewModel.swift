@@ -194,23 +194,9 @@ public final class HealthImportViewModel {
     private func sendData(run: Int) async {
         guard let data else { return }
         if upload == nil {
-            let size = HealthSyncEngine.maxBatchRecords
-            phase = .sending(sent: 0, total: (data.batch.recordCount + size - 1) / size)
-            switch await userID() {
-            case .success(let id):
-                guard run == generation else { return }
-                upload = HealthImportUpload(data: data.batch, userId: id)
-            case .failure(let error):
-                guard run == generation else { return }
-                phase = .stopped(.failed(error), sent: 0, total: (data.batch.recordCount + size - 1) / size)
-                return
-            case .offline:
-                guard run == generation else { return }
-                phase = .stopped(.offline, sent: 0, total: (data.batch.recordCount + size - 1) / size)
-                return
-            }
+            await prepareUpload(data, run: run)
         }
-        guard var current = upload else { return }
+        guard run == generation, var current = upload else { return }
         do {
             let stop = try await current.run(send: send, sleep: sleep) { sent, total in
                 self.sent(sent, of: total, run: run)
@@ -220,21 +206,41 @@ public final class HealthImportViewModel {
             if let stop {
                 phase = .stopped(stop, sent: current.sentBatches, total: current.totalBatches)
             } else {
-                phase = .finished(
-                    HealthImportSummary(
-                        workouts: data.workoutCount,
-                        nights: data.nightCount,
-                        measurements: data.measurementCount,
-                        firstDate: data.firstDate,
-                        lastDate: data.lastDate
-                    )
-                )
-                upload = nil
-                self.data = nil
+                finish(data)
             }
         } catch {
             // Cancelled: `cancel` has already set the screen.
         }
+    }
+
+    /// Asks who is signed in, which every record names.
+    private func prepareUpload(_ data: HealthExportData, run: Int) async {
+        let total = HealthImportUpload(data: data.batch, userId: "").totalBatches
+        phase = .sending(sent: 0, total: total)
+        let answer = await userID()
+        guard run == generation else { return }
+        switch answer {
+        case .success(let id):
+            upload = HealthImportUpload(data: data.batch, userId: id)
+        case .failure(let error):
+            phase = .stopped(.failed(error), sent: 0, total: total)
+        case .offline:
+            phase = .stopped(.offline, sent: 0, total: total)
+        }
+    }
+
+    private func finish(_ data: HealthExportData) {
+        phase = .finished(
+            HealthImportSummary(
+                workouts: data.workoutCount,
+                nights: data.nightCount,
+                measurements: data.measurementCount,
+                firstDate: data.firstDate,
+                lastDate: data.lastDate
+            )
+        )
+        upload = nil
+        self.data = nil
     }
 
     private func sent(_ sent: Int, of total: Int, run: Int) {
@@ -265,7 +271,7 @@ public final class HealthImportViewModel {
 
     /// Whether the file is a copy the system made for this app, which must not be left behind. The
     /// person's own file is never deleted.
-    public nonisolated static func isTemporaryCopy(
+    nonisolated public static func isTemporaryCopy(
         _ url: URL,
         temporaryDirectory: URL = FileManager.default.temporaryDirectory,
         homeDirectory: URL = URL(fileURLWithPath: NSHomeDirectory())
@@ -278,7 +284,7 @@ public final class HealthImportViewModel {
     }
 
     /// Reads under file coordination, which downloads an iCloud file first.
-    private nonisolated static func coordinated<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
+    nonisolated private static func coordinated<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
         #if canImport(Darwin)
         var coordinationError: NSError?
         var result: Result<T, Error>?
@@ -292,7 +298,7 @@ public final class HealthImportViewModel {
         #endif
     }
 
-    public nonisolated static func readFile(
+    nonisolated public static func readFile(
         _ url: URL,
         cutoff: Date?,
         progress: @escaping @Sendable (Double) -> Void
@@ -300,7 +306,7 @@ public final class HealthImportViewModel {
         try coordinated(url) { try HealthExportReader.read(url: $0, cutoff: cutoff, progress: progress) }
     }
 
-    private nonisolated static func message(for error: Error) -> String {
+    nonisolated private static func message(for error: Error) -> String {
         (error as? HealthExportError ?? .unreadable).message
     }
 }

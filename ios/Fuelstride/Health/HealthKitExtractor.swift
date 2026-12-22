@@ -81,14 +81,14 @@ enum HealthKitExtractor {
         }
         return HealthKitSleepSample(
             sourceRecordId: categorySample.uuid.uuidString,
-            sourceBundle: categorySample.sourceRevision.source.bundleIdentifier,
+            sourceName: categorySample.sourceRevision.source.name,
             start: categorySample.startDate,
             end: categorySample.endDate,
             stage: stage
         )
     }
 
-    private static func sleepStage(for value: HKCategoryValueSleepAnalysis) -> HealthKitSleepStage? {
+    private static func sleepStage(for value: HKCategoryValueSleepAnalysis) -> HealthSleepStage? {
         switch value {
         case .inBed:
             return .inBed

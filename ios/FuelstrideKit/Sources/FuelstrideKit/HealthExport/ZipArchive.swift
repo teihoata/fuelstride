@@ -245,7 +245,7 @@ public struct ZipArchive {
             }
             entries.append(
                 ZipEntry(
-                    name: String(decoding: directory[nameStart..<nameStart + nameLength], as: UTF8.self),
+                    name: String(bytes: directory[nameStart..<nameStart + nameLength], encoding: .utf8) ?? "",
                     compressedSize: compressed,
                     uncompressedSize: uncompressed,
                     method: u16(directory, position + 10),

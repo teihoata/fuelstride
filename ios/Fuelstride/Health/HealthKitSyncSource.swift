@@ -60,9 +60,13 @@ actor HealthKitSyncSource: HealthSyncSource {
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             healthStore.requestAuthorization(toShare: [], read: Self.readTypes()) { success, error in
-                if let error {
+                if let error = error as NSError? {
                     continuation.resume(
-                        throwing: HealthSourceError.queryFailed(error.localizedDescription)
+                        throwing: HealthSourceError.fromHealthKit(
+                            domain: error.domain,
+                            code: error.code,
+                            description: error.localizedDescription
+                        )
                     )
                 } else if success {
                     continuation.resume()
@@ -96,22 +100,7 @@ actor HealthKitSyncSource: HealthSyncSource {
             anchors["workout"] = anchor
         }
 
-        for query in Self.quantityQueries() {
-            let kind = query.kind
-            let result: AnchoredResult<HealthMetricRecord> = try await anchoredQuery(
-                type: query.type,
-                anchor: anchors[query.key]
-            ) { sample in
-                HealthKitExtractor.metricRecord(from: sample, kind: kind)
-            }
-            batch.metrics += result.items
-            batch.deletions += result.deletedIDs.map {
-                HealthDeletion(kind: .sample, sourceRecordId: $0)
-            }
-            if let anchor = result.anchor {
-                anchors[query.key] = anchor
-            }
-        }
+        try await fetchQuantityChanges(into: &batch, anchors: &anchors)
 
         let sleepChange = try await fetchSleepChanges(
             anchor: anchors["sleep"],
@@ -130,6 +119,37 @@ actor HealthKitSyncSource: HealthSyncSource {
         )
         batch.nextCursor = Self.encodeCursor(nextState)
         return batch
+    }
+
+    private func fetchQuantityChanges(
+        into batch: inout HealthChangeBatch,
+        anchors: inout [String: String]
+    ) async throws {
+        for query in Self.quantityQueries() {
+            let kind = query.kind
+            if HealthHourly.isCumulative(kind) {
+                let change = try await fetchHourlyChanges(type: query.type, kind: kind, anchor: anchors[query.key])
+                batch.metrics += change.records
+                batch.deletions += change.deletions
+                if let anchor = change.anchor {
+                    anchors[query.key] = anchor
+                }
+                continue
+            }
+            let result: AnchoredResult<HealthMetricRecord> = try await anchoredQuery(
+                type: query.type,
+                anchor: anchors[query.key]
+            ) { sample in
+                HealthKitExtractor.metricRecord(from: sample, kind: kind)
+            }
+            batch.metrics += result.items
+            batch.deletions += result.deletedIDs.map {
+                HealthDeletion(kind: .sample, sourceRecordId: $0)
+            }
+            if let anchor = result.anchor {
+                anchors[query.key] = anchor
+            }
+        }
     }
 
     /// Asks HealthKit to wake the app when any read type changes and starts

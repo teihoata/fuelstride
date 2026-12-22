@@ -137,6 +137,8 @@ public final class ConnectSourcesViewModel {
             persist { progress in
                 progress.healthPermission = status
             }
+        } catch HealthSourceError.notAllowedForApp {
+            healthError = .healthNotAllowedForApp
         } catch {
             healthError = .healthPermissionFailed
         }

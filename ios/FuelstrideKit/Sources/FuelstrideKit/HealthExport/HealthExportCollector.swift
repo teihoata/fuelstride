@@ -46,7 +46,7 @@ struct HealthExportCollector {
     private var sourceNames: [String] = []
     private var sourceIndexes: [String: Int] = [:]
     private var slices: [HourKey: [Float]] = [:]
-    private var heartRate: [Int: (sum: Double, count: Int)] = [:]
+    private var heartRate: [Int: (sum: Double, samples: Int)] = [:]
     private var samples: [String: HealthMetricRecord] = [:]
     private var sleep: [NightKey: [HealthSleepSegment]] = [:]
     private var workouts: [String: HealthWorkoutRecord] = [:]
@@ -111,6 +111,12 @@ struct HealthExportCollector {
         "HKCategoryValueSleepAnalysisAsleepREM": .rem
     ]
 
+    private struct Span {
+        let start: Double
+        let end: Double
+        let source: String
+    }
+
     private mutating func record(_ attributes: [String: String]) {
         guard let type = attributes["type"],
               let start = HealthExportValues.epoch(attributes["startDate"]),
@@ -118,53 +124,62 @@ struct HealthExportCollector {
               end >= start
         else { return }
         if let cutoff, end < cutoff { return }
-        let source = attributes["sourceName"] ?? ""
-        let unit = attributes["unit"]
+        let span = Span(start: start, end: end, source: attributes["sourceName"] ?? "")
         if type == "HKCategoryTypeIdentifierSleepAnalysis" {
-            guard let value = attributes["value"], let stage = Self.sleepStages[value] else { return }
-            let endDate = Date(timeIntervalSince1970: end)
-            let key = NightKey(
-                source: index(of: source),
-                day: HealthSleepAggregator.dayStart(for: endDate, calendar: calendar)
-            )
-            sleep[key, default: []].append(
-                HealthSleepSegment(
-                    sourceName: source,
-                    start: Date(timeIntervalSince1970: start),
-                    end: endDate,
-                    stage: stage
-                )
-            )
-            note(start, end)
-            return
+            sleepRecord(attributes["value"], span: span)
+        } else if let value = HealthExportValues.number(attributes["value"]), value >= 0 {
+            quantity(type, value: value, unit: attributes["unit"], span: span)
         }
-        guard let value = HealthExportValues.number(attributes["value"]), value >= 0 else { return }
+    }
+
+    private mutating func sleepRecord(_ value: String?, span: Span) {
+        guard let value, let stage = Self.sleepStages[value] else { return }
+        let end = Date(timeIntervalSince1970: span.end)
+        let key = NightKey(
+            source: index(of: span.source),
+            day: HealthSleepAggregator.dayStart(for: end, calendar: calendar)
+        )
+        sleep[key, default: []].append(
+            HealthSleepSegment(
+                sourceName: span.source,
+                start: Date(timeIntervalSince1970: span.start),
+                end: end,
+                stage: stage
+            )
+        )
+        note(span.start, span.end)
+    }
+
+    private mutating func quantity(_ type: String, value: Double, unit: String?, span: Span) {
         if let kind = Self.cumulative[type] {
             let converted = kind == .steps ? value : HealthExportValues.kilocalories(value, unit: unit)
             guard let converted else { return }
-            add(converted, kind: kind, source: index(of: source), start: start, end: end)
-            note(start, end)
+            add(converted, kind: kind, source: index(of: span.source), start: span.start, end: span.end)
         } else if type == "HKQuantityTypeIdentifierHeartRate" {
-            let hour = HealthHourly.hourStart(start)
+            let hour = HealthHourly.hourStart(span.start)
             let old = heartRate[hour] ?? (0, 0)
-            heartRate[hour] = (old.sum + value, old.count + 1)
-            note(start, end)
+            heartRate[hour] = (old.sum + value, old.samples + 1)
         } else if let kind = Self.discrete[type] {
-            let converted: Double? = switch kind {
-            case .bodyMassKg: HealthExportValues.kilograms(value, unit: unit)
-            case .bodyFatFraction: HealthExportValues.fraction(value)
-            default: value
-            }
-            guard let converted else { return }
-            let id = Self.recordID(kind.rawValue, start, end, source)
+            guard let converted = Self.canonical(value, unit: unit, kind: kind) else { return }
+            let id = Self.recordID(kind.rawValue, span.start, span.end, span.source)
             samples[id] = HealthMetricRecord(
                 sourceRecordId: id,
                 kind: kind,
                 value: converted,
-                start: Date(timeIntervalSince1970: start),
-                end: Date(timeIntervalSince1970: end)
+                start: Date(timeIntervalSince1970: span.start),
+                end: Date(timeIntervalSince1970: span.end)
             )
-            note(start, end)
+        } else {
+            return
+        }
+        note(span.start, span.end)
+    }
+
+    private static func canonical(_ value: Double, unit: String?, kind: HealthMetricKind) -> Double? {
+        switch kind {
+        case .bodyMassKg: HealthExportValues.kilograms(value, unit: unit)
+        case .bodyFatFraction: HealthExportValues.fraction(value)
+        default: value
         }
     }
 
@@ -312,8 +327,8 @@ struct HealthExportCollector {
                 metrics.append(HealthHourly.record(kind, hourStart: hour, value: total))
             }
         }
-        for (hour, value) in heartRate where value.count > 0 {
-            let average = value.sum / Double(value.count)
+        for (hour, value) in heartRate {
+            let average = value.sum / Double(value.samples)
             metrics.append(HealthHourly.record(.heartRate, hourStart: hour, value: average))
         }
         let sessions = sleep.compactMap { key, segments in

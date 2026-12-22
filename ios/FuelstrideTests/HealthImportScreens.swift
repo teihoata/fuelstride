@@ -1,0 +1,53 @@
+import FuelstrideDesign
+import FuelstrideKit
+import SwiftUI
+@testable import Fuelstride
+
+/// The Apple Health export import in each of its states, for the design review images.
+@MainActor
+enum HealthImportScreens {
+    static func register() {
+        sheet("instructions", .instructions)
+        sheet("period", .choosingPeriod)
+        sheet("period-everything", .choosingPeriod, period: .everything)
+        sheet("reading", .reading(share: 0.42))
+        sheet("sending", .sending(sent: 31, total: 78))
+        sheet("offline", .stopped(.offline, sent: 31, total: 78))
+        let error = APIError(code: .internalError, message: "Unavailable")
+        sheet("stopped", .stopped(.failed(error), sent: 31, total: 78))
+        sheet(
+            "finished",
+            .finished(
+                HealthImportSummary(
+                    workouts: 181,
+                    nights: 362,
+                    measurements: 38_419,
+                    firstDate: Date(timeIntervalSince1970: 1_766_400_000),
+                    lastDate: Date(timeIntervalSince1970: 1_797_700_000)
+                )
+            )
+        )
+        sheet("nothing-found", .nothingFound(.last90Days))
+        sheet("wrong-file", .wrongFile(HealthExportError.notAHealthExport.message))
+        sheet("cancelled", .cancelled(sent: 31, total: 78))
+        ScreenGallery.registerScreen("connections-health-not-allowed", fullHeight: true) {
+            NavigationStack {
+                SettingsConnectionsScreen(
+                    model: SettingsConnectionsViewModel(
+                        services: SettingsPreviewService(),
+                        healthService: SettingsPreviewHealthService(),
+                        initialState: .empty,
+                        initialHealth: SettingsHealthInfo(authorization: .notAllowedForApp, lastSyncAt: nil)
+                    )
+                )
+            }
+        }
+    }
+
+    private static func sheet(_ name: String, _ phase: HealthImportPhase, period: HealthExportPeriod = .lastYear) {
+        ScreenGallery.registerScreen("health-import-\(name)", fullHeight: true) {
+            HealthImportContent(phase: phase, period: .constant(period), actions: HealthImportActions())
+                .energy(.stride)
+        }
+    }
+}

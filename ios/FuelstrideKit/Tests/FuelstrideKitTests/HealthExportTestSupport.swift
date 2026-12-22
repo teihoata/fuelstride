@@ -1,4 +1,6 @@
 import CZlib
+// Invented records read best a line or two each.
+// swiftlint:disable multiline_arguments
 import Foundation
 @testable import FuelstrideKit
 
@@ -129,3 +131,4 @@ enum ExportFixture {
         return Array(output[0..<written])
     }
 }
+// swiftlint:enable multiline_arguments

@@ -3,6 +3,8 @@ import Foundation
 /// How much access the person has granted the health store.
 public enum HealthAuthorizationState: String, Equatable, Sendable {
     case unavailable
+    /// HealthKit refused this copy of the app, so no permission can ever be asked.
+    case notAllowedForApp
     case notDetermined
     case denied
     case authorized
@@ -12,7 +14,18 @@ public enum HealthAuthorizationState: String, Equatable, Sendable {
 public enum HealthSourceError: Error, Equatable, Sendable {
     case unavailable
     case unauthorized
+    /// This copy of the app has no HealthKit entitlement, as in LiveContainer.
+    case notAllowedForApp
     case queryFailed(String)
+}
+
+extension HealthSourceError {
+    /// The error to report for one HealthKit's authorisation request failed with. Read access
+    /// refused by the person is not an error, so `errorAuthorizationDenied` (4) here means the app
+    /// itself may not use HealthKit.
+    public static func fromHealthKit(domain: String, code: Int, description: String) -> HealthSourceError {
+        domain == "com.apple.healthkit" && code == 4 ? .notAllowedForApp : .queryFailed(description)
+    }
 }
 
 /// A health source that supplies incremental sync batches, extending the

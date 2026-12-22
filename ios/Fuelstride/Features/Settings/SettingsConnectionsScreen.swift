@@ -9,6 +9,7 @@ struct SettingsConnectionsScreen: View {
     @State private var model: SettingsConnectionsViewModel
     @State private var isShowingFileImporter = false
     @State private var keyModel: GarminKeyViewModel?
+    @State private var healthImport: HealthImportRequest?
     private let authenticator: any WebAuthenticating
 
     init(
@@ -47,6 +48,7 @@ struct SettingsConnectionsScreen: View {
         ) { result in
             handleFileImport(result)
         }
+        .healthImportSheet($healthImport)
     }
 
     private func connectionsScreen(connections: [Connection], isStale: Bool) -> some View {
@@ -64,6 +66,7 @@ struct SettingsConnectionsScreen: View {
             healthCard
             cloudSection(connections: connections)
             fileImportCard
+            HealthImportCard { healthImport = HealthImportRequest() }
         }
         .settingsToast(
             notice: model.notice,
@@ -111,6 +114,10 @@ struct SettingsConnectionsScreen: View {
                 Task { await model.requestHealthAccess() }
             }
             .disabled(model.isRequestingHealth)
+        case .notAllowedForApp:
+            Button("Import Health export", variant: .filled, fillsWidth: true) {
+                healthImport = HealthImportRequest()
+            }
         case .unavailable:
             EmptyView()
         }
@@ -300,6 +307,11 @@ struct SettingsConnectionsScreen: View {
     private func handleFileImport(_ result: Result<URL, Error>) {
         switch result {
         case .success(let url):
+            // A zip is an Apple Health export: it is read on the phone, never uploaded.
+            if url.pathExtension.lowercased() == "zip" {
+                healthImport = HealthImportRequest(file: url)
+                return
+            }
             let accessing = url.startAccessingSecurityScopedResource()
             defer {
                 if accessing {
