@@ -35,7 +35,7 @@ struct FuelHomeView: View {
     var body: some View {
         screen
             .energy(.fuel)
-            .fuelHeroNavigation("Fuel")
+            .fuelNavigation("Fuel", overHero: showsHero)
             .task { await model.loadIfNeeded() }
             .sheet(isPresented: $isShowingGenerate) {
                 FuelGenerateWeekSheet(
@@ -55,6 +55,13 @@ struct FuelHomeView: View {
             .navigationDestination(for: FuelRoute.self) { route in
                 destination(for: route)
             }
+    }
+
+    private var showsHero: Bool {
+        switch model.state {
+        case .loading, .content: true
+        case .empty, .error: false
+        }
     }
 
     @ViewBuilder

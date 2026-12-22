@@ -27,8 +27,15 @@ struct FuelRecipeDetailView: View {
     var body: some View {
         screen
             .energy(.fuel)
-            .fuelHeroNavigation(navigationTitle)
+            .fuelNavigation(navigationTitle, overHero: showsHero)
             .task { await model.loadIfNeeded() }
+    }
+
+    private var showsHero: Bool {
+        if case .content = model.state {
+            return true
+        }
+        return false
     }
 
     @ViewBuilder

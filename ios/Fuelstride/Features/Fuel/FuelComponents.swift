@@ -21,16 +21,18 @@ extension View {
         }
     }
 
-    /// Keeps the nav bar clear over a full-bleed hero: it gains glass only as content scrolls
-    /// under it, and the hero itself carries the title.
-    func fuelHeroNavigation(_ title: String) -> some View {
+    /// Over a full-bleed hero the nav bar stays clear, gaining glass only as content scrolls under
+    /// it, and the hero carries the title. Without a hero the bar shows its title.
+    func fuelNavigation(_ title: String, overHero: Bool) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Color.clear
-                        .frame(width: 1, height: 1)
-                        .accessibilityHidden(true)
+                if overHero {
+                    ToolbarItem(placement: .principal) {
+                        Color.clear
+                            .frame(width: 1, height: 1)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
     }
