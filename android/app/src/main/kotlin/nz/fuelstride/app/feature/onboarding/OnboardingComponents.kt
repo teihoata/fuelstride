@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -94,6 +95,7 @@ internal fun OnboardingStepLayout(
     errorTitle: String = "Something went wrong",
     error: String? = null,
     notice: String? = null,
+    hugContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val energy = step.energy()
@@ -110,22 +112,21 @@ internal fun OnboardingStepLayout(
             )
             BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
                 val pageHeight = maxHeight
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = pageHeight)
-                ) {
+                val header: @Composable () -> Unit = {
                     OnboardingHeader(
                         step = step,
                         question = question,
                         onBack = onBack,
-                        modifier = Modifier.heightIn(min = pageHeight * HEADER_FRACTION)
+                        modifier = if (hugContent) Modifier else Modifier.heightIn(min = pageHeight * HEADER_FRACTION)
                     )
+                }
+                val sheet: @Composable () -> Unit = {
                     Surface(
                         tonalLevel = SurfaceLevel.Base,
                         // Never a weight: in a scroll that would squeeze a long form into one screen.
-                        modifier = Modifier.fillMaxWidth().heightIn(min = pageHeight * (1f - HEADER_FRACTION)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = if (hugContent) 0.dp else pageHeight * (1f - HEADER_FRACTION)),
                         shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
                     ) {
                         Column(
@@ -147,6 +148,18 @@ internal fun OnboardingStepLayout(
                         }
                     }
                 }
+                val page = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = pageHeight)
+                if (hugContent) {
+                    HeaderTakesTheRest(header = header, sheet = sheet, modifier = page)
+                } else {
+                    Column(modifier = page) {
+                        header()
+                        sheet()
+                    }
+                }
             }
             if (toast != null) {
                 Toast(
@@ -160,6 +173,27 @@ internal fun OnboardingStepLayout(
                         .onSizeChanged { toastHeightPx = it.height }
                 )
             }
+        }
+    }
+}
+
+/**
+ * The sheet is as tall as what is in it, at the bottom of the page, and the header gets the height
+ * left over. When the two are taller than the page, both keep their own height and it scrolls.
+ */
+@Composable
+private fun HeaderTakesTheRest(
+    header: @Composable () -> Unit,
+    sheet: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Layout(contents = listOf(header, sheet), modifier = modifier) { (headers, sheets), constraints ->
+        val bottom = sheets.single().measure(constraints.copy(minHeight = 0))
+        val rest = (constraints.minHeight - bottom.height).coerceAtLeast(0)
+        val top = headers.single().measure(constraints.copy(minHeight = rest))
+        layout(constraints.maxWidth, top.height + bottom.height) {
+            top.place(0, 0)
+            bottom.place(0, top.height)
         }
     }
 }

@@ -20,10 +20,14 @@ internal fun onboardingFailureMessage(result: ApiResult<*>): String = when (resu
 }
 
 /** The message for an error the server's redirect named. */
-internal fun googleCallbackMessage(error: String?): String = when (error) {
-    "cancelled" -> "Google sign-in was cancelled."
-    "not_allowed" -> "This Google account isn't allowed on this server."
+internal fun googleCallbackMessage(error: String?): String? = when (error) {
+    // Backing out was the person's own choice.
+    "cancelled" -> null
+
+    "not_allowed" -> "This Google account is not allowed on this server. Continue with another one."
+
     "expired" -> "That sign-in took too long. Try again."
+
     else -> "Google sign-in didn't work. Try again."
 }
 

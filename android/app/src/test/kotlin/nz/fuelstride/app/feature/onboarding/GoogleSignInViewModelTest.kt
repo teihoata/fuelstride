@@ -142,16 +142,22 @@ class GoogleSignInViewModelTest {
     }
 
     @Test
-    fun eachRedirectErrorHasItsOwnMessage() {
+    fun eachRedirectErrorHasItsOwnMessageAndCancelledHasNone() {
         val viewModel = viewModel()
-        val messages = listOf("cancelled", "not_allowed", "expired", "failed").map { error ->
+        val messages = listOf("not_allowed", "expired", "failed").map { error ->
             viewModel.continueWithGoogle()
+            assertNull(viewModel.state.value.googleError)
             answer(code = null, error = error)
-            assertEquals(error == "not_allowed", viewModel.state.value.googleAccountNotAllowed)
-            checkNotNull(viewModel.state.value.errorMessage)
+            assertNull(viewModel.state.value.errorMessage)
+            checkNotNull(viewModel.state.value.googleError)
         }
+        assertEquals(3, messages.toSet().size)
 
-        assertEquals(4, messages.toSet().size)
+        viewModel.continueWithGoogle()
+        answer(code = null, error = "cancelled")
+
+        assertNull(viewModel.state.value.googleError)
+        assertNull(viewModel.state.value.errorMessage)
         assertTrue(gateway.completeGoogleCalls.isEmpty())
         assertEquals(0, moved)
     }
@@ -163,7 +169,7 @@ class GoogleSignInViewModelTest {
 
         answer()
 
-        assertEquals("Google sign-in didn't work. Try again.", viewModel.state.value.errorMessage)
+        assertEquals("Google sign-in didn't work. Try again.", viewModel.state.value.googleError)
         assertFalse(testRepo.second.stored.signedIn)
     }
 
@@ -194,7 +200,7 @@ class GoogleSignInViewModelTest {
         val viewModel = started()
 
         assertEquals(2, loads)
-        assertEquals("Google sign-in isn't switched on for this server.", viewModel.state.value.errorMessage)
+        assertEquals("Google sign-in isn't switched on for this server.", viewModel.state.value.googleError)
     }
 
     @Test
@@ -204,6 +210,6 @@ class GoogleSignInViewModelTest {
         viewModel.onAuthorizationOpenFailed()
 
         assertNull(session.pending)
-        assertTrue(viewModel.state.value.errorMessage.orEmpty().contains("browser"))
+        assertTrue(viewModel.state.value.googleError.orEmpty().contains("browser"))
     }
 }

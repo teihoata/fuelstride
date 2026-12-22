@@ -30,7 +30,8 @@ data class SignInUiState(
     val authorizationUrl: String? = null,
     val isStartingGoogle: Boolean = false,
     val isCompletingGoogle: Boolean = false,
-    val googleAccountNotAllowed: Boolean = false,
+    /** Why Google sign-in didn't work, shown above its button until the next tap. */
+    val googleError: String? = null,
     val phase: SignInPhase = SignInPhase.EMAIL,
     val email: String = "",
     val code: String = "",
@@ -43,8 +44,6 @@ data class SignInUiState(
 
 private val SignInUiState.isBusy: Boolean
     get() = isLoading || isStartingGoogle || isCompletingGoogle
-
-private const val ERROR_NOT_ALLOWED: String = "not_allowed"
 
 private val EMAIL_PATTERN: Regex = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 private val CODE_PATTERN: Regex = Regex("^\\d{6}$")
@@ -86,7 +85,7 @@ class SignInViewModel(
         googleSignIn.pending = null
         mutableState.value = mutableState.value.copy(
             isStartingGoogle = true,
-            googleAccountNotAllowed = false,
+            googleError = null,
             errorMessage = null,
             notice = null
         )
@@ -102,10 +101,8 @@ class SignInViewModel(
                 }
 
                 else -> {
-                    mutableState.value = mutableState.value.copy(
-                        isStartingGoogle = false,
-                        errorMessage = googleFailureMessage(result)
-                    )
+                    mutableState.value = mutableState.value.copy(isStartingGoogle = false)
+                    showGoogleFailure(result)
                     // The server switched Google off since the page loaded.
                     if (result is ApiResult.Error && result.code == ErrorCode.FEATURE_UNAVAILABLE) loadMethods()
                 }
@@ -121,7 +118,7 @@ class SignInViewModel(
         googleSignIn.pending = null
         mutableState.value = mutableState.value.copy(
             authorizationUrl = null,
-            errorMessage = "Couldn't open a browser. Install or switch on a browser, then try again."
+            googleError = "Couldn't open a browser. Install or switch on a browser, then try again."
         )
     }
 
@@ -130,15 +127,15 @@ class SignInViewModel(
         val code = callback.code
         if (callback.error != null || code == null) {
             mutableState.value = mutableState.value.copy(
-                errorMessage = googleCallbackMessage(callback.error),
-                googleAccountNotAllowed = callback.error == ERROR_NOT_ALLOWED,
+                googleError = googleCallbackMessage(callback.error),
+                errorMessage = null,
                 notice = null
             )
             return
         }
         mutableState.value = mutableState.value.copy(
             isCompletingGoogle = true,
-            googleAccountNotAllowed = false,
+            googleError = null,
             errorMessage = null,
             notice = null
         )
@@ -150,11 +147,21 @@ class SignInViewModel(
                     onNext()
                 }
 
-                else -> mutableState.value = mutableState.value.copy(
-                    isCompletingGoogle = false,
-                    errorMessage = googleFailureMessage(result)
-                )
+                else -> {
+                    mutableState.value = mutableState.value.copy(isCompletingGoogle = false)
+                    showGoogleFailure(result)
+                }
             }
+        }
+    }
+
+    /** Being offline passes by itself, so it is a toast; the rest stays beside the button. */
+    private fun showGoogleFailure(result: ApiResult<*>) {
+        val message = googleFailureMessage(result)
+        mutableState.value = if (result is ApiResult.Offline) {
+            mutableState.value.copy(errorMessage = message)
+        } else {
+            mutableState.value.copy(googleError = message)
         }
     }
 
@@ -238,6 +245,7 @@ class SignInViewModel(
             phase = current.phase,
             emailError = null,
             errorMessage = null,
+            googleError = null,
             isLoading = true
         )
         viewModelScope.launch {

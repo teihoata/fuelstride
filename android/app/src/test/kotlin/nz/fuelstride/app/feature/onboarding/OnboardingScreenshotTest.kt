@@ -5,6 +5,7 @@ package nz.fuelstride.app.feature.onboarding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -101,9 +102,17 @@ class OnboardingScreenshotTest {
             }
         }
         screens.forEachIndexed { index, name ->
-            composeRule.runOnIdle { selected.intValue = index }
-            composeRule.waitForIdle()
+            // The spinner only turns while the test clock is driven by hand.
+            val spinning = name == "sign-in-google-signing-in"
+            composeRule.mainClock.autoAdvance = !spinning
+            composeRule.runOnUiThread {
+                selected.intValue = index
+                // Nothing else announces the change while the clock is stopped.
+                Snapshot.sendApplyNotifications()
+            }
+            if (spinning) composeRule.mainClock.advanceTimeBy(SPINNER_SETTLE_MS) else composeRule.waitForIdle()
             composeRule.onRoot().captureRoboImage("src/test/screenshots/onboarding-$name-$suffix.png")
+            composeRule.mainClock.autoAdvance = true
         }
     }
 }
@@ -349,6 +358,8 @@ private fun OnboardingScreenshotScreen(index: Int) {
     }
 }
 
+private const val SPINNER_SETTLE_MS: Long = 700
+
 private val EmailOnly = SignInMethodsState.Ready(SignInMethods(google = false, emailCode = true))
 
 @Composable
@@ -365,8 +376,7 @@ private fun GoogleSignInShot(index: Int) {
 
             22 -> SignInUiState(
                 methods = both,
-                errorMessage = googleCallbackMessage("not_allowed"),
-                googleAccountNotAllowed = true
+                googleError = googleCallbackMessage("not_allowed")
             )
 
             23 -> SignInUiState(methods = SignInMethodsState.Loading)

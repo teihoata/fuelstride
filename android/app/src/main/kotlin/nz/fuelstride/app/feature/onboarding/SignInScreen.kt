@@ -2,13 +2,18 @@
 
 package nz.fuelstride.app.feature.onboarding
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -48,7 +53,9 @@ fun SignInScreen(
         errorTitle = "Couldn't sign in",
         error = state.errorMessage,
         subtitle = methods?.let(::signInSubtitle),
-        onBack = if (onCode) onBackToEmail else onBack
+        onBack = if (onCode) onBackToEmail else onBack,
+        // With one button to show, the field takes the spare height and the button sits by the thumb.
+        hugContent = !onCode && methods?.google == true && !methods.emailCode
     ) {
         if (onCode) {
             CodeEntry(state, onCodeChange, onVerifyCode, onResendCode, onBackToEmail)
@@ -89,6 +96,7 @@ private fun SignInChoices(
                     onRetry = onRetryMethods
                 )
             }
+            state.googleError?.let { GoogleError(it) }
             if (google) GoogleEntry(state, onContinueWithGoogle)
             if (google && emailCode) {
                 SectionTitle(text = "Or use your email")
@@ -117,29 +125,38 @@ private fun MethodsLoading() {
 }
 
 @Composable
+private fun GoogleError(message: String) {
+    Text(
+        text = message,
+        modifier = Modifier
+            .padding(bottom = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        role = TextRole.BodyLarge,
+        colorRole = Role.Error
+    )
+}
+
+@Composable
 private fun GoogleEntry(state: SignInUiState, onContinueWithGoogle: () -> Unit) {
     GoogleButton(
         onClick = onContinueWithGoogle,
         enabled = !state.isStartingGoogle && !state.isCompletingGoogle && !state.isLoading
     )
     if (state.isStartingGoogle || state.isCompletingGoogle) {
-        Text(
-            text = if (state.isCompletingGoogle) "Signing you in…" else "Opening Google…",
+        Row(
             modifier = Modifier
                 .padding(top = 12.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-            role = TextRole.BodyMedium,
-            colorRole = Role.OnSurfaceVariant
-        )
-    }
-    if (state.googleAccountNotAllowed) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Button(
-            text = "Try another account",
-            onClick = onContinueWithGoogle,
-            modifier = Modifier.fillMaxWidth(),
-            style = ButtonStyle.Tonal
-        )
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            Text(
+                text = if (state.isCompletingGoogle) "Signing you in…" else "Opening Google…",
+                role = TextRole.BodyMedium,
+                colorRole = Role.OnSurfaceVariant
+            )
+        }
     }
 }
 
