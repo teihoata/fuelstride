@@ -122,11 +122,9 @@ struct TodayContentColumn: View {
         Ticket(
             eyebrow: "Proposal waiting",
             title: message,
-            acceptTitle: "Review",
-            secondaryTitle: nil
-        ) {
-            onOpenTab(content.proposalTab)
-        }
+            secondaryTitle: "Review",
+            onSecondary: { onOpenTab(content.proposalTab) }
+        )
     }
 }
 

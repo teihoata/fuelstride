@@ -26,7 +26,7 @@ enum TodayScreens {
     }
 
     private static func column(_ name: String, _ content: TodayContent) {
-        ScreenGallery.registerScreen(name, isFullHeight: true) {
+        ScreenGallery.registerScreen(name, fullHeight: true) {
             TodayContentColumn(
                 model: TodayViewModel(previewState: .content(content, isStale: false)),
                 content: content,
