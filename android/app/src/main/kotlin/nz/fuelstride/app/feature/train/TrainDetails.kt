@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -22,255 +22,286 @@ import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.Workout
 import nz.fuelstride.design.Card
 import nz.fuelstride.design.Divider
+import nz.fuelstride.design.Energy
+import nz.fuelstride.design.EnergyField
 import nz.fuelstride.design.FuelstrideSymbols
+import nz.fuelstride.design.HeroNumber
+import nz.fuelstride.design.HeroNumberStyle
 import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.MetricTile
 import nz.fuelstride.design.Role
 import nz.fuelstride.design.Screen
-import nz.fuelstride.design.SurfaceLevel
+import nz.fuelstride.design.Statement
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 import nz.fuelstride.design.ZoneBar
 import nz.fuelstride.design.chromeInsets
+import nz.fuelstride.design.fieldScrim
 
+/**
+ * The Stride hero the detail and plan flow screens open with: a back button, an eyebrow and what
+ * the screen says. It runs under the top chrome to the screen edges.
+ */
 @Composable
-internal fun DetailTopBar(title: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        IconButton(
-            symbol = FuelstrideSymbols.ArrowBack,
-            contentDescription = "Back",
-            onClick = onBack
-        )
-        Text(
-            text = title,
+internal fun FieldHero(
+    eyebrow: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val chrome = chromeInsets()
+    EnergyField(energy = Energy.Stride, modifier = modifier.fillMaxWidth()) {
+        Column(
             modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            role = TextRole.TitleLarge,
-            colorRole = Role.OnSurface
+                .fillMaxWidth()
+                .fieldScrim()
+                .padding(top = chrome.top + 4.dp, start = 8.dp, end = 20.dp, bottom = 24.dp)
+        ) {
+            IconButton(
+                symbol = FuelstrideSymbols.ArrowBack,
+                contentDescription = "Back",
+                onClick = onBack,
+                role = Role.OnField
+            )
+            Column(modifier = Modifier.padding(start = 12.dp, top = 16.dp)) {
+                Text(text = eyebrow, role = TextRole.Eyebrow, colorRole = Role.OnField)
+                content()
+            }
+        }
+    }
+}
+
+/** A detail or flow screen: its hero full-bleed, then its content in the gutters. */
+@Composable
+internal fun FieldScreen(modifier: Modifier = Modifier, hero: @Composable () -> Unit, content: @Composable () -> Unit) {
+    val chrome = chromeInsets()
+    Screen(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = chrome.bottom + 32.dp)
+        ) {
+            item(key = "hero") { hero() }
+            item(key = "content") {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PlannedWorkoutDetailScreen(
+    workout: PlannedWorkout,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    openKey: String? = null
+) {
+    FieldScreen(
+        modifier = modifier,
+        hero = {
+            FieldHero(
+                eyebrow = "Planned workout · ${statusLabel(workout.status)}",
+                onBack = onBack,
+                modifier = Modifier.openAsShape(openKey)
+            ) {
+                Duration(
+                    minutes = workout.durationMin.roundToInt(),
+                    style = HeroNumberStyle.Hero,
+                    colorRole = Role.OnField
+                )
+                Text(
+                    text = workout.title,
+                    modifier = Modifier.semantics { heading() },
+                    role = TextRole.HeadlineSmall,
+                    colorRole = Role.OnField
+                )
+                val date = parseLocalDate(workout.date)?.let(::formatDateLabel) ?: workout.date
+                Text(
+                    text = "$date · ${sportLabel(workout.sport)} · ${intensityLabel(workout.intensity)}",
+                    colorRole = Role.OnField,
+                    tabularNumbers = true
+                )
+            }
+        }
+    ) {
+        if (workout.purpose.isNotBlank()) {
+            Text(text = workout.purpose, role = TextRole.TitleMedium)
+        }
+        Card {
+            Text(text = "Steps", role = TextRole.Eyebrow, colorRole = Role.Primary)
+            if (workout.steps.isEmpty()) {
+                Text(
+                    text = "No steps listed for this session.",
+                    modifier = Modifier.padding(top = 8.dp),
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
+            workout.steps.forEachIndexed { index, step ->
+                if (index > 0) Divider()
+                Text(
+                    text = "${index + 1}. ${stepSummary(step)}",
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    role = TextRole.TitleMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WorkoutDetailScreen(
+    workout: Workout,
+    zone: ZoneId,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    openKey: String? = null
+) {
+    FieldScreen(
+        modifier = modifier,
+        hero = {
+            val date = workoutLocalDate(workout, zone)?.let(::formatDateLabel) ?: ""
+            val time = formatWorkoutTime(workout.startTime, zone)
+            FieldHero(
+                eyebrow = listOf(date, time).filter { it.isNotBlank() }.joinToString(" "),
+                onBack = onBack,
+                modifier = Modifier.openAsShape(openKey)
+            ) {
+                WorkoutNumber(workout)
+                Text(
+                    text = sportLabel(workout.sport),
+                    modifier = Modifier.semantics { heading() },
+                    role = TextRole.HeadlineSmall,
+                    colorRole = Role.OnField
+                )
+                Text(text = sourceAttribution(workout), colorRole = Role.OnField)
+            }
+        }
+    ) {
+        ZonesCard(workout)
+        WorkoutMetrics(workout)
+        if (!workout.notes.isNullOrBlank()) {
+            Card {
+                Text(text = "Notes", role = TextRole.Eyebrow, colorRole = Role.Primary)
+                Text(text = workout.notes.orEmpty(), modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+/** The workout's main number: its distance, or its duration when there is none. */
+@Composable
+private fun WorkoutNumber(workout: Workout) {
+    val distance = workout.distanceM
+    if (distance == null) {
+        Duration(
+            minutes = (workout.durationS / SECONDS_IN_MINUTE).roundToInt(),
+            style = HeroNumberStyle.Hero,
+            colorRole = Role.OnField
+        )
+    } else {
+        val parts = formatDistance(distance).split(" ", limit = 2)
+        HeroNumber(
+            value = distance.roundToInt().toLong(),
+            unit = parts.getOrNull(1),
+            colorRole = Role.OnField,
+            startFromZero = true,
+            // Large text shrinks the number to fit beside its unit instead of clipping it.
+            fit = LocalDensity.current.fontScale > 1f,
+            formatter = { formatDistance(it.toDouble()).substringBefore(' ') }
         )
     }
 }
 
-@Suppress("LongMethod")
 @Composable
-internal fun PlannedWorkoutDetailScreen(workout: PlannedWorkout, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val chrome = chromeInsets()
-    Screen(modifier = modifier) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = chrome.top + 8.dp,
-                end = 16.dp,
-                bottom = chrome.bottom + 32.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item(key = "bar") { DetailTopBar(title = "Planned workout", onBack = onBack) }
-            item(key = "summary") {
-                Card(tonalLevel = SurfaceLevel.Low) {
-                    Text(
-                        text = workout.title,
-                        role = TextRole.HeadlineSmall,
-                        colorRole = Role.OnSurface
-                    )
-                    val date = parseLocalDate(workout.date)?.let(::formatDateLabel) ?: workout.date
-                    Text(
-                        text = "$date · ${sportLabel(workout.sport)} · " +
-                            "${formatDuration(workout.durationMin * 60)}",
-                        modifier = Modifier.padding(top = 4.dp),
-                        role = TextRole.BodyMedium,
-                        colorRole = Role.OnSurfaceVariant,
-                        tabularNumbers = true
-                    )
-                    Text(
-                        text = "${intensityLabel(workout.intensity)} · ${statusLabel(workout.status)}",
-                        modifier = Modifier.padding(top = 2.dp),
-                        role = TextRole.LabelLarge,
-                        colorRole = Role.Primary
-                    )
-                    if (workout.purpose.isNotBlank()) {
-                        Text(
-                            text = workout.purpose,
-                            modifier = Modifier.padding(top = 12.dp),
-                            role = TextRole.BodyMedium,
-                            colorRole = Role.OnSurface
-                        )
-                    }
-                }
+private fun ZonesCard(workout: Workout) {
+    Card {
+        Text(text = "Heart-rate zones", role = TextRole.Eyebrow, colorRole = Role.Primary)
+        val zones = workout.hrZoneSeconds
+        if (zones == null || zones.all { it <= 0.0 }) {
+            Text(
+                text = "No heart-rate zones for this workout.",
+                modifier = Modifier.padding(top = 8.dp),
+                colorRole = Role.OnSurfaceVariant
+            )
+        } else {
+            ZoneBar(
+                zoneSeconds = zones.map { it.toFloat() },
+                modifier = Modifier.padding(top = 12.dp),
+                label = "Heart rate zones"
+            )
+        }
+    }
+}
+
+/** What the hero doesn't already say: two tiles to a row, one when text is large. */
+@Composable
+private fun WorkoutMetrics(workout: Workout) {
+    val tiles = buildList<@Composable (Modifier) -> Unit> {
+        if (workout.distanceM == null) {
+            add { modifier ->
+                MetricTile(label = "Distance", value = "—", modifier = modifier, deltaText = "Not recorded")
             }
-            item(key = "steps") {
-                Card(tonalLevel = SurfaceLevel.Low) {
-                    Text(text = "Steps", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
-                    if (workout.steps.isEmpty()) {
-                        Text(
-                            text = "No steps listed for this session.",
-                            modifier = Modifier.padding(top = 8.dp),
-                            role = TextRole.BodySmall,
-                            colorRole = Role.OnSurfaceVariant
-                        )
-                    } else {
-                        workout.steps.forEachIndexed { index, step ->
-                            if (index > 0) {
-                                Divider(modifier = Modifier.padding(vertical = 8.dp))
-                            }
-                            Column(modifier = Modifier.padding(top = if (index == 0) 8.dp else 0.dp)) {
-                                Text(
-                                    text = "${index + 1}. ${stepSummary(step)}",
-                                    role = TextRole.BodyMedium,
-                                    colorRole = Role.OnSurface
-                                )
-                            }
-                        }
-                    }
-                }
+        } else {
+            add { modifier ->
+                MetricTile(
+                    label = "Duration",
+                    value = formatDuration(workout.durationS),
+                    modifier = modifier,
+                    symbol = FuelstrideSymbols.Timer
+                )
+            }
+        }
+        add { modifier -> HeartRateTile(workout, modifier) }
+        add { modifier -> PowerTile(workout, modifier) }
+    }
+    val columns = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { tile -> tile(Modifier.weight(1f)) }
             }
         }
     }
 }
 
-@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
-internal fun WorkoutDetailScreen(workout: Workout, zone: ZoneId, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val chrome = chromeInsets()
-    Screen(modifier = modifier) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = chrome.top + 8.dp,
-                end = 16.dp,
-                bottom = chrome.bottom + 32.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item(key = "bar") { DetailTopBar(title = "Workout", onBack = onBack) }
-            item(key = "summary") {
-                Card(tonalLevel = SurfaceLevel.Low) {
-                    val date = workoutLocalDate(workout, zone)?.let(::formatDateLabel) ?: ""
-                    val time = formatWorkoutTime(workout.startTime, zone)
-                    val dateTime = listOf(date, time).filter { it.isNotBlank() }.joinToString(" ")
-                    Text(
-                        text = workoutDetailTitle(workout),
-                        role = TextRole.HeadlineSmall,
-                        colorRole = Role.OnSurface
-                    )
-                    Text(
-                        text = listOf(dateTime, sourceAttribution(workout)).filter {
-                            it.isNotBlank()
-                        }.joinToString(" · "),
-                        modifier = Modifier.padding(top = 4.dp),
-                        role = TextRole.BodySmall,
-                        colorRole = Role.OnSurfaceVariant
-                    )
-                }
-            }
-            item(key = "metrics") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricTile(
-                            label = "Duration",
-                            value = formatDuration(workout.durationS),
-                            modifier = Modifier.weight(1f),
-                            symbol = FuelstrideSymbols.Timer
-                        )
-                        if (workout.distanceM != null) {
-                            val distanceParts = formatDistance(workout.distanceM ?: 0.0).split(" ", limit = 2)
-                            MetricTile(
-                                label = "Distance",
-                                value = distanceParts.first(),
-                                modifier = Modifier.weight(1f),
-                                unit = distanceParts.getOrNull(1),
-                                symbol = sportSymbol(workout.sport)
-                            )
-                        } else {
-                            MetricTile(
-                                label = "Distance",
-                                value = "—",
-                                modifier = Modifier.weight(1f),
-                                deltaText = "Not recorded"
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val avgHr = workout.avgHr
-                        val maxHr = workout.maxHr
-                        MetricTile(
-                            label = "Heart rate",
-                            value = avgHr?.let { it.roundToInt().toString() } ?: "—",
-                            modifier = Modifier.weight(1f),
-                            unit = if (avgHr != null) "bpm" else null,
-                            symbol = FuelstrideSymbols.Favorite,
-                            deltaText = when {
-                                avgHr == null -> "Not recorded"
-                                maxHr != null -> "Max ${maxHr.roundToInt()} bpm"
-                                else -> null
-                            }
-                        )
-                        val avgPower = workout.avgPowerW
-                        val normPower = workout.normPowerW
-                        MetricTile(
-                            label = "Power",
-                            value = avgPower?.roundToInt()?.toString() ?: "—",
-                            modifier = Modifier.weight(1f),
-                            unit = if (avgPower != null) "W" else null,
-                            symbol = FuelstrideSymbols.Bolt,
-                            deltaText = when {
-                                avgPower == null -> "Not recorded"
-                                normPower != null -> "Normalised ${normPower.roundToInt()} W"
-                                else -> null
-                            }
-                        )
-                    }
-                }
-            }
-            item(key = "zones") {
-                Card(tonalLevel = SurfaceLevel.Low) {
-                    Text(
-                        text = "Heart-rate zones",
-                        role = TextRole.TitleMedium,
-                        colorRole = Role.OnSurface
-                    )
-                    val zones = workout.hrZoneSeconds
-                    if (zones == null || zones.isEmpty() || zones.all { it <= 0.0 }) {
-                        Text(
-                            text = "No heart-rate zones for this workout.",
-                            modifier = Modifier.padding(top = 8.dp),
-                            role = TextRole.BodySmall,
-                            colorRole = Role.OnSurfaceVariant
-                        )
-                    } else {
-                        ZoneBar(
-                            zoneSeconds = zones.map { it.toFloat() },
-                            modifier = Modifier.padding(top = 12.dp),
-                            label = "Heart rate zones"
-                        )
-                    }
-                }
-            }
-            if (!workout.notes.isNullOrBlank()) {
-                item(key = "notes") {
-                    Card(tonalLevel = SurfaceLevel.Low) {
-                        Text(text = "Notes", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
-                        Text(
-                            text = workout.notes.orEmpty(),
-                            modifier = Modifier.padding(top = 6.dp),
-                            role = TextRole.BodyMedium,
-                            colorRole = Role.OnSurface
-                        )
-                    }
-                }
-            }
+private fun HeartRateTile(workout: Workout, modifier: Modifier) {
+    val average = workout.avgHr
+    val highest = workout.maxHr
+    MetricTile(
+        label = "Heart rate",
+        value = average?.roundToInt()?.toString() ?: "—",
+        modifier = modifier,
+        unit = if (average != null) "bpm" else null,
+        symbol = FuelstrideSymbols.Favorite,
+        deltaText = when {
+            average == null -> "Not recorded"
+            highest != null -> "Max ${highest.roundToInt()} bpm"
+            else -> null
         }
-    }
+    )
 }
 
-private fun workoutDetailTitle(workout: Workout): String {
-    val distance = workout.distanceM?.let { " · ${formatDistance(it)}" }.orEmpty()
-    return "${sportLabel(workout.sport)}$distance"
+@Composable
+private fun PowerTile(workout: Workout, modifier: Modifier) {
+    val average = workout.avgPowerW
+    val normalised = workout.normPowerW
+    MetricTile(
+        label = "Power",
+        value = average?.roundToInt()?.toString() ?: "—",
+        modifier = modifier,
+        unit = if (average != null) "W" else null,
+        symbol = FuelstrideSymbols.Bolt,
+        deltaText = when {
+            average == null -> "Not recorded"
+            normalised != null -> "Normalised ${normalised.roundToInt()} W"
+            else -> null
+        }
+    )
 }
+
+private const val SECONDS_IN_MINUTE: Double = 60.0

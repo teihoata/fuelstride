@@ -223,12 +223,17 @@ public fun TrendChart(
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = summary }
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(150.dp)
+                .height(150.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
                 val inset = 8.dp.toPx()
                 val chartWidth = size.width - inset * 2f
                 val chartHeight = size.height - inset * 2f
@@ -303,27 +308,19 @@ public fun TrendChart(
             if (values.isNotEmpty()) {
                 Column(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 4.dp)
+                        .fillMaxHeight()
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = valueFormatter(maxValue ?: 0f),
-                        role = TextRole.Eyebrow,
-                        colorRole = Role.OnSurfaceVariant,
-                        tabularNumbers = true
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = 4.dp)
-                ) {
-                    Text(
-                        text = valueFormatter(minValue ?: 0f),
-                        role = TextRole.Eyebrow,
-                        colorRole = Role.OnSurfaceVariant,
-                        tabularNumbers = true
-                    )
+                    listOf(maxValue ?: 0f, minValue ?: 0f).forEach {
+                        Text(
+                            text = valueFormatter(it),
+                            role = TextRole.Eyebrow,
+                            colorRole = Role.OnSurfaceVariant,
+                            tabularNumbers = true
+                        )
+                    }
                 }
             }
         }

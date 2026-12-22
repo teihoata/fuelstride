@@ -173,15 +173,15 @@ public fun EnergyField(
             RuntimeShaderField(
                 stops = stops,
                 reduceMotion = reduceMotion,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.matchParentSize()
             )
         } else {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.matchParentSize()) {
                 drawStaticField(stops)
             }
         }
         if (pulse != 0) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.matchParentSize()) {
                 drawRect(
                     color = stops[3].copy(alpha = 0.30f * pulseAlpha.value),
                     blendMode = androidx.compose.ui.graphics.BlendMode.Screen
@@ -333,7 +333,16 @@ public fun HeroNumber(
         }
         Row(verticalAlignment = Alignment.Bottom) {
             if (fit) {
-                FittedHeroText(text = shown, style = textStyle, color = color, role = role)
+                FittedHeroText(
+                    text = shown,
+                    style = textStyle,
+                    color = color,
+                    role = role,
+                    // Weighted, so the unit is measured first and keeps its room.
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .alignByBaseline()
+                )
             } else {
                 RollingNumber(
                     value = value,
@@ -359,10 +368,17 @@ public fun HeroNumber(
 }
 
 @Composable
-private fun FittedHeroText(text: String, style: TextStyle, color: Color, role: TextRole) {
+private fun FittedHeroText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    role: TextRole,
+    modifier: Modifier = Modifier
+) {
     val content: @Composable () -> Unit = {
         BasicText(
             text = text,
+            modifier = modifier,
             style = style.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.Center),
             color = { color },
             maxLines = 1,
@@ -507,7 +523,10 @@ public fun Statement(
             }
             M3Text(
                 text = layout.lines.joinToString("\n"),
-                modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+                modifier = Modifier
+                    // An aligned statement needs the full width to align within.
+                    .then(if (textAlign != null) Modifier.fillMaxWidth() else Modifier)
+                    .clearAndSetSemantics { this.text = AnnotatedString(text) },
                 style = style.copy(
                     fontSize = layout.fontSizeSp.sp,
                     lineHeight = (layout.fontSizeSp * lineRatio).sp

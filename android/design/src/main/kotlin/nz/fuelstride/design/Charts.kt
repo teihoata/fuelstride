@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,43 +64,53 @@ public fun LoadSkyline(
     labels: List<String> = listOf("M", "T", "W", "T", "F", "S", "S"),
     energy: Energy = Energy.Stride,
     onField: Boolean = false,
-    onFieldRole: Role = Role.OnField
+    onFieldRole: Role = Role.OnField,
+    descriptions: List<String>? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val haptics = rememberFuelstrideHaptics()
     val accent = if (onField) colorScheme.colorFor(onFieldRole) else colorScheme.energyAccent(energy)
     val past = if (onField) accent.copy(alpha = 0.5f) else accent
-    val rest = colorScheme.secondary
+    // On a field the rest dot takes the dark scheme's pale Dusk, which reads on every field colour.
+    val rest = if (onField) {
+        GeneratedTokens.darkSchemes.getValue(GeneratedTokens.Seed.BRAND).toColorScheme().secondary
+    } else {
+        colorScheme.secondary
+    }
     val topShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
     val dayLoads = List(7) { index -> loads.getOrElse(index) { 0f }.let { if (it.isFinite() && it > 0f) it else 0f } }
     val peak = max(dayLoads.maxOrNull() ?: 0f, 1f)
-    val summary = buildString {
-        append("Training load for the week. ")
-        dayLoads.forEachIndexed { index, load ->
-            if (index > 0) append(", ")
-            append(labels.getOrElse(index) { "Day ${index + 1}" })
-            if (load <= 0f) append(" rest day") else append(" ${load.roundToInt()}")
+    val summary = if (descriptions != null) {
+        "The week's training. " + descriptions.joinToString(". ") + "."
+    } else {
+        buildString {
+            append("Training load for the week. ")
+            dayLoads.forEachIndexed { index, load ->
+                if (index > 0) append(", ")
+                append(labels.getOrElse(index) { "Day ${index + 1}" })
+                if (load <= 0f) append(" rest day") else append(" ${load.roundToInt()}")
+            }
+            append(".")
         }
-        append(".")
     }
     val reduceMotion = LocalReduceMotion.current
+    val density = LocalDensity.current
     BoxWithConstraints(
         modifier = modifier
             .selectableGroup()
             .semantics { contentDescription = summary }
     ) {
-        val labelHeight = 20.dp
+        val labelHeight = with(density) { MaterialTheme.typography.labelSmall.lineHeight.toDp() } + 6.dp
         val barArea = (maxHeight - labelHeight - 8.dp).coerceAtLeast(24.dp)
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Bottom
         ) {
             dayLoads.forEachIndexed { index, load ->
                 val selected = index == selectedIndex
                 val isToday = index == todayIndex
                 val isPast = index < todayIndex
-                val description = buildList {
+                val description = descriptions?.getOrNull(index) ?: buildList {
                     add(labels.getOrElse(index) { "Day ${index + 1}" })
                     if (load <= 0f) add("rest day") else add("load ${load.roundToInt()}")
                     if (isToday) add("today")
@@ -118,61 +129,74 @@ public fun LoadSkyline(
                                 onSelect(index)
                             }
                         )
-                        .semantics { contentDescription = description },
+                        .semantics { contentDescription = description }
+                        // The gap between bars belongs to the tap target, so seven days stay 48dp wide.
+                        .padding(horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom
                 ) {
+                    // The selected day's letter sits on a filled pill, so selection never relies on colour.
+                    val labelColour = if (onField) onFieldRole else Role.OnSurfaceVariant
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        if (load <= 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(bottom = 6.dp)
-                                    .size(14.dp)
-                                    .background(rest, CircleShape)
+                            .padding(bottom = 4.dp)
+                            .then(
+                                if (selected) {
+                                    Modifier.background(colorScheme.colorFor(labelColour), CircleShape)
+                                } else {
+                                    Modifier
+                                }
                             )
-                        } else {
-                            val barHeight = (barArea * (load / peak) * grow).coerceAtLeast(8.dp)
-                            when {
-                                isToday -> Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(barHeight)
-                                        .clip(topShape)
-                                        .background(accent)
-                                )
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .clearAndSetSemantics {},
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = labels.getOrElse(index) { "${index + 1}" },
+                            role = TextRole.LabelSmall,
+                            colorRole = when {
+                                !selected -> labelColour
+                                onField -> Role.Scrim
+                                else -> Role.Surface
+                            },
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    if (load <= 0f) {
+                        Box(
+                            modifier = Modifier
+                                .padding(bottom = 16.dp)
+                                .size(16.dp)
+                                .background(rest, CircleShape)
+                        )
+                    } else {
+                        val barHeight = (barArea * (load / peak) * grow).coerceAtLeast(8.dp)
+                        when {
+                            isToday -> Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(barHeight)
+                                    .clip(topShape)
+                                    .background(accent)
+                            )
 
-                                isPast -> Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(barHeight)
-                                        .clip(topShape)
-                                        .background(past)
-                                )
+                            isPast -> Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(barHeight)
+                                    .clip(topShape)
+                                    .background(past)
+                            )
 
-                                else -> Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(barHeight)
-                                        .clip(topShape)
-                                        .border(2.dp, accent, topShape)
-                                )
-                            }
+                            else -> Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(barHeight)
+                                    .clip(topShape)
+                                    .border(2.dp, accent, topShape)
+                            )
                         }
                     }
-                    Text(
-                        text = labels.getOrElse(index) { "${index + 1}" },
-                        modifier = Modifier
-                            .padding(top = 3.dp)
-                            .clearAndSetSemantics {},
-                        role = TextRole.LabelSmall,
-                        colorRole = if (onField) onFieldRole else Role.OnSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
         }
