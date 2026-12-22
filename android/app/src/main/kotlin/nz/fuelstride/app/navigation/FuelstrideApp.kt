@@ -84,6 +84,8 @@ fun FuelstrideApp(
     val topBarState = rememberGlassTopBarState()
     val spacing = LocalSpacing.current
     val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val horizontalMargin = if (fontScale > LARGE_FONT_SCALE) spacing.sm else spacing.lg
     var tabBarHeightPx by remember { mutableIntStateOf(0) }
     val tabBarHeight = with(density) { tabBarHeightPx.toDp() }
     val chromeInsets = if (currentTab != null) {
@@ -159,7 +161,12 @@ fun FuelstrideApp(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
                         )
                         .navigationBarsPadding()
-                        .padding(horizontal = spacing.sm, vertical = spacing.sm)
+                        .padding(
+                            start = horizontalMargin,
+                            end = horizontalMargin,
+                            top = spacing.sm,
+                            bottom = spacing.lg
+                        )
                 ) {
                     GlassTabBar(
                         modifier = Modifier.fillMaxWidth(),
@@ -194,3 +201,5 @@ private fun NavHostController.navigateToTab(destination: TopLevelDestination) {
         restoreState = true
     }
 }
+
+private const val LARGE_FONT_SCALE: Float = 1.5f

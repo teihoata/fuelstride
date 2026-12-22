@@ -96,7 +96,7 @@ public fun GlassTabBar(
     val spacing = LocalSpacing.current
     GlassSurface(
         modifier = modifier,
-        shape = FuelstrideTokens.cardShape,
+        shape = FuelstrideTokens.fullShape,
         glassState = glassState
     ) {
         Row(
