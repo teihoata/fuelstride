@@ -103,7 +103,7 @@ release readiness and Release 0.1.0 wait for the screens:
 
 - [x] G01 Gemini with personal AI keys (second provider behind `AiClient`, `/v1/settings/ai`)
 - [x] G02 Android AI key screen (after G01 and P02)
-- [ ] G03 iOS AI key screen (after G01 and P03)
+- [x] G03 iOS AI key screen (after G01 and P03)
 
 After Release 0.1.0:
 
