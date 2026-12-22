@@ -91,6 +91,14 @@ Android release readiness and Release 0.1.0 wait for all of it:
 - [ ] P12 iOS bold Shop (after P03)
 - [ ] P13 iOS bold Coach and rest (after P03)
 
+Gemini and personal AI keys (the owner mostly uses Gemini; neither Google nor Anthropic lets an app
+use a person's subscription by signing in, so each person can give the app their own key). Android
+release readiness and Release 0.1.0 wait for the screens:
+
+- [ ] G01 Gemini with personal AI keys (second provider behind `AiClient`, `/v1/settings/ai`)
+- [ ] G02 Android AI key screen (after G01 and P02)
+- [ ] G03 iOS AI key screen (after G01 and P03)
+
 ## Screen specifications
 
 Both apps build these screens with the same content, order and copy. Every screen has loading,
