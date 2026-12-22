@@ -74,6 +74,23 @@ Found during the build:
 - [ ] F03 Android glass app shell (the shell still used the stock navigation bar; A10 waits for it)
 - [ ] F04 Fix iOS double token refresh (concurrent requests could refresh the session twice; I10 waits for it)
 
+Design pass, version 2 of the design language ("Two energies", `docs/DESIGN_LANGUAGE.md`, D-24).
+Android release readiness and Release 0.1.0 wait for all of it:
+
+- [ ] P01 Design tokens v2 (schemes, fields, type, shape, motion, data and aisle colours, glyphs)
+- [ ] P02 Android design system v2 (after P01 and F03)
+- [ ] P03 iOS design system v2 and rendered images (after P01)
+- [ ] P04 Android bold Today and shell (after P02)
+- [ ] P05 Android bold Train (after P02)
+- [ ] P06 Android bold Fuel (after P02)
+- [ ] P07 Android bold Shop (after P02)
+- [ ] P08 Android bold Coach and rest (after P02)
+- [ ] P09 iOS bold Today and shell (after P03)
+- [ ] P10 iOS bold Train (after P03)
+- [ ] P11 iOS bold Fuel (after P03)
+- [ ] P12 iOS bold Shop (after P03)
+- [ ] P13 iOS bold Coach and rest (after P03)
+
 ## Screen specifications
 
 Both apps build these screens with the same content, order and copy. Every screen has loading,

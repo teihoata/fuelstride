@@ -91,6 +91,20 @@ document in the same pull request and add an entry to `docs/DECISIONS.md`.
 - Everything Apple-only (HealthKit, Keychain, SwiftData, SwiftUI) lives in the app target behind a
   protocol defined in the Kit.
 
+## Design tasks (version 2 of the design language)
+
+- Read all of `docs/DESIGN_LANGUAGE.md` first. It is bold on purpose: a screen that passes its
+  checks but looks like version 1 (pale, flat, small type, stock icons) is not done.
+- Look at every image you render before anyone else does, against the squint, thumbnail and ink
+  tests at the top of that document, and fix what fails them.
+- Design review comes before ready (§11). When your checks pass and your images are rendered,
+  write in your chat one line starting `Design review:` with where the images are (Android: the
+  paths under `src/test/screenshots`; iOS: the workflow run id whose `ios-screens` artifact holds
+  them), set your status to say you are waiting for the design review, and end your turn. The
+  answer comes as a message: either changes to make (make them, re-render, ask again) or
+  `approved` (then say ready). Do not say ready before `approved`.
+- Keep every accessibility rule in §10. They outrank the look.
+
 ## Pull requests and merging
 
 - A task's pull request merges by itself once its checks pass. Do not merge, and do not start

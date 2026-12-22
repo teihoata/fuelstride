@@ -184,3 +184,25 @@ offline tick-offs merge cleanly. The estimate route returns per-retailer totals,
 days, retailers expose their search link templates, receipt images are staged only until the
 reading job finishes and deleted then, and national averages come from the operator-run Stats NZ
 CSV import script (`apps/api/scripts/README.md`).
+
+## D-24 Design language version 2, "Two energies" (22/12/2026)
+
+The owner asked for the design to be bold and exciting after seeing the first screens, which were
+correct but timid. `docs/DESIGN_LANGUAGE.md` is rewritten as version 2. What changes from the
+earlier decisions:
+
+- Brand colour is the default on every platform. Android wallpaper colour ("Material You") becomes
+  a switch in Appearance, off by default, and drives only the `primary` family. Version 1 followed
+  the wallpaper by default, which made the app look like every other app on the phone.
+- Schemes are generated with the Fidelity variant from three seeds (Stride, Dusk, Fuel) instead of
+  Tonal Spot from one, with ink (near-black) dark surfaces and warm paper light surfaces.
+- Android bundles one font, Roboto Flex (Open Font Licence), for its width axis. Version 1 used
+  system fonts only. iOS still bundles none: San Francisco's expanded width does the same job.
+- The five tab glyphs and the app mark are custom, drawn once in `design/` and generated for both
+  platforms. Every other icon still comes from the platform's set.
+- iOS tests render every screen to PNG and the workflow uploads them, so both platforms can be
+  reviewed by eye. They are not compared in CI.
+- Design tasks have a review step before ready (`docs/DESIGN_LANGUAGE.md` §11).
+
+Unchanged: content is Material and chrome is glass, colour only through roles, native controls,
+and every accessibility rule, which outranks the look.
