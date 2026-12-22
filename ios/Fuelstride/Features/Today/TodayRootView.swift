@@ -81,6 +81,7 @@ struct TodayScreen: View {
         if isFrozen {
             // A rendered image cannot draw a scroll view.
             column(topInset: topInset)
+                .fixedSize(horizontal: false, vertical: true)
         } else {
             ScrollView {
                 column(topInset: topInset)

@@ -139,7 +139,7 @@ struct EnergyTile: View {
         .overlay(alignment: .topTrailing) {
             if let isDone, !isBusy {
                 ScallopBadge(
-                    symbol: .check,
+                    symbol: isDone ? .check : nil,
                     isFilled: isDone,
                     size: 32,
                     tileColors: (content: containerColor, fill: onContainerColor),

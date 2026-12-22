@@ -19,9 +19,10 @@ struct TodayTiles: View {
             .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
         } else if isFrozen {
             // A rendered image cannot draw a scroll view; it shows the row from its start.
+            // The minimum width keeps the long row from widening the whole column.
             row
                 .fixedSize(horizontal: true, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 row.fixedSize(horizontal: false, vertical: true)
@@ -31,7 +32,7 @@ struct TodayTiles: View {
 
     private var row: some View {
         HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
-            tiles(width: 172)
+            tiles(width: 160)
         }
         .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
     }

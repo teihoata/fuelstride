@@ -31,11 +31,11 @@ struct TodayLoadingView: View {
             .background { EnergyField(.stride, showsScrim: true, staticFrame: true) }
             HStack(spacing: GeneratedTokens.Spacing.md) {
                 ForEach(0..<3, id: \.self) { _ in
-                    Skeleton(width: 172, height: 172, shape: .lg, label: "Loading tile")
+                    Skeleton(width: 160, height: 190, shape: .lg, label: "Loading tile")
                 }
             }
             .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .clipped()
             .padding(.top, -GeneratedTokens.Spacing.xl)
             HStack(spacing: 10) {
