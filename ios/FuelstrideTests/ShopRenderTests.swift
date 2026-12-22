@@ -64,9 +64,9 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
         try await Task.sleep(for: .milliseconds(150))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { context in
             if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
-                window.layer.render(in: UIGraphicsGetCurrentContext() ?? $0.cgContext)
+                window.layer.render(in: context.cgContext)
             }
         }
         window.isHidden = true
