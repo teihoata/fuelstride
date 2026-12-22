@@ -93,7 +93,8 @@ class AppShellNavigationTest {
             composeRule.onNode(tab(label)).assertIsSelected()
             if (label == "Today") {
                 composeRule.onNode(hasTestTag(TODAY_HERO_TAG) and isHeading()).assertExists()
-            } else {
+            } else if (label == "Shop" || label == "Coach") {
+                // Train and Fuel open with a hero, so their bar is clear and untitled until scrolled.
                 composeRule.onNode(hasText(label) and isHeading()).assertExists()
             }
         }

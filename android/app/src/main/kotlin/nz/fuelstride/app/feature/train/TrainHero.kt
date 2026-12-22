@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
+import nz.fuelstride.app.navigation.heroTopInset
 import nz.fuelstride.design.Energy
 import nz.fuelstride.design.EnergyField
 import nz.fuelstride.design.FuelstrideSymbols
@@ -25,7 +26,6 @@ import nz.fuelstride.design.Role
 import nz.fuelstride.design.Statement
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
-import nz.fuelstride.design.chromeInsets
 import nz.fuelstride.design.fieldScrim
 
 internal const val SKYLINE_TAG: String = "train-skyline"
@@ -33,7 +33,7 @@ internal const val SKYLINE_TAG: String = "train-skyline"
 /** The short hero on `field.stride`: the week as a statement, its skyline on the bottom edge (§9.2). */
 @Composable
 internal fun TrainHero(content: TrainContent, actions: TrainActions, zone: ZoneId, pulse: Int) {
-    val chrome = chromeInsets()
+    val top = heroTopInset()
     val week = skylineWeek(content) { workoutLocalDate(it, zone) }
     EnergyField(energy = Energy.Stride, modifier = Modifier.fillMaxWidth(), pulse = pulse) {
         // One scrim over the whole hero, so it never ends in a visible edge.
@@ -45,7 +45,7 @@ internal fun TrainHero(content: TrainContent, actions: TrainActions, zone: ZoneI
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = chrome.top + 8.dp, start = 20.dp, end = 8.dp)
+                    .padding(top = top + 8.dp, start = 20.dp, end = 8.dp)
             ) {
                 WeekHeader(content, actions)
                 Statement(

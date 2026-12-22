@@ -1,5 +1,6 @@
 package nz.fuelstride.app.feature.today
 
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -65,7 +66,9 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
 
     override fun me(): Flow<Loadable<MeResponse>> = account.me()
 
-    override fun daily(date: String): Flow<Loadable<DailyResponse>> = training.daily(date, date)
+    // The days before today are the baseline the hero compares HRV with.
+    override fun daily(date: String): Flow<Loadable<DailyResponse>> =
+        training.daily(LocalDate.parse(date).minusDays(HRV_BASELINE_DAYS).toString(), date)
 
     override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
 
@@ -107,6 +110,7 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
         training.updatePlannedWorkout(request)
 
     private companion object {
+        private const val HRV_BASELINE_DAYS: Long = 28
         private const val RECIPE_PAGE_SIZE: Int = 100
         private const val PROPOSAL_PAGE_SIZE: Int = 20
     }

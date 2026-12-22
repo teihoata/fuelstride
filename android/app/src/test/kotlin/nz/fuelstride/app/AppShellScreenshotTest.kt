@@ -2,12 +2,22 @@ package nz.fuelstride.app
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -42,7 +52,40 @@ class AppShellScreenshotTest {
     @Config(qualifiers = "w900dp-h600dp-xhdpi", application = TestFuelstrideApplication::class)
     fun appShellOnAWideScreen() = captureShell(dark = true, name = "wide")
 
+    @Test
+    fun theBarIsClearOverTrainsHeroAndGainsTheTitleOnScroll() = captureHeroTab("Train", "Week 1")
+
+    @Test
+    fun theBarIsClearOverFuelsHeroAndGainsTheTitleOnScroll() = captureHeroTab("Fuel", "Meals")
+
+    private fun captureHeroTab(label: String, marker: String) {
+        showShell()
+        composeRule.onNode(
+            hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        ).performClick()
+        composeRule.waitUntil(CONTENT_TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(marker, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        val title = hasText(label) and isHeading()
+        composeRule.onAllNodes(title).assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Settings").assertExists()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-${label.lowercase()}.png")
+
+        composeRule.onRoot().performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        composeRule.onNode(title).assertExists()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-${label.lowercase()}-scrolled.png")
+    }
+
     private fun captureShell(dark: Boolean, name: String, fontScale: Float = 1f) {
+        showShell(dark, fontScale)
+        composeRule.assertFiveTabs()
+        composeRule.assertTodayContent()
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-$name.png")
+    }
+
+    private fun showShell(dark: Boolean = false, fontScale: Float = 1f) {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -64,9 +107,6 @@ class AppShellScreenshotTest {
             composeRule.onAllNodesWithTag(TODAY_HERO_TAG).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
-        composeRule.assertFiveTabs()
-        composeRule.assertTodayContent()
-        composeRule.onRoot().captureRoboImage("src/test/screenshots/app-shell-$name.png")
     }
 
     private companion object {

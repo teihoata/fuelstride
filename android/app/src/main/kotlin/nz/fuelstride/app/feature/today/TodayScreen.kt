@@ -1,6 +1,5 @@
 package nz.fuelstride.app.feature.today
 
-import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,13 +14,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -29,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -41,6 +37,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.R
+import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.design.AvatarButton
@@ -49,7 +46,6 @@ import nz.fuelstride.design.Energy
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.GlassTopBarDefaults
 import nz.fuelstride.design.HeroTopBar
-import nz.fuelstride.design.LocalDarkTheme
 import nz.fuelstride.design.Screen
 import nz.fuelstride.design.StateShape
 import nz.fuelstride.design.chromeInsets
@@ -109,7 +105,7 @@ internal fun TodayScreen(state: TodayUiState, actions: TodayActions, modifier: M
     val overHero = state is TodayUiState.Content || state == TodayUiState.Loading
     // Without a hero the bar is the ordinary glass one, so the tab still has its title.
     val glass = !overHero || scroll.value > 0
-    StatusBarIcons(overField = overHero && !glass)
+    if (overHero) HeroUnderTopBar(scrolled = glass)
     Screen(
         modifier = modifier,
         chrome = { TodayTopBar(state, glass, actions.onOpenSettings) }
@@ -135,19 +131,6 @@ internal fun TodayScreen(state: TodayUiState, actions: TodayActions, modifier: M
                 }
             }
         }
-    }
-}
-
-/** White status bar icons while they sit on the energy field, the theme's otherwise. */
-@Composable
-private fun StatusBarIcons(overField: Boolean) {
-    val view = LocalView.current
-    val dark = LocalDarkTheme.current
-    DisposableEffect(view, overField, dark) {
-        val window = (view.context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.isAppearanceLightStatusBars = !overField && !dark
-        onDispose { controller?.isAppearanceLightStatusBars = !dark }
     }
 }
 

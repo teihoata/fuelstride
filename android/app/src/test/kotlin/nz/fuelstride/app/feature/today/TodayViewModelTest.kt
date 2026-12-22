@@ -201,14 +201,45 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun heroStatsAreSleepAndHrvAgainstItsRecentMean() {
+        val data = FakeTodayDataSource()
+        val today = SampleData.daily.days.first()
+        data.dailyFlow = flowOf(
+            Loadable.Content(
+                SampleData.daily.copy(
+                    days = listOf(
+                        today.copy(date = "2026-12-19", hrvMs = 54.0),
+                        today.copy(date = "2026-12-20", hrvMs = 58.0),
+                        today.copy(sleepS = 27_720.0, hrvMs = 62.0)
+                    )
+                ),
+                isStale = false
+            )
+        )
+        val stats = contentOf(viewModel(data)).heroStats
+        assertEquals(listOf("7 h 42", "+6 ms"), stats.map { it.value })
+    }
+
+    @Test
+    fun heroStatsWithoutHistoryShowHrvItselfAndNothingWithoutData() {
+        val data = FakeTodayDataSource()
+        assertEquals(listOf("8 h 00", "62 ms"), contentOf(viewModel(data)).heroStats.map { it.value })
+
+        val bare = SampleData.daily.days.first().copy(sleepS = null, hrvMs = null)
+        data.dailyFlow = flowOf(Loadable.Content(SampleData.daily.copy(days = listOf(bare)), isStale = false))
+        assertEquals(emptyList<HeroStat>(), contentOf(viewModel(data)).heroStats)
+    }
+
+    @Test
     fun contentCombinesReadinessWorkoutFuelProposalsAndSync() {
         val data = FakeTodayDataSource()
         val vm = viewModel(data)
         val state = vm.uiState.value as TodayUiState.Content
         val content = state.data
         assertEquals("AT", content.initials)
-        assertEquals("Hard day. Eat for it.", content.statement)
-        assertEquals(DayType.HARD, content.dayType)
+        // The planned easy run decides the day, not the fuel targets' hard day.
+        assertEquals("Easy day. Keep it easy.", content.statement)
+        assertEquals(DayType.EASY, content.dayType)
         // The ticked item's price is left out.
         val perItem = sampleShopSnapshot().estimate!!.items.first().estimate.cents
         assertEquals(TodayShopUi(itemsLeft = 2, totalCents = perItem * 2), content.shop)

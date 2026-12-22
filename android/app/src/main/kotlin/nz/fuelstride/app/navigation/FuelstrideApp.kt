@@ -38,6 +38,7 @@ import nz.fuelstride.app.feature.shop.shopGraph
 import nz.fuelstride.app.feature.today.TodayNavigation
 import nz.fuelstride.app.feature.today.todayGraph
 import nz.fuelstride.app.feature.train.trainGraph
+import nz.fuelstride.design.AvatarButton
 import nz.fuelstride.design.ChromeInsets
 import nz.fuelstride.design.FloatingTabBar
 import nz.fuelstride.design.FloatingTabItem
@@ -45,6 +46,7 @@ import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.GlassTopBar
 import nz.fuelstride.design.GlassTopBarDefaults
 import nz.fuelstride.design.GlassTopBarState
+import nz.fuelstride.design.HeroTopBar
 import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.LocalChromeInsets
 import nz.fuelstride.design.LocalGlassState
@@ -82,6 +84,8 @@ fun FuelstrideApp(
     var tabBarHeightPx by remember { mutableIntStateOf(0) }
     val tabBarHeight = with(density) { tabBarHeightPx.toDp() }
     val shellTopBar = currentTab != null && !currentTab.ownsTopBar
+    val heroes = remember { ShellHeroes() }
+    val heroScrolled = currentTab?.let { heroes.scrolled(it.route) }
     val topBarScrollModifier = if (shellTopBar) {
         Modifier.nestedScroll(topBarState.nestedScrollConnection)
     } else {
@@ -91,6 +95,8 @@ fun FuelstrideApp(
         topBarState.expand()
     }
     val openSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+
+    StatusBarIcons(overField = heroScrolled == false)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val rail = maxWidth >= WIDE_SCREEN
@@ -106,7 +112,8 @@ fun FuelstrideApp(
 
         CompositionLocalProvider(
             LocalGlassState provides glassState,
-            LocalChromeInsets provides chromeInsets
+            LocalChromeInsets provides chromeInsets,
+            LocalShellHeroes provides heroes
         ) {
             Box(
                 modifier = Modifier
@@ -134,8 +141,9 @@ fun FuelstrideApp(
                     )
                 }
                 if (shellTopBar) {
-                    ShellTopBar(
+                    ShellBar(
                         tab = checkNotNull(currentTab),
+                        heroScrolled = heroScrolled,
                         state = topBarState,
                         onOpenSettings = openSettings,
                         modifier = Modifier
@@ -159,6 +167,21 @@ fun FuelstrideApp(
 }
 
 @Composable
+private fun ShellBar(
+    tab: TopLevelDestination,
+    heroScrolled: Boolean?,
+    state: GlassTopBarState,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (heroScrolled == null) {
+        ShellTopBar(tab, state, onOpenSettings, modifier)
+    } else {
+        ShellHeroBar(tab, heroScrolled, onOpenSettings, modifier)
+    }
+}
+
+@Composable
 private fun ShellTopBar(
     tab: TopLevelDestination,
     state: GlassTopBarState,
@@ -177,6 +200,28 @@ private fun ShellTopBar(
             )
         }
     )
+}
+
+/** Over a full-width hero: clear until it scrolls, then glass with the tab's title. */
+@Composable
+private fun ShellHeroBar(
+    tab: TopLevelDestination,
+    scrolled: Boolean,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    HeroTopBar(
+        title = stringResource(tab.labelRes),
+        glass = scrolled,
+        modifier = modifier.testTag("app-top-bar")
+    ) {
+        AvatarButton(
+            initials = null,
+            contentDescription = stringResource(R.string.action_settings),
+            onClick = onOpenSettings,
+            glass = !scrolled
+        )
+    }
 }
 
 /** The floating glass pill, or a rail on the leading edge of a wide screen. */

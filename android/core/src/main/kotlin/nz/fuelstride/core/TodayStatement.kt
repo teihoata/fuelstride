@@ -11,6 +11,9 @@ private const val LONG_SESSION_MIN: Double = 90.0
 /** Readiness below this on a hard day changes what the statement says. */
 private const val LOW_READINESS: Int = 50
 
+/** A plan marks a race by its title; it has no intensity of its own. */
+private val RACE: Regex = Regex("\\brace\\b", RegexOption.IGNORE_CASE)
+
 private val HARD_INTENSITIES: Set<WorkoutIntensity> = setOf(
     WorkoutIntensity.TEMPO,
     WorkoutIntensity.THRESHOLD,
@@ -19,18 +22,19 @@ private val HARD_INTENSITIES: Set<WorkoutIntensity> = setOf(
 )
 
 /**
- * The kind of day Today shows. The server's nutrition [targetDayType] wins; without it the planned
- * workout is classified the way `packages/core` does it. A day with a plan and no session is rest.
+ * The kind of day Today shows (docs/DESIGN_LANGUAGE.md §9.1). Today's planned session decides:
+ * 90 minutes or more is long, threshold and interval work, a race, tempo and strength are hard.
+ * With no session the fuel day type [targetDayType] does, and a day inside a plan with neither is
+ * rest.
  */
 public fun todayDayType(targetDayType: DayType?, planned: PlannedWorkout?, hasPlan: Boolean): DayType? {
-    if (targetDayType != null) return targetDayType
     val session = planned?.takeUnless {
         it.status == PlannedWorkoutStatus.SKIPPED || it.status == PlannedWorkoutStatus.MOVED
     }
     return when {
-        session == null -> if (hasPlan) DayType.REST else null
+        session == null -> targetDayType ?: if (hasPlan) DayType.REST else null
         session.durationMin >= LONG_SESSION_MIN -> DayType.LONG
-        session.intensity in HARD_INTENSITIES -> DayType.HARD
+        session.intensity in HARD_INTENSITIES || RACE.containsMatchIn(session.title) -> DayType.HARD
         else -> DayType.EASY
     }
 }

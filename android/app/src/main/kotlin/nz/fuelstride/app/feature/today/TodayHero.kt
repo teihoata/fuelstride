@@ -31,13 +31,10 @@ import java.util.Locale
 import nz.fuelstride.app.feature.train.formatDateLabel
 import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.PlannedWorkoutStatus
-import nz.fuelstride.design.ArcGauge
 import nz.fuelstride.design.Energy
 import nz.fuelstride.design.EnergyField
-import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.GlassTopBarDefaults
 import nz.fuelstride.design.Role
-import nz.fuelstride.design.ScallopBadge
 import nz.fuelstride.design.Statement
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
@@ -48,8 +45,7 @@ private const val HERO_SHARE: Float = 0.55f
 
 /** A tall window does not stretch the hero past this. */
 private val HERO_MAX_HEIGHT = 520.dp
-private val GAUGE_SIZE = 240.dp
-private val GUTTER = 20.dp
+internal val HERO_GUTTER = 20.dp
 
 /** Training days are Stride, hard and long days Fuel, rest days Dusk. */
 internal fun dayEnergy(dayType: DayType?): Energy = when (dayType) {
@@ -65,7 +61,8 @@ internal fun heroSummary(content: TodayContent): String {
         is ReadinessUi.NotEnough -> "Readiness: ${notEnoughText(value)}"
     }
     val done = if (content.workout.planned?.status == PlannedWorkoutStatus.DONE) " Workout done." else ""
-    return "$readiness ${content.statement}$done ${dateLine(content)}."
+    val stats = content.heroStats.joinToString("") { " ${it.spoken}" }
+    return "$readiness ${content.statement}$done$stats ${dateLine(content)}."
 }
 
 private fun dateLine(content: TodayContent): String {
@@ -132,43 +129,15 @@ internal fun TodayHero(content: TodayContent, screenHeight: Dp) {
             Box(
                 modifier = Modifier
                     .height(GlassTopBarDefaults.collapsedHeight())
-                    .padding(start = GUTTER, end = 80.dp),
+                    .padding(start = HERO_GUTTER, end = 80.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(text = dateLine(content), role = TextRole.Eyebrow, colorRole = Role.OnField)
             }
-            ReadinessGauge(content.readiness, done, Modifier.align(Alignment.CenterHorizontally))
+            GaugeRow(content, done)
         }
         HeroStatement(content)
     }
-}
-
-@Composable
-private fun ReadinessGauge(readiness: ReadinessUi, done: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.padding(top = 8.dp), contentAlignment = Alignment.BottomCenter) {
-        ArcGauge(
-            value = (readiness as? ReadinessUi.Ready)?.score,
-            label = "Readiness",
-            caption = "Readiness",
-            startFromZero = true,
-            size = GAUGE_SIZE
-        )
-        if (done) DoneBadge()
-    }
-}
-
-/** The scallop that fills when the workout is done. */
-@Composable
-private fun DoneBadge() {
-    var filled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { filled = true }
-    ScallopBadge(
-        contentDescription = "Workout done",
-        symbol = FuelstrideSymbols.CheckCircle,
-        filled = filled,
-        energy = Energy.Stride,
-        size = 56.dp
-    )
 }
 
 @Composable
@@ -177,7 +146,7 @@ private fun HeroStatement(content: TodayContent) {
         modifier = Modifier
             .fillMaxWidth()
             .fieldScrim()
-            .padding(start = GUTTER, end = GUTTER, top = 16.dp, bottom = HERO_OVERLAP + 20.dp)
+            .padding(start = HERO_GUTTER, end = HERO_GUTTER, top = 16.dp, bottom = HERO_OVERLAP + 20.dp)
     ) {
         Statement(text = content.statement, colorRole = Role.OnField, textAlign = TextAlign.Start)
         val readiness = content.readiness

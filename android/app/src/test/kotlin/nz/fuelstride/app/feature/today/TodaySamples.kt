@@ -7,10 +7,22 @@ import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.ReadinessDriverKey
+import nz.fuelstride.core.model.WorkoutIntensity
 
 /** Invented Today content for each kind of day. */
 internal object TodaySamples {
     private val oats = MealUi(MealSlot.LUNCH, "Chicken rice bowl", 1.0)
+
+    private val threshold = SampleData.plannedToday.copy(
+        title = "Threshold intervals",
+        intensity = WorkoutIntensity.THRESHOLD,
+        durationMin = 50.0
+    )
+
+    private val stats = listOf(
+        HeroStat("Sleep", "7 h 42", "Sleep 7 hours 42 minutes."),
+        HeroStat("HRV", "+6 ms", "HRV 6 milliseconds above your recent average.")
+    )
 
     val hardDay: TodayContent = TodayContent(
         date = LocalDate.of(2026, 12, 21),
@@ -31,7 +43,7 @@ internal object TodaySamples {
         ),
         workout = TodayWorkoutUi(
             planId = SampleData.plan.id,
-            planned = SampleData.plannedToday,
+            planned = threshold,
             completed = null,
             completedToday = emptyList(),
             isSubmitting = false
@@ -44,12 +56,14 @@ internal object TodaySamples {
         ),
         waitingProposals = listOf(SampleData.proposal),
         lastSyncLabel = "Last synced 21/12/2026 10:00",
-        notice = null
+        notice = null,
+        heroStats = stats
     )
 
     val easyDay: TodayContent = hardDay.copy(
         statement = "Easy day. Keep it easy.",
         dayType = DayType.EASY,
+        workout = hardDay.workout.copy(planned = SampleData.plannedToday),
         waitingProposals = emptyList()
     )
 
@@ -69,7 +83,7 @@ internal object TodaySamples {
         statement = "Done. Refuel.",
         workout = TodayWorkoutUi(
             planId = SampleData.plan.id,
-            planned = SampleData.plannedToday.copy(
+            planned = threshold.copy(
                 status = PlannedWorkoutStatus.DONE,
                 completedWorkoutId = SampleData.workout.id
             ),
@@ -83,6 +97,7 @@ internal object TodaySamples {
 
     val nothingYet: TodayContent = hardDay.copy(
         statement = "No plan yet. Set a goal.",
+        heroStats = emptyList(),
         dayType = null,
         initials = null,
         shop = null,

@@ -18,9 +18,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import kotlin.math.roundToInt
 import nz.fuelstride.app.feature.train.mealSlotLabel
-import nz.fuelstride.app.feature.train.sourceAttribution
+import nz.fuelstride.app.feature.train.sportLabel
 import nz.fuelstride.core.formatEnergy
 import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.PlannedWorkout
@@ -35,6 +36,7 @@ import nz.fuelstride.design.rememberFuelstrideHaptics
 
 private const val STACK_FONT_SCALE: Float = 1.3f
 private const val SECONDS_PER_MINUTE: Double = 60.0
+private const val METRES_PER_KM = 1000.0
 private const val NONE: String = "\u2013"
 
 /** Train, Fuel and Shop, side by side and scrolling sideways, or stacked at large text. */
@@ -104,7 +106,7 @@ private fun TrainTile(content: TodayContent, actions: TodayActions, modifier: Mo
 
         completed != null -> {
             value = minutes(completed.durationS)
-            line = "Completed today · ${sourceAttribution(completed)}"
+            line = distanceLine(completed) ?: "Completed today"
         }
 
         else -> {
@@ -131,7 +133,12 @@ private fun finishedLine(planned: PlannedWorkout, completed: Workout?): String =
     PlannedWorkoutStatus.MOVED -> "Moved to another day"
 
     PlannedWorkoutStatus.DONE, PlannedWorkoutStatus.PLANNED ->
-        "Done · ${planned.title}" + completed?.let { " · ${sourceAttribution(it)}" }.orEmpty()
+        completed?.let(::distanceLine) ?: "Done · ${planned.title}"
+}
+
+/** "Run · 10.0 km"; the source and device are on the workout's own screen. */
+private fun distanceLine(workout: Workout): String? = workout.distanceM?.takeIf { it > 0 }?.let { metres ->
+    "${sportLabel(workout.sport)} · ${String.format(Locale.forLanguageTag("en-NZ"), "%.1f", metres / METRES_PER_KM)} km"
 }
 
 @Composable

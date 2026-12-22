@@ -8,6 +8,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,6 +89,9 @@ private fun shopUi(snapshot: ShopSnapshot): TodayShopUi {
     )
 }
 
+/** A figure beside the readiness gauge: [value] as shown and [spoken] as TalkBack says it. */
+internal data class HeroStat(val label: String, val value: String, val spoken: String)
+
 internal data class TodayContent(
     val date: LocalDate,
     val initials: String?,
@@ -101,7 +105,8 @@ internal data class TodayContent(
     val fuel: FuelUi,
     val waitingProposals: List<Proposal>,
     val lastSyncLabel: String,
-    val notice: String?
+    val notice: String?,
+    val heroStats: List<HeroStat> = emptyList()
 )
 
 internal sealed interface TodayUiState {
@@ -354,9 +359,43 @@ internal class TodayViewModel(
             ),
             waitingProposals = waiting,
             lastSyncLabel = lastSyncLabel(connectionList),
-            notice = noticeValue
+            notice = noticeValue,
+            heroStats = heroStats(daySummary, dailyResponse?.days.orEmpty())
         )
         return TodayUiState.Content(content, isStale)
+    }
+
+    /** Last night's sleep and today's HRV against its recent mean; each left out without data. */
+    private fun heroStats(day: DailySummary?, history: List<DailySummary>): List<HeroStat> = listOfNotNull(
+        day?.sleepS?.let(::sleepStat),
+        day?.hrvMs?.let { hrv ->
+            hrvStat(hrv, history.filter { it.date < day.date }.mapNotNull { it.hrvMs })
+        }
+    )
+
+    private fun sleepStat(seconds: Double): HeroStat {
+        val minutes = (seconds / SECONDS_PER_MINUTE).roundToInt()
+        val hours = minutes / MINUTES_PER_HOUR
+        val rest = minutes % MINUTES_PER_HOUR
+        return HeroStat(
+            label = "Sleep",
+            value = "$hours h ${rest.toString().padStart(2, '0')}",
+            spoken = "Sleep $hours hours $rest minutes."
+        )
+    }
+
+    private fun hrvStat(today: Double, earlier: List<Double>): HeroStat {
+        if (earlier.isEmpty()) {
+            val value = today.roundToInt()
+            return HeroStat("HRV", "$value ms", "HRV $value milliseconds.")
+        }
+        val change = (today - earlier.average()).roundToInt()
+        val spoken = when {
+            change > 0 -> "HRV $change milliseconds above your recent average."
+            change < 0 -> "HRV ${-change} milliseconds below your recent average."
+            else -> "HRV the same as your recent average."
+        }
+        return HeroStat("HRV", if (change > 0) "+$change ms" else "$change ms", spoken)
     }
 
     private fun readiness(day: DailySummary?): ReadinessUi = when (val value = day?.readiness) {
@@ -429,5 +468,7 @@ internal class TodayViewModel(
         private const val SNACK_END_HOUR: Int = 17
         private const val DINNER_END_HOUR: Int = 21
         private const val ISO_DATE_LENGTH: Int = 10
+        private const val SECONDS_PER_MINUTE: Int = 60
+        private const val MINUTES_PER_HOUR: Int = 60
     }
 }

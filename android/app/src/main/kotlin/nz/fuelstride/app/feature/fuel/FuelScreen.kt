@@ -61,7 +61,9 @@ import java.time.Clock
 import java.time.LocalDate
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.feature.settings.SettingsRoutes
+import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
+import nz.fuelstride.app.navigation.heroTopInset
 import nz.fuelstride.core.formatDate
 import nz.fuelstride.core.formatFluid
 import nz.fuelstride.core.model.EnergyUnit
@@ -411,10 +413,12 @@ private fun FuelLoading() {
 @Composable
 private fun FuelContentList(content: FuelContent, actions: FuelActions, floatingHeight: Dp) {
     val chrome = chromeInsets()
+    val scroll = rememberScrollState()
+    HeroUnderTopBar(scrolled = scroll.canScrollBackward)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
     ) {
         FuelHero(content, actions)
         Column(
@@ -440,7 +444,7 @@ private fun FuelContentList(content: FuelContent, actions: FuelActions, floating
 /** The week strip, then the day's statement and plate on the Fuel field. */
 @Composable
 private fun FuelHero(content: FuelContent, actions: FuelActions) {
-    val chrome = chromeInsets()
+    val top = heroTopInset()
     val selectedIndex = content.days.indexOfFirst { it.date == content.selectedDate }.coerceAtLeast(0)
     val date = "${dayTitle(content.selectedDate)} ${formatDate(content.selectedDate)}"
     val statement = dayStatement(content.targets?.dayType, content.tomorrowType)
@@ -449,8 +453,8 @@ private fun FuelHero(content: FuelContent, actions: FuelActions) {
             modifier = Modifier
                 .fillMaxWidth()
                 .fieldScrim()
-                .fieldHeaderShade(FieldName.Fuel, height = chrome.top + HEADER_SHADE)
-                .padding(top = chrome.top + 8.dp, bottom = 24.dp)
+                .fieldHeaderShade(FieldName.Fuel, height = top + HEADER_SHADE)
+                .padding(top = top + 8.dp, bottom = 24.dp)
                 .semantics { isTraversalGroup = true }
         ) {
             WeekStrip(

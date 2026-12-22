@@ -59,7 +59,10 @@ class TodaySemanticsTest {
     fun theHeroReadsAsOneSummaryBeforeTheTopBar() {
         show()
         composeRule.onNodeWithTag(TODAY_HERO_TAG)
-            .assertContentDescriptionEquals("Readiness 78 out of 100. Hard day. Eat for it. Monday 21/12/2026.")
+            .assertContentDescriptionEquals(
+                "Readiness 78 out of 100. Hard day. Eat for it. Sleep 7 hours 42 minutes. " +
+                    "HRV 6 milliseconds above your recent average. Monday 21/12/2026."
+            )
         composeRule.onNodeWithTag(TODAY_HERO_TAG).assert(isHeading())
         val bar = composeRule.onNodeWithTag("app-top-bar").fetchSemanticsNode()
         assertEquals(1f, bar.config.getOrNull(SemanticsProperties.TraversalIndex))
@@ -93,8 +96,8 @@ class TodaySemanticsTest {
     fun tilesAndAvatarDoWhatTheySay() {
         show()
         val id = SampleData.plannedToday.id
-        composeRule.onNodeWithContentDescription("Mark Easy run done").performScrollTo().performClick()
-        composeRule.onNodeWithContentDescription("Skip Easy run").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Mark Threshold intervals done").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Skip Threshold intervals").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Open Fuel").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Open Shop").performScrollTo().performClick()
         composeRule.onNodeWithText("Review").performScrollTo().performClick()
@@ -105,7 +108,7 @@ class TodaySemanticsTest {
     @Test
     fun aSavingWorkoutCannotBeSentTwice() {
         show(TodaySamples.hardDay.copy(workout = TodaySamples.hardDay.workout.copy(isSubmitting = true)))
-        composeRule.onNodeWithContentDescription("Mark Easy run done").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Mark Threshold intervals done").performScrollTo().assertIsNotEnabled()
     }
 
     @Test

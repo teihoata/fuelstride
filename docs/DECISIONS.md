@@ -305,12 +305,15 @@ small body style, on every platform.
 ## D-31 Android bold Today and shell (22/12/2026)
 
 Choices made where the design language was silent. The Train tile keeps Skip as a quiet second
-action beside Done, because Today could already skip a workout. Today draws its own top bar
-(`HeroTopBar`) and the shell draws none for it; the other tabs keep the large-title glass bar and
-its Settings button, Train's hero included, until each reports its scrolling to the shell. The day's type comes from the nutrition target and,
-without one, from the planned workout using the server's rule; a long day counts as hard, and a
-day only reads as rest inside an active plan. "Next meal" is the first of today's meals whose
-usual time has not passed (breakfast 10:00, lunch 14:00, snack 17:00, dinner 21:00). The Shop tile
-never holds back Today and is read again when Today resumes. Android 12+ draws its own splash,
-which allows one background colour: the launcher icon (the mark over `field.dawn`) on the dawn
-deep green. Older versions show the whole field.
+action beside Done, because Today could already skip a workout. Today draws its own top bar. A
+tab screen that opens with a full-width hero says so through one hook (`HeroUnderTopBar`, with
+`heroTopInset` for the hero's padding); the shell's bar is then clear over it, with Settings in a
+glass circle, and turns to glass with the title on scroll. Train and Fuel use it. Tempo and
+strength sessions count as hard days, as they do for fuel targets, and a session titled as a race
+is hard. A day only reads as rest inside an active plan. The HRV side stat is the change against
+the mean of the previous 28 days, and the reading itself when there are none. A finished
+workout's tile shows sport and distance; its source is on the workout's screen. "Next meal" is
+the first of today's meals whose usual time has not passed (breakfast 10:00, lunch 14:00, snack
+17:00, dinner 21:00). The Shop tile never holds back Today and is read again when Today resumes.
+Android 12+ draws its own splash, which allows one background colour: the launcher icon (the mark
+over `field.dawn`) on the dawn deep green. Older versions show the whole field.

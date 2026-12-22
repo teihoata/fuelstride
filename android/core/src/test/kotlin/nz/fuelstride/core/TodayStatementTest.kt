@@ -66,8 +66,20 @@ class TodayStatementTest {
     }
 
     @Test
-    fun serverDayTypeWins() {
-        assertEquals(DayType.LONG, todayDayType(DayType.LONG, planned(), true))
+    fun thePlannedSessionDecidesOverTheFuelDayType() {
+        assertEquals(DayType.EASY, todayDayType(DayType.HARD, planned(), true))
+        assertEquals(DayType.HARD, todayDayType(DayType.EASY, planned(intensity = WorkoutIntensity.VO2), true))
+    }
+
+    @Test
+    fun withNoSessionTheFuelDayTypeDecides() {
+        assertEquals(DayType.LONG, todayDayType(DayType.LONG, null, true))
+        assertEquals(
+            DayType.HARD,
+            todayDayType(DayType.HARD, planned(status = PlannedWorkoutStatus.SKIPPED), true)
+        )
+        assertEquals(DayType.REST, todayDayType(null, null, true))
+        assertNull(todayDayType(null, null, false))
     }
 
     @Test
@@ -75,9 +87,8 @@ class TodayStatementTest {
         assertEquals(DayType.EASY, todayDayType(null, planned(), true))
         assertEquals(DayType.EASY, todayDayType(null, planned(intensity = WorkoutIntensity.STEADY), true))
         assertEquals(DayType.HARD, todayDayType(null, planned(intensity = WorkoutIntensity.THRESHOLD), true))
+        assertEquals(DayType.HARD, todayDayType(null, planned().copy(title = "Race day"), true))
+        assertEquals(DayType.EASY, todayDayType(null, planned().copy(title = "Embrace the hills"), true))
         assertEquals(DayType.LONG, todayDayType(null, planned(minutes = 90.0), true))
-        assertEquals(DayType.REST, todayDayType(null, planned(status = PlannedWorkoutStatus.SKIPPED), true))
-        assertEquals(DayType.REST, todayDayType(null, null, true))
-        assertNull(todayDayType(null, null, false))
     }
 }
