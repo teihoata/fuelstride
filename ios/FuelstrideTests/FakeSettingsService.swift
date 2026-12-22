@@ -13,7 +13,6 @@ final class FakeSettingsService: SettingsService, @unchecked Sendable {
     var connectionsResults: [APIResult<ConnectionListResponse>] = []
     var defaultConnectionsResult: APIResult<ConnectionListResponse> = .offline
     var startConnectionResult: APIResult<ConnectionStartResponse> = .offline
-    var callbackResult: APIResult<Connection> = .offline
     var deleteConnectionResult: APIResult<EmptyResponse> = .success(EmptyResponse())
     var importResult: APIResult<JobAcceptedResponse> = .offline
     var accessTokenListResults: [APIResult<AccessTokenListResponse>] = []
@@ -26,7 +25,6 @@ final class FakeSettingsService: SettingsService, @unchecked Sendable {
     private(set) var updateMeBodies: [UpdateMeBody] = []
     private(set) var updateConsentBodies: [UpdateConsentBody] = []
     private(set) var startedProviders: [SourceId] = []
-    private(set) var callbackCalls: [SettingsCallbackCall] = []
     private(set) var deletedProviders: [SourceId] = []
     private(set) var importBodies: [ImportFileBody] = []
     private(set) var createTokenBodies: [AccessTokenCreateBody] = []
@@ -76,18 +74,6 @@ final class FakeSettingsService: SettingsService, @unchecked Sendable {
     func startConnection(provider: SourceId) async -> APIResult<ConnectionStartResponse> {
         startedProviders.append(provider)
         return startConnectionResult
-    }
-
-    func connectionCallback(
-        provider: SourceId,
-        code: String?,
-        state: String,
-        error: String?
-    ) async -> APIResult<Connection> {
-        callbackCalls.append(
-            SettingsCallbackCall(provider: provider, code: code, state: state, error: error)
-        )
-        return callbackResult
     }
 
     func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse> {

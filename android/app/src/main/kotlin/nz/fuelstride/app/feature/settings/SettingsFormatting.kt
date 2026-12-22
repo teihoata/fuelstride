@@ -112,9 +112,9 @@ internal fun parseConnectionCallback(raw: String?): ConnectionCallback? {
     if (uri.path?.trimEnd('/') != "/callback") return null
     val params = parseQuery(uri.rawQuery)
     val providerWire = params["provider"]?.takeIf { it.isNotBlank() }
-    val status = params["status"]?.lowercase()
+    val status = params["status"]
     val error = params["error"]
-    val success = status in setOf("success", "connected", "ok", "true") && error.isNullOrBlank()
+    val success = status == "connected" && error.isNullOrBlank()
     return ConnectionCallback(
         provider = providerWire?.let(::sourceFromWire),
         providerWire = providerWire,
