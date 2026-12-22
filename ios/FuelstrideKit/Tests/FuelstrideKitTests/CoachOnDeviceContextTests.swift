@@ -93,7 +93,9 @@ import Testing
         "What should I eat today?",
         "What's on my shopping list?",
         "How is my readiness today?",
-        "What moved my readiness?"
+        "What moved my readiness?",
+        "What changed in my training this week?",
+        "How has my readiness changed?"
     ])
     func readableQuestionsAreAnsweredByTheModel(input: String) {
         #expect(OnDeviceCoachCannotDo.reply(for: input) == nil)

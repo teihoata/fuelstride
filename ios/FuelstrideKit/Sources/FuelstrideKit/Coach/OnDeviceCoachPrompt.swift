@@ -21,9 +21,10 @@ public enum OnDeviceCoachPrompt {
 /// the model and always offer the Connect an AI action.
 public enum OnDeviceCoachCannotDo {
     public static func reply(for input: String) -> String? {
-        let text = input.lowercased()
-        if containsAny(text, ["receipt"])
-            && containsAny(text, ["scan", "read", "upload", "photo", "parse", "take a picture"]) {
+        let text = normalized(input)
+        if containsAny(text, ["receipt", "receipts"])
+            && containsAny(text, ["scan", "scanning", "read", "reading", "upload",
+                                  "uploading", "photo", "parse", "parsing", "take a picture"]) {
             return "Reading a receipt needs a connected AI."
         }
         if isMealGeneration(text) {
@@ -35,37 +36,54 @@ public enum OnDeviceCoachCannotDo {
         if isGroceryChange(text) {
             return "Changing your shopping list needs a connected AI."
         }
-        if containsAny(text, ["rewrite", "change", "generate", "create", "propose"])
-            && containsAny(text, ["proposal", "my data", "my plan", "my meals"]) {
+        if containsAny(text, ["rewrite", "rewriting", "change", "changing", "generate",
+                              "generating", "create", "creating", "propose", "proposing"])
+            && containsAny(text, ["proposal", "proposals", "data", "plan", "plans", "meals"]) {
             return "Changing your data needs a connected AI."
         }
         return nil
     }
 
     private static func isMealGeneration(_ text: String) -> Bool {
-        let verbs = ["generate", "create", "make", "build", "write", "design", "give me a",
-                     "plan me", "new", "change", "swap", "replace"]
-        let things = ["meal", "recipe", "menu", "dinner", "lunch", "breakfast", "snack"]
+        let verbs = ["generate", "generating", "create", "creating", "make", "making",
+                     "build", "building", "write", "writing", "design", "plan me",
+                     "new", "change", "changing", "swap", "swapping", "replace", "replacing"]
+        let things = ["meal", "meals", "recipe", "recipes", "menu", "dinner", "lunch",
+                      "breakfast", "snack", "snacks"]
         return containsAny(text, verbs) && containsAny(text, things)
     }
 
     private static func isPlanChange(_ text: String) -> Bool {
-        let verbs = ["rewrite", "change", "adjust", "update", "modify", "edit", "create",
-                     "generate", "replace", "swap", "reschedule", "replan", "re-plan",
-                     "move my", "add a", "remove a", "delete a", "drop my"]
-        let things = ["plan", "workout", "training", "run", "session", "ride", "swim", "week"]
+        let verbs = ["rewrite", "rewriting", "change", "changing", "adjust", "adjusting",
+                     "update", "updating", "modify", "modifying", "edit", "editing",
+                     "create", "creating", "generate", "generating", "replace", "replacing",
+                     "swap", "swapping", "reschedule", "rescheduling", "replan", "re-plan",
+                     "move my", "add", "adding", "remove", "removing", "delete", "deleting",
+                     "drop my"]
+        let things = ["plan", "plans", "workout", "workouts", "training", "run", "runs",
+                      "session", "sessions", "ride", "rides", "swim", "swims", "week"]
         return containsAny(text, verbs) && containsAny(text, things)
     }
 
     private static func isGroceryChange(_ text: String) -> Bool {
-        let verbs = ["change", "add", "remove", "delete", "tick", "untick", "update", "create",
-                     "generate", "clear"]
-        let things = ["grocery", "shopping list", "shopping", "list", "item", "items", "pantry"]
+        let verbs = ["change", "changing", "add", "adding", "remove", "removing",
+                     "delete", "deleting", "tick", "ticking", "untick", "unticking",
+                     "update", "updating", "create", "creating", "generate", "generating",
+                     "clear", "clearing"]
+        let things = ["grocery", "groceries", "shopping list", "shopping lists", "shopping",
+                      "list", "lists", "item", "items", "pantry"]
         return containsAny(text, verbs) && containsAny(text, things)
     }
 
+    private static func normalized(_ input: String) -> String {
+        String(input.lowercased().map { character in
+            character.isLetter || character.isNumber || character == "'" ? character : " "
+        })
+    }
+
     private static func containsAny(_ text: String, _ phrases: [String]) -> Bool {
-        phrases.contains { text.contains($0) }
+        let padded = " \(text) "
+        return phrases.contains { padded.contains(" \($0) ") }
     }
 }
 
