@@ -1,0 +1,142 @@
+name: Deploy to NAS
+
+# Deploys the image server-image.yml just pushed for the same main commit to the owner's
+# Synology NAS, using the self-hosted runner labelled synology. Skipped unless the repository
+# variable NAS_DEPLOY is "on". See docs/RUNBOOK.md ("Hosting on a Synology NAS").
+
+on:
+  workflow_run:
+    workflows: [server-image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-fuelstride
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: Deploy to NAS
+    if: >-
+      vars.NAS_DEPLOY == 'on' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: [self-hosted, synology]
+    timeout-minutes: 30
+    steps:
+      - name: Check out the deployed commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Check .env has the required variables
+        shell: bash
+        run: |
+          set -euo pipefail
+          env_file=/deploy/fuelstride/.env
+          if [ ! -f "$env_file" ]; then
+            echo "::error::Missing /deploy/fuelstride/.env on the NAS. Create it first (docs/RUNBOOK.md, Hosting on a Synology NAS)."
+            exit 1
+          fi
+          missing=()
+          for name in POSTGRES_PASSWORD JWT_SECRET TOKEN_ENCRYPTION_KEY; do
+            value="$(
+              grep -E "^[[:space:]]*(export[[:space:]]+)?${name}=" "$env_file" | tail -n 1 |
+                sed -E "s/^[[:space:]]*(export[[:space:]]+)?${name}=//; s/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^[\"']//; s/[\"']$//" || true
+            )"
+            if [ -z "$value" ]; then
+              missing+=("$name")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::/deploy/fuelstride/.env is missing required variables: ${missing[*]}. See docs/RUNBOOK.md."
+            exit 1
+          fi
+
+      - name: Set the API image for this commit
+        id: image
+        shell: bash
+        run: |
+          echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}:${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        shell: bash
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-config
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$DOCKER_CONFIG"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+
+      - name: Sync source, pull and deploy
+        shell: bash
+        env:
+          API_IMAGE: ${{ steps.image.outputs.ref }}
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-config
+        run: |
+          set -euo pipefail
+          root=/deploy/fuelstride
+          src="$root/src"
+          compose=(docker compose -p fuelstride --env-file "$root/.env" -f "$src/docker-compose.nas.yml")
+          image_repo="${API_IMAGE%:*}"
+
+          mkdir -p "$src" "$root/pgdata"
+          rsync -a --delete \
+            --exclude '.git' --exclude '.github' --exclude 'node_modules' \
+            --exclude 'dist' --exclude 'build' --exclude 'coverage' --exclude '*.tsbuildinfo' \
+            --exclude '.gradle' --exclude '.env' \
+            "$GITHUB_WORKSPACE/" "$src/"
+
+          # Keep the image the running API container uses so a failed deploy can be rolled back.
+          previous="$(docker inspect --format '{{.Image}}' fuelstride-api 2>/dev/null || true)"
+          if [ -n "$previous" ]; then
+            docker tag "$previous" "${image_repo}:previous"
+          fi
+
+          fail() {
+            echo "::error::$1"
+            "${compose[@]}" ps || true
+            echo "--- Last 100 API log lines ---"
+            "${compose[@]}" logs --tail=100 --no-color api || true
+            echo "--- Last 50 Postgres log lines ---"
+            "${compose[@]}" logs --tail=50 --no-color postgres || true
+            echo "Rollback (recreates the API with the image that was running before this deploy):"
+            echo "API_IMAGE=${image_repo}:previous docker compose -p fuelstride --env-file ${root}/.env -f ${src}/docker-compose.nas.yml up -d --force-recreate api"
+            exit 1
+          }
+
+          if ! "${compose[@]}" pull; then
+            fail "Could not pull ${API_IMAGE} (is the package readable with the workflow token?)."
+          fi
+          if ! "${compose[@]}" up -d; then
+            fail "docker compose up -d failed for ${API_IMAGE}."
+          fi
+
+          healthy=0
+          deadline=$((SECONDS + 180))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            db_health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' fuelstride-db 2>/dev/null || echo missing)"
+            api_health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' fuelstride-api 2>/dev/null || echo missing)"
+            api_status="$(docker inspect --format '{{.State.Status}}' fuelstride-api 2>/dev/null || echo missing)"
+            if [ "$db_health" = healthy ] && [ "$api_health" = healthy ]; then
+              healthy=1
+              break
+            fi
+            if [ "$api_status" = exited ] || [ "$api_status" = dead ]; then
+              break
+            fi
+            sleep 3
+          done
+          if [ "$healthy" != 1 ]; then
+            fail "fuelstride-api did not become healthy within 3 minutes (db: ${db_health:-unknown}, api: ${api_health:-unknown})."
+          fi
+          "${compose[@]}" ps
+          echo "Deployed ${API_IMAGE}; fuelstride-api is healthy."

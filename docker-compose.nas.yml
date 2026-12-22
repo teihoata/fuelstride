@@ -1,0 +1,68 @@
+# Runs Fuelstride on the owner's Synology NAS. See docs/RUNBOOK.md ("Hosting on a Synology
+# NAS") for the folder layout and the one-time owner steps. The deployed source copy lives in
+# /volume1/docker/fuelstride/src, .env beside it in /volume1/docker/fuelstride/.env (written once
+# by the owner, never committed), and Postgres data in /volume1/docker/fuelstride/pgdata.
+#
+# Run with: docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml up -d
+name: fuelstride
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: fuelstride-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fuelstride
+      POSTGRES_USER: fuelstride
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - ${PGDATA_PATH:-/volume1/docker/fuelstride/pgdata}:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fuelstride -d fuelstride']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
+  api:
+    # Published by .github/workflows/server-image.yml: ghcr.io/<owner>/fuelstride:<commit-sha>.
+    # The deploy workflow pins this to the commit being deployed; :previous is the rollback tag.
+    image: ${API_IMAGE:?API_IMAGE must be the ghcr.io image tagged with the deployed commit}
+    container_name: fuelstride-api
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../.env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8787
+      DATABASE_URL: postgres://fuelstride:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/fuelstride
+      # Cloudflare Tunnel on the NAS is one proxy hop in front of the API (plain HTTP locally).
+      TRUST_PROXY: 'true'
+    ports:
+      - '${API_HOST_PORT:-3187}:8787'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8787/readyz').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'

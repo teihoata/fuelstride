@@ -180,6 +180,175 @@ Dockerfile on the server: only `docker-compose.yml` and `.env` beside each other
   `docker compose up -d --no-build`. Only roll back across migrations that are backward compatible;
   restore a backup if a release changed data incompatibly.
 
+## Hosting on a Synology NAS
+
+The owner hosts the API on a Synology NAS (DSM 7, x86-64, Docker with Compose). The repository
+carries `docker-compose.nas.yml` (Compose project `fuelstride`) and
+`.github/workflows/deploy-nas.yml` ("Deploy to NAS"); the image itself is built on GitHub by
+`server-image.yml`, never on the NAS.
+
+### Folder layout
+
+Everything lives under `/volume1/docker/fuelstride/` on the NAS:
+
+| Path | What it is |
+| --- | --- |
+| `src/` | A copy of the repository at the deployed commit, written by the deploy workflow (`rsync -a --delete`, without `.git`, `.github`, `node_modules` or build output). Contains `docker-compose.nas.yml`. |
+| `pgdata/` | Postgres data, bind-mounted into the `fuelstride-db` container at `/var/lib/postgresql`. No named volume, so it is visible and easy to back up. |
+| `.env` | Secrets and settings, created once by the owner, mode `600`, never committed and never written by the workflow. Compose reads it with `--env-file ../.env` (from `src/`) and passes it to the API container as `env_file`. |
+
+Inside the GitHub Actions runner on the NAS, `/deploy` is `/volume1/docker`, so the workflow uses
+`/deploy/fuelstride/src` and `/deploy/fuelstride/.env`. Containers are named `fuelstride-api` and
+`fuelstride-db`. Only the API port is published on the NAS host: `${API_HOST_PORT:-3187}` (3000
+and 3100 are taken by other services on the NAS; set `API_HOST_PORT` in `.env` only if 3187 is also
+taken). Postgres is not published on the host. The compose file sets `NODE_ENV=production`,
+`TRUST_PROXY=true` (Cloudflare Tunnel is one proxy hop and sets `X-Forwarded-For`), the health check
+against `/readyz`, `restart: unless-stopped` and the same 10 MB × 5 log limits as
+`docker-compose.yml`.
+
+### One-time owner steps
+
+1. **Create the folder and `.env` on the NAS.** The three required variables are checked by the
+   deploy workflow before it does anything, and again by the API at boot:
+
+   ```sh
+   sudo mkdir -p /volume1/docker/fuelstride/pgdata
+   sudo touch /volume1/docker/fuelstride/.env
+   sudo chmod 600 /volume1/docker/fuelstride/.env
+   sudoedit /volume1/docker/fuelstride/.env
+   ```
+
+   Required variables and how to generate each value:
+
+   | Variable | Generate with | Notes |
+   | --- | --- | --- |
+   | `POSTGRES_PASSWORD` | `openssl rand -hex 16` | URL-safe: it is embedded in `DATABASE_URL`. Only read when `pgdata/` is first initialised (see "Changing the Postgres password" above). |
+   | `JWT_SECRET` | `openssl rand -base64 48` | At least 32 characters. |
+   | `TOKEN_ENCRYPTION_KEY` | `openssl rand -hex 32` | 64 hex characters (or 32 random bytes as base64). Keep a copy off the NAS: a database dump without this key cannot decrypt stored provider tokens or personal AI keys. |
+
+   Add optional settings as features are turned on, using the variable names in "Environment
+   variables" above: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`; `ANTHROPIC_API_KEY`
+   (or `FUELSTRIDE_AI_PROVIDER=gemini` and `GEMINI_API_KEY`); provider `*_CLIENT_ID` /
+   `*_CLIENT_SECRET` pairs and webhook secrets; `LOG_LEVEL`; `API_HOST_PORT`.
+
+   The public address is not fixed in this repository. Put the public web origin (the browser app
+   URL that calls the API) in `CORS_ALLOWED_ORIGINS` in `.env`. OAuth callbacks use the public API
+   hostname the request arrives on (Cloudflare Tunnel forwards the `Host` header); register
+   `https://<public-api-host>/v1/connections/<provider>/callback` with each provider, as described
+   under "Turning providers and optional features on".
+
+2. **Give the runner access to the image.** The workflow logs in to `ghcr.io` with its
+   `GITHUB_TOKEN` (`packages: read`), so `ghcr.io/<owner>/fuelstride:<commit-sha>` works when the
+   package is linked to this repository (the `server-image` workflow's labels do that) or made
+   public. If pulls are refused with `denied`, check the package's visibility and linked repository
+   under the owner's GitHub packages settings.
+
+3. **Start a self-hosted Actions runner on the NAS.** In the repository, Settings → Actions →
+   Runners → New self-hosted runner, choose Linux x64, and run it on the NAS (as a user that can
+   reach the Docker socket, `rsync`, and `/volume1/docker`). Give the runner the labels
+   `synology` (it always has `self-hosted`) and keep it running under Container Manager or a
+   service. The job uses no secrets other than the ephemeral `GITHUB_TOKEN`.
+
+4. **Point the Cloudflare Tunnel at the API.** In Cloudflare Zero Trust → Networks → Tunnels, add
+   the public API hostname to the tunnel running on the NAS with service URL
+   `http://host.docker.internal:3187` (or the `API_HOST_PORT` chosen in `.env`). TLS ends at
+   Cloudflare and the API sees plain HTTP from the tunnel. Do not expose port 3187 on the internet
+   directly; if the NAS firewall allows it on the LAN only, that is enough for the tunnel.
+
+5. **Set the repository variable `NAS_DEPLOY` to `on`.** Settings → Secrets and variables →
+   Actions → Variables → New repository variable. While it is unset, "Deploy to NAS" runs are
+   skipped on the GitHub-hosted side and never queue a job on the runner. Remove it or set it to
+   anything else to pause deployments.
+
+6. **First deploy.** Either push a change under `apps/`, `packages/`, `design/`, `Dockerfile`,
+   `package.json` or run "server-image" and then "Deploy to NAS" from the Actions tab, or deploy by
+   hand as below. Check `curl -fsS http://localhost:3187/healthz` and `/readyz` on the NAS (or the
+   public URL) afterwards. The first start initialises `pgdata/`, applies migrations and logs one
+   warning per disabled optional feature.
+
+### Deploying by hand
+
+- **From GitHub:** Actions → Deploy to NAS → Run workflow on `main`. The image tag is the commit
+  at `main`'s head; it must have been pushed by "server-image" for that same commit (run
+  "server-image" on `main` first if the commit only changed files outside its paths).
+- **On the NAS over SSH:** the runner's login is not needed; log in to `ghcr.io` once on the shell
+  if the package is private, then run from `src/`:
+
+  ```sh
+  cd /volume1/docker/fuelstride/src
+  export API_IMAGE="ghcr.io/<owner>/fuelstride:<commit-sha>"
+  docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml pull
+  docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml up -d
+  docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml ps
+  curl -fsS http://localhost:3187/readyz
+  ```
+
+  Never run `docker compose config` on the NAS: it prints every secret from `.env`. `ps` showing
+  both containers healthy and `/readyz` answering `{"status":"ok"}` means the deploy succeeded.
+  Editing `.env` takes effect on the API with
+  `docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml up -d --force-recreate api`.
+
+### Rolling back
+
+Each deploy tags the image the running `fuelstride-api` container used as
+`ghcr.io/<owner>/fuelstride:previous` before pulling the new one. If a deploy fails, the workflow
+prints the API and Postgres logs and this one-line command:
+
+```sh
+API_IMAGE=ghcr.io/<owner>/fuelstride:previous docker compose -p fuelstride --env-file /volume1/docker/fuelstride/.env -f /volume1/docker/fuelstride/src/docker-compose.nas.yml up -d --force-recreate api
+```
+
+Run it from anywhere on the NAS, then check `docker compose ... ps` and
+`curl -fsS http://localhost:3187/readyz`. `:previous` is overwritten by the next successful
+deploy's predecessor, so it is one step back; to restore an older commit, use its `:<commit-sha>`
+tag as `API_IMAGE` instead. Only roll back across migrations that are backward compatible; if a
+release changed data incompatibly, restore the backup instead.
+
+### Backing up and restoring Postgres from `pgdata/`
+
+Back up with `pg_dump` rather than copying `pgdata/` while Postgres is running (a raw copy can be
+inconsistent). From `src/`:
+
+```sh
+cd /volume1/docker/fuelstride/src
+docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml exec -T postgres \
+  pg_dump -U fuelstride -d fuelstride --format=custom --no-owner \
+  > /volume1/docker/fuelstride/backup-$(date +%Y%m%d-%H%M%S).dump
+```
+
+Copy the dump off the NAS (and keep `.env` in a secret manager separately). To restore, stop the
+API, recreate the database, load the dump and start the API again:
+
+```sh
+cd /volume1/docker/fuelstride/src
+compose=(docker compose -p fuelstride --env-file ../.env -f docker-compose.nas.yml)
+"${compose[@]}" stop api
+"${compose[@]}" exec -T postgres psql -U fuelstride -d postgres -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE fuelstride WITH (FORCE);' \
+  -c 'CREATE DATABASE fuelstride OWNER fuelstride;'
+"${compose[@]}" exec -T postgres pg_restore -U fuelstride -d fuelstride --no-owner \
+  < /volume1/docker/fuelstride/backup-YYYYMMDD-HHMMSS.dump
+"${compose[@]}" start api
+curl -fsS http://localhost:3187/readyz
+```
+
+The API applies any newer migrations when it starts. `pgdata/` itself is a normal folder under
+`/volume1/docker/fuelstride/`, so DSM's Hyper Backup or snapshots can also copy it while the stack
+is stopped (`docker compose -p fuelstride ... stop`); use `pg_dump` for backups taken while it runs.
+
+### Testing the compose file locally
+
+`docker-compose.nas.yml` reads `.env` from `../.env`, so validate it from a scratch folder laid
+out like the NAS (`<tmp>/src/docker-compose.nas.yml` and `<tmp>/.env` with invented values), and
+override the data path to keep the NAS bind mount out of a test run:
+
+```sh
+docker compose -p fuelstride --env-file <tmp>/.env -f <tmp>/src/docker-compose.nas.yml \
+  config --quiet
+PGDATA_PATH=<tmp>/pgdata API_HOST_PORT=3187 API_IMAGE=ghcr.io/<owner>/fuelstride:<tag> \
+  docker compose -p fuelstride --env-file <tmp>/.env -f <tmp>/src/docker-compose.nas.yml up -d
+```
+
 ## Migrations
 
 Migrations are SQL files committed under `apps/api/drizzle` and baked into the image. They are

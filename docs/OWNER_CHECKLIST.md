@@ -169,6 +169,16 @@ warning.
 
 ## 9. Hosting and operations
 
+Hosting has two routes; pick one: a generic Linux host (the steps below) or the owner's Synology
+NAS (the highlighted alternative).
+
+- [ ] **Alternative: host on the Synology NAS.** Follow `docs/RUNBOOK.md` ("Hosting on a Synology
+      NAS"): create `/volume1/docker/fuelstride/.env` with `POSTGRES_PASSWORD`, `JWT_SECRET`,
+      `TOKEN_ENCRYPTION_KEY` (plus any optional settings); start a self-hosted Actions runner for
+      this repository labelled `synology`; add the public API hostname to the Cloudflare Tunnel
+      pointing at `http://host.docker.internal:3187`; set the repository variable
+      `NAS_DEPLOY=on`; run "Deploy to NAS". The workflow deploys the published image to the NAS and
+      tags the previous image for rollback.
 - [ ] Provision a Linux host with Docker Engine and Compose, a domain, and a TLS-terminating
       reverse proxy (Caddy, nginx or similar) in front of port 8787. Follow
       `docs/RUNBOOK.md` ("First deploy") to create `.env` with fresh `POSTGRES_PASSWORD`,
