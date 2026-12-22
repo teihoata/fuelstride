@@ -1,3 +1,4 @@
+import { resolveGeminiModel } from '@fuelstride/ai';
 import { z } from 'zod';
 
 const LogLevelSchema = z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']);
@@ -35,6 +36,7 @@ const PROVIDER_ENV_PREFIX: Record<ProviderName, string> = {
 };
 
 const EmailProviderSchema = z.enum(['log', 'resend']);
+const AiProviderSchema = z.enum(['anthropic', 'gemini']);
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -48,7 +50,11 @@ const EnvSchema = z.object({
   TOKEN_ENCRYPTION_KEY: z.string().refine(isValidEncryptionKey, {
     error: 'must be 32 bytes encoded as base64 or hex',
   }),
+  FUELSTRIDE_AI_PROVIDER: AiProviderSchema.default('anthropic'),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  FUELSTRIDE_AI_MODEL: z.string().min(1).optional(),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  FUELSTRIDE_GEMINI_MODEL: z.string().min(1).optional(),
   EMAIL_PROVIDER: EmailProviderSchema.optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
@@ -126,7 +132,11 @@ export interface Config {
   databaseUrl: string;
   jwtSecret: string;
   tokenEncryptionKey: Buffer;
+  aiProvider: 'anthropic' | 'gemini';
   anthropicApiKey: string | undefined;
+  aiModel: string | undefined;
+  geminiApiKey: string | undefined;
+  geminiModel: string;
   email: EmailConfig | null;
   providers: Record<ProviderName, ProviderCredentials | null>;
   corsAllowedOrigins: string[];
@@ -207,8 +217,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
   }
 
-  if (data.ANTHROPIC_API_KEY === undefined) {
-    warnings.push('AI features are disabled: ANTHROPIC_API_KEY is not set.');
+  const operatorAiKey =
+    data.FUELSTRIDE_AI_PROVIDER === 'anthropic' ? data.ANTHROPIC_API_KEY : data.GEMINI_API_KEY;
+  if (operatorAiKey === undefined) {
+    const missing =
+      data.FUELSTRIDE_AI_PROVIDER === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY';
+    warnings.push(
+      `AI features have no operator key: provider "${data.FUELSTRIDE_AI_PROVIDER}" is configured but ${missing} is not set.`,
+    );
   }
 
   const { email, warning } = resolveEmail(data);
@@ -222,7 +238,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: data.DATABASE_URL,
     jwtSecret: data.JWT_SECRET,
     tokenEncryptionKey: parseEncryptionKey(data.TOKEN_ENCRYPTION_KEY),
+    aiProvider: data.FUELSTRIDE_AI_PROVIDER,
     anthropicApiKey: data.ANTHROPIC_API_KEY,
+    aiModel: data.FUELSTRIDE_AI_MODEL,
+    geminiApiKey: data.GEMINI_API_KEY,
+    geminiModel: resolveGeminiModel(data.FUELSTRIDE_GEMINI_MODEL),
     email,
     providers,
     corsAllowedOrigins: parseOrigins(data.CORS_ALLOWED_ORIGINS),

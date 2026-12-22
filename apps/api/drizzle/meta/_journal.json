@@ -64,6 +64,13 @@
       "when": 1797897679571,
       "tag": "0008_cute_the_captain",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797902283026,
+      "tag": "0009_abandoned_menace",
+      "breakpoints": true
     }
   ]
 }

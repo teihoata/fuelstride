@@ -40,10 +40,10 @@ export type MealPlanJobPayload = z.infer<typeof MealPlanJobPayloadSchema>;
  * guardrails; and store the result as a pending `meal_plan` proposal for the user to accept.
  */
 export function createMealPlanJobHandler(deps: AppDeps): JobHandler {
-  const { db, aiClient, readActivePlan } = deps;
+  const { db, ai, readActivePlan } = deps;
 
   return defineJobHandler(MealPlanJobPayloadSchema, async (payload, context) => {
-    if (aiClient === null) {
+    if (!(await ai.hasClientForUser(payload.userId))) {
       throw new ApiError('feature_unavailable', 'Meal-plan generation is not configured.');
     }
     const consentRows = await db
@@ -56,6 +56,10 @@ export function createMealPlanJobHandler(deps: AppDeps): JobHandler {
         'consent_required',
         'Turn on AI processing before generating a meal plan.',
       );
+    }
+    const aiClient = await ai.clientForUser(payload.userId);
+    if (aiClient === null) {
+      throw new ApiError('feature_unavailable', 'Meal-plan generation is not configured.');
     }
 
     const profile = await loadProfile(db, payload.userId);

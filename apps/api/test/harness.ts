@@ -7,6 +7,7 @@ import type { Hono } from 'hono';
 import { pino, type Logger } from 'pino';
 
 import { createAppRuntime } from '../src/app.js';
+import type { AiKeyVerifier, AiProviderFactory } from '../src/ai/service.js';
 import { loadConfig, type Config, type RateLimits } from '../src/config.js';
 import { MIGRATIONS_FOLDER, type Database } from '../src/db/client.js';
 import { schema } from '../src/db/schema.js';
@@ -28,7 +29,7 @@ export const BASE_TEST_ENV: NodeJS.ProcessEnv = {
 };
 
 const TRUNCATE_SQL =
-  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, otp_codes, consents, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys, connections, oauth_states CASCADE';
+  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, access_tokens, otp_codes, consents, personal_ai_keys, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys, connections, oauth_states CASCADE';
 
 interface PooledDatabase {
   client: PGlite;
@@ -116,6 +117,8 @@ export interface HarnessOptions {
   emailSender?: EmailSender | null;
   aiClient?: AiClient | null;
   coachAgent?: CoachAgent | null;
+  aiKeyVerifier?: AiKeyVerifier;
+  aiFactory?: AiProviderFactory;
   clock?: MutableClock;
   rateLimits?: Partial<RateLimits>;
   trustProxy?: boolean;
@@ -153,6 +156,8 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
     emailSender: options.emailSender === undefined ? email : options.emailSender,
     aiClient: options.aiClient,
     coachAgent: options.coachAgent,
+    ...(options.aiKeyVerifier === undefined ? {} : { aiKeyVerifier: options.aiKeyVerifier }),
+    ...(options.aiFactory === undefined ? {} : { aiFactory: options.aiFactory }),
     now: clock.now,
     rateLimits: options.rateLimits,
     trustProxy: options.trustProxy ?? true,

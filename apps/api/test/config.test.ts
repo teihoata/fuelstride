@@ -99,7 +99,9 @@ describe('loadConfig', () => {
   it('reports one warning for each optional feature that is switched off', () => {
     const config = loadConfig(REQUIRED);
     expect(config.warnings).toHaveLength(PROVIDER_NAMES.length + 1);
-    expect(config.warnings).toContain('AI features are disabled: ANTHROPIC_API_KEY is not set.');
+    expect(config.warnings).toContain(
+      'AI features have no operator key: provider "anthropic" is configured but ANTHROPIC_API_KEY is not set.',
+    );
     expect(config.warnings.some((warning) => warning.startsWith('Oura is disabled'))).toBe(true);
     expect(config.warnings.some((warning) => warning.startsWith('Google Health is disabled'))).toBe(
       true,
@@ -214,6 +216,34 @@ describe('loadConfig', () => {
   it('names the root when the whole environment is malformed', () => {
     expect(() => loadConfig([] as unknown as NodeJS.ProcessEnv)).toThrow(
       /Invalid configuration: \(root\)/,
+    );
+  });
+
+  it('configures the AI provider, Gemini key and model', () => {
+    const provider = loadConfig({
+      ...REQUIRED,
+      FUELSTRIDE_AI_PROVIDER: 'gemini',
+      GEMINI_API_KEY: 'test-gemini-key',
+      FUELSTRIDE_GEMINI_MODEL: 'gemini-test-model',
+      FUELSTRIDE_AI_MODEL: 'claude-test-model',
+    });
+    expect(provider.aiProvider).toBe('gemini');
+    expect(provider.geminiApiKey).toBe('test-gemini-key');
+    expect(provider.geminiModel).toBe('gemini-test-model');
+    expect(provider.aiModel).toBe('claude-test-model');
+    expect(provider.anthropicApiKey).toBeUndefined();
+    expect(provider.warnings.some((warning) => warning.includes('AI features'))).toBe(false);
+
+    const defaults = loadConfig({ ...REQUIRED, FUELSTRIDE_AI_PROVIDER: 'gemini' });
+    expect(defaults.geminiModel).toBe('gemini-helium');
+    expect(defaults.warnings).toContain(
+      'AI features have no operator key: provider "gemini" is configured but GEMINI_API_KEY is not set.',
+    );
+
+    const anthropic = loadConfig({ ...REQUIRED, FUELSTRIDE_AI_PROVIDER: 'anthropic' });
+    expect(anthropic.aiProvider).toBe('anthropic');
+    expect(anthropic.warnings).toContain(
+      'AI features have no operator key: provider "anthropic" is configured but ANTHROPIC_API_KEY is not set.',
     );
   });
 

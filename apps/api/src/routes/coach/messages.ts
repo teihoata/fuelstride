@@ -88,14 +88,14 @@ export function registerCoachMessageRoutes(
   deps: AppDeps,
   guard: MiddlewareHandler<AppEnv>,
 ): void {
-  const { db, now, config, coachAgent } = deps;
+  const { db, now, config, ai } = deps;
 
   app.post('/v1/coach/threads/:id/messages', guard, async (c) => {
     const user = sessionUser(c);
     const params = parseParams(CoachThreadParamsSchema, c.req.param()) as CoachMessageParams;
     const body = (await parseBody(SendCoachMessageBodySchema, c)) as SendCoachMessageBody;
 
-    if (coachAgent === null) {
+    if (!(await ai.hasCoachForUser(user.id))) {
       throw new ApiError('feature_unavailable', 'The coach is not configured on this server.');
     }
     const consentRows = await db
@@ -108,6 +108,11 @@ export function registerCoachMessageRoutes(
         'consent_required',
         'Turn on AI processing before chatting with the coach.',
       );
+    }
+
+    const coachAgent = await ai.coachForUser(user.id);
+    if (coachAgent === null) {
+      throw new ApiError('feature_unavailable', 'The coach is not configured on this server.');
     }
 
     const threadRows = await db

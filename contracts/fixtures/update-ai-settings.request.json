@@ -1,0 +1,6 @@
+{
+  "body": {
+    "provider": "gemini",
+    "apiKey": "example-gemini-key-WXYZ"
+  }
+}

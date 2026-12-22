@@ -2,12 +2,24 @@ export {
   AI_EFFORTS,
   DEFAULT_AI_EFFORT,
   DEFAULT_AI_MODEL,
+  DEFAULT_GEMINI_MODEL,
   resolveAiEffort,
   resolveAiModel,
+  resolveGeminiModel,
   type AiEffort,
 } from './model.js';
 
 export { mapSdkError, mapSdkErrorToErrorCode, type MappedSdkError } from './errors.js';
+export { mapGeminiError, type MappedGeminiError } from './gemini/errors.js';
+export { createGeminiAiClient, type GeminiClientConfig } from './gemini/client.js';
+export { createGeminiCoachAgent, createGeminiCoachModel } from './gemini/coach.js';
+export {
+  verifyAiProviderKey,
+  verifyAnthropicKey,
+  verifyGeminiKey,
+  type AiKeyCheckResult,
+  type VerifyAiKeyOptions,
+} from './gemini/keys.js';
 
 export {
   createAiClient,

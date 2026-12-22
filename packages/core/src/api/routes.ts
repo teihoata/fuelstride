@@ -26,6 +26,7 @@ import {
   UpdateConsentBodySchema,
   UpdateMeBodySchema,
 } from './account.js';
+import { AiSettingsResponseSchema, UpdateAiSettingsBodySchema } from './settings.js';
 import {
   GoalCreateBodySchema,
   GoalListQuerySchema,
@@ -314,6 +315,52 @@ export const ROUTES: readonly RouteDefinition[] = [
     auth: 'session',
     request: NONE,
     response: { status: 204, description: 'Account and data deleted' },
+    errors: SESSION_ERRORS,
+  },
+
+  // AI settings
+  {
+    name: 'get-ai-settings',
+    tag: 'Settings',
+    method: 'GET',
+    path: '/v1/settings/ai',
+    auth: 'session',
+    request: NONE,
+    response: {
+      status: 200,
+      description: 'The personal AI key state and which key AI features use',
+      schema: AiSettingsResponseSchema,
+    },
+    errors: SESSION_ERRORS,
+  },
+  {
+    name: 'update-ai-settings',
+    tag: 'Settings',
+    method: 'PUT',
+    path: '/v1/settings/ai',
+    auth: 'session',
+    request: { body: UpdateAiSettingsBodySchema },
+    response: {
+      status: 200,
+      description: 'The personal AI key was checked and stored',
+      schema: AiSettingsResponseSchema,
+    },
+    errors: [
+      'validation_error',
+      'rate_limited',
+      'unauthorized',
+      'upstream_error',
+      'internal_error',
+    ],
+  },
+  {
+    name: 'delete-ai-settings',
+    tag: 'Settings',
+    method: 'DELETE',
+    path: '/v1/settings/ai',
+    auth: 'session',
+    request: NONE,
+    response: { status: 204, description: 'Personal AI key removed' },
     errors: SESSION_ERRORS,
   },
 

@@ -198,6 +198,26 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     },
   },
 
+  'get-ai-settings': {
+    response: {
+      provider: 'gemini',
+      keySet: true,
+      keyHint: 'WXYZ',
+      source: 'personal',
+      updatedAt: '2026-12-21T00:00:00Z',
+    },
+  },
+  'update-ai-settings': {
+    request: { body: { provider: 'gemini', apiKey: 'example-gemini-key-WXYZ' } },
+    response: {
+      provider: 'gemini',
+      keySet: true,
+      keyHint: 'WXYZ',
+      source: 'personal',
+      updatedAt: '2026-12-21T00:00:00Z',
+    },
+  },
+
   'list-goals': {
     request: { query: { limit: 20 } },
     response: { items: [goalExample], nextCursor: null },

@@ -29,7 +29,7 @@ export function registerPlanRoutes(
   deps: AppDeps,
   guard: MiddlewareHandler<AppEnv>,
 ): void {
-  const { db, now, aiClient } = deps;
+  const { db, now, ai } = deps;
 
   app.post(
     '/v1/plans/generate',
@@ -38,7 +38,7 @@ export function registerPlanRoutes(
       'generate-training-plan',
       async ({ c, body }) => {
         const user = sessionUser(c);
-        if (aiClient === null) {
+        if (!(await ai.hasClientForUser(user.id))) {
           throw new ApiError(
             'feature_unavailable',
             'Training-plan generation is not configured on this server.',

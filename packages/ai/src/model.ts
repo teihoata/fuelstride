@@ -4,11 +4,31 @@
  */
 export const DEFAULT_AI_MODEL = 'claude-opus-5-5';
 
-/** The configured model, falling back to {@link DEFAULT_AI_MODEL} when it is missing or blank. */
+/** The configured Claude model, falling back to {@link DEFAULT_AI_MODEL} when missing or blank. */
 export function resolveAiModel(configured?: string): string {
   const trimmed = configured?.trim();
   if (!trimmed) {
     return DEFAULT_AI_MODEL;
+  }
+  return trimmed;
+}
+
+/**
+ * The Gemini model used when the operator has not set one.
+ *
+ * Checked 22/12/2026 against Google's Gemini API model documentation
+ * (https://ai.google.dev/gemini-api/docs/models and
+ * https://ai.google.dev/gemini-api/docs/latest-model): `gemini-helium` is the current stable
+ * general-purpose model (generally available since 18/12/2026). `FUELSTRIDE_GEMINI_MODEL`
+ * overrides it.
+ */
+export const DEFAULT_GEMINI_MODEL = 'gemini-helium';
+
+/** The configured Gemini model, falling back to {@link DEFAULT_GEMINI_MODEL} when blank. */
+export function resolveGeminiModel(configured?: string): string {
+  const trimmed = configured?.trim();
+  if (!trimmed) {
+    return DEFAULT_GEMINI_MODEL;
   }
   return trimmed;
 }
