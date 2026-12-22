@@ -64,6 +64,61 @@ public struct AuthTokens: Codable, Equatable, Sendable {
     }
 }
 
+/// Which ways to sign in the server has switched on.
+public struct SignInMethodsResponse: Codable, Equatable, Sendable {
+    public let google: Bool
+    public let emailCode: Bool
+
+    public init(google: Bool, emailCode: Bool) {
+        self.google = google
+        self.emailCode = emailCode
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case google, emailCode
+    }
+}
+
+public struct StartGoogleSignInBody: Codable, Equatable, Sendable {
+    public let codeChallenge: String
+
+    public init(codeChallenge: String) {
+        self.codeChallenge = codeChallenge
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case codeChallenge
+    }
+}
+
+public struct StartGoogleSignInResponse: Codable, Equatable, Sendable {
+    public let authorizationUrl: String
+    public let state: String
+
+    public init(authorizationUrl: String, state: String) {
+        self.authorizationUrl = authorizationUrl
+        self.state = state
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case authorizationUrl, state
+    }
+}
+
+public struct CompleteGoogleSignInBody: Codable, Equatable, Sendable {
+    public let code: String
+    public let codeVerifier: String
+
+    public init(code: String, codeVerifier: String) {
+        self.code = code
+        self.codeVerifier = codeVerifier
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case code, codeVerifier
+    }
+}
+
 public struct VerifyOtpResponse: Codable, Equatable, Sendable {
     public let accessToken: String
     public let refreshToken: String

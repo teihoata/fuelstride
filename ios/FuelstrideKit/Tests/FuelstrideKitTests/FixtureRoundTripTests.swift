@@ -51,6 +51,10 @@ extension PriceObservation: FixtureRoundTrip {}
 extension Proposal: FixtureRoundTrip {}
 extension RequestOtpBody: FixtureRoundTrip {}
 extension VerifyOtpBody: FixtureRoundTrip {}
+extension SignInMethodsResponse: FixtureRoundTrip {}
+extension StartGoogleSignInBody: FixtureRoundTrip {}
+extension StartGoogleSignInResponse: FixtureRoundTrip {}
+extension CompleteGoogleSignInBody: FixtureRoundTrip {}
 extension RefreshTokenBody: FixtureRoundTrip {}
 extension LogoutBody: FixtureRoundTrip {}
 extension AuthTokens: FixtureRoundTrip {}
@@ -139,6 +143,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "CoachThread": CoachThread.self,
         "CoachThreadDetail": CoachThreadDetail.self,
         "CoachThreadListResponse": CoachThreadListResponse.self,
+        "CompleteGoogleSignInRequest": CompleteGoogleSignInRequest.self,
         "Connection": Connection.self,
         "ConnectionCallbackRequest": ConnectionCallbackRequest.self,
         "ConnectionListResponse": ConnectionListResponse.self,
@@ -212,7 +217,10 @@ extension EmptyResponse: FixtureRoundTrip {}
         "RetailerListResponse": RetailerListResponse.self,
         "ScanReceiptRequest": ScanReceiptRequest.self,
         "SendCoachMessageRequest": SendCoachMessageRequest.self,
+        "SignInMethodsResponse": SignInMethodsResponse.self,
         "StartConnectionRequest": StartConnectionRequest.self,
+        "StartGoogleSignInRequest": StartGoogleSignInRequest.self,
+        "StartGoogleSignInResponse": StartGoogleSignInResponse.self,
         "TrainingInsightsResponse": TrainingInsightsResponse.self,
         "TrainingPlan": TrainingPlan.self,
         "UpdateAiSettingsRequest": UpdateAiSettingsRequest.self,

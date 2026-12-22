@@ -71,6 +71,19 @@ public data class VerifyOtpResponse(
     public val user: User
 )
 
+/** Which ways to sign in the server has switched on. */
+@Serializable
+public data class SignInMethodsResponse(public val google: Boolean, public val emailCode: Boolean)
+
+@Serializable
+public data class StartGoogleSignInBody(public val codeChallenge: String)
+
+@Serializable
+public data class StartGoogleSignInResponse(public val authorizationUrl: String, public val state: String)
+
+@Serializable
+public data class CompleteGoogleSignInBody(public val code: String, public val codeVerifier: String)
+
 @Serializable
 public data class MeResponse(public val user: User, public val profile: Profile)
 
@@ -554,6 +567,12 @@ public data class RequestOtpRequest(public val body: RequestOtpBody)
 
 @Serializable
 public data class VerifyOtpRequest(public val body: VerifyOtpBody)
+
+@Serializable
+public data class StartGoogleSignInRequest(public val body: StartGoogleSignInBody)
+
+@Serializable
+public data class CompleteGoogleSignInRequest(public val body: CompleteGoogleSignInBody)
 
 @Serializable
 public data class RefreshTokenRequest(public val body: RefreshTokenBody)

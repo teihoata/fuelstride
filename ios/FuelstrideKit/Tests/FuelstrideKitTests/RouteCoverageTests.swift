@@ -32,6 +32,18 @@ private let routeCases: [RouteCase] = [
     RouteCase(name: "verify-otp", method: "POST", path: "/v1/auth/otp/verify") { client in
         await client.verifyOtp(email: "alex.tane@example.test", code: "482913").value != nil
     },
+    RouteCase(name: "get-sign-in-methods", method: "GET", path: "/v1/auth/methods") { client in
+        await client.getSignInMethods().value != nil
+    },
+    RouteCase(name: "start-google-sign-in", method: "POST", path: "/v1/auth/google/start") { client in
+        await client.startGoogleSignIn(codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM").value != nil
+    },
+    RouteCase(name: "complete-google-sign-in", method: "POST", path: "/v1/auth/google/complete") { client in
+        await client.completeGoogleSignIn(
+            code: "one-time-code-example",
+            codeVerifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+        ).value != nil
+    },
     RouteCase(name: "refresh-token", method: "POST", path: "/v1/auth/refresh") { client in
         await client.refreshToken(refreshToken: "refresh-token-example").value != nil
     },
@@ -311,7 +323,7 @@ private let routeCases: [RouteCase] = [
                 "Route \(routeCase.name): \(actualPath) does not match \(routeCase.path)"
             )
         }
-        #expect(routeCases.count == 66)
+        #expect(routeCases.count == 69)
     }
 
     private static func matchFixture(

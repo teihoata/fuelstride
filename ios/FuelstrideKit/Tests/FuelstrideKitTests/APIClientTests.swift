@@ -267,6 +267,22 @@ private func makeRefreshScenario() throws -> RefreshScenario {
         #expect(result.isOffline)
     }
 
+    @Test func completeGoogleSignInSavesTokens() async throws {
+        let data = try FixtureLoader.data(named: "complete-google-sign-in.response.json")
+        let transport = StubTransport { request in
+            let url = try requireURL(request)
+            #expect(url.path == "/v1/auth/google/complete")
+            #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+            return (data, try makeHTTPResponse(url: url, status: 200))
+        }
+        let store = InMemoryTokenStore()
+        let client = APIClient(baseURL: baseURL, transport: transport, tokenStore: store)
+        let result = await client.completeGoogleSignIn(code: "one-time-code-example", codeVerifier: "verifier")
+        #expect(result.value?.user.email == "alex.tane@example.test")
+        let saved = try #require(await store.loadTokens())
+        #expect(saved.accessToken == "access-token-example")
+    }
+
     @Test func verifyOtpSavesTokensAndLogoutClearsThem() async throws {
         let verifyData = try FixtureLoader.data(named: "verify-otp.response.json")
         let okData = try FixtureLoader.data(named: "logout.response.json")
