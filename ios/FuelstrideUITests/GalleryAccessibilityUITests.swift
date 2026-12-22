@@ -30,7 +30,10 @@ final class GalleryAccessibilityUITests: FuelstrideUITestCase {
         XCTAssertTrue(reveal(till, app: app), "Missing till total")
         XCTAssertTrue((till.value as? String)?.contains("$86.40") == true)
 
-        let coachBubble = element(in: app, label: "Coach: Keep it easy today.")
+        let coachBubble = element(
+            in: app,
+            label: "Coach: HRV is up 6 ms and you slept 7 h 42. You're good for today's tempo session."
+        )
         XCTAssertTrue(reveal(coachBubble, app: app), "Missing coach bubble")
 
         XCTAssertTrue(reveal(app.buttons["Accept"].firstMatch, app: app), "Missing Accept button")

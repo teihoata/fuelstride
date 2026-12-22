@@ -78,5 +78,14 @@ import Testing
             AccessibilityText.weekDay(weekday: "Tue", dayNumber: 16, isToday: false, markerLabel: "Rest day")
                 == "Tue 16, Rest day"
         )
+        #expect(
+            AccessibilityText.weekDay(
+                weekday: "Thu",
+                dayNumber: 18,
+                isToday: true,
+                markerLabel: "Planned",
+                energyLabel: "Fuel"
+            ) == "Thu 18, today, Planned, Fuel"
+        )
     }
 }

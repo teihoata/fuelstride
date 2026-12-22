@@ -107,18 +107,22 @@ public enum AccessibilityText {
         "\(eyebrow), \(action)"
     }
 
-    /// A week strip day's label.
+    /// A week strip day's label, including the energy of anything planned when it is known.
     public static func weekDay(
         weekday: String,
         dayNumber: Int,
         isToday: Bool,
-        markerLabel: String
+        markerLabel: String,
+        energyLabel: String? = nil
     ) -> String {
         var parts = ["\(weekday) \(dayNumber)"]
         if isToday {
             parts.append("today")
         }
         parts.append(markerLabel)
+        if let energyLabel {
+            parts.append(energyLabel)
+        }
         return parts.joined(separator: ", ")
     }
 

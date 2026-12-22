@@ -202,7 +202,7 @@ struct LoadSkyline: View {
                     .foregroundStyle(labelColor)
                 if day.isRest {
                     Circle()
-                        .fill(scheme.accentColor(.dusk))
+                        .fill(scheme.containerColor(.dusk))
                         .frame(width: 14, height: 14)
                         .frame(height: maxHeight, alignment: .bottom)
                         .padding(.bottom, GeneratedTokens.Spacing.sm)
@@ -244,7 +244,7 @@ struct LoadSkyline: View {
         if isOnField {
             return Color(argb: GeneratedTokens.Fields.stride.onField)
         }
-        return scheme.accentColor(.stride)
+        return scheme.containerColor(.stride)
     }
 
     private var labelColor: Color {

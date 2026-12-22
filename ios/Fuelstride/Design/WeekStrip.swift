@@ -105,13 +105,13 @@ struct WeekStrip: View {
                 Text(
                     "\(day.dayNumber)",
                     role: .titleMedium,
-                    colorRole: isSelected ? energy.role.onAccent : .onSurface,
+                    colorRole: isSelected ? energy.role.onContainer : .onSurface,
                     monospacedDigits: true
                 )
                 .frame(width: numberSize, height: numberSize)
                 .background {
                     if isSelected {
-                        ScallopShape().fill(scheme.accentColor(energy))
+                        ScallopShape().fill(scheme.containerColor(energy))
                     }
                 }
                 .overlay {
@@ -139,7 +139,7 @@ struct WeekStrip: View {
         case .none:
             Color.clear.frame(width: 8, height: 8)
         case .planned:
-            Circle().fill(scheme.accentColor(markerEnergy)).frame(width: 8, height: 8)
+            Circle().fill(scheme.containerColor(markerEnergy)).frame(width: 8, height: 8)
         case .done:
             Image(systemName: FuelstrideSymbol.check.systemName)
                 .font(.system(size: 11, weight: .bold))
@@ -156,11 +156,17 @@ struct WeekStrip: View {
     }
 
     private func accessibilityLabel(for day: WeekDay) -> String {
-        AccessibilityText.weekDay(
+        let energyLabel: String? = if day.marker == .planned {
+            (day.plannedEnergy ?? energy).label
+        } else {
+            day.plannedEnergy?.label
+        }
+        return AccessibilityText.weekDay(
             weekday: day.weekday,
             dayNumber: day.dayNumber,
             isToday: day.isToday,
-            markerLabel: day.marker.label
+            markerLabel: day.marker.label,
+            energyLabel: energyLabel
         )
     }
 }
