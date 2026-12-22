@@ -58,7 +58,15 @@ class OnboardingScreenshotTest {
         "ai-consent-error",
         "first-sync-done",
         "first-sync-failed",
-        "first-plan-empty"
+        "first-plan-empty",
+        "sign-in-google",
+        "sign-in-google-email",
+        "sign-in-google-signing-in",
+        "sign-in-google-not-allowed",
+        "sign-in-methods-loading",
+        "sign-in-methods-offline",
+        "sign-in-methods-error",
+        "sign-in-not-set-up"
     )
 
     @Test
@@ -107,7 +115,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
         0 -> WelcomeScreen(onGetStarted = {})
 
         1 -> SignInScreen(
-            state = SignInUiState(email = "alex.tane@example.test"),
+            state = SignInUiState(methods = EmailOnly, email = "alex.tane@example.test"),
             onEmailChange = {},
             onCodeChange = {},
             onRequestCode = {},
@@ -119,6 +127,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
 
         2 -> SignInScreen(
             state = SignInUiState(
+                methods = EmailOnly,
                 phase = SignInPhase.CODE,
                 email = "alex.tane@example.test",
                 code = "482913",
@@ -247,7 +256,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
         )
 
         9 -> SignInScreen(
-            state = SignInUiState(email = "alex.tane@example.test", isLoading = true),
+            state = SignInUiState(methods = EmailOnly, email = "alex.tane@example.test", isLoading = true),
             onEmailChange = {},
             onCodeChange = {},
             onRequestCode = {},
@@ -259,6 +268,7 @@ private fun OnboardingScreenshotScreen(index: Int) {
 
         10 -> SignInScreen(
             state = SignInUiState(
+                methods = EmailOnly,
                 email = "alex.tane@example.test",
                 errorMessage = "You're offline. Connect to the internet and try again."
             ),
@@ -324,6 +334,8 @@ private fun OnboardingScreenshotScreen(index: Int) {
             onBack = {}
         )
 
+        19, 20, 21, 22, 23, 24, 25, 26 -> GoogleSignInShot(index)
+
         else -> FirstPlanScreen(
             state = FirstPlanUiState(
                 goalTitle = "Auckland Half Marathon",
@@ -335,4 +347,44 @@ private fun OnboardingScreenshotScreen(index: Int) {
             onBack = {}
         )
     }
+}
+
+private val EmailOnly = SignInMethodsState.Ready(SignInMethods(google = false, emailCode = true))
+
+@Composable
+private fun GoogleSignInShot(index: Int) {
+    val googleOnly = SignInMethodsState.Ready(SignInMethods(google = true, emailCode = false))
+    val both = SignInMethodsState.Ready(SignInMethods(google = true, emailCode = true))
+    SignInScreen(
+        state = when (index) {
+            19 -> SignInUiState(methods = googleOnly)
+
+            20 -> SignInUiState(methods = both)
+
+            21 -> SignInUiState(methods = googleOnly, isCompletingGoogle = true)
+
+            22 -> SignInUiState(
+                methods = both,
+                errorMessage = googleCallbackMessage("not_allowed"),
+                googleAccountNotAllowed = true
+            )
+
+            23 -> SignInUiState(methods = SignInMethodsState.Loading)
+
+            24 -> SignInUiState(methods = SignInMethodsState.Failed(offline = true))
+
+            25 -> SignInUiState(methods = SignInMethodsState.Failed(offline = false))
+
+            else -> SignInUiState(
+                methods = SignInMethodsState.Ready(SignInMethods(google = false, emailCode = false))
+            )
+        },
+        onEmailChange = {},
+        onCodeChange = {},
+        onRequestCode = {},
+        onResendCode = {},
+        onVerifyCode = {},
+        onBackToEmail = {},
+        onBack = {}
+    )
 }

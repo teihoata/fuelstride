@@ -50,6 +50,13 @@ interface OnboardingGateway : AiKeyGateway {
 
     suspend fun verifyOtp(email: String, code: String): ApiResult<Unit>
 
+    suspend fun signInMethods(): ApiResult<SignInMethods>
+
+    suspend fun startGoogleSignIn(codeChallenge: String): ApiResult<GoogleAuthorization>
+
+    /** Exchanges the one-time code and saves the session. */
+    suspend fun completeGoogleSignIn(code: String, codeVerifier: String): ApiResult<Unit>
+
     suspend fun updateProfile(body: UpdateMeBody): ApiResult<Unit>
 
     suspend fun createGoal(body: GoalCreateBody): ApiResult<Goal>
@@ -90,6 +97,16 @@ class AppOnboardingGateway(
 
             is ApiResult.Offline -> ApiResult.Offline
         }
+
+    // Until the server's sign-in routes are in core, the app offers what exists today: email codes.
+    override suspend fun signInMethods(): ApiResult<SignInMethods> =
+        ApiResult.Success(SignInMethods(google = false, emailCode = true))
+
+    override suspend fun startGoogleSignIn(codeChallenge: String): ApiResult<GoogleAuthorization> =
+        ApiResult.Error(nz.fuelstride.core.model.ErrorCode.FEATURE_UNAVAILABLE, "Not wired yet")
+
+    override suspend fun completeGoogleSignIn(code: String, codeVerifier: String): ApiResult<Unit> =
+        ApiResult.Error(nz.fuelstride.core.model.ErrorCode.FEATURE_UNAVAILABLE, "Not wired yet")
 
     override suspend fun updateProfile(body: UpdateMeBody): ApiResult<Unit> =
         account.updateProfile(UpdateMeRequest(body)).mapUnit()

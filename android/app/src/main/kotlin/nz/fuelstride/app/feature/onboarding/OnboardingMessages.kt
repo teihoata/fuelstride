@@ -18,3 +18,21 @@ internal fun onboardingFailureMessage(result: ApiResult<*>): String = when (resu
 
     is ApiResult.Success -> ""
 }
+
+/** The message for an error the server's redirect named. */
+internal fun googleCallbackMessage(error: String?): String = when (error) {
+    "cancelled" -> "Google sign-in was cancelled."
+    "not_allowed" -> "This Google account isn't allowed on this server."
+    "expired" -> "That sign-in took too long. Try again."
+    else -> "Google sign-in didn't work. Try again."
+}
+
+/** The message for a failed start or complete call. */
+internal fun googleFailureMessage(result: ApiResult<*>): String = when {
+    result is ApiResult.Error && result.code == ErrorCode.UNAUTHORIZED -> "Google sign-in didn't work. Try again."
+
+    result is ApiResult.Error && result.code == ErrorCode.FEATURE_UNAVAILABLE ->
+        "Google sign-in isn't switched on for this server."
+
+    else -> onboardingFailureMessage(result)
+}
