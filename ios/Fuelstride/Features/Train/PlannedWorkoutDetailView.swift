@@ -68,7 +68,7 @@ struct PlannedWorkoutDetailView: View {
     private func contentView(_ content: PlannedWorkoutDetailContent) -> some View {
         let seconds = content.durationMinutes * 60
         let number = WorkoutHero.make(distanceM: content.distanceM, durationS: seconds)
-        return HeroScreen(.stride) {
+        return Screen(.stride) {
             Text("\(content.dateText) · \(content.statusLabel)", role: .eyebrow, monospacedDigits: true)
             Text(content.title, role: .headlineMedium)
                 .fixedSize(horizontal: false, vertical: true)

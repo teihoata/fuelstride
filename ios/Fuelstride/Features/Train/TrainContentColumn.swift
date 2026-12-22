@@ -14,7 +14,7 @@ struct TrainContentColumn: View {
     @Environment(\.scheme) private var scheme
 
     var body: some View {
-        HeroScreen(.stride, pulse: model.donePulse) {
+        Screen(.stride, pulse: model.donePulse) {
             TrainHero(content: content) { id in
                 model.selectDay(id)
             }

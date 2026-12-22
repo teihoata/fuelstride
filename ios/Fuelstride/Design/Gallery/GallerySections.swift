@@ -4,7 +4,6 @@ struct PrimitiveGallerySection: View {
     var body: some View {
         GallerySection("Primitives") {
             GalleryEntry("Screen") { ScreenSample() }
-            GalleryEntry("HeroScreen") { HeroScreenSample() }
             GalleryEntry("GlassSurface") { GlassSurfaceSample() }
             GalleryEntry("Surface") { SurfaceSample() }
             GalleryEntry("Text") { TextSample() }
