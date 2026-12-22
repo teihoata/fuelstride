@@ -15,11 +15,6 @@ struct ShopPriceBookScreen: View {
 
     var body: some View {
         Screen {
-            if let notice = model.notice {
-                ShopNoticeView(notice: notice) {
-                    model.dismissNotice()
-                }
-            }
             Text(
                 "Prices you add go into your own price book. Estimates on your list use them first.",
                 role: .bodyMedium,
@@ -27,6 +22,12 @@ struct ShopPriceBookScreen: View {
             )
             entryActions
             priceContent
+        }
+        .shopToasts(
+            notice: model.notice,
+            status: model.state.isStale ? "Showing saved prices. Connect to refresh." : nil
+        ) {
+            model.dismissNotice()
         }
         .navigationTitle("Price book")
         .sheet(isPresented: $showingManualPrice) {
@@ -78,25 +79,38 @@ struct ShopPriceBookScreen: View {
             ) {
                 openManualPrice()
             }
-        case .content(let prices, let isStale):
-            if isStale {
-                Banner(
-                    "Showing saved prices",
-                    message: "Connect to refresh.",
-                    kind: .warning
-                )
-            }
-            Text(pricesTitle(prices.count), role: .titleMedium)
+        case .content(let prices, _):
+            Text(pricesTitle(prices.count), role: .headlineMedium)
                 .accessibilityAddTraits(.isHeader)
-            ListGroup {
-                ForEach(prices) { price in
-                    ShopSavedPriceRow(price: price)
-                    if price.id != prices.last?.id {
-                        Divider()
-                    }
-                }
-            }
+            ReceiptList(
+                headerLeading: "Fuelstride",
+                headerTrailing: "Your prices",
+                sections: [ReceiptSection(id: "prices", title: "Price book", lines: prices.map(line))],
+                showsCheckboxes: false
+            )
         }
+    }
+
+    private func line(_ price: ShopSavedPrice) -> ReceiptLine {
+        let pack = "\(ShopFormat.amount(price.packSize)) \(price.packUnit)"
+        var parts = [ShopRetailers.displayName(price.retailer)]
+        if let brand = price.brand, !brand.isEmpty {
+            parts.insert(brand, at: 0)
+        }
+        if let observedAt = price.observedAt, let date = ShopFormat.observedDate(observedAt) {
+            parts.append(date)
+        }
+        let detail = parts.joined(separator: " · ")
+        let amount = ShopFormat.money(price.priceCents)
+        return ReceiptLine(
+            id: price.id,
+            name: price.name,
+            quantity: pack,
+            price: amount,
+            detail: detail,
+            spokenLabel: price.name,
+            spokenValue: "\(amount), \(pack), \(detail)"
+        )
     }
 
     private func pricesTitle(_ count: Int) -> String {
@@ -113,59 +127,13 @@ struct ShopPriceBookScreen: View {
     }
 }
 
-/// One saved price row.
-struct ShopSavedPriceRow: View {
-    let price: ShopSavedPrice
-
-    @Environment(\.scheme) private var scheme
-
-    var body: some View {
-        HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
-            Icon(.price, size: 20, colorRole: .onSurfaceVariant)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(price.name, role: .bodyLarge)
-                Text(subtitle, role: .bodySmall, colorRole: .onSurfaceVariant)
-            }
-            Spacer(minLength: GeneratedTokens.Spacing.sm)
-            Text(
-                ShopFormat.money(price.priceCents),
-                role: .titleMedium,
-                colorRole: .onSurface,
-                monospacedDigits: true
-            )
-        }
-        .padding(.horizontal, GeneratedTokens.Spacing.cardPadding)
-        .padding(.vertical, GeneratedTokens.Spacing.md)
-        .frame(minHeight: 44)
-        .foregroundStyle(scheme.color(.onSurface))
-    }
-
-    private var subtitle: String {
-        var parts: [String] = [ShopRetailers.displayName(price.retailer)]
-        let pack = "\(ShopFormat.amount(price.packSize)) \(price.packUnit)"
-        parts.append(pack)
-        if let brand = price.brand, !brand.isEmpty {
-            parts.insert(brand, at: 0)
-        }
-        if let observedAt = price.observedAt, let date = ShopFormat.observedDate(observedAt) {
-            parts.append(date)
-        }
-        return parts.joined(separator: " · ")
-    }
-}
-
 /// Loading placeholders for the price book.
 struct ShopPriceBookLoading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            Text("Loading prices", role: .titleMedium)
+            Text("Loading prices", role: .headlineMedium)
                 .accessibilityAddTraits(.isHeader)
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 140, height: 18, label: "Loading price name")
-                    Skeleton(width: 200, height: 14, label: "Loading price detail")
-                }
-            }
+            ReceiptSkeleton("Loading price list", rows: 3)
         }
         .accessibilityElement(children: .contain)
     }

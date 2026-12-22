@@ -186,6 +186,7 @@ struct ChipLabel: View {
 
     @Environment(\.scheme) private var scheme
     @Environment(\.energy) private var energy
+    @Environment(\.isOnFieldContent) private var isOnField
 
     init(_ title: String, systemImage: FuelstrideSymbol? = nil, isSelected: Bool = false) {
         self.title = title
@@ -200,17 +201,33 @@ struct ChipLabel: View {
             } else if let symbol {
                 Icon(symbol, size: 16)
             }
-            Text(title, role: .labelLarge)
+            Text(title, role: .labelLarge, colorRole: nil)
+                .foregroundStyle(foreground)
         }
-        .foregroundStyle(isSelected ? scheme.onContainerColor(energy) : scheme.color(.onSurfaceVariant))
+        .foregroundStyle(foreground)
         .padding(.horizontal, GeneratedTokens.Spacing.md)
         .padding(.vertical, GeneratedTokens.Spacing.sm)
         .frame(minHeight: 44)
-        .background(
-            isSelected ? scheme.containerColor(energy) : scheme.color(.surfaceContainerHighest),
-            in: ShapeScale.full.roundedRectangle
-        )
+        .background(background, in: ShapeScale.full.roundedRectangle)
         .contentShape(ShapeScale.full.roundedRectangle)
+    }
+
+    /// On an energy field the selected chip is solid `onField` with the field's deep colour on it,
+    /// so it stands out from a field of the same energy.
+    private var foreground: Color {
+        if isOnField {
+            return isSelected ? scheme.fieldColors(energy)[0] : Color(argb: GeneratedTokens.Fields.stride.onField)
+        }
+        return isSelected ? scheme.onContainerColor(energy) : scheme.color(.onSurfaceVariant)
+    }
+
+    private var background: Color {
+        if isOnField {
+            return isSelected
+                ? Color(argb: GeneratedTokens.Fields.stride.onField)
+                : Color(argb: GeneratedTokens.Fields.scrim.color).opacity(0.35)
+        }
+        return isSelected ? scheme.containerColor(energy) : scheme.color(.surfaceContainerHighest)
     }
 }
 

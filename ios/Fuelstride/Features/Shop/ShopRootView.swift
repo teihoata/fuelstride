@@ -16,8 +16,10 @@ struct ShopRootView: View {
                     ShopListLoading()
                 }
                 .navigationTitle("Shop")
+                .fieldTopBar(.fuel)
             }
         }
+        .energy(.fuel)
         .task {
             await loadModel()
         }

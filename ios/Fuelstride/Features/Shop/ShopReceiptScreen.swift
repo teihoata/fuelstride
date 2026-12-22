@@ -13,10 +13,14 @@ struct ShopReceiptScreen: View {
     @State private var showingPhotoPicker = false
     @State private var activeSheet: ShopReceiptSheet?
     @Environment(\.scheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Sheet("Scan receipt", onClose: onClose) {
             content
+        }
+        .shopToasts(notice: model.notice) {
+            model.dismissNotice()
         }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
@@ -98,24 +102,22 @@ struct ShopReceiptScreen: View {
 
     @ViewBuilder
     private var idleContent: some View {
-        if let notice = model.notice {
-            ShopNoticeView(notice: notice) {
-                model.dismissNotice()
-            }
-        }
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                Text("Read a supermarket receipt", role: .titleMedium)
+        ReceiptPaper {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+                ScallopBadge(symbol: .receipt, isFilled: true, energy: .fuel, size: 72, accessibilityLabel: "Receipt")
+                    .accessibilityHidden(true)
+                Text("Read a supermarket receipt", role: .headlineMedium)
+                    .accessibilityAddTraits(.isHeader)
                 Text(
                     "Take a photo of your receipt or choose one from Photos. "
                         + "You'll check the lines before they're saved as prices.",
-                    role: .bodyMedium,
-                    colorRole: .onSurfaceVariant
+                    role: .bodyMedium
                 )
+                .foregroundStyle(scheme.paperVariant)
             }
         }
         if cameraAvailable {
-            Button(variant: .tonal, fillsWidth: true) {
+            Button(variant: .filled, fillsWidth: true) {
                 activeSheet = .camera
             } label: {
                 HStack(spacing: GeneratedTokens.Spacing.xs) {
@@ -130,7 +132,11 @@ struct ShopReceiptScreen: View {
                 kind: .info
             )
         }
-        Button(variant: .outlined, fillsWidth: true, accessibilityLabel: "Choose a receipt photo from Photos") {
+        Button(
+            variant: cameraAvailable ? .outlined : .filled,
+            fillsWidth: true,
+            accessibilityLabel: "Choose a receipt photo from Photos"
+        ) {
             showingPhotoPicker = true
         } label: {
             HStack(spacing: GeneratedTokens.Spacing.xs) {
@@ -144,21 +150,15 @@ struct ShopReceiptScreen: View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             HStack(spacing: GeneratedTokens.Spacing.md) {
                 ProgressView()
-                    .tint(scheme.color(.primary))
-                Text("Reading the receipt", role: .titleMedium)
+                    .tint(scheme.accentColor(.fuel))
+                Text("Reading the receipt", role: .headlineMedium)
             }
             Text(
                 "This can take a few seconds. The lines will be ready to check.",
                 role: .bodyMedium,
                 colorRole: .onSurfaceVariant
             )
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 160, height: 18, label: "Loading receipt line")
-                    Skeleton(width: 210, height: 14, label: "Loading receipt detail")
-                    Skeleton(width: 120, height: 14, label: "Loading receipt price")
-                }
-            }
+            ReceiptSkeleton("Loading receipt lines", rows: 5)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Reading the receipt")
@@ -166,25 +166,24 @@ struct ShopReceiptScreen: View {
 
     @ViewBuilder
     private func reviewContent(_ lines: [ShopReceiptLine]) -> some View {
-        if let notice = model.notice {
-            ShopNoticeView(notice: notice) {
-                model.dismissNotice()
-            }
-        }
-        Text("Check the lines", role: .titleLarge)
+        Text("Check the lines", role: .headlineMedium)
             .accessibilityAddTraits(.isHeader)
         Text(
             "\(model.includedCount) of \(lines.count) selected. Edit anything the receipt reader got wrong.",
             role: .bodyMedium,
             colorRole: .onSurfaceVariant
         )
-        ForEach(lines) { line in
-            ShopReceiptLineEditor(
-                line: line,
-                onToggle: { model.toggleLine(id: line.id) },
-                onRemove: { model.removeLine(id: line.id) },
-                onChange: { updated in model.replaceLine(updated) }
-            )
+        // Beside what was understood where there is room, above it on a phone.
+        if sizeClass == .regular {
+            HStack(alignment: .top, spacing: GeneratedTokens.Spacing.lg) {
+                scannedReceipt(lines)
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+                    editors(lines)
+                }
+            }
+        } else {
+            scannedReceipt(lines)
+            editors(lines)
         }
         Button(variant: .filled, fillsWidth: true) {
             Task { await model.save() }
@@ -198,13 +197,48 @@ struct ShopReceiptScreen: View {
         .disabled(model.isSaving)
     }
 
+    private func scannedReceipt(_ lines: [ShopReceiptLine]) -> some View {
+        ReceiptList(
+            headerLeading: "Your receipt",
+            headerTrailing: lines.first.map { ShopRetailers.displayName($0.retailer) },
+            sections: [
+                ReceiptSection(
+                    id: "scanned",
+                    title: "Read from the photo",
+                    lines: lines.map { line in
+                        let pack = "\(ShopFormat.amount(line.packSize)) \(line.packUnit)"
+                        let price = ShopFormat.money(line.priceCents)
+                        return ReceiptLine(
+                            id: line.id,
+                            name: line.name,
+                            quantity: pack,
+                            price: price,
+                            isTicked: !line.isIncluded,
+                            spokenValue: line.isIncluded ? "Included" : "Skipped"
+                        )
+                    }
+                )
+            ],
+            showsCheckboxes: false
+        )
+    }
+
+    private func editors(_ lines: [ShopReceiptLine]) -> some View {
+        ForEach(lines) { line in
+            ShopReceiptLineEditor(
+                line: line,
+                onToggle: { model.toggleLine(id: line.id) },
+                onRemove: { model.removeLine(id: line.id) },
+                onChange: { updated in model.replaceLine(updated) }
+            )
+        }
+    }
+
     private func savedContent(_ count: Int) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            Banner(
-                count == 1 ? "Saved 1 price" : "Saved \(count) prices",
-                message: "Your price book now uses them for estimates.",
-                kind: .success
-            )
+            ScallopBadge(symbol: .check, isFilled: true, energy: .fuel, size: 96, accessibilityLabel: "Saved")
+            Statement(count == 1 ? "Saved 1 price." : "Saved \(count) prices.")
+            Text("Your price book now uses them for estimates.", role: .bodyLarge, colorRole: .onSurfaceVariant)
             Button("Done", variant: .filled, fillsWidth: true) {
                 onClose()
             }
@@ -224,172 +258,5 @@ struct ShopReceiptScreen: View {
 
     private var cameraAvailable: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera)
-    }
-}
-
-/// One receipt line in the review step, with local text fields for editing.
-struct ShopReceiptLineEditor: View {
-    let line: ShopReceiptLine
-    let onToggle: () -> Void
-    let onRemove: () -> Void
-    let onChange: (ShopReceiptLine) -> Void
-
-    @State private var name: String
-    @State private var priceText: String
-    @State private var packSizeText: String
-
-    @Environment(\.scheme) private var scheme
-
-    init(
-        line: ShopReceiptLine,
-        onToggle: @escaping () -> Void,
-        onRemove: @escaping () -> Void,
-        onChange: @escaping (ShopReceiptLine) -> Void
-    ) {
-        self.line = line
-        self.onToggle = onToggle
-        self.onRemove = onRemove
-        self.onChange = onChange
-        _name = State(initialValue: line.name)
-        _priceText = State(initialValue: ShopParsing.editablePrice(line.priceCents))
-        _packSizeText = State(initialValue: ShopFormat.amount(line.packSize))
-    }
-
-    var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                header
-                TextField("Item name", text: $name)
-                    .onChange(of: name) { _, value in
-                        push(name: value)
-                    }
-                TextField("Price ($)", text: $priceText)
-                    .onChange(of: priceText) { _, value in
-                        push(priceText: value)
-                    }
-                TextField("Pack size", text: $packSizeText)
-                    .onChange(of: packSizeText) { _, value in
-                        push(packSizeText: value)
-                    }
-                Text(
-                    "\(ShopFormat.amount(line.packSize)) \(line.packUnit) · "
-                        + "\(ShopFormat.money(line.unitPriceCents)) per "
-                        + ShopUnitPrice.shortBasisTitle(line.unitPriceBasis),
-                    role: .bodySmall,
-                    colorRole: .onSurfaceVariant
-                )
-                Picker(
-                    "Retailer",
-                    selection: Binding(
-                        get: { line.retailer },
-                        set: { retailer in
-                            var updated = currentLine()
-                            updated.retailer = retailer
-                            onChange(updated)
-                        }
-                    ),
-                    options: Retailer.allCases,
-                    title: ShopRetailers.displayName
-                )
-                Switch(
-                    "On special",
-                    isOn: Binding(
-                        get: { line.isSpecial },
-                        set: { isSpecial in
-                            var updated = currentLine()
-                            updated.isSpecial = isSpecial
-                            onChange(updated)
-                        }
-                    )
-                )
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: GeneratedTokens.Spacing.sm) {
-            SwiftUI.Button(action: onToggle) {
-                ZStack {
-                    Circle()
-                        .stroke(
-                            scheme.color(line.isIncluded ? .primary : .outline),
-                            lineWidth: 2
-                        )
-                        .frame(width: 24, height: 24)
-                    if line.isIncluded {
-                        Circle()
-                            .fill(scheme.color(.primary))
-                            .frame(width: 24, height: 24)
-                        Icon(.check, size: 14, colorRole: .onPrimary)
-                    }
-                }
-                .frame(width: 44, height: 44)
-            }
-            .buttonStyle(PressedButtonStyle())
-            .accessibilityLabel(line.isIncluded ? "Skip \(line.name)" : "Include \(line.name)")
-            .accessibilityValue(line.isIncluded ? "Included" : "Skipped")
-            Text(line.isIncluded ? "Save this line" : "Skipped", role: .labelLarge)
-            Spacer(minLength: GeneratedTokens.Spacing.sm)
-            IconButton(.delete, accessibilityLabel: "Remove \(line.name)", action: onRemove)
-        }
-    }
-
-    private func currentLine() -> ShopReceiptLine {
-        var updated = line
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedName.isEmpty {
-            updated.name = trimmedName
-        }
-        if let cents = ShopParsing.cents(fromText: priceText) {
-            updated.priceCents = cents
-        }
-        if let size = ShopParsing.decimal(packSizeText), size > 0 {
-            updated.packSize = size
-        }
-        recalculateUnitPrice(&updated)
-        return updated
-    }
-
-    private func push(name value: String) {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        var updated = currentLine()
-        updated.name = trimmed
-        onChange(updated)
-    }
-
-    private func push(priceText value: String) {
-        guard let cents = ShopParsing.cents(fromText: value) else { return }
-        var updated = currentLine()
-        updated.priceCents = cents
-        recalculateUnitPrice(&updated)
-        onChange(updated)
-    }
-
-    private func push(packSizeText value: String) {
-        guard let size = ShopParsing.decimal(value), size > 0 else { return }
-        var updated = currentLine()
-        updated.packSize = size
-        recalculateUnitPrice(&updated)
-        onChange(updated)
-    }
-
-    private func recalculateUnitPrice(_ line: inout ShopReceiptLine) {
-        if let computed = ShopUnitPrice.calculate(
-            priceCents: line.priceCents,
-            packSize: line.packSize,
-            packUnit: line.packUnit,
-            preferredBasis: line.unitPriceBasis
-        ) {
-            line.unitPriceCents = computed.cents
-            line.unitPriceBasis = computed.basis
-        } else if let computed = ShopUnitPrice.calculate(
-            priceCents: line.priceCents,
-            packSize: line.packSize,
-            packUnit: line.packUnit
-        ) {
-            line.unitPriceCents = computed.cents
-            line.unitPriceBasis = computed.basis
-        }
     }
 }

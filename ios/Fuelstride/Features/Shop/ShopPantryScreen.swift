@@ -17,11 +17,6 @@ struct ShopPantryScreen: View {
 
     var body: some View {
         Screen {
-            if let notice = model.notice {
-                ShopNoticeView(notice: notice) {
-                    model.dismissNotice()
-                }
-            }
             switch model.state {
             case .loading:
                 ShopPantryLoading()
@@ -43,28 +38,16 @@ struct ShopPantryScreen: View {
                     openAdd()
                 }
             case .content(let items, let isStale):
-                if isStale {
-                    Banner(
-                        "Showing saved pantry",
-                        message: "Connect to refresh.",
-                        kind: .warning
-                    )
-                }
-                Text(itemCountTitle(items.count), role: .titleMedium)
+                Text(itemCountTitle(items.count), role: .headlineMedium)
                     .accessibilityAddTraits(.isHeader)
-                ListGroup {
-                    ForEach(items) { item in
-                        ShopPantryRow(
-                            item: item,
-                            onEdit: { openEdit(item) },
-                            onDelete: { itemToDelete = item }
-                        )
-                        if item.id != items.last?.id {
-                            Divider()
-                        }
-                    }
-                }
+                pantryReceipt(items)
             }
+        }
+        .shopToasts(
+            notice: model.notice,
+            status: model.state.isStale ? "Showing saved pantry. Connect to refresh." : nil
+        ) {
+            model.dismissNotice()
         }
         .navigationTitle("Pantry")
         .toolbar {
@@ -112,6 +95,41 @@ struct ShopPantryScreen: View {
         .fuelstrideSensoryFeedback(.warning, trigger: deleteConfirmTrigger)
     }
 
+    private func pantryReceipt(_ items: [ShopPantryItem]) -> some View {
+        ReceiptList(
+            headerLeading: "Fuelstride",
+            headerTrailing: "At home",
+            sections: [ReceiptSection(id: "pantry", title: "Pantry", aisle: .pantry, lines: items.map(line))],
+            showsCheckboxes: false,
+            onToggle: { id in
+                if let item = items.first(where: { $0.id == id }) {
+                    openEdit(item)
+                }
+            },
+            actions: { id in
+                guard let item = items.first(where: { $0.id == id }) else { return [] }
+                return [
+                    ReceiptAction("Edit \(item.name)", symbol: .edit) { openEdit(item) },
+                    ReceiptAction("Remove \(item.name)", symbol: .delete, role: .destructive) { itemToDelete = item }
+                ]
+            }
+        )
+    }
+
+    private func line(_ item: ShopPantryItem) -> ReceiptLine {
+        let quantity = ShopFormat.quantity(item.quantity, unit: item.unit)
+        let bestBefore = item.expiresOn.map { "Best before \(ShopFormat.date($0))" }
+        return ReceiptLine(
+            id: item.id,
+            name: item.name,
+            quantity: quantity,
+            price: "",
+            detail: bestBefore,
+            spokenLabel: item.name,
+            spokenValue: [quantity, bestBefore].compactMap { $0 }.joined(separator: ", ")
+        )
+    }
+
     private func itemCountTitle(_ count: Int) -> String {
         count == 1 ? "1 item in your pantry" : "\(count) items in your pantry"
     }
@@ -127,54 +145,13 @@ struct ShopPantryScreen: View {
     }
 }
 
-/// One pantry row with edit and delete actions.
-struct ShopPantryRow: View {
-    let item: ShopPantryItem
-    let onEdit: () -> Void
-    let onDelete: () -> Void
-
-    @Environment(\.scheme) private var scheme
-
-    var body: some View {
-        HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
-            Icon(.pantry, size: 20, colorRole: .onSurfaceVariant)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name, role: .bodyLarge)
-                Text(subtitle, role: .bodySmall, colorRole: .onSurfaceVariant)
-            }
-            Spacer(minLength: GeneratedTokens.Spacing.sm)
-            HStack(spacing: 0) {
-                IconButton(.edit, accessibilityLabel: "Edit \(item.name)", action: onEdit)
-                IconButton(.delete, accessibilityLabel: "Remove \(item.name)", action: onDelete)
-            }
-        }
-        .padding(.horizontal, GeneratedTokens.Spacing.cardPadding)
-        .padding(.vertical, GeneratedTokens.Spacing.sm)
-        .frame(minHeight: 44)
-        .foregroundStyle(scheme.color(.onSurface))
-    }
-
-    private var subtitle: String {
-        let quantity = ShopFormat.quantity(item.quantity, unit: item.unit)
-        guard let expiresOn = item.expiresOn else { return quantity }
-        return "\(quantity) · Best before \(ShopFormat.date(expiresOn))"
-    }
-}
-
 /// Loading placeholders for the pantry.
 struct ShopPantryLoading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            Text("Loading your pantry", role: .titleMedium)
+            Text("Loading your pantry", role: .headlineMedium)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(0..<3, id: \.self) { _ in
-                Card {
-                    VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                        Skeleton(width: 140, height: 18, label: "Loading pantry item")
-                        Skeleton(width: 200, height: 14, label: "Loading pantry detail")
-                    }
-                }
-            }
+            ReceiptSkeleton("Loading pantry items", rows: 4)
         }
         .accessibilityElement(children: .contain)
     }
