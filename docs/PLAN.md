@@ -109,7 +109,7 @@ After Release 0.1.0:
 
 - [ ] N01 iPhone on-device coach (the coach's fallback when no AI is connected; iPhone only, read-only)
 - [ ] L01 Fix iOS Shop leftovers (three minor review findings left by P12: tab colour, wrapped row price gap, offline notice)
-- [ ] L02 One top banner on iOS (`Screen` and `HeroScreen` become one; no image may change)
+- [x] L02 One top banner on iOS (`Screen` and `HeroScreen` become one; no image may change)
 
 ## Screen specifications
 
