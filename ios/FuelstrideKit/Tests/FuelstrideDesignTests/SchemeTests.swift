@@ -134,6 +134,7 @@ import Testing
         let tokens = HeartRateZone.allCases.map(\.color)
             + SleepStage.allCases.map(\.color)
             + Macro.allCases.map(\.color)
+            + DesignAisle.allCases.map(\.color)
         for seed in GeneratedTokens.Seed.allCases {
             for isDark in [false, true] {
                 let scheme = Scheme(seed: seed, isDark: isDark)

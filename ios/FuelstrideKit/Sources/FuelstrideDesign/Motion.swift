@@ -1,9 +1,10 @@
 import Foundation
 
-/// The three shared motion springs from `docs/DESIGN_LANGUAGE.md` §6.
+/// The four shared motion springs from `docs/DESIGN_LANGUAGE.md` §6.
 public enum MotionRole: String, CaseIterable, Sendable {
     case spatialFast
     case spatialDefault
+    case spatialBouncy
     case effectsDefault
 
     /// The generated spring token.
@@ -11,6 +12,7 @@ public enum MotionRole: String, CaseIterable, Sendable {
         switch self {
         case .spatialFast: GeneratedTokens.Motion.spatialFast
         case .spatialDefault: GeneratedTokens.Motion.spatialDefault
+        case .spatialBouncy: GeneratedTokens.Motion.spatialBouncy
         case .effectsDefault: GeneratedTokens.Motion.effectsDefault
         }
     }

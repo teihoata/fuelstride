@@ -22,15 +22,39 @@ import Testing
     }
 
     @Test func textRolesMatchTheGeneratedScale() {
-        #expect(TextRole.allCases.count == 15)
+        #expect(TextRole.allCases.count == 19)
         #expect(TextRole.displayLarge.token == GeneratedTokens.TypeScale.displayLarge)
         #expect(TextRole.bodyLarge.token == GeneratedTokens.TypeScale.bodyLarge)
         #expect(TextRole.labelSmall.token == GeneratedTokens.TypeScale.labelSmall)
         #expect(TextRole.titleMedium.token.weight == 600)
+        #expect(TextRole.hero.token == GeneratedTokens.TypeScale.hero)
+        #expect(TextRole.heroSmall.token == GeneratedTokens.TypeScale.heroSmall)
+        #expect(TextRole.statement.token == GeneratedTokens.TypeScale.statement)
+        #expect(TextRole.eyebrow.token == GeneratedTokens.TypeScale.eyebrow)
         for role in TextRole.allCases {
             #expect(role.token.size > 0)
             #expect(role.token.lineHeight > 0)
         }
+    }
+
+    @Test func capsHeroAndStatementAtOneHundredAndThirtyPercent() {
+        #expect(TextRole.hero.maximumScale == 1.3)
+        #expect(TextRole.statement.maximumScale == 1.3)
+        #expect(TextRole.heroSmall.maximumScale == 2)
+        #expect(TextRole.bodyLarge.maximumScale == 2)
+        let hero = TextRole.hero.style(at: .accessibility5)
+        #expect(abs(hero.size - 96 * 1.3) < 0.001)
+        #expect(hero.weight == 800)
+        #expect(hero.width == .expanded)
+        let statement = TextRole.statement.style(at: .accessibility5)
+        #expect(abs(statement.size - 40 * 1.3) < 0.001)
+        #expect(statement.width == .expanded)
+        let heroSmall = TextRole.heroSmall.style(at: .accessibility5)
+        #expect(abs(heroSmall.size - 72 * 2) < 0.001)
+        let eyebrow = TextRole.eyebrow.style(at: .large)
+        #expect(eyebrow.uppercase)
+        #expect(abs(eyebrow.letterSpacing - 0.96) < 0.001)
+        #expect(eyebrow.width == .normal)
     }
 
     @Test func resolvesStyleAtAStep() {
@@ -52,9 +76,10 @@ import Testing
         #expect(ShapeScale.sm.radius == 12)
         #expect(ShapeScale.md.radius == 16)
         #expect(ShapeScale.lg.radius == 28)
+        #expect(ShapeScale.xl.radius == 40)
         #expect(ShapeScale.full.radius == 999)
         #expect(ShapeScale.full.isFull)
         #expect(!ShapeScale.lg.isFull)
-        #expect(ShapeScale.allCases.count == 5)
+        #expect(ShapeScale.allCases.count == 6)
     }
 }

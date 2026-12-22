@@ -62,6 +62,10 @@ public enum TextRole: String, CaseIterable, Sendable {
     case labelLarge
     case labelMedium
     case labelSmall
+    case hero
+    case heroSmall
+    case statement
+    case eyebrow
 
     /// The generated type token for this role.
     public var token: GeneratedTokens.TypeStyleToken {
@@ -81,12 +85,25 @@ public enum TextRole: String, CaseIterable, Sendable {
         case .labelLarge: GeneratedTokens.TypeScale.labelLarge
         case .labelMedium: GeneratedTokens.TypeScale.labelMedium
         case .labelSmall: GeneratedTokens.TypeScale.labelSmall
+        case .hero: GeneratedTokens.TypeScale.hero
+        case .heroSmall: GeneratedTokens.TypeScale.heroSmall
+        case .statement: GeneratedTokens.TypeScale.statement
+        case .eyebrow: GeneratedTokens.TypeScale.eyebrow
+        }
+    }
+
+    /// The largest Dynamic Type multiplier for this role. Hero and statement styles stop at
+    /// 130%; everything else scales to 200%.
+    public var maximumScale: Double {
+        switch self {
+        case .hero, .statement: 1.3
+        default: TypeSizeStep.maximumScale
         }
     }
 
     /// The token resolved for a Dynamic Type step.
     public func style(at step: TypeSizeStep) -> ResolvedTextStyle {
-        token.resolved(scale: step.scale)
+        token.resolved(scale: min(step.scale, maximumScale))
     }
 }
 
@@ -96,6 +113,8 @@ public struct ResolvedTextStyle: Sendable, Equatable {
     public let lineHeight: CGFloat
     public let letterSpacing: CGFloat
     public let weight: Int
+    public let width: GeneratedTokens.TextWidth
+    public let uppercase: Bool
 }
 
 extension GeneratedTokens.TypeStyleToken {
@@ -106,7 +125,9 @@ extension GeneratedTokens.TypeStyleToken {
             size: size * factor,
             lineHeight: lineHeight * factor,
             letterSpacing: letterSpacing * factor,
-            weight: weight
+            weight: weight,
+            width: width,
+            uppercase: uppercase
         )
     }
 }

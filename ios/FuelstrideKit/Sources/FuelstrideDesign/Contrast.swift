@@ -36,4 +36,21 @@ public enum Contrast {
         let darker = min(luminanceA, luminanceB)
         return (lighter + 0.05) / (darker + 0.05)
     }
+
+    /// Composites a foreground colour at an opacity over an opaque background, in sRGB.
+    ///
+    /// Used for the field scrim and muted paper ink, so contrast tests check the colour that
+    /// actually reaches the screen.
+    public static func composite(foreground: UInt32, over background: UInt32, alpha: Double) -> UInt32 {
+        let blend = min(max(alpha, 0), 1)
+        let front = components(of: foreground)
+        let back = components(of: background)
+        func channel(_ value: Double, _ base: Double) -> UInt32 {
+            UInt32(((base + (value - base) * blend) * 255).rounded())
+        }
+        let red = channel(front.red, back.red)
+        let green = channel(front.green, back.green)
+        let blue = channel(front.blue, back.blue)
+        return 0xFF00_0000 | (red << 16) | (green << 8) | blue
+    }
 }
