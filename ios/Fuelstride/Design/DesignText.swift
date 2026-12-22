@@ -7,6 +7,8 @@ struct Text: View {
     private let role: TextRole
     private let colorRole: ColorRole?
     private let usesMonospacedDigits: Bool
+    private let lineLimitValue: Int?
+    private let minimumScaleFactorValue: CGFloat?
 
     @Environment(\.scheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -17,36 +19,48 @@ struct Text: View {
         _ key: LocalizedStringKey,
         role: TextRole = .bodyLarge,
         colorRole: ColorRole? = nil,
-        monospacedDigits: Bool = false
+        monospacedDigits: Bool = false,
+        lineLimit: Int? = nil,
+        minimumScaleFactor: CGFloat? = nil
     ) {
         self.content = SwiftUI.Text(key)
         self.role = role
         self.colorRole = colorRole
         self.usesMonospacedDigits = monospacedDigits
+        self.lineLimitValue = lineLimit
+        self.minimumScaleFactorValue = minimumScaleFactor
     }
 
     init<S: StringProtocol>(
         _ content: S,
         role: TextRole = .bodyLarge,
         colorRole: ColorRole? = nil,
-        monospacedDigits: Bool = false
+        monospacedDigits: Bool = false,
+        lineLimit: Int? = nil,
+        minimumScaleFactor: CGFloat? = nil
     ) {
         self.content = SwiftUI.Text(verbatim: String(content))
         self.role = role
         self.colorRole = colorRole
         self.usesMonospacedDigits = monospacedDigits
+        self.lineLimitValue = lineLimit
+        self.minimumScaleFactorValue = minimumScaleFactor
     }
 
     init(
         verbatim: String,
         role: TextRole = .bodyLarge,
         colorRole: ColorRole? = nil,
-        monospacedDigits: Bool = false
+        monospacedDigits: Bool = false,
+        lineLimit: Int? = nil,
+        minimumScaleFactor: CGFloat? = nil
     ) {
         self.content = SwiftUI.Text(verbatim: verbatim)
         self.role = role
         self.colorRole = colorRole
         self.usesMonospacedDigits = monospacedDigits
+        self.lineLimitValue = lineLimit
+        self.minimumScaleFactorValue = minimumScaleFactor
     }
 
     var body: some View {
@@ -69,7 +83,10 @@ struct Text: View {
     private var styled: some View {
         if let environmentFont {
             let font = usesMonospacedDigits ? environmentFont.monospacedDigit() : environmentFont
-            content.font(font)
+            content
+                .font(font)
+                .lineLimit(lineLimitValue)
+                .minimumScaleFactor(minimumScaleFactorValue ?? 1)
         } else {
             let style = role.style(at: dynamicTypeSize.typeSizeStep)
             content
@@ -80,6 +97,8 @@ struct Text: View {
                 ))
                 .tracking(style.letterSpacing)
                 .lineSpacing(max(0, style.lineHeight - style.size))
+                .lineLimit(lineLimitValue)
+                .minimumScaleFactor(minimumScaleFactorValue ?? 1)
         }
     }
 }

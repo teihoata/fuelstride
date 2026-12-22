@@ -59,11 +59,16 @@ struct EnergyTile: View {
             Text(eyebrow, role: .eyebrow, colorRole: nil)
                 .foregroundStyle(onContainerColor)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value, role: .headlineLarge, colorRole: nil, monospacedDigits: true)
-                    .foregroundStyle(onContainerColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .layoutPriority(1)
+                Text(
+                    value,
+                    role: .headlineLarge,
+                    colorRole: nil,
+                    monospacedDigits: true,
+                    lineLimit: 1,
+                    minimumScaleFactor: 0.4
+                )
+                .foregroundStyle(onContainerColor)
+                .layoutPriority(1)
                 if let unit {
                     Text(unit, role: .titleSmall, colorRole: nil)
                         .foregroundStyle(onContainerColor)

@@ -13,6 +13,7 @@ struct EnergyFieldSample: View {
                 }
                 .padding(GeneratedTokens.Spacing.lg)
                 .frame(maxWidth: .infinity, minHeight: 132, alignment: .bottomLeading)
+                .fixedSize(horizontal: false, vertical: true)
                 .background { EnergyField(energy, showsScrim: true) }
                 .clipShape(ShapeScale.lg.roundedRectangle)
                 .onFieldContent()
@@ -35,6 +36,7 @@ struct HeroNumberSample: View {
             HeroNumber(eyebrow: "Readiness", value: 86, unit: "of 100", role: .hero)
                 .padding(GeneratedTokens.Spacing.lg)
                 .frame(maxWidth: .infinity, minHeight: 190, alignment: .bottomLeading)
+                .fixedSize(horizontal: false, vertical: true)
                 .background { EnergyField(.stride, showsScrim: true) }
                 .clipShape(ShapeScale.lg.roundedRectangle)
                 .onFieldContent()
@@ -51,6 +53,7 @@ struct StatementSample: View {
             Statement("Long run tomorrow. Carbs tonight.")
                 .padding(GeneratedTokens.Spacing.lg)
                 .frame(maxWidth: .infinity, minHeight: 190, alignment: .bottomLeading)
+                .fixedSize(horizontal: false, vertical: true)
                 .background { EnergyField(.dusk, showsScrim: true) }
                 .clipShape(ShapeScale.lg.roundedRectangle)
                 .onFieldContent()
@@ -75,6 +78,7 @@ struct ArcGaugeSample: View {
                 size: 220
             )
             .frame(maxWidth: .infinity, minHeight: 300)
+            .fixedSize(horizontal: false, vertical: true)
             .background { EnergyField(.stride, showsScrim: true) }
             .clipShape(ShapeScale.lg.roundedRectangle)
         }
@@ -149,6 +153,7 @@ struct LoadSkylineSample: View {
             LoadSkyline(days: days, selectedID: selectedID, maxHeight: 140) { selectedID = $0 }
                 .padding(GeneratedTokens.Spacing.lg)
                 .frame(maxWidth: .infinity, minHeight: 240, alignment: .bottom)
+                .fixedSize(horizontal: false, vertical: true)
                 .background { EnergyField(.stride, showsScrim: true) }
                 .clipShape(ShapeScale.lg.roundedRectangle)
                 .onFieldContent()

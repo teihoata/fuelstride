@@ -33,10 +33,8 @@ struct Statement: View {
     }
 
     var body: some View {
-        Text(text, role: .statement, colorRole: colorRole)
+        Text(text, role: .statement, colorRole: colorRole, lineLimit: 3, minimumScaleFactor: 0.65)
             .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
-            .lineLimit(3)
-            .minimumScaleFactor(0.65)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
