@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app mark, the double chevron (design/src/glyphs.ts), centred inside the safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M36,72 L36,60 L44,60 L44,72 Z M50,72 L50,52 L58,52 L58,72 Z M64,72 L64,44 L72,44 L72,72 Z" />
+    <group
+        android:scaleX="2.2"
+        android:scaleY="2.2"
+        android:translateX="27.6"
+        android:translateY="27.6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M4.26 8.14 L9.46 13.34 C11.25 15.13 13.93 12.45 12.14 10.66 L6.94 5.46 C5.15 3.67 2.47 6.35 4.26 8.14 Z M9.46 10.66 L4.26 15.86 C2.47 17.65 5.15 20.33 6.94 18.54 L12.14 13.34 C13.93 11.55 11.25 8.87 9.46 10.66 Z M11.86 8.14 L17.06 13.34 C18.85 15.13 21.53 12.45 19.74 10.66 L14.54 5.46 C12.75 3.67 10.07 6.35 11.86 8.14 Z M17.06 10.66 L11.86 15.86 C10.07 17.65 12.75 20.33 14.54 18.54 L19.74 13.34 C21.53 11.55 18.85 8.87 17.06 10.66 Z" />
+    </group>
 </vector>
