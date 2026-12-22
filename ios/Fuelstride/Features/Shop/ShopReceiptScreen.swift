@@ -106,7 +106,8 @@ struct ShopReceiptScreen: View {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
                 ScallopBadge(symbol: .receipt, isFilled: true, energy: .fuel, size: 72, accessibilityLabel: "Receipt")
                     .accessibilityHidden(true)
-                Text("Read a supermarket receipt", role: .headlineMedium)
+                // Small enough that no word breaks at the largest text size.
+                Text("Read a supermarket receipt", role: .titleLarge)
                     .accessibilityAddTraits(.isHeader)
                 Text(
                     "Take a photo of your receipt or choose one from Photos. "

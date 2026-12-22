@@ -53,7 +53,7 @@ struct ShopPantryScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 SwiftUI.Button(action: openAdd) {
-                    Icon(.add, accessibilityLabel: "Add pantry item")
+                    Icon(.add, accessibilityLabel: "Add pantry item", colorRole: .tertiary)
                         .frame(width: 44, height: 44)
                 }
             }

@@ -69,6 +69,7 @@ struct Switch: View {
     private let accessibilityText: String?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
     @Environment(\.isDesignFrozen) private var isFrozen
 
     init(_ title: String, isOn: Binding<Bool>, accessibilityLabel: String? = nil) {
@@ -92,7 +93,7 @@ struct Switch: View {
                     Text(title, role: .bodyLarge)
                 }
                 .toggleStyle(.switch)
-                .tint(scheme.color(.primary))
+                .tint(scheme.containerColor(energy))
                 .frame(minHeight: 44)
                 .modifier(OptionalAccessibilityLabel(label: accessibilityText))
                 .fuelstrideSensoryFeedback(.selection, trigger: isOn)
@@ -103,7 +104,7 @@ struct Switch: View {
     private var frozenToggle: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(isOn ? scheme.color(.primary) : scheme.color(.surfaceContainerHighest))
+                .fill(isOn ? scheme.containerColor(energy) : scheme.color(.surfaceContainerHighest))
             Capsule()
                 .stroke(scheme.color(.outlineVariant), lineWidth: isOn ? 0 : 1)
             Circle()
