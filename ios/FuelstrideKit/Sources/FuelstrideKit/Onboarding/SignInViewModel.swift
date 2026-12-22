@@ -33,6 +33,9 @@ public final class SignInViewModel {
 
     public var code = ""
 
+    /// What the server offers, and the Google flow.
+    public let google: GoogleSignInViewModel
+
     public private(set) var phase: Phase
     public private(set) var isLoading = false
     public private(set) var isSignedIn = false
@@ -53,6 +56,7 @@ public final class SignInViewModel {
         self.auth = auth
         self.store = store
         self.initialProgress = initialProgress
+        self.google = GoogleSignInViewModel(auth: auth, store: store, initialProgress: initialProgress)
         self.email = initialProgress.signInEmail
         self.phase = initialProgress.signInCodeRequested ? .code : .email
         self.isSignedIn = initialProgress.signedInEmail != nil
@@ -61,6 +65,13 @@ public final class SignInViewModel {
     /// The email without surrounding whitespace.
     public var trimmedEmail: String {
         email.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Whether the code form shows: a code was sent and the server still offers email.
+    public var isAwaitingCode: Bool {
+        guard phase == .code else { return false }
+        if case .loaded(let options) = google.options { return options.emailCode }
+        return true
     }
 
     /// The error text for a banner, if any.
@@ -195,6 +206,7 @@ public final class SignInViewModel {
         error = nil
         codeError = nil
         statusMessage = nil
+        google.reset()
         persistDraft()
     }
 

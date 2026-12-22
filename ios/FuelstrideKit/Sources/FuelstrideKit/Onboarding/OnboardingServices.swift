@@ -6,6 +6,11 @@ public protocol OnboardingAuthService: Sendable {
     func verifyOtp(email: String, code: String) async -> APIResult<VerifyOtpResponse>
     func hasSession() async -> Bool
     func clearSession() async
+    /// Which ways to sign in the server has switched on.
+    func signInOptions() async -> APIResult<SignInOptions>
+    func beginGoogleSignIn(codeChallenge: String) async -> APIResult<GoogleSignInTicket>
+    /// Swaps the one-time code for a session, and saves the session as `verifyOtp` does.
+    func finishGoogleSignIn(code: String, codeVerifier: String) async -> APIResult<VerifyOtpResponse>
 }
 
 /// The account endpoints onboarding uses.
