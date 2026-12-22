@@ -111,7 +111,7 @@ internal fun CoachProposalCard(
         onAccept = if (pending) onAccept else null,
         declineLabel = if (pending) CoachCopy.REJECT else null,
         onDecline = if (pending) onReject else null,
-        enabled = !item.isBusy
+        actionsEnabled = !item.isBusy
     ) {
         Text(text = proposal.summary, role = TextRole.BodyLarge, colorRole = Role.OnSurface)
         if (!pending) {
