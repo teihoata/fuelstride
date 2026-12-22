@@ -53,6 +53,27 @@ public fun formatDuration(totalSeconds: Double): String {
 }
 
 /**
+ * Spells a duration out for screen readers: `40 minutes`, `1 hour 5 minutes`, `12 minutes 30
+ * seconds`.
+ */
+public fun formatDurationSpoken(totalSeconds: Double): String {
+    require(totalSeconds.isFinite() && totalSeconds >= 0) {
+        "Duration must be a finite number of seconds, zero or more"
+    }
+    val total = Math.round(totalSeconds)
+    val hours = total / SECONDS_PER_HOUR
+    val minutes = (total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+    val seconds = total % SECONDS_PER_MINUTE
+    val parts = mutableListOf<String>()
+    if (hours > 0) parts.add(counted(hours, "hour"))
+    if (minutes > 0) parts.add(counted(minutes, "minute"))
+    if (seconds > 0 || parts.isEmpty()) parts.add(counted(seconds, "second"))
+    return parts.joinToString(" ")
+}
+
+private fun counted(count: Long, unit: String): String = if (count == 1L) "1 $unit" else "$count ${unit}s"
+
+/**
  * Formats a distance stored in metres for en-NZ display. Metric is the default: under a kilometre
  * is shown in metres, otherwise in km to two decimal places. [DistanceUnit.MI] always shows miles
  * to two decimal places.

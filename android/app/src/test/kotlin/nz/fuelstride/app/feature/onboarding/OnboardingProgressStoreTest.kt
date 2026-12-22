@@ -55,7 +55,8 @@ class OnboardingProgressStoreTest {
             goalId = "goal-1",
             aiConsentOn = true,
             aiSources = setOf(SourceId.HEALTH_CONNECT, SourceId.FILE_IMPORT),
-            firstPlanStarted = true
+            firstPlanStarted = true,
+            completed = true
         )
 
         store.save(progress)

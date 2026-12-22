@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -236,18 +237,20 @@ public fun TrendChart(
     modifier: Modifier = Modifier,
     label: String = "Trend",
     valueFormatter: (Float) -> String = { it.roundToInt().toString() },
-    role: Role = Role.Primary
+    role: Role = Role.Primary,
+    spokenValueFormatter: ((Float) -> String)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val lineColor = colorScheme.colorFor(role)
     val surface = colorScheme.surface
     val minValue = values.minOrNull()
     val maxValue = values.maxOrNull()
+    val spoken = spokenValueFormatter ?: valueFormatter
     val summary = if (values.isEmpty()) {
         "$label chart. No data yet."
     } else {
-        "$label chart. ${values.size} points. Low ${valueFormatter(minValue ?: 0f)}, " +
-            "high ${valueFormatter(maxValue ?: 0f)}, latest ${valueFormatter(values.last())}."
+        "$label chart. ${values.size} points. Low ${spoken(minValue ?: 0f)}, " +
+            "high ${spoken(maxValue ?: 0f)}, latest ${spoken(values.last())}."
     }
     val reduceMotion = LocalReduceMotion.current
     val progress = rememberArriveProgress(reduceMotion = reduceMotion)
@@ -583,7 +586,7 @@ public fun WeekStrip(
             .fillMaxWidth()
             .selectableGroup()
             .semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Top
     ) {
         days.forEachIndexed { index, day ->
@@ -624,6 +627,7 @@ public fun WeekStrip(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .heightIn(min = 48.dp)
                     .pressSquash()
                     .selectable(
                         selected = selected,

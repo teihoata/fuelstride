@@ -468,7 +468,7 @@ private fun FuelHero(content: FuelContent, actions: FuelActions) {
                 },
                 selectedIndex = selectedIndex,
                 onSelect = { index -> actions.onSelectDate(content.days[index].date) },
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
                 label = "Meal plan days",
                 onField = true
             )
@@ -695,8 +695,13 @@ private fun MealSummary(meal: MealCard, onRetry: () -> Unit) {
                 role = TextRole.HeadlineSmall
             )
             Text(
-                text = "${formatQuantity(recipe.timeMin)} min · ${formatServings(meal.servings)}",
-                modifier = Modifier.padding(top = 2.dp),
+                text = "${recipeTimeLabel(recipe.timeMin)} · ${formatServings(meal.servings)}",
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .semantics {
+                        contentDescription =
+                            "${recipeTimeSpoken(recipe.timeMin)} · ${formatServings(meal.servings)}"
+                    },
                 role = TextRole.BodySmall,
                 colorRole = Role.OnSurfaceVariant
             )

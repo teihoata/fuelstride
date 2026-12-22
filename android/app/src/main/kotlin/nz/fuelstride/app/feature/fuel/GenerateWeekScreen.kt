@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nz.fuelstride.core.formatDate
+import nz.fuelstride.core.formatDuration
+import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.model.MealPlanDay
 import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
@@ -48,6 +50,8 @@ import nz.fuelstride.design.Ticket
 import nz.fuelstride.design.colorFor
 import nz.fuelstride.design.fieldHeaderShade
 import nz.fuelstride.design.fieldScrim
+
+private const val SECONDS_PER_MINUTE: Double = 60.0
 
 internal data class GenerateWeekActions(
     val onBack: () -> Unit = {},
@@ -263,7 +267,11 @@ private fun PreferencesContent(state: GenerateWeekUiState.Preferences, actions: 
             Divider()
             PreferenceRow("Cooking skill", summary.cookingSkill)
             Divider()
-            PreferenceRow("Weeknight limit", "${summary.maxWeeknightMinutes} min")
+            PreferenceRow(
+                label = "Weeknight limit",
+                value = formatDuration(summary.maxWeeknightMinutes * SECONDS_PER_MINUTE),
+                valueDescription = formatDurationSpoken(summary.maxWeeknightMinutes * SECONDS_PER_MINUTE)
+            )
             Divider()
             PreferenceRow("Household", "${summary.householdSize} people")
         }
@@ -271,7 +279,7 @@ private fun PreferencesContent(state: GenerateWeekUiState.Preferences, actions: 
 }
 
 @Composable
-private fun PreferenceRow(label: String, value: String) {
+private fun PreferenceRow(label: String, value: String, valueDescription: String? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -286,7 +294,19 @@ private fun PreferenceRow(label: String, value: String) {
             role = TextRole.BodyMedium,
             colorRole = Role.OnSurfaceVariant
         )
-        Text(text = value, modifier = Modifier.weight(1f), role = TextRole.TitleSmall)
+        Text(
+            text = value,
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (valueDescription != null) {
+                        Modifier.semantics { contentDescription = valueDescription }
+                    } else {
+                        Modifier
+                    }
+                ),
+            role = TextRole.TitleSmall
+        )
     }
 }
 

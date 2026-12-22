@@ -3,5 +3,6 @@
     <!-- Android 12+ draws its own splash: the launcher icon, the mark over field.dawn, on this colour. -->
     <style name="Theme.Fuelstride" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/dawn_deep</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
     </style>
 </resources>

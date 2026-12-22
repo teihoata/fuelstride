@@ -11,6 +11,7 @@ import java.util.Locale
 import nz.fuelstride.core.formatDate
 import nz.fuelstride.core.formatDistance
 import nz.fuelstride.core.formatDuration
+import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.GoalKind
 import nz.fuelstride.core.model.MealSlot
@@ -93,7 +94,7 @@ internal fun mealSlotLabel(slot: MealSlot): String = when (slot) {
     MealSlot.SNACK -> "Snack"
 }
 
-internal fun stepSummary(step: WorkoutStep): String {
+internal fun stepSummary(step: WorkoutStep, spoken: Boolean = false): String {
     val repeats = step.repeats
     val parts = buildList {
         val description = if (repeats != null && repeats > 1) {
@@ -102,16 +103,16 @@ internal fun stepSummary(step: WorkoutStep): String {
             step.description
         }
         add(description)
-        step.durationMin?.let { add(formatMinutes(it)) }
+        step.durationMin?.let { add(formatMinutes(it, spoken)) }
         step.distanceM?.let { add(formatDistance(it)) }
         step.target?.let { add(it) }
     }
     return parts.joinToString(" · ")
 }
 
-private fun formatMinutes(minutes: Double): String {
+private fun formatMinutes(minutes: Double, spoken: Boolean): String {
     val seconds = minutes * SECONDS_PER_MINUTE
-    return formatDuration(seconds)
+    return if (spoken) formatDurationSpoken(seconds) else formatDuration(seconds)
 }
 
 internal fun formatDateTime(iso: String, zone: ZoneId): String = try {

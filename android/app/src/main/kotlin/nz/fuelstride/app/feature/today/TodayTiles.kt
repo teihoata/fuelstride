@@ -19,9 +19,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import kotlin.math.roundToInt
 import nz.fuelstride.app.feature.train.mealSlotLabel
 import nz.fuelstride.app.feature.train.sportLabel
+import nz.fuelstride.core.formatDuration
+import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.formatEnergy
 import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.PlannedWorkout
@@ -85,8 +86,6 @@ private fun Arriving(index: Int, content: @Composable () -> Unit) {
     ArriveRollUp(progress = rememberArriveProgress(index = index + 1)) { content() }
 }
 
-private fun minutes(seconds: Double): String = (seconds / SECONDS_PER_MINUTE).roundToInt().toString()
-
 @Composable
 private fun TrainTile(content: TodayContent, actions: TodayActions, modifier: Modifier) {
     val workout = content.workout
@@ -96,34 +95,28 @@ private fun TrainTile(content: TodayContent, actions: TodayActions, modifier: Mo
         return
     }
     val completed = workout.completed ?: workout.completedToday.firstOrNull().takeIf { planned == null }
-    val value: String
-    val line: String
-    when {
-        planned != null -> {
-            value = completed?.let { minutes(it.durationS) } ?: planned.durationMin.roundToInt().toString()
-            line = finishedLine(planned, completed)
-        }
-
-        completed != null -> {
-            value = minutes(completed.durationS)
-            line = distanceLine(completed) ?: "Completed today"
-        }
-
-        else -> {
-            value = if (content.dayType == DayType.REST) "Rest" else NONE
-            line = "No workout planned today"
-        }
+    val durationSeconds: Double? = when {
+        planned != null -> completed?.durationS ?: planned.durationMin * SECONDS_PER_MINUTE
+        completed != null -> completed.durationS
+        else -> null
+    }
+    val value = durationSeconds?.let(::formatDuration)
+        ?: if (content.dayType == DayType.REST) "Rest" else NONE
+    val line = when {
+        planned != null -> finishedLine(planned, completed)
+        completed != null -> distanceLine(completed) ?: "Completed today"
+        else -> "No workout planned today"
     }
     EnergyTile(
         eyebrow = "Train",
         value = value,
-        unit = "min".takeIf { planned != null || completed != null },
         line = line,
         actionLabel = "Open",
         actionText = "Open Train",
         onAction = actions.onOpenTrain,
         energy = Energy.Stride,
-        modifier = modifier
+        modifier = modifier,
+        numberDescription = durationSeconds?.let(::formatDurationSpoken)
     )
 }
 
@@ -144,10 +137,10 @@ private fun distanceLine(workout: Workout): String? = workout.distanceM?.takeIf 
 @Composable
 private fun PlannedTile(planned: PlannedWorkout, submitting: Boolean, actions: TodayActions, modifier: Modifier) {
     val haptics = rememberFuelstrideHaptics()
+    val seconds = planned.durationMin * SECONDS_PER_MINUTE
     EnergyTile(
         eyebrow = "Train",
-        value = planned.durationMin.roundToInt().toString(),
-        unit = "min",
+        value = formatDuration(seconds),
         line = planned.title,
         actionLabel = if (submitting) "Saving…" else "Done",
         actionText = "Mark ${planned.title} done",
@@ -163,7 +156,8 @@ private fun PlannedTile(planned: PlannedWorkout, submitting: Boolean, actions: T
         },
         enabled = !submitting,
         energy = Energy.Stride,
-        modifier = modifier
+        modifier = modifier,
+        numberDescription = formatDurationSpoken(seconds)
     )
 }
 

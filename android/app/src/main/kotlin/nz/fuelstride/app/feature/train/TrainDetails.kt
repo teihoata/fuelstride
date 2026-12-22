@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -150,7 +151,9 @@ internal fun PlannedWorkoutDetailScreen(
                 if (index > 0) Divider()
                 Text(
                     text = "${index + 1}. ${stepSummary(step)}",
-                    modifier = Modifier.padding(vertical = 10.dp),
+                    modifier = Modifier
+                        .padding(vertical = 10.dp)
+                        .semantics { contentDescription = "${index + 1}. ${stepSummary(step, spoken = true)}" },
                     role = TextRole.TitleMedium
                 )
             }

@@ -43,11 +43,25 @@ private val sampleContent = FuelContent(
             recipe = MealRecipe.Ready(oatsRecipe)
         ),
         MealCard(
+            slot = MealSlot.LUNCH,
+            slotLabel = "Lunch",
+            recipeId = toastRecipe.id,
+            servings = 1.0,
+            recipe = MealRecipe.Ready(toastRecipe)
+        ),
+        MealCard(
+            slot = MealSlot.DINNER,
+            slotLabel = "Dinner",
+            recipeId = dinnerRecipe.id,
+            servings = 1.0,
+            recipe = MealRecipe.Ready(dinnerRecipe)
+        ),
+        MealCard(
             slot = MealSlot.SNACK,
             slotLabel = "Snack",
-            recipeId = oatsRecipe.id,
+            recipeId = snackRecipe.id,
             servings = 1.0,
-            recipe = MealRecipe.Ready(oatsRecipe)
+            recipe = MealRecipe.Ready(snackRecipe)
         )
     ),
     energyUnit = EnergyUnit.KJ
@@ -67,12 +81,16 @@ private val reviewState = GenerateWeekUiState.Review(
     plan = sampleMealPlan,
     weekStart = "2026-12-21",
     recipeTitles = mapOf(
-        "recipe-oats" to oatsRecipe.title,
-        "recipe-toast" to toastRecipe.title
+        oatsRecipe.id to oatsRecipe.title,
+        toastRecipe.id to toastRecipe.title,
+        snackRecipe.id to snackRecipe.title,
+        dinnerRecipe.id to dinnerRecipe.title
     ),
     recipeAisles = mapOf(
-        "recipe-oats" to coverAisles(oatsRecipe),
-        "recipe-toast" to coverAisles(toastRecipe)
+        oatsRecipe.id to coverAisles(oatsRecipe),
+        toastRecipe.id to coverAisles(toastRecipe),
+        snackRecipe.id to coverAisles(snackRecipe),
+        dinnerRecipe.id to coverAisles(dinnerRecipe)
     )
 )
 

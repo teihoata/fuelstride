@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -174,7 +175,11 @@ private fun RecipeDetailContent(state: RecipeDetailUiState.Content, actions: Rec
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "${formatQuantity(recipe.timeMin)} min · Makes ${formatServings(recipe.servings.toDouble())}",
+                text = "${recipeTimeLabel(recipe.timeMin)} · Makes ${formatServings(recipe.servings.toDouble())}",
+                modifier = Modifier.semantics {
+                    contentDescription = "${recipeTimeSpoken(recipe.timeMin)} · " +
+                        "Makes ${formatServings(recipe.servings.toDouble())}"
+                },
                 role = TextRole.TitleMedium
             )
             if (recipe.tags.isNotEmpty()) {

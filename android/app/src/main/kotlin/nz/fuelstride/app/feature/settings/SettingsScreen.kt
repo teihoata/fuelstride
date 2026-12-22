@@ -92,13 +92,14 @@ fun NavGraphBuilder.settingsGraph(
     }
     composable(SettingsRoutes.ACCOUNT) {
         val gateway = rememberSettingsGateway()
+        val context = LocalContext.current
         val viewModel: AccountViewModel = viewModel(
             factory = viewModelFactory {
                 initializer {
                     AccountViewModel(
                         gateway = gateway,
-                        onSignedOut = { navController.leaveSettingsForOnboarding() },
-                        onAccountDeleted = { navController.leaveSettingsForOnboarding() }
+                        onSignedOut = { navController.leaveSettingsForOnboarding(context) },
+                        onAccountDeleted = { navController.leaveSettingsForOnboarding(context) }
                     )
                 }
             }
@@ -168,7 +169,9 @@ fun NavGraphBuilder.settingsGraph(
     }
 }
 
-private fun NavHostController.leaveSettingsForOnboarding() {
+private fun NavHostController.leaveSettingsForOnboarding(context: Context) {
+    val application = context.applicationContext as? FuelstrideApplication
+    application?.container?.onboardingDependencies?.progressRepository?.reset()
     navigate(Routes.ONBOARDING) {
         popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
@@ -274,23 +277,18 @@ private fun AiKeyRoute(navController: NavHostController) {
 @Composable
 private fun PrivacyRoute(navController: NavHostController) {
     val gateway = rememberSettingsGateway()
+    val context = LocalContext.current
     val viewModel: PrivacyViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
                 PrivacyViewModel(
                     gateway = gateway,
-                    onAccountDeleted = {
-                        navController.navigate(Routes.ONBOARDING) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
+                    onAccountDeleted = { navController.leaveSettingsForOnboarding(context) }
                 )
             }
         }
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingExport by remember { mutableStateOf<ExportFileUi?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(

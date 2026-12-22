@@ -75,14 +75,60 @@ class FuelSemanticsTest {
     }
 
     @Test
+    fun showsAllFourDistinctMealsOfAFullDay() {
+        val fullDay = content.copy(
+            meals = sampleRecipes.mapIndexed { index, recipe ->
+                val slots = listOf(
+                    nz.fuelstride.core.model.MealSlot.BREAKFAST,
+                    nz.fuelstride.core.model.MealSlot.LUNCH,
+                    nz.fuelstride.core.model.MealSlot.DINNER,
+                    nz.fuelstride.core.model.MealSlot.SNACK
+                )
+                val slot = slots[index]
+                MealCard(
+                    slot = slot,
+                    slotLabel = mealSlotLabel(slot),
+                    recipeId = recipe.id,
+                    servings = 1.0,
+                    recipe = MealRecipe.Ready(recipe)
+                )
+            }
+        )
+        composeRule.setContent {
+            FuelstrideTheme(darkTheme = false, dynamicColor = false) {
+                FuelScreen(FuelUiState.Content(fullDay, isStale = false), null, FuelActions())
+            }
+        }
+        listOf(
+            oatsRecipe.title,
+            toastRecipe.title,
+            dinnerRecipe.title,
+            snackRecipe.title
+        ).forEach { title ->
+            composeRule.onNode(hasText(title)).performScrollTo()
+        }
+        composeRule.onNode(hasText("10m · 1 serving")).performScrollTo()
+        composeRule.onNode(hasText("35m · 1 serving")).performScrollTo()
+    }
+
+    @Test
     fun actionsAreLargeEnoughToTouch() {
         show()
         listOf("Add week to grocery list", "Swap", "Mon 21, meals planned").forEach { label ->
             composeRule.onNodeWithContentDescription(label)
                 .assertHasClickAction()
                 .assertHeightIsAtLeast(48.dp)
-                .assertWidthIsAtLeast(40.dp)
+                .assertWidthIsAtLeast(48.dp)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun weekDaysAreAtLeast48DpOnASmallPhone() {
+        show()
+        composeRule.onNodeWithContentDescription("Mon 21, meals planned")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
     }
 
     @Test

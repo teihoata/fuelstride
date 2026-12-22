@@ -80,6 +80,12 @@ class TodaySemanticsTest {
     }
 
     @Test
+    fun todayTileReadsTheDurationAsMinutes() {
+        show()
+        composeRule.onNodeWithContentDescription("50 minutes").assertExists()
+    }
+
+    @Test
     fun everyActionIsAtLeast48Dp() {
         show()
         val minimum = with(composeRule.density) { 48 * density }

@@ -54,9 +54,9 @@ landed yet, the task is named in `docs/PLAN.md`.
       sharing for advertising). See
       [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
       and [Health Connect permissions guidance](https://support.google.com/googleplay/android-developer/answer/12991134?hl=en).
-- [ ] Put the live privacy policy link in the store listing and in the Health Connect permissions
-      rationale (the Android rationale screen currently shows the required text but has no policy
-      link yet; add it before submission).
+- [ ] Put the live privacy policy link in the store listing. The Android Health Connect rationale
+      screen already links to `https://fuelstride.nz/privacy`; make that page live before
+      submission.
 - [ ] When the Android release-readiness task (A10) lands, use its `docs/store/android` listing
       text, declarations and screenshots, and upload the signed bundle.
 

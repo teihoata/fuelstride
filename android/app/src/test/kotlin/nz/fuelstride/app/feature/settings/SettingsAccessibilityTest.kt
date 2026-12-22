@@ -52,4 +52,18 @@ class SettingsAccessibilityTest {
         composeRule.onNodeWithText("Ocean").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(GeneratedTokens.Seed.OCEAN, chosen)
     }
+
+    @Test
+    fun themeAndEnergyChoicesAreAtLeast48Dp() {
+        composeRule.setContent {
+            FuelstrideTheme(darkTheme = false, dynamicColor = false) {
+                AppearanceScreen(
+                    state = AppearanceUiState(theme = ThemeSettings(), loading = false)
+                )
+            }
+        }
+        listOf("System", "Light", "Dark", "kJ", "kcal").forEach { label ->
+            composeRule.onNodeWithText(label).performScrollTo().assertHeightIsAtLeast(48.dp)
+        }
+    }
 }

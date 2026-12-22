@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -7,6 +9,30 @@ plugins {
 }
 
 val apiUrl: String = providers.gradleProperty("fuelstride.apiUrl").getOrElse("http://10.0.2.2:8787")
+val releaseApiUrl: String = providers.gradleProperty("fuelstride.releaseApiUrl")
+    .getOrElse("https://api.fuelstride.nz")
+
+val versionFromGit: Pair<String, Int> = runCatching {
+    val script = rootProject.file("scripts/version.sh")
+    val process = ProcessBuilder("sh", script.absolutePath)
+        .directory(rootProject.projectDir)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().readText().trim()
+    check(process.waitFor() == 0) { "version.sh failed: $output" }
+    val parts = output.split(" ").filter { it.isNotBlank() }
+    check(parts.size == 2) { "version.sh returned: $output" }
+    parts[0] to parts[1].toInt()
+}.getOrElse { "0.1.0" to 1 }
+
+val releaseSigningProperties = Properties().apply {
+    providers.environmentVariable("FUELSTRIDE_KEYSTORE_FILE").orNull?.let { setProperty("storeFile", it) }
+    providers.environmentVariable("FUELSTRIDE_KEYSTORE_PASSWORD").orNull?.let { setProperty("storePassword", it) }
+    providers.environmentVariable("FUELSTRIDE_KEY_ALIAS").orNull?.let { setProperty("keyAlias", it) }
+    providers.environmentVariable("FUELSTRIDE_KEY_PASSWORD").orNull?.let { setProperty("keyPassword", it) }
+}
+val releaseSigningConfigured = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !releaseSigningProperties.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "nz.fuelstride.app"
@@ -16,10 +42,20 @@ android {
         applicationId = "nz.fuelstride.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionFromGit.second
+        versionName = versionFromGit.first
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseSigningProperties.getProperty("storeFile"))
+                storePassword = releaseSigningProperties.getProperty("storePassword")
+                keyAlias = releaseSigningProperties.getProperty("keyAlias")
+                keyPassword = releaseSigningProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildFeatures {
@@ -28,8 +64,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiUrl\"")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
