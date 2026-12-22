@@ -86,7 +86,8 @@ What reaches the model:
   and the conversation into a prompt handled by Apple's on-device Foundation Models framework;
   the conversation and responses stay on your phone. AI processing consent and the same
   per-source consent and policy filter still apply: unconsented sources and Strava data never
-  reach the model (the aggregate daily summary is also left out while Strava is present). The
+  reach the model (the aggregate daily summary is also left out while a Strava or other excluded
+  source is present). The
   on-device coach cannot change anything or create proposals, and it refuses plan changes, meal
   generation and receipt reading. Its conversation is deleted when you sign out or delete your
   account.

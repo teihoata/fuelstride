@@ -440,7 +440,8 @@ the same as the server coach and the instructions repeat the no-medical-advice g
 Data comes only from the phone's synced cache (SwiftData response cache); no network request is
 made to answer. The Kit mirrors the server source policy (`SourcePolicies`), requires consent and
 drops unconsented sources; Strava is forbidden and never included. Because the cached daily
-summary has no source tag and cannot be split by source, it is left out while a forbidden or unconsented source (such as a Strava connection or workout) is present. The conversation is stored in a JSON file in the app's Application
+summary has no source tag and cannot be split by source, it is left out while a forbidden or
+unconsented source (such as a Strava connection or workout) is present. The conversation is stored in a JSON file in the app's Application
 Support directory only; it is never sent to the server and is deleted synchronously on sign-out
 and account deletion, and is not part of the server export. Apple's framework changed its error
 types in iOS 27 (`LanguageModelError` / `SystemLanguageModel.Error`) and `tokenCount(for:)`

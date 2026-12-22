@@ -279,8 +279,8 @@ stays in Fuelstride's database and is sent to the model only per request (decisi
   documentation recommends direct context over tools for fixed small context windows and limits
   tool definitions to three to five). Instructions are stable and contain no personal data; local
   records go through the same source-policy and consent filter as the server (`SourcePolicies` in
-  the Kit; Strava is forbidden and the aggregate daily summary is left out while Strava is
-  present). The prompt is measured with `SystemLanguageModel.contextSize` and
+  the Kit; Strava is forbidden and the aggregate daily summary is left out while a forbidden or
+  unconsented source is present, because it cannot be split by source). The prompt is measured with `SystemLanguageModel.contextSize` and
   `tokenCount(for:)` (iOS 26.4+; conservative estimate on 26.0–26.3); history that does not fit is
   replaced by a short summary in a fresh session with a visible notice, never silently cut. It is
   read-only: plan changes, meal generation and receipt reading get a plain one-sentence answer

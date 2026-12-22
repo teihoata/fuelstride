@@ -73,31 +73,23 @@ public enum OnDeviceCoachCannotDo {
 public enum OnDeviceCoachDataComposer {
     /// Formats the local data into a short prompt block. Workouts from a source that the policy
     /// forbids for AI (Strava) and from sources outside the person's consent are dropped. When a
-    /// forbidden source is present locally, the aggregate daily summary (which cannot be split by
-    /// source) is left out too.
+    /// forbidden or unconsented source is present locally, the aggregate daily summary (which
+    /// cannot be split by source) is left out too.
     public static func context(from data: CoachLocalData) -> String {
         let today = CoachLocalDate.localDate(from: data.now)
         let weekStart = CoachLocalDate.weekStart(of: today)
         let weekEnd = CoachLocalDate.addDays(6, to: weekStart)
-        let allowedWorkouts: [Workout]
-        if let consent = data.consent {
-            allowedWorkouts = data.workouts.filter {
-                SourcePolicies.canUseForAi(source: $0.source, consent: consent)
-            }
-        } else {
-            allowedWorkouts = []
+        let allowedWorkouts = data.workouts.filter { workout in
+            guard let consent = data.consent else { return false }
+            return SourcePolicies.canUseForAi(source: workout.source, consent: consent)
         }
-        let hasForbiddenSource = data.connectedSources.contains {
-            SourcePolicies.policy(for: $0).aiUse == .forbidden
-        } || data.workouts.contains {
-            SourcePolicies.policy(for: $0.source).aiUse == .forbidden
-        }
+        let excludedSourcePresent = hasExcludedSource(in: data)
 
         var lines: [String] = []
         lines.append("Today is \(CoachLocalDate.display(today)).")
         lines.append("Fuelstride data on this phone:")
 
-        if !hasForbiddenSource, let day = data.daily.last(where: { $0.date == today }) {
+        if !excludedSourcePresent, let day = data.daily.last(where: { $0.date == today }) {
             lines.append(readinessLine(day))
         } else {
             lines.append("Today's readiness: no data available on this phone.")
@@ -138,6 +130,17 @@ public enum OnDeviceCoachDataComposer {
             lines.append("Shopping list: no list on this phone.")
         }
         return lines.joined(separator: "\n")
+    }
+
+    private static func hasExcludedSource(in data: CoachLocalData) -> Bool {
+        guard let consent = data.consent else { return true }
+        let connectedExcluded = data.connectedSources.contains {
+            !SourcePolicies.canUseForAi(source: $0, consent: consent)
+        }
+        if connectedExcluded { return true }
+        return data.workouts.contains {
+            !SourcePolicies.canUseForAi(source: $0.source, consent: consent)
+        }
     }
 
     private static func readinessLine(_ day: DailySummary) -> String {

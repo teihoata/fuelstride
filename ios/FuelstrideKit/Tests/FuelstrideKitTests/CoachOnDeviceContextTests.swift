@@ -36,6 +36,7 @@ import Testing
         let context = OnDeviceCoachDataComposer.context(from: data)
         #expect(!context.contains("1 completed"))
         #expect(context.contains("no completed workouts"))
+        #expect(!context.contains("Readiness: 78/100"))
     }
 
     @Test func missingDataIsSaidPlainly() throws {
