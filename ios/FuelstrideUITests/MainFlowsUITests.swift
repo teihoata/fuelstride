@@ -37,7 +37,7 @@ final class MainFlowsUITests: FuelstrideUITestCase {
 
         tapSettingsRow("AI", app: app)
         waitFor(app.navigationBars["AI"])
-        waitFor(app.staticTexts.matching(
+        waitFor(app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Using your Gemini key (ends WXYZ)'")
         ).firstMatch)
         waitFor(app.buttons["Get a free key from Google"])
