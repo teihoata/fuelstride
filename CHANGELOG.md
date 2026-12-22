@@ -2,7 +2,7 @@
 
 All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
-## [0.2.0] - 22/12/2026
+## [0.2.0] - 23/12/2026
 
 ### Added
 
