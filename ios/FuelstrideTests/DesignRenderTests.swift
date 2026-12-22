@@ -154,6 +154,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
 
     @Test func rendersEveryRegisteredScreenInEveryMode() throws {
         TodayScreens.register()
+        FuelScreenCatalog.register()
         for entry in ScreenGallery.entries {
             for mode in PreviewMode.allCases {
                 let name = "screen-\(entry.name)-\(mode.rawValue)"
@@ -180,12 +181,13 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
         mode: PreviewMode,
         phoneSized: Bool = false,
         edgeToEdge: Bool = false,
-        scale: CGFloat = 2
+        scale: CGFloat = 2,
+        height: CGFloat = 844
     ) -> UIImage? {
         let content = view
             .padding(phoneSized || edgeToEdge ? 0 : GeneratedTokens.Spacing.screenGutter)
             .frame(width: 390, alignment: .topLeading)
-            .frame(minHeight: 844, maxHeight: phoneSized ? 844 : nil, alignment: .topLeading)
+            .frame(minHeight: height, maxHeight: phoneSized ? height : nil, alignment: .topLeading)
             .background(mode.scheme.color(.surface))
             .foregroundStyle(mode.scheme.color(.onSurface))
             .fuelstrideScheme(mode.scheme)
@@ -193,7 +195,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
             .designFrozen()
         let renderer = ImageRenderer(content: content)
         renderer.scale = scale
-        renderer.proposedSize = ProposedViewSize(width: 390, height: phoneSized ? 844 : nil)
+        renderer.proposedSize = ProposedViewSize(width: 390, height: phoneSized ? height : nil)
         return renderer.uiImage
     }
 
@@ -212,7 +214,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
         return directory
     }
 
-    private func write(_ image: UIImage, name: String) throws {
+    func write(_ image: UIImage, name: String) throws {
         let directory = try outputDirectory()
         let data = try #require(image.pngData())
         try data.write(to: directory.appendingPathComponent("\(name).png"), options: .atomic)

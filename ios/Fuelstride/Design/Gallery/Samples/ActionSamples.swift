@@ -72,6 +72,7 @@ struct ChipSample: View {
                 selected = "Strength"
             }
             Chip("Read only", systemImage: .info)
+            ChipLabel("Face of a link")
             Text("Selected: \(selected)", role: .bodySmall, colorRole: .onSurfaceVariant)
         }
     }

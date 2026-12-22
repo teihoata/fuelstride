@@ -25,26 +25,41 @@ struct FuelRecipeDetailView: View {
     }
 
     var body: some View {
-        Screen {
-            switch model.state {
-            case .loading:
+        screen
+            .energy(.fuel)
+            .fuelHeroNavigation(navigationTitle)
+            .task { await model.loadIfNeeded() }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
+        switch model.state {
+        case .loading:
+            Screen {
                 FuelLoadingSection(label: "Loading recipe")
-            case .content(let detail, let isStale):
-                content(detail, isStale: isStale)
-            case .empty:
+            }
+        case .content(let detail, let isStale):
+            Screen {
+                FuelRecipeHero(detail: detail)
+            } content: {
+                content(detail)
+            }
+            .fuelStaleToast(isStale)
+        case .empty:
+            Screen {
                 EmptyState(
                     title: "Recipe not found",
                     message: "This recipe is not available any more.",
                     systemImage: .fuel
                 )
-            case .error(let error):
+            }
+        case .error(let error):
+            Screen {
                 FuelErrorView(error: error) {
                     Task { await model.load() }
                 }
             }
         }
-        .navigationTitle(navigationTitle)
-        .task { await model.loadIfNeeded() }
     }
 
     private var navigationTitle: String {
@@ -62,37 +77,14 @@ struct FuelRecipeDetailView: View {
     }
 
     @ViewBuilder
-    private func content(_ detail: FuelRecipeDetailModel, isStale: Bool) -> some View {
-        if isStale {
-            FuelStaleBanner()
-        }
-        header(detail)
-        servingsControl
+    private func content(_ detail: FuelRecipeDetailModel) -> some View {
+        servingsControl(detail)
         ingredientsSection(detail)
         stepsSection(detail)
         nutritionSection(detail)
     }
 
-    private func header(_ detail: FuelRecipeDetailModel) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                HStack(spacing: GeneratedTokens.Spacing.xs) {
-                    Icon(.time, size: 16, colorRole: .onSurfaceVariant)
-                    Text(detail.timeText, role: .bodyMedium, colorRole: .onSurfaceVariant)
-                }
-                if !detail.recipe.tags.isEmpty {
-                    Text(detail.recipe.tags.joined(separator: " · "), role: .labelLarge, colorRole: .onSurfaceVariant)
-                }
-                Text(
-                    "As written: \(FuelFormat.servings(Double(detail.baseServings)))",
-                    role: .bodySmall,
-                    colorRole: .onSurfaceVariant
-                )
-            }
-        }
-    }
-
-    private var servingsControl: some View {
+    private func servingsControl(_ detail: FuelRecipeDetailModel) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
             Stepper(
                 "Servings",
@@ -100,7 +92,8 @@ struct FuelRecipeDetailView: View {
                 in: FuelRecipeDetailViewModel.servingRange
             )
             Text(
-                "Ingredients are scaled for \(FuelFormat.servings(Double(model.servings))).",
+                "Scaled for \(FuelFormat.servings(Double(model.servings))). "
+                    + "As written: \(FuelFormat.servings(Double(detail.baseServings))).",
                 role: .bodySmall,
                 colorRole: .onSurfaceVariant
             )
@@ -110,41 +103,38 @@ struct FuelRecipeDetailView: View {
     @ViewBuilder
     private func ingredientsSection(_ detail: FuelRecipeDetailModel) -> some View {
         FuelSectionHeader(title: "Ingredients")
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                ForEach(detail.scaledIngredients(servings: model.servings)) { ingredient in
-                    HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.md) {
-                        Text(ingredient.name, role: .bodyLarge)
-                        Spacer(minLength: GeneratedTokens.Spacing.sm)
-                        Text(
-                            ingredient.amount,
-                            role: .bodyLarge,
-                            colorRole: .onSurfaceVariant,
-                            monospacedDigits: true
+        ReceiptList(
+            sections: [
+                ReceiptSection(
+                    id: "ingredients",
+                    title: "For \(FuelFormat.servings(Double(model.servings)))",
+                    lines: detail.scaledIngredients(servings: model.servings).map { ingredient in
+                        ReceiptLine(
+                            id: String(ingredient.id),
+                            name: ingredient.name,
+                            quantity: ingredient.amount,
+                            price: ""
                         )
                     }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
+                )
+            ],
+            showsCheckboxes: false
+        )
     }
 
     @ViewBuilder
     private func stepsSection(_ detail: FuelRecipeDetailModel) -> some View {
         FuelSectionHeader(title: "Steps")
-        Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                ForEach(detail.recipe.steps.indices, id: \.self) { index in
-                    HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {
-                        Text(
-                            "\(index + 1)",
-                            role: .labelLarge,
-                            colorRole: .primary,
-                            monospacedDigits: true
-                        )
-                        Text(detail.recipe.steps[index], role: .bodyMedium)
-                    }
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xl) {
+            ForEach(detail.recipe.steps.indices, id: \.self) { index in
+                HStack(alignment: .top, spacing: GeneratedTokens.Spacing.lg) {
+                    Text("\(index + 1)", role: .statement, colorRole: .tertiary, monospacedDigits: true)
+                        .fixedSize()
+                    Text(detail.recipe.steps[index], role: .titleLarge)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, GeneratedTokens.Spacing.sm)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -153,24 +143,63 @@ struct FuelRecipeDetailView: View {
     private func nutritionSection(_ detail: FuelRecipeDetailModel) -> some View {
         FuelSectionHeader(title: "Nutrition per serving")
         let nutrition = detail.recipe.perServing
-        MacroBar(
+        PlateRing(
             proteinG: nutrition.proteinG,
             carbsG: nutrition.carbsG,
-            fatG: nutrition.fatG
+            fatG: nutrition.fatG,
+            kilojoules: FuelFormat.displayEnergy(nutrition.energyKJ, unit: detail.energyUnit),
+            unit: detail.energyUnit == .kJ ? "kJ" : "kcal",
+            size: 240,
+            thickness: 24
         )
-        nutritionGrid(nutrition, energyUnit: detail.energyUnit)
+        .frame(maxWidth: .infinity)
+        FuelMacroKey(
+            items: FuelMacroKey.macros(
+                proteinG: nutrition.proteinG,
+                carbsG: nutrition.carbsG,
+                fatG: nutrition.fatG
+            ) + [FuelMacroKey.Item(label: "Fibre", value: FuelMacroKey.grams(nutrition.fibreG), macro: nil)]
+        )
+    }
+}
+
+/// The recipe's cover, full bleed, with its title on it.
+struct FuelRecipeHero: View {
+    let detail: FuelRecipeDetailModel
+
+    @Environment(\.heroTopInset) private var topInset
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: topInset + 150)
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text(eyebrow, role: .eyebrow)
+                Statement(detail.title)
+            }
+            .padding(GeneratedTokens.Spacing.screenGutter)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { shade(from: Legibility.coverTitleShade, to: 0.7) }
+            .background(alignment: .top) {
+                shade(from: 0, to: Legibility.coverTitleShade)
+                    .frame(height: 80)
+                    .offset(y: -80)
+            }
+        }
+        .background { FuelCover(recipeId: detail.recipe.id, ingredients: detail.recipe.ingredients) }
+        .onFieldContent()
+        .accessibilityElement(children: .contain)
     }
 
-    private func nutritionGrid(_ nutrition: Nutrition, energyUnit: EnergyUnit) -> some View {
-        let energy = FuelFormat.energy(nutrition.energyKJ, unit: energyUnit)
-        let fibre = FuelFormat.grams(nutrition.fibreG)
-        return LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 150), spacing: GeneratedTokens.Spacing.sm)],
-            alignment: .leading,
-            spacing: GeneratedTokens.Spacing.sm
-        ) {
-            MetricTile("Energy", value: energy.value, unit: energy.unit, systemImage: .energy, colorRole: .tertiary)
-            MetricTile("Fibre", value: fibre.value, unit: fibre.unit, systemImage: .fibre, colorRole: .primary)
-        }
+    private var eyebrow: String {
+        ([detail.timeText] + detail.recipe.tags).joined(separator: " · ")
+    }
+
+    private func shade(from top: Double, to bottom: Double) -> some View {
+        LinearGradient(
+            colors: [Color.black.opacity(top), Color.black.opacity(bottom)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .accessibilityHidden(true)
     }
 }

@@ -1,0 +1,92 @@
+import FuelstrideDesign
+import FuelstrideKit
+import SwiftUI
+
+/// The top of the Fuel tab: the week, the day's headline and the plate, on the Fuel field.
+struct FuelHero: View {
+    let day: FuelDayModel
+    let onSelectDay: (String) -> Void
+    let onRetry: () -> Void
+
+    @Environment(\.heroTopInset) private var topInset
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xl) {
+            weekStrip
+                .accessibilitySortPriority(FuelHeroElement.weekStrip.sortPriority)
+            Statement(day.statement)
+                .accessibilitySortPriority(FuelHeroElement.statement.sortPriority)
+            targets
+                .accessibilitySortPriority(FuelHeroElement.plate.sortPriority)
+        }
+        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+        .padding(.top, topInset + GeneratedTokens.Spacing.sm)
+        .padding(.bottom, GeneratedTokens.Spacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { FuelFieldBackground() }
+        .onFieldContent()
+        .accessibilityElement(children: .contain)
+    }
+
+    private var weekStrip: some View {
+        let days = day.dayChoices.map { choice in
+            WeekDay(
+                id: choice.id,
+                weekday: choice.weekday,
+                dayNumber: choice.dayNumber,
+                isToday: choice.isToday,
+                marker: choice.hasMeals ? .planned : .none
+            )
+        }
+        return WeekStrip(days: days, selectedID: day.selectedDate, onSelect: onSelectDay)
+    }
+
+    @ViewBuilder
+    private var targets: some View {
+        if let targets = day.targets {
+            PlateRing(
+                proteinG: targets.proteinG,
+                carbsG: targets.carbsG,
+                fatG: targets.fatG,
+                kilojoules: FuelFormat.displayEnergy(targets.energyKJ, unit: day.energyUnit),
+                eyebrow: "Target",
+                unit: day.energyUnit == .kJ ? "kJ" : "kcal",
+                size: 288,
+                thickness: 28
+            )
+            .frame(maxWidth: .infinity)
+        } else if day.targetsUnavailable {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                Text("Targets couldn't be loaded. Your meals are still here.", role: .titleMedium)
+                Button("Try again", variant: .tonal, action: onRetry)
+                    .onFieldContent(false)
+            }
+        } else {
+            Text("No targets for this day.", role: .titleMedium)
+        }
+    }
+}
+
+/// The hero's shape while the Fuel tab loads.
+struct FuelHomeSkeleton: View {
+    @Environment(\.heroTopInset) private var topInset
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xl) {
+            Skeleton(height: 76, shape: .md)
+            Skeleton(width: 260, height: 84, shape: .md)
+            Circle()
+                .stroke(Color(argb: Energy.fuel.field.onField).opacity(0.28), lineWidth: 28)
+                .frame(width: 260, height: 260)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+        }
+        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+        .padding(.top, topInset + GeneratedTokens.Spacing.sm)
+        .padding(.bottom, GeneratedTokens.Spacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { FuelFieldBackground() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Loading your fuel")
+    }
+}

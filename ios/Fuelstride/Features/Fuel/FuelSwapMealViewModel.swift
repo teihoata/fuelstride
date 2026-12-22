@@ -131,7 +131,8 @@ final class FuelSwapMealViewModel {
                     timeMinutes: recipe.timeMin,
                     energyKJ: recipe.perServing.energyKJ,
                     tags: recipe.tags,
-                    isCurrent: recipe.id == currentRecipeId
+                    isCurrent: recipe.id == currentRecipeId,
+                    ingredients: recipe.ingredients
                 )
             }
             if let selectedRecipeId, !options.contains(where: { $0.id == selectedRecipeId }) {

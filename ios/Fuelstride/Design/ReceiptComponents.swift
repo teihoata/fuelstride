@@ -102,6 +102,7 @@ struct ReceiptRow: View {
     private let quantity: String
     private let price: String
     private let isTicked: Bool
+    private let showsCheckbox: Bool
     private let onToggle: (() -> Void)?
 
     @Environment(\.scheme) private var scheme
@@ -112,8 +113,10 @@ struct ReceiptRow: View {
         quantity: String,
         price: String,
         isTicked: Bool = false,
+        showsCheckbox: Bool = true,
         onToggle: (() -> Void)? = nil
     ) {
+        self.showsCheckbox = showsCheckbox
         self.name = name
         self.quantity = quantity
         self.price = price
@@ -135,7 +138,7 @@ struct ReceiptRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AccessibilityText.receiptRow(name: name, quantity: quantity, price: price))
-        .accessibilityValue(AccessibilityText.receiptState(ticked: isTicked))
+        .accessibilityValue(showsCheckbox ? AccessibilityText.receiptState(ticked: isTicked) : "")
         .fuelstrideSensoryFeedback(.tap, trigger: isTicked)
     }
 
@@ -150,7 +153,9 @@ struct ReceiptRow: View {
 
     private var wideRow: some View {
         HStack(alignment: .center, spacing: GeneratedTokens.Spacing.sm) {
-            checkbox
+            if showsCheckbox {
+                checkbox
+            }
             nameView
                 .fixedSize(horizontal: true, vertical: false)
             DottedLeader()
@@ -161,17 +166,21 @@ struct ReceiptRow: View {
             Text(quantity, role: .bodySmall, colorRole: nil, monospacedDigits: true)
                 .foregroundStyle(scheme.paperVariant)
                 .fixedSize()
-            Text(price, role: .titleSmall, colorRole: nil, monospacedDigits: true)
-                .foregroundStyle(scheme.paperOnSurface)
-                .frame(minWidth: 56, alignment: .trailing)
-                .fixedSize()
+            if !price.isEmpty {
+                Text(price, role: .titleSmall, colorRole: nil, monospacedDigits: true)
+                    .foregroundStyle(scheme.paperOnSurface)
+                    .frame(minWidth: 56, alignment: .trailing)
+                    .fixedSize()
+            }
         }
     }
 
     private var compactRow: some View {
         HStack(alignment: .top, spacing: GeneratedTokens.Spacing.sm) {
-            checkbox
-                .padding(.top, 2)
+            if showsCheckbox {
+                checkbox
+                    .padding(.top, 2)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 nameView
                 HStack(spacing: GeneratedTokens.Spacing.sm) {
@@ -234,6 +243,7 @@ struct ReceiptList: View {
     private let headerLeading: String?
     private let headerTrailing: String?
     private let sections: [ReceiptSection]
+    private let showsCheckboxes: Bool
     private let onToggle: ((String) -> Void)?
 
     @Environment(\.scheme) private var scheme
@@ -242,8 +252,10 @@ struct ReceiptList: View {
         headerLeading: String? = nil,
         headerTrailing: String? = nil,
         sections: [ReceiptSection],
+        showsCheckboxes: Bool = true,
         onToggle: ((String) -> Void)? = nil
     ) {
+        self.showsCheckboxes = showsCheckboxes
         self.headerLeading = headerLeading
         self.headerTrailing = headerTrailing
         self.sections = sections
@@ -264,6 +276,7 @@ struct ReceiptList: View {
                         quantity: line.quantity,
                         price: line.price,
                         isTicked: line.isTicked,
+                        showsCheckbox: showsCheckboxes,
                         onToggle: onToggle.map { toggle in { toggle(line.id) } }
                     )
                 }

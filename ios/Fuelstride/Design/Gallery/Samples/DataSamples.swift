@@ -87,6 +87,11 @@ struct WeekStripSample: View {
             WeekStrip(days: days, selectedID: selectedID) { selectedID = $0 }
             WeekStrip(days: days, selectedID: selectedID) { selectedID = $0 }
                 .energy(.fuel)
+            WeekStrip(days: days, selectedID: selectedID) { selectedID = $0 }
+                .padding(.vertical, GeneratedTokens.Spacing.sm)
+                .background { EnergyField(.fuel, staticFrame: true) }
+                .onFieldContent()
+                .energy(.fuel)
             Text("Selected day: \(selectedID)", role: .bodySmall, colorRole: .onSurfaceVariant)
         }
     }

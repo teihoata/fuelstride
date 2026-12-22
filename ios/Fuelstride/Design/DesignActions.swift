@@ -145,9 +145,6 @@ struct Chip: View {
     private let isSelected: Bool
     private let action: (() -> Void)?
 
-    @Environment(\.scheme) private var scheme
-    @Environment(\.energy) private var energy
-
     init(
         _ title: String,
         systemImage: FuelstrideSymbol? = nil,
@@ -177,6 +174,26 @@ struct Chip: View {
     }
 
     private var content: some View {
+        ChipLabel(title, systemImage: symbol, isSelected: isSelected)
+    }
+}
+
+/// The face of a tonal chip, for a chip or a link that looks like one.
+struct ChipLabel: View {
+    private let title: String
+    private let symbol: FuelstrideSymbol?
+    private let isSelected: Bool
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
+
+    init(_ title: String, systemImage: FuelstrideSymbol? = nil, isSelected: Bool = false) {
+        self.title = title
+        self.symbol = systemImage
+        self.isSelected = isSelected
+    }
+
+    var body: some View {
         HStack(spacing: GeneratedTokens.Spacing.xs) {
             if isSelected {
                 Icon(.check, size: 16)
@@ -185,24 +202,40 @@ struct Chip: View {
             }
             Text(title, role: .labelLarge)
         }
-        .foregroundStyle(isSelected ? onContainerColor : scheme.color(.onSurfaceVariant))
+        .foregroundStyle(isSelected ? scheme.onContainerColor(energy) : scheme.color(.onSurfaceVariant))
         .padding(.horizontal, GeneratedTokens.Spacing.md)
         .padding(.vertical, GeneratedTokens.Spacing.sm)
         .frame(minHeight: 44)
-        .background(background, in: ShapeScale.full.roundedRectangle)
+        .background(
+            isSelected ? scheme.containerColor(energy) : scheme.color(.surfaceContainerHighest),
+            in: ShapeScale.full.roundedRectangle
+        )
         .contentShape(ShapeScale.full.roundedRectangle)
     }
+}
 
-    private var background: Color {
-        isSelected ? containerColor : scheme.color(.surfaceContainerHighest)
+/// A pressable link to a value. Rendered images have no navigation stack, which would draw a
+/// link disabled, so they draw its label alone.
+struct DesignLink<Value: Hashable, Label: View>: View {
+    private let value: Value
+    private let label: Label
+
+    @Environment(\.isDesignFrozen) private var isFrozen
+
+    init(value: Value, @ViewBuilder label: () -> Label) {
+        self.value = value
+        self.label = label()
     }
 
-    private var containerColor: Color {
-        scheme.containerColor(energy)
-    }
-
-    private var onContainerColor: Color {
-        scheme.onContainerColor(energy)
+    var body: some View {
+        if isFrozen {
+            label
+        } else {
+            NavigationLink(value: value) {
+                label
+            }
+            .buttonStyle(PressedButtonStyle())
+        }
     }
 }
 

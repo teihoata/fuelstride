@@ -21,14 +21,14 @@ import Testing
     }
 
     @Test func plateRingReadsMacrosAndTotal() {
-        let value = AccessibilityText.plateValue(proteinG: 165, carbsG: 420, fatG: 95, kilojoules: 12_480)
+        let value = AccessibilityText.plateValue(proteinG: 165, carbsG: 420, fatG: 95, total: "12,480 kJ")
         #expect(
             value
                 == "Protein 165 g, 24%; Carbohydrate 420 g, 62%; Fat 95 g, 14%. Total 12,480 kJ."
         )
         #expect(AccessibilityText.plateLabel == "Macro split")
         #expect(
-            AccessibilityText.plateValue(proteinG: 0, carbsG: 0, fatG: 0, kilojoules: 0)
+            AccessibilityText.plateValue(proteinG: 0, carbsG: 0, fatG: 0, total: "0 kJ")
                 == "No macro data yet. Total 0 kJ."
         )
     }

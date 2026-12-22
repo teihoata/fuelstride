@@ -94,7 +94,7 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("12b-recipe", app: app)
         tapBack(app: app, to: "Fuel")
 
-        waitFor(app.buttons["Add the week to a grocery list"])
+        waitFor(app.buttons["Add week to grocery list"])
         waitFor(app.buttons["Generate a new week"])
     }
 

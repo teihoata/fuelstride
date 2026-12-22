@@ -46,6 +46,21 @@ struct ReceiptListSample: View {
                 }
             )
         }
+        VStack(spacing: GeneratedTokens.Spacing.lg) {
+            ReceiptList(
+                sections: [
+                    ReceiptSection(id: "recipe", title: "For 2 servings", lines: [
+                        ReceiptLine(id: "a", name: "Rolled oats", quantity: "80 g", price: ""),
+                        ReceiptLine(id: "b", name: "Milk", quantity: "250 ml", price: "")
+                    ])
+                ],
+                showsCheckboxes: false
+            )
+            list(shown)
+        }
+    }
+
+    private func list(_ shown: [ReceiptSection]) -> some View {
         ReceiptList(
             headerLeading: "Fuelstride",
             headerTrailing: "Week of 21/12/2026",

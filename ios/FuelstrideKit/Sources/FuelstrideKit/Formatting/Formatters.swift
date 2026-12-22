@@ -128,6 +128,15 @@ public enum Formatters {
         return "\(number) \(unit == .kJ ? "kJ" : "kcal")"
     }
 
+    /// Formats a fluid volume: litres with one decimal from 1 L up, whole millilitres below.
+    public static func formatFluid(millilitres: Double) -> String {
+        let whole = max(millilitres, 0).rounded()
+        if whole >= 1000 {
+            return String(format: "%.1f L", whole / 1000)
+        }
+        return "\(Int(whole)) ml"
+    }
+
     /// Formats integer New Zealand cents as an en-NZ NZD amount, for example
     /// `$12.50`.
     public static func formatMoney(cents: Int) -> String {
