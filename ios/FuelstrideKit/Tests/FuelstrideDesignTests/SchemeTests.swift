@@ -149,11 +149,11 @@ import Testing
 
     @Test func dataColoursResolveTheirLightAndDarkTones() {
         let scheme = Scheme(seed: .brand, isDark: false)
-        #expect(scheme.argb(for: HeartRateZone.zone1.color) == 0xFF2F6BD8)
-        #expect(scheme.argb(for: SleepStage.deep.color) == 0xFF3F4B9E)
-        #expect(scheme.argb(for: Macro.protein.color) == 0xFF2E7D5B)
+        #expect(scheme.argb(for: HeartRateZone.zone1.color) == 0xFF1F5FE0)
+        #expect(scheme.argb(for: SleepStage.deep.color) == 0xFF4338CA)
+        #expect(scheme.argb(for: Macro.protein.color) == 0xFF007F5F)
         let dark = Scheme(seed: .brand, isDark: true)
-        #expect(dark.argb(for: HeartRateZone.zone5.color) == 0xFFFF8A80)
+        #expect(dark.argb(for: HeartRateZone.zone5.color) == 0xFFFF6E9C)
         #expect(HeartRateZone.zone3.shortLabel == "Z3")
         #expect(HeartRateZone.allCases.count == 5)
         #expect(SleepStage.allCases.count == 4)
@@ -164,6 +164,6 @@ import Testing
         #expect(Contrast.relativeLuminance(of: 0xFF000000) == 0)
         #expect(abs(Contrast.relativeLuminance(of: 0xFFFFFFFF) - 1) < 0.00001)
         #expect(abs(Contrast.ratio(0xFF000000, 0xFFFFFFFF) - 21) < 0.00001)
-        #expect(abs(Contrast.ratio(0xFF1F8A70, 0xFF1F8A70) - 1) < 0.00001)
+        #expect(abs(Contrast.ratio(0xFF00C48C, 0xFF00C48C) - 1) < 0.00001)
     }
 }

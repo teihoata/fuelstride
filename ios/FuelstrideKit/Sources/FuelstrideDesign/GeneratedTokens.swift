@@ -13,8 +13,8 @@ public enum GeneratedTokens {
 
         public var hex: String {
             switch self {
-            case .brand: "#1F8A70"
-            case .ember: "#FF8A3D"
+            case .brand: "#00C48C"
+            case .ember: "#B5891B"
             case .ocean: "#2A6FDB"
             case .violet: "#7A4FCC"
             case .rose: "#C23B6E"
@@ -63,79 +63,79 @@ public enum GeneratedTokens {
 
     public static let lightSchemes: [Seed: ColorScheme] = [
         .brand: ColorScheme([
-            0xFF126B56, 0xFFFFFFFF, 0xFFA3F2D7, 0xFF005140, 0xFF4B635A, 0xFFFFFFFF, 0xFFCEE9DD, 0xFF344C43, 0xFF406376,
-            0xFFFFFFFF, 0xFFC4E7FF, 0xFF284B5D, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFF5FBF6, 0xFF171D1A,
-            0xFF3F4945, 0xFFFFFFFF, 0xFFEFF5F1, 0xFFE9EFEB, 0xFFE4EAE5, 0xFFDEE4E0, 0xFF6F7975, 0xFFBFC9C3, 0xFF000000,
-            0xFF2B322F, 0xFFECF2EE
+            0xFF006C4B, 0xFFFFFFFF, 0xFF00C48C, 0xFF004A33, 0xFF532DDB, 0xFFFFFFFF, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFA83900,
+            0xFFFFFFFF, 0xFFFF6B2C, 0xFF5C1C00, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFBF6EE, 0xFF1D1B16,
+            0xFF504A40, 0xFFFEFBF5, 0xFFF7F1E8, 0xFFF4EDE3, 0xFFF0E9DF, 0xFFEDE6DA, 0xFF7D7466, 0xFFD2C9BA, 0xFF000000,
+            0xFF302E29, 0xFFF4EFE6
         ]),
         .ember: ColorScheme([
-            0xFF8C4F28, 0xFFFFFFFF, 0xFFFFDBC9, 0xFF6F3812, 0xFF765847, 0xFFFFFFFF, 0xFFFFDBC9, 0xFF5C4131, 0xFF626032,
-            0xFFFFFFFF, 0xFFE9E5AB, 0xFF4A481D, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFFF8F6, 0xFF221A15,
-            0xFF52443C, 0xFFFFFFFF, 0xFFFFF1EB, 0xFFFCEAE2, 0xFFF6E5DD, 0xFFF0DFD7, 0xFF85746B, 0xFFD7C2B8, 0xFF000000,
-            0xFF382E29, 0xFFFFEDE5
+            0xFF765700, 0xFFFFFFFF, 0xFF956E00, 0xFFFFFBFF, 0xFF532DDB, 0xFFFFFFFF, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFA83900,
+            0xFFFFFFFF, 0xFFFF6B2C, 0xFF5C1C00, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFBF6EE, 0xFF1D1B16,
+            0xFF504A40, 0xFFFEFBF5, 0xFFF7F1E8, 0xFFF4EDE3, 0xFFF0E9DF, 0xFFEDE6DA, 0xFF7D7466, 0xFFD2C9BA, 0xFF000000,
+            0xFF302E29, 0xFFF4EFE6
         ]),
         .ocean: ColorScheme([
-            0xFF445E91, 0xFFFFFFFF, 0xFFD8E2FF, 0xFF2C4678, 0xFF575E71, 0xFFFFFFFF, 0xFFDBE2F9, 0xFF3F4759, 0xFF715573,
-            0xFFFFFFFF, 0xFFFCD7FB, 0xFF583E5B, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFF9F9FF, 0xFF1A1B20,
-            0xFF44474F, 0xFFFFFFFF, 0xFFF3F3FA, 0xFFEEEDF4, 0xFFE8E7EF, 0xFFE2E2E9, 0xFF75777F, 0xFFC5C6D0, 0xFF000000,
-            0xFF2F3036, 0xFFF0F0F7
+            0xFF0056BB, 0xFFFFFFFF, 0xFF2A6FDB, 0xFFF9F9FF, 0xFF532DDB, 0xFFFFFFFF, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFA83900,
+            0xFFFFFFFF, 0xFFFF6B2C, 0xFF5C1C00, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFBF6EE, 0xFF1D1B16,
+            0xFF504A40, 0xFFFEFBF5, 0xFFF7F1E8, 0xFFF4EDE3, 0xFFF0E9DF, 0xFFEDE6DA, 0xFF7D7466, 0xFFD2C9BA, 0xFF000000,
+            0xFF302E29, 0xFFF4EFE6
         ]),
         .violet: ColorScheme([
-            0xFF67548E, 0xFFFFFFFF, 0xFFEADDFF, 0xFF4F3D74, 0xFF635B70, 0xFFFFFFFF, 0xFFE9DEF8, 0xFF4B4358, 0xFF7E525E,
-            0xFFFFFFFF, 0xFFFFD9E1, 0xFF643B46, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFEF7FF, 0xFF1D1B20,
-            0xFF49454E, 0xFFFFFFFF, 0xFFF8F1FA, 0xFFF2ECF4, 0xFFECE6EE, 0xFFE7E0E8, 0xFF7A757F, 0xFFCBC4CF, 0xFF000000,
-            0xFF322F35, 0xFFF5EFF7
+            0xFF6134B2, 0xFFFFFFFF, 0xFF7A4FCC, 0xFFF0E5FF, 0xFF532DDB, 0xFFFFFFFF, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFA83900,
+            0xFFFFFFFF, 0xFFFF6B2C, 0xFF5C1C00, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFBF6EE, 0xFF1D1B16,
+            0xFF504A40, 0xFFFEFBF5, 0xFFF7F1E8, 0xFFF4EDE3, 0xFFF0E9DF, 0xFFEDE6DA, 0xFF7D7466, 0xFFD2C9BA, 0xFF000000,
+            0xFF302E29, 0xFFF4EFE6
         ]),
         .rose: ColorScheme([
-            0xFF8C4A5E, 0xFFFFFFFF, 0xFFFFD9E1, 0xFF703346, 0xFF74565E, 0xFFFFFFFF, 0xFFFFD9E1, 0xFF5B3F46, 0xFF7C5734,
-            0xFFFFFFFF, 0xFFFFDCC0, 0xFF613F1F, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFFF8F8, 0xFF22191B,
-            0xFF514346, 0xFFFFFFFF, 0xFFFFF0F2, 0xFFFBEAEC, 0xFFF5E4E7, 0xFFEFDFE1, 0xFF847376, 0xFFD6C2C5, 0xFF000000,
-            0xFF382E30, 0xFFFEEDEF
+            0xFFA12056, 0xFFFFFFFF, 0xFFC23B6E, 0xFFFFEFF1, 0xFF532DDB, 0xFFFFFFFF, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFA83900,
+            0xFFFFFFFF, 0xFFFF6B2C, 0xFF5C1C00, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFBF6EE, 0xFF1D1B16,
+            0xFF504A40, 0xFFFEFBF5, 0xFFF7F1E8, 0xFFF4EDE3, 0xFFF0E9DF, 0xFFEDE6DA, 0xFF7D7466, 0xFFD2C9BA, 0xFF000000,
+            0xFF302E29, 0xFFF4EFE6
         ]),
         .gold: ColorScheme([
-            0xFF785A0B, 0xFFFFFFFF, 0xFFFFDEA0, 0xFF5C4300, 0xFF6C5C3F, 0xFFFFFFFF, 0xFFF5E0BB, 0xFF53452A, 0xFF4B6546,
-            0xFFFFFFFF, 0xFFCCEBC4, 0xFF334D30, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFFF8F2, 0xFF1F1B13,
-            0xFF4D4639, 0xFFFFFFFF, 0xFFFDF2E5, 0xFFF7ECDF, 0xFFF1E7D9, 0xFFEBE1D4, 0xFF7F7667, 0xFFD0C5B4, 0xFF000000,
-            0xFF353027, 0xFFFAEFE2
+            0xFF765700, 0xFFFFFFFF, 0xFF956E00, 0xFFFFFBFF, 0xFF532DDB, 0xFFFFFFFF, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFA83900,
+            0xFFFFFFFF, 0xFFFF6B2C, 0xFF5C1C00, 0xFFBA1A1A, 0xFFFFFFFF, 0xFFFFDAD6, 0xFF93000A, 0xFFFBF6EE, 0xFF1D1B16,
+            0xFF504A40, 0xFFFEFBF5, 0xFFF7F1E8, 0xFFF4EDE3, 0xFFF0E9DF, 0xFFEDE6DA, 0xFF7D7466, 0xFFD2C9BA, 0xFF000000,
+            0xFF302E29, 0xFFF4EFE6
         ])
     ]
 
     public static let darkSchemes: [Seed: ColorScheme] = [
         .brand: ColorScheme([
-            0xFF87D6BC, 0xFF00382B, 0xFF005140, 0xFFA3F2D7, 0xFFB2CCC1, 0xFF1E352D, 0xFF344C43, 0xFFCEE9DD, 0xFFA8CBE2,
-            0xFF0D3446, 0xFF284B5D, 0xFFC4E7FF, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0F1512, 0xFFDEE4E0,
-            0xFFBFC9C3, 0xFF090F0D, 0xFF171D1A, 0xFF1B211E, 0xFF252B29, 0xFF303633, 0xFF89938E, 0xFF3F4945, 0xFF000000,
-            0xFFDEE4E0, 0xFF2B322F
+            0xFF41E0A6, 0xFF003825, 0xFF00C48C, 0xFF004A33, 0xFFC9BFFF, 0xFF2F009C, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFFFB59A,
+            0xFF5B1B00, 0xFFFF6B2C, 0xFF5C1C00, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0A0F0D, 0xFFE2E8E3,
+            0xFFB9C4BC, 0xFF070B09, 0xFF101613, 0xFF141B18, 0xFF18201C, 0xFF1C2420, 0xFF87948C, 0xFF3B4640, 0xFF000000,
+            0xFFE2E8E3, 0xFF1B231F
         ]),
         .ember: ColorScheme([
-            0xFFFFB68D, 0xFF532200, 0xFF6F3812, 0xFFFFDBC9, 0xFFE5BFAA, 0xFF432B1D, 0xFF5C4131, 0xFFFFDBC9, 0xFFCDC991,
-            0xFF333208, 0xFF4A481D, 0xFFE9E5AB, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF1A120D, 0xFFF0DFD7,
-            0xFFD7C2B8, 0xFF140D08, 0xFF221A15, 0xFF271E19, 0xFF312823, 0xFF3D332D, 0xFF9F8D84, 0xFF52443C, 0xFF000000,
-            0xFFF0DFD7, 0xFF382E29
+            0xFFF1BF50, 0xFF402D00, 0xFFB68A1C, 0xFF372600, 0xFFC9BFFF, 0xFF2F009C, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFFFB59A,
+            0xFF5B1B00, 0xFFFF6B2C, 0xFF5C1C00, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0A0F0D, 0xFFE2E8E3,
+            0xFFB9C4BC, 0xFF070B09, 0xFF101613, 0xFF141B18, 0xFF18201C, 0xFF1C2420, 0xFF87948C, 0xFF3B4640, 0xFF000000,
+            0xFFE2E8E3, 0xFF1B231F
         ]),
         .ocean: ColorScheme([
-            0xFFAEC6FF, 0xFF112F60, 0xFF2C4678, 0xFFD8E2FF, 0xFFBFC6DC, 0xFF293041, 0xFF3F4759, 0xFFDBE2F9, 0xFFDEBCDF,
-            0xFF402843, 0xFF583E5B, 0xFFFCD7FB, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF111318, 0xFFE2E2E9,
-            0xFFC5C6D0, 0xFF0C0E13, 0xFF1A1B20, 0xFF1E1F25, 0xFF282A2F, 0xFF33353A, 0xFF8E9099, 0xFF44474F, 0xFF000000,
-            0xFFE2E2E9, 0xFF2F3036
+            0xFFAEC6FF, 0xFF002E6A, 0xFF2A6FDB, 0xFFF9F9FF, 0xFFC9BFFF, 0xFF2F009C, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFFFB59A,
+            0xFF5B1B00, 0xFFFF6B2C, 0xFF5C1C00, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0A0F0D, 0xFFE2E8E3,
+            0xFFB9C4BC, 0xFF070B09, 0xFF101613, 0xFF141B18, 0xFF18201C, 0xFF1C2420, 0xFF87948C, 0xFF3B4640, 0xFF000000,
+            0xFFE2E8E3, 0xFF1B231F
         ]),
         .violet: ColorScheme([
-            0xFFD2BCFD, 0xFF38265C, 0xFF4F3D74, 0xFFEADDFF, 0xFFCDC2DB, 0xFF342D40, 0xFF4B4358, 0xFFE9DEF8, 0xFFF0B7C5,
-            0xFF4A2530, 0xFF643B46, 0xFFFFD9E1, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF151218, 0xFFE7E0E8,
-            0xFFCBC4CF, 0xFF0F0D13, 0xFF1D1B20, 0xFF211F24, 0xFF2B292F, 0xFF36343A, 0xFF948F99, 0xFF49454E, 0xFF000000,
-            0xFFE7E0E8, 0xFF322F35
+            0xFFD3BBFF, 0xFF3F008E, 0xFF7A4FCC, 0xFFF0E5FF, 0xFFC9BFFF, 0xFF2F009C, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFFFB59A,
+            0xFF5B1B00, 0xFFFF6B2C, 0xFF5C1C00, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0A0F0D, 0xFFE2E8E3,
+            0xFFB9C4BC, 0xFF070B09, 0xFF101613, 0xFF141B18, 0xFF18201C, 0xFF1C2420, 0xFF87948C, 0xFF3B4640, 0xFF000000,
+            0xFFE2E8E3, 0xFF1B231F
         ]),
         .rose: ColorScheme([
-            0xFFFFB1C6, 0xFF551D30, 0xFF703346, 0xFFFFD9E1, 0xFFE3BDC5, 0xFF422930, 0xFF5B3F46, 0xFFFFD9E1, 0xFFEEBD93,
-            0xFF472A0A, 0xFF613F1F, 0xFFFFDCC0, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF191113, 0xFFEFDFE1,
-            0xFFD6C2C5, 0xFF140C0E, 0xFF22191B, 0xFF261D1F, 0xFF31282A, 0xFF3C3234, 0xFF9E8C90, 0xFF514346, 0xFF000000,
-            0xFFEFDFE1, 0xFF382E30
+            0xFFFFB1C6, 0xFF650030, 0xFFC23B6E, 0xFFFFEFF1, 0xFFC9BFFF, 0xFF2F009C, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFFFB59A,
+            0xFF5B1B00, 0xFFFF6B2C, 0xFF5C1C00, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0A0F0D, 0xFFE2E8E3,
+            0xFFB9C4BC, 0xFF070B09, 0xFF101613, 0xFF141B18, 0xFF18201C, 0xFF1C2420, 0xFF87948C, 0xFF3B4640, 0xFF000000,
+            0xFFE2E8E3, 0xFF1B231F
         ]),
         .gold: ColorScheme([
-            0xFFEAC16C, 0xFF402D00, 0xFF5C4300, 0xFFFFDEA0, 0xFFD8C4A0, 0xFF3B2F15, 0xFF53452A, 0xFFF5E0BB, 0xFFB1CFA9,
-            0xFF1D361B, 0xFF334D30, 0xFFCCEBC4, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF17130B, 0xFFEBE1D4,
-            0xFFD0C5B4, 0xFF110E07, 0xFF1F1B13, 0xFF241F17, 0xFF2E2921, 0xFF39342B, 0xFF998F80, 0xFF4D4639, 0xFF000000,
-            0xFFEBE1D4, 0xFF353027
+            0xFFF1BF50, 0xFF402D00, 0xFFB68A1C, 0xFF372600, 0xFFC9BFFF, 0xFF2F009C, 0xFF6C4DF4, 0xFFF2ECFF, 0xFFFFB59A,
+            0xFF5B1B00, 0xFFFF6B2C, 0xFF5C1C00, 0xFFFFB4AB, 0xFF690005, 0xFF93000A, 0xFFFFDAD6, 0xFF0A0F0D, 0xFFE2E8E3,
+            0xFFB9C4BC, 0xFF070B09, 0xFF101613, 0xFF141B18, 0xFF18201C, 0xFF1C2420, 0xFF87948C, 0xFF3B4640, 0xFF000000,
+            0xFFE2E8E3, 0xFF1B231F
         ])
     ]
 
@@ -145,24 +145,43 @@ public enum GeneratedTokens {
     }
 
     public enum HeartRateZones {
-        public static let zone1 = DataColor(light: 0xFF2F6BD8, dark: 0xFF8AB4FF)
-        public static let zone2 = DataColor(light: 0xFF2E7D4F, dark: 0xFF7FD49A)
-        public static let zone3 = DataColor(light: 0xFF7A5B00, dark: 0xFFE6C34A)
-        public static let zone4 = DataColor(light: 0xFFB34A00, dark: 0xFFFFB07A)
-        public static let zone5 = DataColor(light: 0xFFB3261E, dark: 0xFFFF8A80)
+        public static let zone1 = DataColor(light: 0xFF1F5FE0, dark: 0xFF7FB2FF)
+        public static let zone2 = DataColor(light: 0xFF00875F, dark: 0xFF3CE6AE)
+        public static let zone3 = DataColor(light: 0xFF8B6500, dark: 0xFFFFC94D)
+        public static let zone4 = DataColor(light: 0xFFC2410C, dark: 0xFFFF9A5C)
+        public static let zone5 = DataColor(light: 0xFFC2185B, dark: 0xFFFF6E9C)
     }
 
     public enum SleepStages {
-        public static let awake = DataColor(light: 0xFFA65E00, dark: 0xFFFFC26B)
-        public static let light = DataColor(light: 0xFF3F6FB5, dark: 0xFF9CC2FF)
-        public static let deep = DataColor(light: 0xFF3F4B9E, dark: 0xFFA3AEFF)
-        public static let rem = DataColor(light: 0xFF8A3FA0, dark: 0xFFE0A6F0)
+        public static let awake = DataColor(light: 0xFF8A5A00, dark: 0xFFFFC857)
+        public static let light = DataColor(light: 0xFF1F6FBF, dark: 0xFF7CC4FF)
+        public static let deep = DataColor(light: 0xFF4338CA, dark: 0xFFA5AEFF)
+        public static let rem = DataColor(light: 0xFF7B2FBE, dark: 0xFFD6A6FF)
     }
 
     public enum Macros {
-        public static let protein = DataColor(light: 0xFF2E7D5B, dark: 0xFF7AD5AA)
-        public static let carbs = DataColor(light: 0xFF8A6500, dark: 0xFFF2C65C)
-        public static let fat = DataColor(light: 0xFFA2477A, dark: 0xFFF2A1C8)
+        public static let protein = DataColor(light: 0xFF007F5F, dark: 0xFF3CE6AE)
+        public static let carbs = DataColor(light: 0xFF8B6500, dark: 0xFFFFC94D)
+        public static let fat = DataColor(light: 0xFFB02663, dark: 0xFFFF8FB8)
+    }
+
+    public enum Aisles {
+        public static let produce = DataColor(light: 0xFF1E7A3C, dark: 0xFF6EDB8A)
+        public static let bakery = DataColor(light: 0xFF8A6418, dark: 0xFFF0C76A)
+        public static let meatSeafood = DataColor(light: 0xFFA9432A, dark: 0xFFFF8E73)
+        public static let dairyEggs = DataColor(light: 0xFF8A6A2F, dark: 0xFFFFE0A6)
+        public static let chilled = DataColor(light: 0xFF0F766E, dark: 0xFF5EEAD4)
+        public static let frozen = DataColor(light: 0xFF2F6FD0, dark: 0xFF8CC8FF)
+        public static let pantry = DataColor(light: 0xFF9A5B00, dark: 0xFFFFB84D)
+        public static let drinks = DataColor(light: 0xFF0E7490, dark: 0xFF67E8F9)
+        public static let health = DataColor(light: 0xFF5C7A00, dark: 0xFFC7E86A)
+        public static let household = DataColor(light: 0xFF52606D, dark: 0xFFAAB8C5)
+        public static let other = DataColor(light: 0xFF7A7164, dark: 0xFFC9BFAE)
+    }
+
+    public struct Scallop: Sendable, Equatable {
+        public let lobes: Int
+        public let depth: Double
     }
 
     public enum Shape {
@@ -170,7 +189,9 @@ public enum GeneratedTokens {
         public static let sm: CGFloat = 12
         public static let md: CGFloat = 16
         public static let lg: CGFloat = 28
+        public static let xl: CGFloat = 40
         public static let full: CGFloat = 999
+        public static let scallop = Scallop(lobes: 12, depth: 0.12)
     }
 
     public enum Spacing {
@@ -181,9 +202,15 @@ public enum GeneratedTokens {
         public static let xl: CGFloat = 24
         public static let xxl: CGFloat = 32
         public static let xxxl: CGFloat = 48
-        public static let screenGutter: CGFloat = 16
-        public static let cardPadding: CGFloat = 16
+        public static let xxxxl: CGFloat = 64
+        public static let screenGutter: CGFloat = 20
+        public static let cardPadding: CGFloat = 20
         public static let cardGap: CGFloat = 12
+    }
+
+    public enum TextWidth: String, Sendable {
+        case normal
+        case expanded
     }
 
     public struct TypeStyleToken: Sendable, Equatable {
@@ -191,24 +218,74 @@ public enum GeneratedTokens {
         public let lineHeight: CGFloat
         public let letterSpacing: CGFloat
         public let weight: Int
+        public let width: TextWidth
+        public let uppercase: Bool
+    }
+
+    fileprivate static func style(
+        _ size: CGFloat,
+        _ lineHeight: CGFloat,
+        _ letterSpacing: CGFloat,
+        _ weight: Int
+    ) -> TypeStyleToken {
+        TypeStyleToken(
+            size: size,
+            lineHeight: lineHeight,
+            letterSpacing: letterSpacing,
+            weight: weight,
+            width: .normal,
+            uppercase: false
+        )
     }
 
     public enum TypeScale {
-        public static let displayLarge = TypeStyleToken(size: 57, lineHeight: 64, letterSpacing: -0.25, weight: 400)
-        public static let displayMedium = TypeStyleToken(size: 45, lineHeight: 52, letterSpacing: 0, weight: 400)
-        public static let displaySmall = TypeStyleToken(size: 36, lineHeight: 44, letterSpacing: 0, weight: 400)
-        public static let headlineLarge = TypeStyleToken(size: 32, lineHeight: 40, letterSpacing: 0, weight: 400)
-        public static let headlineMedium = TypeStyleToken(size: 28, lineHeight: 36, letterSpacing: 0, weight: 400)
-        public static let headlineSmall = TypeStyleToken(size: 24, lineHeight: 32, letterSpacing: 0, weight: 400)
-        public static let titleLarge = TypeStyleToken(size: 22, lineHeight: 28, letterSpacing: 0, weight: 400)
-        public static let titleMedium = TypeStyleToken(size: 16, lineHeight: 24, letterSpacing: 0.15, weight: 500)
-        public static let titleSmall = TypeStyleToken(size: 14, lineHeight: 20, letterSpacing: 0.1, weight: 500)
-        public static let bodyLarge = TypeStyleToken(size: 16, lineHeight: 24, letterSpacing: 0.5, weight: 400)
-        public static let bodyMedium = TypeStyleToken(size: 14, lineHeight: 20, letterSpacing: 0.25, weight: 400)
-        public static let bodySmall = TypeStyleToken(size: 12, lineHeight: 16, letterSpacing: 0.4, weight: 400)
-        public static let labelLarge = TypeStyleToken(size: 14, lineHeight: 20, letterSpacing: 0.1, weight: 500)
-        public static let labelMedium = TypeStyleToken(size: 12, lineHeight: 16, letterSpacing: 0.5, weight: 500)
-        public static let labelSmall = TypeStyleToken(size: 11, lineHeight: 16, letterSpacing: 0.5, weight: 500)
+        public static let displayLarge = GeneratedTokens.style(57, 64, -0.25, 700)
+        public static let displayMedium = GeneratedTokens.style(45, 52, 0, 700)
+        public static let displaySmall = GeneratedTokens.style(36, 44, 0, 700)
+        public static let headlineLarge = GeneratedTokens.style(32, 40, 0, 700)
+        public static let headlineMedium = GeneratedTokens.style(28, 36, 0, 700)
+        public static let headlineSmall = GeneratedTokens.style(24, 32, 0, 700)
+        public static let titleLarge = GeneratedTokens.style(22, 28, 0, 600)
+        public static let titleMedium = GeneratedTokens.style(16, 24, 0.15, 600)
+        public static let titleSmall = GeneratedTokens.style(14, 20, 0.1, 600)
+        public static let bodyLarge = GeneratedTokens.style(16, 24, 0.5, 400)
+        public static let bodyMedium = GeneratedTokens.style(14, 20, 0.25, 400)
+        public static let bodySmall = GeneratedTokens.style(12, 16, 0.4, 400)
+        public static let labelLarge = GeneratedTokens.style(14, 20, 0.1, 600)
+        public static let labelMedium = GeneratedTokens.style(12, 16, 0.5, 600)
+        public static let labelSmall = GeneratedTokens.style(11, 16, 0.5, 600)
+        public static let hero = TypeStyleToken(
+            size: 96,
+            lineHeight: 92,
+            letterSpacing: 0,
+            weight: 800,
+            width: .expanded,
+            uppercase: false
+        )
+        public static let heroSmall = TypeStyleToken(
+            size: 72,
+            lineHeight: 70,
+            letterSpacing: 0,
+            weight: 800,
+            width: .expanded,
+            uppercase: false
+        )
+        public static let statement = TypeStyleToken(
+            size: 40,
+            lineHeight: 42,
+            letterSpacing: 0,
+            weight: 800,
+            width: .expanded,
+            uppercase: false
+        )
+        public static let eyebrow = TypeStyleToken(
+            size: 12,
+            lineHeight: 16,
+            letterSpacing: 0.96,
+            weight: 700,
+            width: .normal,
+            uppercase: true
+        )
     }
 
     public struct SpringToken: Sendable, Equatable {
@@ -220,6 +297,7 @@ public enum GeneratedTokens {
     public enum Motion {
         public static let spatialFast = SpringToken(dampingRatio: 0.9, stiffness: 1400, response: 0.1679)
         public static let spatialDefault = SpringToken(dampingRatio: 0.9, stiffness: 700, response: 0.2375)
+        public static let spatialBouncy = SpringToken(dampingRatio: 0.6, stiffness: 400, response: 0.3142)
         public static let effectsDefault = SpringToken(dampingRatio: 1, stiffness: 1600, response: 0.1571)
     }
 }
