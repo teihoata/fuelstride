@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.ByteArrayOutputStream
@@ -29,7 +34,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import nz.fuelstride.core.model.AiProvider
 import nz.fuelstride.core.network.ApiResult
+import nz.fuelstride.design.Appearance
 import nz.fuelstride.design.FuelstrideTheme
+import nz.fuelstride.design.ThemeSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -98,6 +105,35 @@ class AiKeyRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Paste key").assertDoesNotExist()
         assertEquals(0, reads)
+    }
+
+    @Test
+    fun pasteButtonAppearsAfterReturningFromTheBackground() {
+        val owner = TestLifecycleOwner()
+        owner.registry.currentState = Lifecycle.State.RESUMED
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                FuelstrideTheme(
+                    settings = ThemeSettings(appearance = Appearance.Light, dynamicColor = false),
+                    reduceMotion = true,
+                    reduceTransparency = true
+                ) {
+                    AiKeyScreen(
+                        state = contentState(),
+                        pasteAvailable = rememberAppReturnedToForeground()
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Paste key").assertDoesNotExist()
+
+        composeRule.runOnIdle {
+            owner.registry.currentState = Lifecycle.State.STARTED
+            owner.registry.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Paste key").assertExists()
     }
 
     @Test
@@ -228,4 +264,10 @@ class AiKeySavedStateActivity : ComponentActivity() {
             }
         }
     }
+}
+
+private class TestLifecycleOwner : LifecycleOwner {
+    val registry: LifecycleRegistry = LifecycleRegistry.createUnsafe(this)
+
+    override val lifecycle: Lifecycle get() = registry
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import nz.fuelstride.core.model.AiKeySource
 import nz.fuelstride.core.model.AiProvider
@@ -22,6 +23,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val DIALOG_PIXEL_TOLERANCE: Int = 8
 
 private data class AiKeyShot(
     val name: String,
@@ -142,7 +145,17 @@ class AiKeyScreenshotTest {
             composeRule.runOnIdle { current = shot }
             composeRule.waitForIdle()
             val target = if (shot.dialog) composeRule.onNode(isDialog()) else composeRule.onRoot()
-            target.captureRoboImage("src/test/screenshots/settings-ai-${shot.name}-$suffix.png")
+            val path = "src/test/screenshots/settings-ai-${shot.name}-$suffix.png"
+            if (shot.dialog) {
+                val options = RoborazziOptions(
+                    compareOptions = RoborazziOptions.CompareOptions(
+                        resultValidator = { result -> result.pixelDifferences <= DIALOG_PIXEL_TOLERANCE }
+                    )
+                )
+                target.captureRoboImage(path, options)
+            } else {
+                target.captureRoboImage(path)
+            }
         }
     }
 

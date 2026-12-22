@@ -109,12 +109,21 @@ internal data class AiKeyActions(
 @Composable
 internal fun rememberAppReturnedToForeground(): Boolean {
     var returned by remember { mutableStateOf(false) }
-    var hasResumed by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
+        var hasResumedOnce = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        var pausedSinceResume = false
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (hasResumed) returned = true else hasResumed = true
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> pausedSinceResume = true
+
+                Lifecycle.Event.ON_RESUME -> {
+                    if (hasResumedOnce && pausedSinceResume) returned = true
+                    hasResumedOnce = true
+                    pausedSinceResume = false
+                }
+
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
