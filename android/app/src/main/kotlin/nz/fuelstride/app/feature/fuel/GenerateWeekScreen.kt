@@ -326,6 +326,8 @@ private fun ReviewContent(state: GenerateWeekUiState.Review, actions: GenerateWe
         Ticket(
             title = "Week of ${formatDate(state.weekStart)}",
             eyebrow = "Proposal · meal plan",
+            // A proposal's Accept is Dusk wherever it appears (docs/DESIGN_LANGUAGE.md §8).
+            energy = Energy.Dusk,
             acceptLabel = if (state.submitting) "Saving…" else "Accept week",
             onAccept = actions.onAccept,
             declineLabel = "Reject",

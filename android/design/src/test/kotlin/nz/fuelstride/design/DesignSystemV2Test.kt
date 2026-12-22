@@ -56,7 +56,6 @@ class DesignSystemV2Test {
             val id: String,
             val aisles: List<Aisle>,
             val layout: RecipeCoverLayout,
-            val light: List<Long>,
             val dark: List<Long>
         )
 
@@ -65,50 +64,39 @@ class DesignSystemV2Test {
                 id = "porridge-with-berries",
                 aisles = listOf(Aisle.Pantry, Aisle.DairyEggs, Aisle.Produce),
                 layout = RecipeCoverLayout.OverlappingCircles,
-                light = listOf(0xFF9A5B00, 0xFF8A6A2F, 0xFF1E7A3C),
                 dark = listOf(0xFFFFB84D, 0xFFFFE0A6, 0xFF6EDB8A)
             ),
             Expected(
                 id = "chicken-kumara-bowl",
                 aisles = listOf(Aisle.MeatSeafood, Aisle.Produce, Aisle.Pantry),
                 layout = RecipeCoverLayout.StackedArcs,
-                light = listOf(0xFFA9432A, 0xFF1E7A3C, 0xFF9A5B00),
                 dark = listOf(0xFFFF8E73, 0xFF6EDB8A, 0xFFFFB84D)
             ),
             Expected(
                 id = "salmon-soba",
                 aisles = listOf(Aisle.MeatSeafood, Aisle.Pantry, Aisle.Produce),
                 layout = RecipeCoverLayout.StackedArcs,
-                light = listOf(0xFFA9432A, 0xFF9A5B00, 0xFF1E7A3C),
                 dark = listOf(0xFFFF8E73, 0xFFFFB84D, 0xFF6EDB8A)
             ),
             Expected(
                 id = "tofu-stir-fry",
                 aisles = listOf(Aisle.Produce, Aisle.Pantry, Aisle.Drinks),
                 layout = RecipeCoverLayout.StackedArcs,
-                light = listOf(0xFF1E7A3C, 0xFF9A5B00, 0xFF0E7490),
                 dark = listOf(0xFF6EDB8A, 0xFFFFB84D, 0xFF67E8F9)
             ),
             Expected(
                 id = "lentil-soup",
                 aisles = listOf(Aisle.Pantry, Aisle.Produce, Aisle.DairyEggs),
                 layout = RecipeCoverLayout.DiagonalBands,
-                light = listOf(0xFF9A5B00, 0xFF1E7A3C, 0xFF8A6A2F),
                 dark = listOf(0xFFFFB84D, 0xFF6EDB8A, 0xFFFFE0A6)
             )
         )
         cases.forEach { expected ->
-            val light = recipeCoverArt(expected.id, expected.aisles, dark = false)
-            assertEquals("${expected.id} light layout", expected.layout, light.layout)
-            assertEquals("${expected.id} light colours", expected.light.map { Color(it) }, light.colours)
-            val dark = recipeCoverArt(expected.id, expected.aisles, dark = true)
-            assertEquals("${expected.id} dark layout", expected.layout, dark.layout)
-            assertEquals("${expected.id} dark colours", expected.dark.map { Color(it) }, dark.colours)
-            assertEquals(
-                "${expected.id} hash is stable",
-                recipeCoverArt(expected.id, expected.aisles, dark = false),
-                recipeCoverArt(expected.id, expected.aisles, dark = false)
-            )
+            val art = recipeCoverArt(expected.id, expected.aisles)
+            assertEquals("${expected.id} layout", expected.layout, art.layout)
+            // A cover is artwork: the bright (dark-scheme) aisle colours in both schemes.
+            assertEquals("${expected.id} colours", expected.dark.map { Color(it) }, art.colours)
+            assertEquals("${expected.id} hash is stable", art, recipeCoverArt(expected.id, expected.aisles))
         }
     }
 

@@ -365,8 +365,9 @@ public enum class RecipeCoverLayout {
  * `hash = (hash * 16777619) mod 2^32`. The layout is `layoutIndex = hash mod 3` in this order:
  * 0 stacked arcs, 1 overlapping circles, 2 diagonal bands.
  *
- * Colours: the aisle colours of the three heaviest ingredients, heaviest first, resolved for the
- * active scheme (light or dark). Fewer than three aisles repeat the last (or use Other when empty).
+ * Colours: the aisle colours of the three heaviest ingredients, heaviest first. A cover is artwork,
+ * so it uses the bright (dark-scheme) aisle colours in both schemes. Fewer than three aisles repeat
+ * the last (or use Other when empty).
  *
  * Geometry on a 112 x 112 unit square, scaled to the bounds:
  * - StackedArcs: background colour A; circle centred (56, 124) radius 86 in B; radius 56 in C;
@@ -392,12 +393,12 @@ public fun recipeCoverHash(recipeId: String): Long {
 }
 
 /** The layout and resolved colours [RecipeCover] uses for [recipeId], deterministically. */
-public fun recipeCoverArt(recipeId: String, aisles: List<Aisle>, dark: Boolean): RecipeCoverArt {
+public fun recipeCoverArt(recipeId: String, aisles: List<Aisle>): RecipeCoverArt {
     val hash = recipeCoverHash(recipeId)
     val layout = RecipeCoverLayout.entries[(hash % 3L).toInt()]
     val padded = List(3) { index ->
         val aisle = aisles.getOrNull(index) ?: aisles.lastOrNull() ?: Aisle.Other
-        aisle.token.colorFor(dark)
+        aisle.token.colorFor(dark = true)
     }
     return RecipeCoverArt(layout = layout, colours = padded)
 }
@@ -414,8 +415,7 @@ public fun RecipeCover(
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = FuelstrideTokens.cardShape
 ) {
-    val dark = LocalDarkTheme.current
-    val art = remember(recipeId, aisles, dark) { recipeCoverArt(recipeId, aisles, dark) }
+    val art = remember(recipeId, aisles) { recipeCoverArt(recipeId, aisles) }
     Canvas(
         modifier = modifier
             .clip(shape)
