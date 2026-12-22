@@ -191,8 +191,8 @@ fun estimateSummary(estimates: List<PriceEstimate>): String {
             PriceEstimateBasis.NONE -> "no price"
         }
     }
-    val date = latestObservedDate(priced) ?: return "Estimate from $sources"
-    return "Estimate from $sources, $date"
+    val date = latestObservedDate(priced)
+    return listOfNotNull("Estimate from $sources", date).joinToString(", ")
 }
 
 /** Label for a unit price basis. */
