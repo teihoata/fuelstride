@@ -386,3 +386,23 @@ page buttons open Google AI Studio (`https://aistudio.google.com/apikey`) and th
 the repository's `docs/PRIVACY.md`. The Coach, plan generation, meal generation and receipt scan
 unavailable states each gain one primary action, "Connect an AI", which opens the same screen in a
 sheet.
+
+## D-38 Google sign-in through the server, limited to an allowed list (22/12/2026)
+
+The live server has no email sender, so nobody could sign in. The owner chose Google sign-in over
+opening an email provider account. The server runs the whole flow in a browser sheet (adding
+`/v1/auth/google/*` and `GET /v1/auth/methods`), so the apps need no Google SDK or client id and do
+not depend on how they are signed. The server uses the authorization code flow with PKCE (S256, as
+Google's discovery document lists), `state` and `nonce`, scopes `openid email`, and keeps no Google
+token. The callback returns to the apps on the `fuelstride://` scheme with a one-time code that only
+the app holding the `codeVerifier` can use.
+
+Accounts match on Google's `sub`, then on the verified email, which links an existing account.
+Google is authoritative for `gmail.com` and Workspace addresses; for other domains the verified flag
+reflects a check made when the Google account was created. The allowed list keeps that risk with the
+people the operator names, so think before using `*`.
+
+`AUTH_ALLOWED_EMAILS` fails closed: in production Google sign-in is off until it names someone, and
+a line that is present but empty lets nobody in, so removing the last address cannot open the
+server. With the line absent, email codes behave as before. The callback is not in the contract's
+route table because no app calls it.

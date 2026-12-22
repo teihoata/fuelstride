@@ -155,17 +155,34 @@ warning.
 - [ ] Only after approval set `GOOGLE_HEALTH_CLIENT_ID` and `GOOGLE_HEALTH_CLIENT_SECRET` and
       recreate the API container.
 
-## 8. Email provider (sign-in codes)
+## 8. Sign-in: Google (required), email codes (optional)
+
+People sign in with Google, limited to a list you choose.
+
+- [ ] In [Google Cloud Console](https://console.cloud.google.com/) create a project for
+      Fuelstride.
+- [ ] Set up the consent screen ([Google Auth Platform](https://console.cloud.google.com/auth/overview)):
+      app name, your support and contact address, audience **External**. Fuelstride asks only for
+      `openid` and `email`, which are not sensitive scopes. While the app is in **Testing**, add
+      each person as a test user, or publish the app.
+- [ ] Under [Clients](https://console.cloud.google.com/auth/clients) create an OAuth client of type
+      **Web application** (no JavaScript origins). Add exactly this authorised redirect address:
+      `https://fuelstride.marcusball.nz/v1/auth/google/callback`. See
+      [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
+- [ ] In the server's `.env` set `GOOGLE_SIGNIN_CLIENT_ID`, `GOOGLE_SIGNIN_CLIENT_SECRET` and
+      `AUTH_ALLOWED_EMAILS` (the Google addresses that may sign in), then recreate the API
+      container. Never commit these values.
+
+Email codes are optional. To add them:
 
 - [ ] Create a [Resend](https://resend.com/signup) account, verify your sending domain in
       [Resend Domains](https://resend.com/domains), and create an API key in
       [Resend API keys](https://resend.com/api-keys). See the
       [send-email API reference](https://resend.com/docs/api-reference/emails/send-email).
 - [ ] On the server set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM` (for example
-      `Fuelstride <sign-in@<your-domain>>`). Without them a production server starts with email
-      disabled and sign-in answers `503 feature_unavailable`. **Never use `EMAIL_PROVIDER=log` in
-      production**: it writes sign-in codes to the container log (it is for local development
-      only). Add Resend's data location to `docs/PRIVACY.md`.
+      `Fuelstride <sign-in@<your-domain>>`). **Never use `EMAIL_PROVIDER=log` in production**: it
+      writes sign-in codes to the container log (it is for local development only). Add Resend's
+      data location to `docs/PRIVACY.md`.
 
 ## 9. Hosting and operations
 

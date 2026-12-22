@@ -47,6 +47,8 @@ services:
       DATABASE_URL: postgres://fuelstride:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/fuelstride
       # Cloudflare Tunnel on the NAS is one proxy hop in front of the API (plain HTTP locally).
       TRUST_PROXY: 'true'
+      # The tunnel ends TLS, so the server cannot read its public https address from a request.
+      PUBLIC_URL: ${PUBLIC_URL:-https://fuelstride.marcusball.nz}
     ports:
       - '${API_HOST_PORT:-3187}:8787'
     healthcheck:
