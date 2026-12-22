@@ -28,6 +28,32 @@ func testNow() -> Date {
     Date(timeIntervalSince1970: 1_797_807_600)
 }
 
+actor StubAiKeyServiceForOnboarding: AiKeyServicing {
+    var getResult: APIResult<AiSettingsResponse> = .failure(stubAPIError())
+    var updateResult: APIResult<AiSettingsResponse> = .failure(stubAPIError())
+    var deleteResult: APIResult<EmptyResponse> = .success(EmptyResponse())
+    private(set) var updateBodies: [UpdateAiSettingsBody] = []
+    private(set) var deleteCalls = 0
+
+    func getAiSettings() async -> APIResult<AiSettingsResponse> {
+        getResult
+    }
+
+    func updateAiSettings(_ body: UpdateAiSettingsBody) async -> APIResult<AiSettingsResponse> {
+        updateBodies.append(body)
+        return updateResult
+    }
+
+    func deleteAiSettings() async -> APIResult<EmptyResponse> {
+        deleteCalls += 1
+        return deleteResult
+    }
+
+    func setGetResult(_ result: APIResult<AiSettingsResponse>) {
+        getResult = result
+    }
+}
+
 actor StubAuthService: OnboardingAuthService {
     var requestResult: APIResult<OkResponse>
     var verifyResult: APIResult<VerifyOtpResponse>

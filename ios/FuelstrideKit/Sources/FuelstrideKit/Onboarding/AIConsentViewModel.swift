@@ -154,7 +154,7 @@ public final class AIConsentViewModel {
     private func persistDecision(selected: [SourceId], decision: AIConsentDecision) {
         _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
             progress.aiConsent = AIConsentDraft(selectedSources: selected, decision: decision)
-            progress.currentStep = .firstSync
+            progress.currentStep = .aiKey
         }
     }
 }

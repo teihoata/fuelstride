@@ -5,15 +5,17 @@ import Testing
 @MainActor
 @Suite struct OnboardingModelsTests {
     @Test func stepsHaveOrderNumbersAndProgress() {
-        #expect(OnboardingStep.allCases.count == 8)
-        #expect(OnboardingStep.numberedSteps.count == 7)
+        #expect(OnboardingStep.allCases.count == 9)
+        #expect(OnboardingStep.numberedSteps.count == 8)
         #expect(OnboardingStep.welcome.number == nil)
         #expect(OnboardingStep.signIn.number == 1)
-        #expect(OnboardingStep.firstPlan.number == 7)
+        #expect(OnboardingStep.firstPlan.number == 8)
         #expect(OnboardingStep.welcome.previous == nil)
         #expect(OnboardingStep.welcome.next == .signIn)
         #expect(OnboardingStep.signIn.previous == .welcome)
-        #expect(OnboardingStep.aiConsent.next == .firstSync)
+        #expect(OnboardingStep.aiConsent.next == .aiKey)
+        #expect(OnboardingStep.aiKey.previous == .aiConsent)
+        #expect(OnboardingStep.aiKey.next == .firstSync)
         #expect(OnboardingStep.firstPlan.next == nil)
         #expect(OnboardingStep.welcome.progress > 0)
         #expect(OnboardingStep.firstPlan.progress == 1)

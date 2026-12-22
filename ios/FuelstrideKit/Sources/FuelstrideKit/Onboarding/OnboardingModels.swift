@@ -8,6 +8,7 @@ public enum OnboardingStep: String, Codable, CaseIterable, Sendable {
     case goal
     case connectSources
     case aiConsent
+    case aiKey
     case firstSync
     case firstPlan
 

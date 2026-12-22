@@ -18,6 +18,7 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
     case connections = "link"
     case privacy = "hand.raised"
     case agents = "sparkles"
+    case ai = "key.fill"
     case about = "info.circle"
     case account = "person.crop.circle"
     case signOut = "rectangle.portrait.and.arrow.right"
@@ -103,6 +104,7 @@ public enum FuelstrideSymbol: String, CaseIterable, Sendable {
         .connections: "Connections",
         .privacy: "Privacy and data",
         .agents: "Agents",
+        .ai: "AI key",
         .about: "About",
         .account: "Account",
         .signOut: "Sign out",

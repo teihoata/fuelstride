@@ -14,6 +14,7 @@ public final class OnboardingFlowModel {
     public let goal: GoalViewModel
     public let connectSources: ConnectSourcesViewModel
     public let aiConsent: AIConsentViewModel
+    public let aiKey: AiKeySettingsViewModel
     public let firstSync: FirstSyncViewModel
     public let firstPlan: FirstPlanViewModel
 
@@ -64,6 +65,7 @@ public final class OnboardingFlowModel {
             store: store,
             initialProgress: loaded
         )
+        self.aiKey = AiKeySettingsViewModel(service: services.aiKeys)
         self.firstSync = FirstSyncViewModel(
             runner: syncRunner,
             store: store,
@@ -80,7 +82,7 @@ public final class OnboardingFlowModel {
     /// Whether the header shows a Back button.
     public var canGoBack: Bool {
         switch currentStep {
-        case .signIn, .aboutYou, .goal, .connectSources, .aiConsent:
+        case .signIn, .aboutYou, .goal, .connectSources, .aiConsent, .aiKey:
             true
         default:
             false
@@ -118,6 +120,14 @@ public final class OnboardingFlowModel {
         guard let target else { return }
         updateProgress { progress in
             progress.currentStep = target
+        }
+    }
+
+    /// Leaves the optional AI key step and moves on to the first sync check.
+    public func finishAIKeyStep() {
+        guard currentStep == .aiKey else { return }
+        updateProgress { progress in
+            progress.currentStep = .firstSync
         }
     }
 
