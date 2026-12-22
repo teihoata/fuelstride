@@ -1,3 +1,4 @@
+import Accessibility
 import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
@@ -19,6 +20,10 @@ struct SignInStepView: View {
         if case .loaded(let options) = google.options { options } else { nil }
     }
 
+    private var offlineMessage: String? {
+        google.options == .offline || google.problem == .offline ? GoogleSignInProblem.offline.message : nil
+    }
+
     private var isBusy: Bool {
         model.isLoading || google.isBusy
     }
@@ -30,7 +35,9 @@ struct SignInStepView: View {
             asksForEmail: options?.emailCode == true && options?.google == false,
             subtitle: subtitle,
             canGoBack: canGoBack,
-            onBack: onBack
+            onBack: onBack,
+            offlineMessage: offlineMessage,
+            sheetAtBottom: options?.google == true && options?.emailCode == false && !model.isAwaitingCode
         ) {
             if model.isAwaitingCode {
                 codeForm
@@ -39,6 +46,11 @@ struct SignInStepView: View {
             }
         }
         .task { await google.loadOptions() }
+        .onChange(of: google.problem) { _, problem in
+            if let problem {
+                AccessibilityNotification.Announcement(problem.message).post()
+            }
+        }
     }
 
     /// Emailed codes are only mentioned when the server sends them.
@@ -61,13 +73,8 @@ struct SignInStepView: View {
             Skeleton(height: 44, shape: .md, label: "Checking how to sign in")
                 .accessibilityHidden(true)
         case .offline:
-            Banner(
-                "You're offline",
-                message: "Connect to the internet to sign in.",
-                kind: .warning,
-                actionTitle: "Try again",
-                action: reload
-            )
+            // The toast says why.
+            Button("Try again", variant: .filled, fillsWidth: true, action: reload)
         case .failed(let message):
             Banner(
                 "Couldn't check how to sign in",
@@ -77,6 +84,10 @@ struct SignInStepView: View {
                 action: reload
             )
         case .loaded(let options):
+            // Above the Google button, and kept if Google has just been switched off.
+            if let problem = google.problem, problem != .offline {
+                Banner(problem.message, kind: .error)
+            }
             if options.google {
                 googleSignIn
             }
@@ -100,30 +111,10 @@ struct SignInStepView: View {
 
     @ViewBuilder
     private var googleSignIn: some View {
-        if let problem = google.problem {
-            problemBanner(problem)
-        }
         GoogleSignInButton { signInWithGoogle() }
             .disabled(isBusy)
         if google.isBusy {
-            OnboardingLoadingRow(message: google.phase == .completing ? "Signing you in" : "Opening Google")
-        }
-    }
-
-    private func problemBanner(_ problem: GoogleSignInProblem) -> Banner {
-        let kind: NoticeKind = problem == .cancelled ? .info : .error
-        return switch problem {
-        case .notAllowed:
-            Banner(
-                problem.title,
-                message: problem.message,
-                kind: kind,
-                actionTitle: "Try another account"
-            ) { signInWithGoogle(anotherAccount: true) }
-        case .unavailable:
-            Banner(problem.title, message: problem.message, kind: kind, actionTitle: "Check again", action: reload)
-        default:
-            Banner(problem.title, message: problem.message, kind: kind)
+            OnboardingLoadingRow(message: google.phase == .completing ? "Signing you in…" : "Opening Google…")
         }
     }
 
@@ -211,9 +202,9 @@ struct SignInStepView: View {
         Task { @MainActor in await google.loadOptions(again: true) }
     }
 
-    private func signInWithGoogle(anotherAccount: Bool = false) {
+    private func signInWithGoogle() {
         Task { @MainActor in
-            let signedIn = await google.signIn(anotherAccount: anotherAccount) { url, privateSession in
+            let signedIn = await google.signIn { url, privateSession in
                 await authenticator.authenticate(
                     url: url,
                     callbackScheme: GoogleSignInCallback.scheme,

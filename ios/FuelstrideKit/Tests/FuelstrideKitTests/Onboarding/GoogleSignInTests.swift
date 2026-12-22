@@ -48,10 +48,10 @@ import Testing
     }
 
     @Test(arguments: [
-        GoogleSignInProblem.cancelled, .notAllowed, .expired, .failed, .unavailable, .offline
+        GoogleSignInProblem.notAllowed, .expired, .failed, .unavailable, .offline
     ])
     func everyProblemHasItsOwnMessage(problem: GoogleSignInProblem) {
-        let others: [GoogleSignInProblem] = [.cancelled, .notAllowed, .expired, .failed, .unavailable, .offline]
+        let others: [GoogleSignInProblem] = [.notAllowed, .expired, .failed, .unavailable, .offline]
         #expect(others.filter { $0.message == problem.message } == [problem])
     }
 }
@@ -134,6 +134,14 @@ private final class FakeBrowser {
         #expect(!model.isBusy)
     }
 
+    @Test func cancellingAtGoogleSaysNothing() async {
+        let auth = StubAuthService()
+        let model = GoogleSignInViewModel(auth: auth, store: InMemoryOnboardingProgressStore())
+        let link = "fuelstride://auth/callback?error=cancelled&state=state-1"
+        #expect(await !model.signIn(browser: FakeBrowser(link).open))
+        #expect(model.problem == nil)
+    }
+
     @Test(arguments: [
         "fuelstride://auth/callback?code=one-time&state=another",
         "fuelstride://auth/callback?code=one-time",
@@ -154,10 +162,14 @@ private final class FakeBrowser {
         let browser = FakeBrowser("fuelstride://auth/callback?error=not_allowed&state=state-1")
         _ = await model.signIn(browser: browser.open)
         #expect(model.problem == .notAllowed)
-        _ = await model.signIn(anotherAccount: true, browser: browser.open)
-        #expect(browser.opened.map(\.privateSession) == [false, true])
+        browser.link = nil
+        _ = await model.signIn(browser: browser.open)
+        #expect(model.problem == nil)
+        // Still private after a closed sheet, or the refused account would come straight back.
+        _ = await model.signIn(browser: browser.open)
+        #expect(browser.opened.map(\.privateSession) == [false, true, true])
         let challenges = await auth.challenges
-        #expect(Set(challenges).count == 2)
+        #expect(Set(challenges).count == 3)
     }
 
     @Test(arguments: [
@@ -172,6 +184,7 @@ private final class FakeBrowser {
         #expect(await !model.signIn(browser: browser.open))
         #expect(model.problem == problem)
         #expect(browser.opened.isEmpty)
+        #expect(await auth.optionsCalls == (problem == .unavailable ? 1 : 0))
     }
 
     @Test func offlineAtTheStartSaysSo() async {

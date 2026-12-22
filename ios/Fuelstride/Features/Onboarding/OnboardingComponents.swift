@@ -11,6 +11,7 @@ struct OnboardingStepScaffold<Content: View>: View {
     private let canGoBack: Bool
     private let onBack: () -> Void
     private let offlineMessage: String?
+    private let sheetAtBottom: Bool
     private let content: Content
 
     @Environment(\.scheme) private var scheme
@@ -23,9 +24,11 @@ struct OnboardingStepScaffold<Content: View>: View {
         canGoBack: Bool = false,
         onBack: @escaping () -> Void = {},
         offlineMessage: String? = nil,
+        sheetAtBottom: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.offlineMessage = offlineMessage
+        self.sheetAtBottom = sheetAtBottom
         self.step = step
         self.page = OnboardingPageCopy.page(
             for: step,
@@ -55,10 +58,16 @@ struct OnboardingStepScaffold<Content: View>: View {
                         chrome
                             .accessibilitySortPriority(ReadingPart.navigation.priority)
                     }
+                    // A short sheet drops to thumb reach and the field takes the rest.
+                    if sheetAtBottom {
+                        Spacer(minLength: 0)
+                    }
                     headline
                     Spacer(minLength: 0)
                     sheet
-                    Spacer(minLength: 0)
+                    if !sheetAtBottom {
+                        Spacer(minLength: 0)
+                    }
                 }
                 .padding(GeneratedTokens.Spacing.screenGutter)
                 .frame(maxWidth: 560)

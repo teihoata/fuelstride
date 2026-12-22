@@ -63,21 +63,13 @@ public enum GoogleSignInProblem: Equatable, Sendable {
     case offline
     case api(APIErrorCode)
 
-    public var title: String {
-        switch self {
-        case .notAllowed: "That account isn't allowed"
-        case .unavailable: "Google sign-in is off"
-        case .offline: "You're offline"
-        default: "Couldn't sign in with Google"
-        }
-    }
-
+    /// Shown above the Google button, and read out. A cancel is never shown.
     public var message: String {
         switch self {
         case .cancelled:
-            "Google sign-in was cancelled before it finished."
+            "Google sign-in was cancelled."
         case .notAllowed:
-            "This Google account isn't allowed on this server."
+            "This Google account is not allowed on this server. Continue with another one."
         case .expired:
             "That sign-in took too long or was already used. Try again."
         case .failed:
@@ -85,7 +77,7 @@ public enum GoogleSignInProblem: Equatable, Sendable {
         case .unavailable:
             "This server has Google sign-in switched off."
         case .offline:
-            "Connect to the internet and try again."
+            "You're offline. Connect to the internet and try again."
         case .api(let code):
             OnboardingError.api(code).message
         }

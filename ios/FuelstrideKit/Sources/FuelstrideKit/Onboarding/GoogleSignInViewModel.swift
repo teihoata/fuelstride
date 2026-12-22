@@ -31,6 +31,8 @@ public final class GoogleSignInViewModel {
     @ObservationIgnored private let store: any OnboardingProgressStore
     @ObservationIgnored private let initialProgress: OnboardingProgress
     @ObservationIgnored private var isLoadingOptions = false
+    /// Set once an account is refused, so the next browser sheet lets the person pick another.
+    @ObservationIgnored private var wantsAnotherAccount = false
 
     public init(
         auth: any OnboardingAuthService,
@@ -64,7 +66,7 @@ public final class GoogleSignInViewModel {
     }
 
     /// Runs one attempt. Returns true when signed in and the flow can move on.
-    public func signIn(anotherAccount: Bool = false, browser: GoogleSignInBrowser) async -> Bool {
+    public func signIn(browser: GoogleSignInBrowser) async -> Bool {
         guard !isBusy else { return false }
         problem = nil
         phase = .starting
@@ -76,7 +78,12 @@ public final class GoogleSignInViewModel {
         case .success(let value):
             ticket = value
         case .failure(let error):
-            problem = error.code == .featureUnavailable ? .unavailable : .api(error.code)
+            if error.code == .featureUnavailable {
+                problem = .unavailable
+                await refreshOptions()
+            } else {
+                problem = .api(error.code)
+            }
             return false
         case .offline:
             problem = .offline
@@ -92,7 +99,7 @@ public final class GoogleSignInViewModel {
         }
 
         phase = .inBrowser
-        guard let link = await browser(url, anotherAccount) else { return false }
+        guard let link = await browser(url, wantsAnotherAccount) else { return false }
         // Only the answer to this attempt counts.
         guard let callback = GoogleSignInCallback(url: link), callback.state == ticket.state else {
             problem = .failed
@@ -100,7 +107,9 @@ public final class GoogleSignInViewModel {
         }
         switch callback.outcome {
         case .problem(let reason):
-            problem = reason
+            // Cancelling at Google is the person's own choice, so nothing is said.
+            problem = reason == .cancelled ? nil : reason
+            wantsAnotherAccount = wantsAnotherAccount || reason == .notAllowed
             return false
         case .code(let code):
             return await complete(code: code, verifier: pkce.verifier)
@@ -112,10 +121,18 @@ public final class GoogleSignInViewModel {
         problem = nil
     }
 
+    /// Catches up with a server that has changed what it offers, without clearing the page.
+    private func refreshOptions() async {
+        if case .success(let latest) = await auth.signInOptions() {
+            options = .loaded(latest)
+        }
+    }
+
     private func complete(code: String, verifier: String) async -> Bool {
         phase = .completing
         switch await auth.finishGoogleSignIn(code: code, codeVerifier: verifier) {
         case .success(let response):
+            wantsAnotherAccount = false
             _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
                 progress.signInEmail = response.user.email
                 progress.signInCodeRequested = false
