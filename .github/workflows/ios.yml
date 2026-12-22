@@ -11,12 +11,18 @@ on:
       - "contracts/**"
       - "docs/store/ios/**"
       - ".github/workflows/ios.yml"
+      - ".github/workflows/ios-sim.sh"
   workflow_dispatch:
     inputs:
       full:
         description: "Run the full job: UI tests, screenshots and the unsigned archive"
         type: boolean
         default: false
+
+# actions: read lets the simulator sweep ask whether an earlier run is over.
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: ios-${{ github.workflow }}-${{ github.ref }}
@@ -105,19 +111,19 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate
 
+      - name: Remove leftover simulators
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../.github/workflows/ios-sim.sh sweep
+
       - name: Test the app
+        id: unit
         run: |
-          set -o pipefail
-          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '
-            [.devices[][] | select(.name | test("^iPhone")) | select(.name | test("Duo") | not)]
-            | (map(select(.name | test("Pro Max")))[0] // .[0]) | .udid')
-          if [ -z "$DEVICE_ID" ] || [ "$DEVICE_ID" = "null" ]; then
-            echo "No iPhone simulator is available on this runner." >&2
-            exit 1
-          fi
+          set -eu
+          DEVICE_ID=$(bash ../.github/workflows/ios-sim.sh create Unit iPhone)
           echo "Testing unit tests on simulator $DEVICE_ID"
-          rm -rf build/ios-screens
-          xcodebuild test \
+          bash ../.github/workflows/ios-sim.sh clear build/ios-screens
+          bash ../.github/workflows/ios-sim.sh test "$DEVICE_ID" xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme FuelstrideUnit \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
@@ -127,8 +133,12 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Upload rendered screens
+      - name: Delete the unit test simulator
         if: always()
+        run: bash ../.github/workflows/ios-sim.sh delete Unit
+
+      - name: Upload rendered screens
+        if: always() && steps.unit.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: ios-screens
@@ -184,28 +194,17 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate
 
+      - name: Remove leftover simulators
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../.github/workflows/ios-sim.sh sweep
+
       - name: Test UI on iPhone
         run: |
-          set -o pipefail
-          SELECTED=$(xcrun simctl list devices available -j | jq -c '
-            .devices as $devices
-            | [ $devices | to_entries[] as $rt
-                | $rt.value[]
-                | select(.isAvailable and (.name | test("^iPhone")) and (.name | test("Duo") | not))
-                | {name, deviceTypeIdentifier, runtime: $rt.key} ]
-            | (map(select(.name | test("Pro Max")))[0] // .[0])')
-          TEST_DEVICE=$(printf '%s' "$SELECTED" | jq -r .deviceTypeIdentifier)
-          RUNTIME=$(printf '%s' "$SELECTED" | jq -r .runtime)
-          DEVICE_ID=$(xcrun simctl create "Fuelstride-iPhone-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$TEST_DEVICE" "$RUNTIME")
-          cleanup_sim() {
-            xcrun simctl shutdown "$DEVICE_ID" >/dev/null 2>&1 || true
-            xcrun simctl delete "$DEVICE_ID" >/dev/null 2>&1 || true
-          }
-          trap cleanup_sim EXIT
-          echo "Testing UI on simulator $DEVICE_ID ($TEST_DEVICE, $RUNTIME)"
-          xcrun simctl bootstatus "$DEVICE_ID" -b
-          rm -rf build/UITests.xcresult
-          xcodebuild test \
+          set -eu
+          DEVICE_ID=$(bash ../.github/workflows/ios-sim.sh create iPhone iPhone)
+          echo "Testing UI on simulator $DEVICE_ID"
+          bash ../.github/workflows/ios-sim.sh test "$DEVICE_ID" xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme Fuelstride \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
@@ -218,31 +217,19 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
+      - name: Delete the iPhone simulator
+        if: always()
+        run: bash ../.github/workflows/ios-sim.sh delete iPhone
+
       - name: Check iPad layout
         run: |
-          set -o pipefail
-          SELECTED=$(xcrun simctl list devices available -j | jq -c '
-            .devices as $devices
-            | [ $devices | to_entries[] as $rt
-                | $rt.value[]
-                | select(.isAvailable and (.name | test("^iPad")))
-                | {name, deviceTypeIdentifier, runtime: $rt.key} ]
-            | (map(select(.name | test("Pro 13")))[0] // .[0])')
-          TEST_DEVICE=$(printf '%s' "$SELECTED" | jq -r .deviceTypeIdentifier)
-          RUNTIME=$(printf '%s' "$SELECTED" | jq -r .runtime)
-          IPAD_ID=$(xcrun simctl create "Fuelstride-iPad-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$TEST_DEVICE" "$RUNTIME")
-          cleanup_ipad() {
-            xcrun simctl shutdown "$IPAD_ID" >/dev/null 2>&1 || true
-            xcrun simctl delete "$IPAD_ID" >/dev/null 2>&1 || true
-          }
-          trap cleanup_ipad EXIT
-          echo "Testing iPad layout on simulator $IPAD_ID ($TEST_DEVICE, $RUNTIME)"
-          xcrun simctl bootstatus "$IPAD_ID" -b
-          rm -rf build/iPadTests.xcresult
-          xcodebuild test \
+          set -eu
+          DEVICE_ID=$(bash ../.github/workflows/ios-sim.sh create iPad iPad)
+          echo "Testing iPad layout on simulator $DEVICE_ID"
+          bash ../.github/workflows/ios-sim.sh test "$DEVICE_ID" xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme Fuelstride \
-            -destination "platform=iOS Simulator,id=$IPAD_ID" \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -only-testing:FuelstrideUITests/PadLayoutUITests \
             -resultBundlePath build/iPadTests.xcresult \
             MARKETING_VERSION="$MARKETING_VERSION" \
@@ -250,6 +237,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
+      - name: Delete the iPad simulator
+        if: always()
+        run: bash ../.github/workflows/ios-sim.sh delete iPad
 
       - name: Export UI test screenshots
         if: always()
