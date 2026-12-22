@@ -158,7 +158,7 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   registerAccountRoutes(app, deps, guard);
   registerExportRoutes(app, deps, guard);
   registerAccessTokenRoutes(app, deps, guard);
-  registerMcpRoutes(app, deps);
+  registerMcpRoutes(app, deps, middlewareOptions);
   registerGoalRoutes(app, deps, guard);
   registerIngestRoutes(app, deps, guard);
   registerImportRoutes(app, deps, guard);

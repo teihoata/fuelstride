@@ -8,6 +8,7 @@ import {
   daysBetween,
   dedupeWorkouts,
   localDateInTimeZone,
+  McpRequestSchema,
   weekdayMondayZero,
   type AccessTokenScope,
   type DailyLoad,
@@ -21,7 +22,7 @@ import {
   type Workout,
 } from '@fuelstride/core';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 
 import { selectForExternalAgents } from '../data/policy.js';
@@ -31,6 +32,7 @@ import { groceryItems, groceryLists, mealPlans } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
+import { enforceRateLimit, type MiddlewareOptions } from '../http/middleware.js';
 import {
   buildNutritionTargets,
   loadActiveGoalOrDefault,
@@ -481,10 +483,12 @@ function methodNotAllowed(): Response {
   );
 }
 
-export function registerMcpRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
-  async function authenticateRequest(c: {
-    req: { header: (name: string) => string | undefined };
-  }): Promise<AccessTokenIdentity> {
+export function registerMcpRoutes(
+  app: Hono<AppEnv>,
+  deps: AppDeps,
+  options: Pick<MiddlewareOptions, 'limiter' | 'rateLimits'>,
+): void {
+  async function authenticateRequest(c: Context<AppEnv>): Promise<AccessTokenIdentity> {
     const authorization = c.req.header('authorization');
     const match = authorization === undefined ? null : /^Bearer\s+(.+)$/i.exec(authorization);
     const secret = match?.[1];
@@ -495,11 +499,53 @@ export function registerMcpRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
     if (identity === null) {
       throw new ApiError('unauthorized', 'The personal access token is not valid.');
     }
+    enforceRateLimit(
+      c,
+      options.limiter,
+      `user:${identity.userId}`,
+      options.rateLimits.windowMs,
+      options.rateLimits.userMax,
+    );
     return identity;
+  }
+
+  async function validateBody(c: Context<AppEnv>): Promise<void> {
+    const text = await c.req.raw.clone().text();
+    let parsed: unknown;
+    if (text.trim().length === 0) {
+      parsed = undefined;
+    } else {
+      try {
+        parsed = JSON.parse(text) as unknown;
+      } catch {
+        throw new ApiError('validation_error', 'Request body must be valid JSON', [
+          {
+            source: 'body',
+            path: '(root)',
+            code: 'invalid_json',
+            message: 'Body is not valid JSON',
+          },
+        ]);
+      }
+    }
+    const result = McpRequestSchema.safeParse(parsed);
+    if (!result.success) {
+      throw new ApiError(
+        'validation_error',
+        'Invalid request',
+        result.error.issues.map((issue) => ({
+          source: 'body',
+          path: issue.path.length > 0 ? issue.path.map(String).join('.') : '(root)',
+          code: issue.code,
+          message: issue.message,
+        })),
+      );
+    }
   }
 
   app.post('/mcp', async (c) => {
     const identity = await authenticateRequest(c);
+    await validateBody(c);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
