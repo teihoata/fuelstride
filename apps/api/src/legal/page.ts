@@ -42,10 +42,10 @@ header{color:var(--on-field);padding:6rem 0 2rem;border-radius:0 0 2.5rem 1.75re
 .eyebrow{margin:0;font-size:.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 h1{margin:.25rem 0 .75rem;font-size:clamp(2rem,8vw,3.5rem);line-height:1.05;font-weight:800;font-stretch:expanded;text-wrap:balance}
 .date{margin:0;font-variant-numeric:tabular-nums}
-nav{display:flex;flex-wrap:wrap;gap:.5rem;padding-top:1rem}
+nav.column{display:flex;flex-wrap:wrap;gap:.5rem;padding-top:1rem}
 nav a{display:inline-flex;align-items:center;min-height:3rem;padding:0 1.5rem;border-radius:999px;background:var(--raised);color:var(--text);font-weight:600;text-decoration:none}
 nav a[aria-current]{background:var(--fill);color:var(--on-fill)}
-main{padding-top:.5rem;padding-bottom:3rem}
+main.column{padding-top:.5rem;padding-bottom:3rem}
 h2{margin:2.5rem 0 .75rem;font-size:1.5rem;line-height:1.2;font-weight:700;text-wrap:balance}
 h3{margin:1.75rem 0 .5rem;font-size:1.1875rem;line-height:1.3;font-weight:700}
 p,ul,ol{max-width:70ch;margin:.75rem 0}
@@ -55,7 +55,7 @@ code{font-size:.9em;background:var(--raised);border-radius:.5rem;padding:.05em .
 table{width:100%;border-collapse:separate;border-spacing:0;margin:1.25rem 0;background:var(--card);border-radius:1.75rem;padding:.5rem 1rem;font-size:.9375rem;line-height:1.5}
 th,td{text-align:left;vertical-align:top;padding:.75rem .5rem;border-bottom:1px solid var(--line)}
 tbody tr:last-child td{border-bottom:0}
-footer{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--quiet)}
+footer.column{border-top:1px solid var(--line);padding-top:1.5rem;padding-bottom:3rem;color:var(--quiet)}
 @media (max-width:47.99rem){
 table,tbody,tr,td{display:block}
 table{background:none;padding:0}

@@ -135,6 +135,8 @@ describe('legal page text', () => {
   it('reaches the live server when only the text changes', () => {
     for (const file of ['docs/PRIVACY.md', 'docs/TERMS.md']) {
       expect(repositoryFile('Dockerfile')).toContain(file);
+      // The pages' colours come from design, whose library npm keeps under the workspace.
+      expect(repositoryFile('Dockerfile')).toContain('/app/design/node_modules');
       expect(repositoryFile('.github/workflows/server-image.yml')).toContain(`- ${file}`);
       expect(repositoryFile('.github/workflows/server.yml')).toContain(`- ${file}`);
     }

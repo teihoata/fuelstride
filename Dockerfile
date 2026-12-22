@@ -28,7 +28,8 @@ COPY packages/core/package.json packages/core/package.json
 COPY packages/connectors/package.json packages/connectors/package.json
 COPY packages/ai/package.json packages/ai/package.json
 COPY design/package.json design/package.json
-RUN npm ci --omit=dev
+# npm may leave a package under its workspace (design does); the folder must exist either way.
+RUN npm ci --omit=dev && mkdir -p design/node_modules
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
@@ -51,6 +52,7 @@ COPY --from=build --chown=node:node /app/packages/connectors/dist ./packages/con
 COPY --chown=node:node packages/ai/package.json ./packages/ai/package.json
 COPY --from=build --chown=node:node /app/packages/ai/dist ./packages/ai/dist
 COPY --chown=node:node design/package.json ./design/package.json
+COPY --from=prod-deps --chown=node:node /app/design/node_modules ./design/node_modules
 COPY --from=build --chown=node:node /app/design/dist ./design/dist
 
 # The text of /privacy and /terms, read when the server starts.
