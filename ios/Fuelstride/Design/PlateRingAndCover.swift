@@ -48,11 +48,13 @@ struct PlateRing: View {
         .frame(width: size, height: size)
         .onAppear { revealed = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Macro split")
-        .accessibilityValue(
-            AccessibilitySummary.macros(proteinG: proteinG, carbsG: carbsG, fatG: fatG)
-                + " Total \(Statements.kilojoules(Int(kilojoules.rounded())))."
-        )
+        .accessibilityLabel(AccessibilityText.plateLabel)
+        .accessibilityValue(AccessibilityText.plateValue(
+            proteinG: proteinG,
+            carbsG: carbsG,
+            fatG: fatG,
+            kilojoules: Int(kilojoules.rounded())
+        ))
     }
 
     private var ringSegments: some View {

@@ -238,15 +238,7 @@ struct HeroNumber: View {
     }
 
     private var accessibilityText: String {
-        var parts: [String] = []
-        if let eyebrow {
-            parts.append(eyebrow)
-        }
-        parts.append(format(value))
-        if let unit {
-            parts.append(unit)
-        }
-        return parts.joined(separator: ", ")
+        AccessibilityText.heroNumber(eyebrow: eyebrow, value: format(value), unit: unit)
     }
 }
 
@@ -314,9 +306,9 @@ struct ArcGauge: View {
         .animation(gaugeAnimation, value: shown)
         .onAppear { revealed = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label) gauge")
+        .accessibilityLabel(AccessibilityText.gaugeLabel(label))
         .accessibilityValue(
-            "\(format(value))\(unit.map { " \($0)" } ?? ""), \(AccessibilitySummary.percent(clamped))"
+            AccessibilityText.gaugeValue(value: format(value), unit: unit, progress: clamped)
         )
     }
 

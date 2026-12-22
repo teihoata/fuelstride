@@ -14,6 +14,7 @@ enum UITestSupport {
     static let forceReduceMotion: Bool = environment["FUELSTRIDE_UI_TEST_REDUCE_MOTION"] == "1"
     static let forceReduceTransparency: Bool = environment["FUELSTRIDE_UI_TEST_REDUCE_TRANSPARENCY"] == "1"
     static let forceLargestText: Bool = environment["FUELSTRIDE_UI_TEST_LARGEST_TEXT"] == "1"
+    static let showsGallery: Bool = environment["FUELSTRIDE_UI_TEST_GALLERY"] == "1"
 
     static let tokenStore = InMemoryTokenStore(
         tokens: startsSignedIn

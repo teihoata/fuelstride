@@ -45,7 +45,7 @@ struct EnergyTile: View {
                     .background(onContainerColor, in: ShapeScale.full.roundedRectangle)
             }
             .buttonStyle(PressedButtonStyle())
-            .accessibilityLabel("\(eyebrow), \(actionTitle)")
+            .accessibilityLabel(AccessibilityText.tileAction(eyebrow: eyebrow, action: actionTitle))
         }
         .padding(GeneratedTokens.Spacing.lg)
         .frame(minWidth: 152, maxWidth: .infinity, minHeight: 180, alignment: .leading)
@@ -71,8 +71,12 @@ struct EnergyTile: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([eyebrow, [value, unit].compactMap { $0 }.joined(separator: " "), line]
-            .joined(separator: ", "))
+        .accessibilityLabel(AccessibilityText.tileSummary(
+            eyebrow: eyebrow,
+            value: value,
+            unit: unit,
+            line: line
+        ))
     }
 
     private var resolvedEnergy: Energy { energy ?? environmentEnergy }
@@ -142,8 +146,8 @@ struct LoadSkyline: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { appeared = true }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Training load")
-        .accessibilityValue(AccessibilitySummary.trend(values: days.map(\.load)))
+        .accessibilityLabel(AccessibilityText.skylineLabel)
+        .accessibilityValue(AccessibilityText.skylineValue(summaries))
     }
 
     private func bar(for day: LoadDay, index: Int) -> some View {
@@ -215,10 +219,11 @@ struct LoadSkyline: View {
         return DesignMotion.spring(.spatialDefault).delay(Double(index) * 0.04)
     }
 
+    private var summaries: [SkylineDaySummary] {
+        days.map { SkylineDaySummary(label: $0.label, load: $0.load, isRest: $0.isRest) }
+    }
+
     private func accessibilityLabel(for day: LoadDay) -> String {
-        if day.isRest {
-            return "\(day.label), rest day"
-        }
-        return "\(day.label), load \(DesignFormat.number(day.load))"
+        AccessibilityText.skylineDay(SkylineDaySummary(label: day.label, load: day.load, isRest: day.isRest))
     }
 }

@@ -142,11 +142,11 @@ struct WeekStrip: View {
     }
 
     private func accessibilityLabel(for day: WeekDay) -> String {
-        var parts = ["\(day.weekday) \(day.dayNumber)"]
-        if day.isToday {
-            parts.append("today")
-        }
-        parts.append(day.marker.label)
-        return parts.joined(separator: ", ")
+        AccessibilityText.weekDay(
+            weekday: day.weekday,
+            dayNumber: day.dayNumber,
+            isToday: day.isToday,
+            markerLabel: day.marker.label
+        )
     }
 }

@@ -179,7 +179,7 @@ struct Bubble: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel((isPerson ? "You: " : "Coach: ") + text)
+        .accessibilityLabel(AccessibilityText.bubble(isPerson: isPerson, text: text))
     }
 
     @ViewBuilder

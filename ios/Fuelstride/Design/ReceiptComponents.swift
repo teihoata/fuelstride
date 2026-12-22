@@ -131,8 +131,8 @@ struct ReceiptRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(quantity), \(price)")
-        .accessibilityValue(isTicked ? "Ticked" : "Not ticked")
+        .accessibilityLabel(AccessibilityText.receiptRow(name: name, quantity: quantity, price: price))
+        .accessibilityValue(AccessibilityText.receiptState(ticked: isTicked))
         .fuelstrideSensoryFeedback(.tap, trigger: isTicked)
     }
 
@@ -338,6 +338,6 @@ struct TillTotal: View {
         .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(RollingNumbers.dollars(cents: cents))
+        .accessibilityValue(AccessibilityText.tillTotal(cents: cents))
     }
 }
