@@ -45,8 +45,8 @@ import Testing
         let launch = try #require(info["UILaunchScreen"] as? [String: Any])
         #expect(launch["UIColorName"] as? String == "LaunchBackground")
         #expect(launch["UIImageName"] as? String == "LaunchMark")
-        #expect(info["CFBundleShortVersionString"] as? String != nil)
-        #expect(info["CFBundleVersion"] as? String != nil)
+        #expect(info["CFBundleShortVersionString"] is String)
+        #expect(info["CFBundleVersion"] is String)
     }
 
     @Test func accessibilityOverridesFollowSystemUnlessExplicitlySet() {
