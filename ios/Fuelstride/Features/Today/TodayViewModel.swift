@@ -13,6 +13,9 @@ final class TodayViewModel {
     private(set) var updatingWorkoutId: String?
 
     let service: (any TodayServicing)?
+    let shop: (any ShopService)?
+    var shopList: ShopListData?
+    var shopTotalCents: Int?
     let now: () -> Date
     var hasLoaded = false
     var activeStreams = 0
@@ -27,14 +30,20 @@ final class TodayViewModel {
     var recipes: [String: Recipe] = [:]
     var statusOverrides: [String: PlannedWorkoutStatus] = [:]
 
-    init(service: any TodayServicing, now: @escaping () -> Date = { Date() }) {
+    init(
+        service: any TodayServicing,
+        shop: (any ShopService)? = nil,
+        now: @escaping () -> Date = { Date() }
+    ) {
         self.service = service
+        self.shop = shop
         self.now = now
         self.state = .loading
     }
 
     init(previewState: TodayScreenState) {
         self.service = nil
+        self.shop = nil
         self.now = { Date(timeIntervalSince1970: 1_797_719_600) }
         self.state = previewState
         self.hasLoaded = true
@@ -62,6 +71,8 @@ final class TodayViewModel {
         connectionsState = nil
         recipes = [:]
         statusOverrides = [:]
+        shopList = nil
+        shopTotalCents = nil
         activeStreams = 8
         let today = TrainingFormat.todayLocalDate(now: now())
         await withTaskGroup(of: Void.self) { group in
@@ -92,9 +103,36 @@ final class TodayViewModel {
             group.addTask {
                 await self.consumeConnections(service.connections())
             }
+            group.addTask {
+                await self.refreshShop()
+            }
         }
         await loadRecipes(service: service, today: today)
         recomputeState()
+    }
+
+    /// Reads the newest grocery list and its estimate for the Shop tile. It never holds back or
+    /// fails the screen, so it is not one of the streams Today waits on.
+    func refreshShop() async {
+        guard let shop else { return }
+        for await update in shop.lists() {
+            switch update {
+            case .content(let data, _):
+                shopList = data.lists.first
+            case .empty:
+                shopList = nil
+            case .loading, .error:
+                continue
+            }
+            recomputeState()
+        }
+        guard let list = shopList else { return }
+        for await update in shop.estimate(listId: list.id) {
+            if case .content(let estimate, _) = update {
+                shopTotalCents = estimate.totalCents
+                recomputeState()
+            }
+        }
     }
 
     func markDone() async {

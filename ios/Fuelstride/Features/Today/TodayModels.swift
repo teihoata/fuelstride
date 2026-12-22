@@ -1,4 +1,5 @@
 import Foundation
+import FuelstrideDesign
 import FuelstrideKit
 
 /// The data Today reads from the repositories. Tests and previews supply their own implementation.
@@ -29,12 +30,17 @@ enum TodayScreenState: Equatable {
 
 struct TodayContent: Equatable {
     let dateText: String
-    let greeting: String
+    let eyebrowDate: String
+    let initials: String?
+    let statement: String
+    let heroEnergy: Energy
     let readiness: TodayReadiness
     let workout: TodayWorkout?
     let fuel: TodayFuel?
     let pendingProposalCount: Int
     let pendingProposalMessage: String?
+    let proposalTab: AppTab
+    let shop: TodayShop?
     let syncText: String
 }
 
@@ -68,6 +74,9 @@ struct TodayWorkout: Equatable {
     let plannedWorkoutId: String?
     let title: String
     let subtitle: String
+    let durationMinutes: Int?
+    let kindText: String?
+    let isDone: Bool
     let statusLabel: String
     let sourceAttribution: String?
     let canMarkDone: Bool
@@ -79,11 +88,14 @@ struct TodayFuel: Equatable {
     let targets: TodayFuelTargets?
     let meals: [TodayMeal]
     let mealsMessage: String?
+    let nextMealText: String?
 }
 
 struct TodayFuelTargets: Equatable {
     let dayTypeLabel: String
     let energyText: String
+    let energyValue: String
+    let energyUnit: String
     let fibreText: String
     let fluidText: String
     let proteinG: Double
@@ -96,4 +108,10 @@ struct TodayMeal: Equatable, Identifiable {
     let slotLabel: String
     let title: String
     let detailText: String
+}
+
+/// What is left on the newest grocery list.
+struct TodayShop: Equatable {
+    let itemsLeft: Int
+    let totalCents: Int?
 }

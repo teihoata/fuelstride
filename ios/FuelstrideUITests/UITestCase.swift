@@ -43,6 +43,14 @@ class FuelstrideUITestCase: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing \(element)", file: file, line: line)
     }
 
+    /// The first element whose VoiceOver label contains the text. Today's hero and tiles read as
+    /// one element each.
+    func labelled(_ text: String, app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", text))
+            .firstMatch
+    }
+
     func tabButton(_ title: String, app: XCUIApplication) -> XCUIElement {
         let barButton = app.tabBars.buttons[title]
         if barButton.exists {

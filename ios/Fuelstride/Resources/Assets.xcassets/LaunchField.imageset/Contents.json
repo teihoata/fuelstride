@@ -1,0 +1,11 @@
+{
+  "images" : [
+    { "idiom" : "universal", "filename" : "launch-field-light.png" },
+    {
+      "idiom" : "universal",
+      "filename" : "launch-field-dark.png",
+      "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ]
+    }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

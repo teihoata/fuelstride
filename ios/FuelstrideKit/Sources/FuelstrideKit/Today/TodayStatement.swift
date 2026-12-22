@@ -89,6 +89,12 @@ public enum TodayRules {
         mealCutoffHours.first { slots.contains($0.slot) && hour < $0.hour }?.slot
     }
 
+    /// What VoiceOver says for Today's hero, in the order it is seen.
+    public static func heroSummary(date: String, readiness: Int?, statement: String) -> String {
+        let score = readiness.map { "Readiness \($0) of 100" } ?? "Readiness not available yet"
+        return "\(date). \(score). \(statement)"
+    }
+
     /// Up to two initials from a display name, for the avatar.
     public static func initials(_ name: String?) -> String? {
         let words = (name ?? "").split(whereSeparator: \.isWhitespace)

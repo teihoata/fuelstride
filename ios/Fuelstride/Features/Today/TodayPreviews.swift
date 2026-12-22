@@ -2,10 +2,13 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-private enum TodayPreviewData {
+enum TodayPreviewData {
     static let full = TodayContent(
         dateText: "21/12/2026",
-        greeting: "Good morning, Alex",
+        eyebrowDate: "Monday 21/12/2026",
+        initials: "AT",
+        statement: "Hard day. Eat for it.",
+        heroEnergy: .fuel,
         readiness: .scored(score: 78, drivers: [
             TodayReadinessDriver(key: .hrv, title: "HRV", detail: "62 ms", contribution: 15),
             TodayReadinessDriver(
@@ -21,6 +24,9 @@ private enum TodayPreviewData {
             plannedWorkoutId: "planned-1",
             title: "Threshold intervals",
             subtitle: "Run · 50 min · Threshold",
+            durationMinutes: 50,
+            kindText: "Run · Threshold",
+            isDone: false,
             statusLabel: "Planned",
             sourceAttribution: nil,
             canMarkDone: true,
@@ -31,6 +37,8 @@ private enum TodayPreviewData {
             targets: TodayFuelTargets(
                 dayTypeLabel: "Hard day targets",
                 energyText: "11,500 kJ",
+                energyValue: "11,500",
+                energyUnit: "kJ",
                 fibreText: "35 g fibre",
                 fluidText: "3000 ml fluid",
                 proteinG: 135,
@@ -51,31 +59,59 @@ private enum TodayPreviewData {
                     detailText: "1 serving · 1,850 kJ"
                 )
             ],
-            mealsMessage: nil
+            mealsMessage: nil,
+            nextMealText: "Next: breakfast, Overnight oats with berries"
         ),
         pendingProposalCount: 1,
         pendingProposalMessage: "A four-week threshold block with a cutback week. Review it in Train.",
-        syncText: "Last sync 21/12/2026 at 6:00 pm"
+        proposalTab: .train,
+        shop: TodayShop(itemsLeft: 14, totalCents: 8_640),
+        syncText: "Last synced 21/12/2026 at 6:00 pm"
+    )
+
+    static let rest = TodayContent(
+        dateText: "21/12/2026",
+        eyebrowDate: "Monday 21/12/2026",
+        initials: "AT",
+        statement: "Rest. You earned it.",
+        heroEnergy: .dusk,
+        readiness: full.readiness,
+        workout: nil,
+        fuel: full.fuel,
+        pendingProposalCount: 0,
+        pendingProposalMessage: nil,
+        proposalTab: .coach,
+        shop: TodayShop(itemsLeft: 14, totalCents: 8_640),
+        syncText: "Last synced 21/12/2026 at 6:00 pm"
     )
 
     static let insufficient = TodayContent(
         dateText: "21/12/2026",
-        greeting: "Good morning",
+        eyebrowDate: "Monday 21/12/2026",
+        initials: nil,
+        statement: "No plan yet. Set a goal.",
+        heroEnergy: .stride,
         readiness: .insufficientData(missing: ["Sleep", "HRV"]),
         workout: nil,
         fuel: TodayFuel(
             targets: nil,
             meals: [],
-            mealsMessage: "No meal plan yet."
+            mealsMessage: "No meal plan yet.",
+            nextMealText: nil
         ),
         pendingProposalCount: 0,
         pendingProposalMessage: nil,
+        proposalTab: .coach,
+        shop: nil,
         syncText: "Not synced yet"
     )
 
     static let completed = TodayContent(
         dateText: "21/12/2026",
-        greeting: "Good afternoon, Alex",
+        eyebrowDate: "Monday 21/12/2026",
+        initials: "AT",
+        statement: "Done. Refuel.",
+        heroEnergy: .stride,
         readiness: .scored(score: 82, drivers: [
             TodayReadinessDriver(key: .hrv, title: "HRV", detail: "66 ms", contribution: 20),
             TodayReadinessDriver(key: .sleep, title: "Sleep", detail: "8h 20m", contribution: 14)
@@ -84,6 +120,9 @@ private enum TodayPreviewData {
             plannedWorkoutId: "planned-1",
             title: "Threshold intervals",
             subtitle: "Completed: Run · 10.00 km · 52m",
+            durationMinutes: 52,
+            kindText: nil,
+            isDone: true,
             statusLabel: "Done",
             sourceAttribution: "Garmin Connect · Forerunner 265",
             canMarkDone: false,
@@ -93,7 +132,9 @@ private enum TodayPreviewData {
         fuel: nil,
         pendingProposalCount: 0,
         pendingProposalMessage: nil,
-        syncText: "Last sync 21/12/2026 at 2:15 pm"
+        proposalTab: .coach,
+        shop: TodayShop(itemsLeft: 3, totalCents: nil),
+        syncText: "Last synced 21/12/2026 at 2:15 pm"
     )
 }
 

@@ -39,25 +39,6 @@ enum TrainingFormat {
         return "\(Formatters.formatDate(date)) at \(time)"
     }
 
-    static func greeting(for date: Date, name: String?) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = Formatters.pacificAuckland
-        let hour = calendar.component(.hour, from: date)
-        let salutation: String
-        if (5..<12).contains(hour) {
-            salutation = "Good morning"
-        } else if (12..<17).contains(hour) {
-            salutation = "Good afternoon"
-        } else {
-            salutation = "Good evening"
-        }
-        guard let name else { return salutation }
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return salutation }
-        let first = trimmed.split(separator: " ").first.map(String.init) ?? trimmed
-        return "\(salutation), \(first)"
-    }
-
     static func addDays(_ days: Int, to localDate: String) -> String {
         guard let date = utcDate(from: localDate) else { return localDate }
         var calendar = Calendar(identifier: .gregorian)

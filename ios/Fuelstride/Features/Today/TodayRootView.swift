@@ -5,64 +5,181 @@ import SwiftUI
 /// The Today tab: the day's training, recovery and food at a glance.
 struct TodayRootView: View {
     let onOpenSettings: () -> Void
+    let onOpenTab: (AppTab) -> Void
     @State private var model: TodayViewModel?
+    @Environment(AppEnvironment.self) private var environment
 
-    init(onOpenSettings: @escaping () -> Void) {
+    init(onOpenSettings: @escaping () -> Void, onOpenTab: @escaping (AppTab) -> Void) {
         self.onOpenSettings = onOpenSettings
+        self.onOpenTab = onOpenTab
         _model = State(initialValue: nil)
     }
 
-    init(model: TodayViewModel, onOpenSettings: @escaping () -> Void = {}) {
-        self.onOpenSettings = onOpenSettings
-        _model = State(initialValue: model)
-    }
-
     var body: some View {
-        Group {
-            if let model {
-                TodayScreen(model: model, onOpenSettings: onOpenSettings)
-            } else {
-                TodayScreen(
-                    model: TodayViewModel(previewState: .loading),
-                    onOpenSettings: onOpenSettings
-                )
-            }
-        }
+        TodayScreen(
+            model: model ?? TodayViewModel(previewState: .loading),
+            onOpenSettings: onOpenSettings,
+            onOpenTab: onOpenTab
+        )
         .task {
             if model == nil {
-                model = TodayViewModel(service: LiveTrainingStack.shared.service)
+                model = TodayViewModel(
+                    service: LiveTrainingStack.shared.service,
+                    shop: LiveShopService.live(baseURL: environment.apiBaseURL)
+                )
+                await model?.loadIfNeeded()
+            } else {
+                // Coming back to the tab: the list may have been ticked off since.
+                await model?.refreshShop()
             }
-            await model?.loadIfNeeded()
         }
     }
 }
 
-/// The Today screen switch over its single state shape.
+/// The Today screen switch over its single state shape, under a navigation bar that is clear
+/// over the hero and turns to glass once content scrolls beneath it.
 struct TodayScreen: View {
     let model: TodayViewModel
     let onOpenSettings: () -> Void
+    var onOpenTab: (AppTab) -> Void = { _ in }
+
+    @Environment(\.scheme) private var scheme
+    @Environment(\.isDesignFrozen) private var isFrozen
+    @State private var isScrolled = false
 
     var body: some View {
-        Group {
-            switch model.state {
-            case .loading:
-                TodayLoadingView()
-            case .empty:
-                TodayEmptyView(onRetry: reload)
-            case .error(let error):
-                TodayErrorView(error: error, onRetry: reload)
-            case .content(let content, let isStale):
-                TodayContentColumn(model: model, content: content, isStale: isStale)
-            }
+        GeometryReader { geometry in
+            // The safe area includes the 44-point bar; the hero's date sits level with it.
+            let topInset = isFrozen ? 54 : max(geometry.safeAreaInsets.top - 44, 20)
+            scrolling(topInset: topInset)
         }
+        .background(scheme.color(.surface).ignoresSafeArea())
+        .foregroundStyle(scheme.color(.onSurface))
+        .energy(energy)
+        .overlay(alignment: .bottom) { offlineToast }
         .navigationTitle("Today")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                IconButton(.account, accessibilityLabel: "Settings", action: onOpenSettings)
+            ToolbarItem(placement: .principal) {
+                // The hero's date and statement are the title.
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityHidden(true)
             }
+            avatarItem
         }
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackground(barStyle, for: .navigationBar)
+        .toolbarColorScheme(showsHeroUnderBar ? .dark : nil, for: .navigationBar)
         .task {
             await model.loadIfNeeded()
+        }
+    }
+
+    @ViewBuilder
+    private func scrolling(topInset: CGFloat) -> some View {
+        if isFrozen {
+            // A rendered image cannot draw a scroll view.
+            column(topInset: topInset)
+        } else {
+            ScrollView {
+                column(topInset: topInset)
+                    .background(alignment: .top) { scrollProbe }
+            }
+            .coordinateSpace(name: Self.space)
+            .onPreferenceChange(ScrollOffsetKey.self) { offset in
+                Task { @MainActor in
+                    isScrolled = offset < -8
+                }
+            }
+            .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    private static let space = "today"
+
+    private var scrollProbe: some View {
+        GeometryReader { proxy in
+            Color.clear.preference(key: ScrollOffsetKey.self, value: proxy.frame(in: .named(Self.space)).minY)
+        }
+        .frame(height: 0)
+    }
+
+    @ViewBuilder
+    private func column(topInset: CGFloat) -> some View {
+        switch model.state {
+        case .loading:
+            TodayLoadingView(topInset: topInset)
+        case .empty:
+            notice(topInset: topInset) { TodayEmptyView(onRetry: reload) }
+        case .error(let error):
+            notice(topInset: topInset) { TodayErrorView(error: error, onRetry: reload) }
+        case .content(let content, _):
+            TodayContentColumn(
+                model: model,
+                content: content,
+                topInset: topInset,
+                onOpenSettings: onOpenSettings,
+                onOpenTab: onOpenTab
+            )
+        }
+    }
+
+    private func notice<Notice: View>(
+        topInset: CGFloat,
+        @ViewBuilder _ content: () -> Notice
+    ) -> some View {
+        TodayNoticeView(
+            topInset: topInset,
+            inlineAvatar: isFrozen,
+            onOpenSettings: onOpenSettings,
+            notice: content
+        )
+    }
+
+    private var energy: Energy {
+        if case .content(let content, _) = model.state {
+            return content.heroEnergy
+        }
+        return .stride
+    }
+
+    private var showsHeroUnderBar: Bool {
+        guard !isScrolled else { return false }
+        switch model.state {
+        case .content, .loading: return true
+        case .empty, .error: return false
+        }
+    }
+
+    private var barStyle: AnyShapeStyle {
+        isScrolled ? AnyShapeStyle(.bar) : AnyShapeStyle(Color.clear)
+    }
+
+    private var initials: String? {
+        if case .content(let content, _) = model.state {
+            return content.initials
+        }
+        return nil
+    }
+
+    @ToolbarContentBuilder
+    private var avatarItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if #available(iOS 26.0, *) {
+                AvatarButton(initials: initials, inSystemGlass: true, action: onOpenSettings)
+            } else {
+                AvatarButton(initials: initials, action: onOpenSettings)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var offlineToast: some View {
+        if case .content(_, let isStale) = model.state, isStale {
+            Toast("Offline, showing saved data", kind: .warning)
+                .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+                .padding(.bottom, GeneratedTokens.Spacing.sm)
         }
     }
 
@@ -71,84 +188,10 @@ struct TodayScreen: View {
     }
 }
 
-struct TodayLoadingView: View {
-    var body: some View {
-        Screen {
-            Text("Loading Today", role: .titleLarge)
-                .accessibilityAddTraits(.isHeader)
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 120, height: 12, label: "Loading readiness")
-                    Skeleton(width: 72, height: 36, shape: .sm, label: "Loading readiness score")
-                    Skeleton(height: 14, label: "Loading readiness drivers")
-                    Skeleton(width: 220, height: 14, label: "Loading readiness drivers")
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 140, height: 12, label: "Loading workout")
-                    Skeleton(width: 200, height: 24, shape: .sm, label: "Loading workout title")
-                    Skeleton(height: 14, label: "Loading workout detail")
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                    Skeleton(width: 90, height: 12, label: "Loading fuel")
-                    Skeleton(width: 160, height: 24, shape: .sm, label: "Loading fuel target")
-                    Skeleton(height: 14, label: "Loading meals")
-                }
-            }
-        }
-    }
-}
+private struct ScrollOffsetKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
 
-struct TodayEmptyView: View {
-    let onRetry: () -> Void
-
-    var body: some View {
-        Screen {
-            EmptyState(
-                title: "Nothing to show for today yet",
-                message: "Connect a source or generate a plan in Train, then check back.",
-                systemImage: .today,
-                actionTitle: "Refresh"
-            ) {
-                onRetry()
-            }
-        }
-    }
-}
-
-struct TodayErrorView: View {
-    let error: LoadError
-    let onRetry: () -> Void
-
-    var body: some View {
-        Screen {
-            ErrorState(
-                title: title,
-                message: message,
-                systemImage: .warning,
-                retryTitle: "Try again"
-            ) {
-                onRetry()
-            }
-        }
-    }
-
-    private var title: String {
-        switch error {
-        case .offline: "You're offline"
-        case .api: "Couldn't load Today"
-        }
-    }
-
-    private var message: String {
-        switch error {
-        case .offline:
-            "Connect to the internet and try again. Saved data will show when you reconnect."
-        case .api(let apiError):
-            apiError.message
-        }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }

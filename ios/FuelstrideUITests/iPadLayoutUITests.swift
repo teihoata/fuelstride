@@ -6,8 +6,8 @@ final class PadLayoutUITests: FuelstrideUITestCase {
     func testMainScreensOnIPad() {
         let app = launchApp()
 
-        waitFor(app.staticTexts["Readiness"])
-        waitFor(app.staticTexts["Threshold intervals"])
+        waitFor(labelled("Readiness", app: app))
+        waitFor(labelled("Threshold intervals", app: app))
         capture("40-ipad-today-portrait", app: app)
 
         tapTab("Train", app: app)
@@ -33,7 +33,7 @@ final class PadLayoutUITests: FuelstrideUITestCase {
         app.buttons["Done"].firstMatch.tap()
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        waitFor(app.staticTexts["Readiness"])
+        waitFor(labelled("Readiness", app: app))
         capture("46-ipad-today-landscape", app: app)
         tapTab("Fuel", app: app)
         waitFor(app.staticTexts["Targets"])

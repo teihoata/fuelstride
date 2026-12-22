@@ -60,7 +60,10 @@ import Testing
         }
         #expect(!isStale)
         #expect(content.dateText == "21/12/2026")
-        #expect(content.greeting == "Good morning, Alex")
+        #expect(content.eyebrowDate == "Monday 21/12/2026")
+        #expect(content.initials == "AT")
+        #expect(content.statement == "Hard day. Eat for it.")
+        #expect(content.heroEnergy == .fuel)
         guard case .scored(let score, let drivers) = content.readiness else {
             Issue.record("Expected scored readiness")
             return
@@ -98,7 +101,7 @@ import Testing
             content.pendingProposalMessage
                 == "A four-week threshold block with a cutback week. Review it in Train."
         )
-        #expect(content.syncText == "Last sync 21/12/2026 at 6:00 pm")
+        #expect(content.syncText == "Last synced 21/12/2026 at 6:00 pm")
     }
 
     @Test func staleCacheStillShowsContentWithOfflineMarker() async throws {

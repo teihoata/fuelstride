@@ -78,16 +78,62 @@ extension TodayViewModel {
         let nowDate = now()
         let today = TrainingFormat.todayLocalDate(now: nowDate)
         let pending = pendingProposals()
+        let readiness = buildReadiness()
+        let workout = buildWorkout(today: today)
+        var score: Int?
+        if case .scored(let value, _) = readiness {
+            score = value
+        }
+        let dayType = TodayStatement.dayType(target: target(today)?.dayType, plan: activePlan(), date: today)
+        let statement = TodayStatement.text(for: TodayStatementInput(
+            isWorkoutDone: workout?.isDone == true,
+            dayType: dayType,
+            readiness: score,
+            hasActivePlan: hasActivePlan
+        ))
         return TodayContent(
             dateText: TrainingFormat.dateText(today),
-            greeting: TrainingFormat.greeting(for: nowDate, name: profileName()),
-            readiness: buildReadiness(),
-            workout: buildWorkout(today: today),
+            eyebrowDate: TodayText.eyebrowDate(today),
+            initials: TodayRules.initials(profileName()),
+            statement: statement,
+            heroEnergy: TodayText.heroEnergy(dayType),
+            readiness: readiness,
+            workout: workout,
             fuel: buildFuel(today: today),
             pendingProposalCount: pending.count,
             pendingProposalMessage: pendingProposalMessage(for: pending),
+            proposalTab: TodayText.tab(for: pending.first?.kind),
+            shop: buildShop(),
             syncText: syncText()
         )
+    }
+
+    private var hasActivePlan: Bool {
+        switch planState {
+        case .empty?: false
+        case .error(.api(let error))?: error.code != .notFound
+        default: true
+        }
+    }
+
+    private func activePlan() -> TrainingPlan? {
+        if case .content(let plan, _)? = planState {
+            return plan
+        }
+        return nil
+    }
+
+    func target(_ today: String) -> NutritionTargets? {
+        if case .content(let response, _)? = targetsState {
+            return response.targets.first { $0.date == today }
+        }
+        return nil
+    }
+
+    private func buildShop() -> TodayShop? {
+        shopList.map { list in
+            TodayShop(itemsLeft: list.items.filter { !$0.checked }.count, totalCents: shopTotalCents)
+        }
     }
 
     private func profileName() -> String? {
@@ -97,7 +143,7 @@ extension TodayViewModel {
         return nil
     }
 
-    private func profileEnergyUnit() -> EnergyUnit {
+    func profileEnergyUnit() -> EnergyUnit {
         if case .content(let me, _)? = profileState {
             return me.profile.energyUnit
         }
@@ -178,6 +224,9 @@ extension TodayViewModel {
                 plannedWorkoutId: nil,
                 title: "\(TrainingFormat.sportLabel(workout.sport)) workout",
                 subtitle: workoutSummary(workout),
+                durationMinutes: Int((workout.durationS / 60).rounded()),
+                kindText: nil,
+                isDone: false,
                 statusLabel: "Completed",
                 sourceAttribution: TrainingFormat.attribution(for: workout),
                 canMarkDone: false,
@@ -201,6 +250,9 @@ extension TodayViewModel {
                 plannedWorkoutId: planned.id,
                 title: planned.title,
                 subtitle: "Completed: \(workoutSummary(matched))",
+                durationMinutes: Int((matched.durationS / 60).rounded()),
+                kindText: nil,
+                isDone: true,
                 statusLabel: "Done",
                 sourceAttribution: TrainingFormat.attribution(for: matched),
                 canMarkDone: false,
@@ -213,6 +265,12 @@ extension TodayViewModel {
             plannedWorkoutId: planned.id,
             title: planned.title,
             subtitle: base,
+            durationMinutes: Int(planned.durationMin.rounded()),
+            kindText: [
+                TrainingFormat.sportLabel(planned.sport),
+                TrainingFormat.intensityLabel(planned.intensity)
+            ].joined(separator: " · "),
+            isDone: status == .done,
             statusLabel: TrainingFormat.plannedStatusLabel(status),
             sourceAttribution: nil,
             canMarkDone: canAct,
@@ -228,79 +286,6 @@ extension TodayViewModel {
         }
         parts.append(TrainingFormat.durationText(seconds: workout.durationS))
         return parts.joined(separator: " · ")
-    }
-
-    private func buildFuel(today: String) -> TodayFuel? {
-        let unit = profileEnergyUnit()
-        let target: NutritionTargets?
-        if case .content(let response, _)? = targetsState {
-            target = response.targets.first { $0.date == today }
-        } else {
-            target = nil
-        }
-        let mealPlanDay: MealPlanDay?
-        let hasMealPlan: Bool
-        if case .content(let mealPlan, _)? = mealPlanState {
-            hasMealPlan = true
-            mealPlanDay = mealPlan.days.first { $0.date == today }
-        } else {
-            hasMealPlan = false
-            mealPlanDay = nil
-        }
-        let meals = (mealPlanDay?.meals ?? []).map { entry in
-            mealPresentation(entry, energyUnit: unit)
-        }
-        var mealsMessage: String?
-        if meals.isEmpty {
-            mealsMessage = hasMealPlan ? "No meals planned for today." : "No meal plan yet."
-        }
-        let targets = target.map { item in
-            TodayFuelTargets(
-                dayTypeLabel: dayTypeLabel(item.dayType),
-                energyText: TrainingFormat.energyText(kilojoules: item.energyKJ, unit: unit),
-                fibreText: "\(TrainingFormat.number(item.fibreG)) g fibre",
-                fluidText: "\(Int(item.fluidMl.rounded())) ml fluid",
-                proteinG: item.proteinG,
-                carbsG: item.carbsG,
-                fatG: item.fatG
-            )
-        }
-        guard targets != nil || !meals.isEmpty else { return nil }
-        return TodayFuel(targets: targets, meals: meals, mealsMessage: mealsMessage)
-    }
-
-    private func dayTypeLabel(_ dayType: DayType) -> String {
-        switch dayType {
-        case .rest: "Rest day targets"
-        case .easy: "Easy day targets"
-        case .hard: "Hard day targets"
-        case .long: "Long day targets"
-        }
-    }
-
-    private func mealPresentation(_ entry: MealEntry, energyUnit: EnergyUnit) -> TodayMeal {
-        let slotLabel: String
-        switch entry.slot {
-        case .breakfast: slotLabel = "Breakfast"
-        case .lunch: slotLabel = "Lunch"
-        case .dinner: slotLabel = "Dinner"
-        case .snack: slotLabel = "Snack"
-        }
-        let title = recipes[entry.recipeId]?.title ?? "Recipe"
-        let servingsText = entry.servings == 1
-            ? "1 serving"
-            : "\(TrainingFormat.number(entry.servings)) servings"
-        var detail = servingsText
-        if let recipe = recipes[entry.recipeId] {
-            let energy = recipe.perServing.energyKJ * entry.servings
-            detail += " · \(TrainingFormat.energyText(kilojoules: energy, unit: energyUnit))"
-        }
-        return TodayMeal(
-            id: "\(entry.slot.rawValue)-\(entry.recipeId)",
-            slotLabel: slotLabel,
-            title: title,
-            detailText: detail
-        )
     }
 
     private func pendingProposals() -> [Proposal] {
@@ -339,6 +324,6 @@ extension TodayViewModel {
         else {
             return "Not synced yet"
         }
-        return "Last sync \(text)"
+        return "Last synced \(text)"
     }
 }

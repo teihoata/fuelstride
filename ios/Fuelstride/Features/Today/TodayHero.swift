@@ -1,0 +1,77 @@
+import FuelstrideDesign
+import FuelstrideKit
+import SwiftUI
+
+/// The full-bleed cover at the top of Today: the date, readiness in the arc and the statement on
+/// the day's energy field.
+struct TodayHero: View {
+    let content: TodayContent
+    /// The height of the status bar area the field runs under.
+    let topInset: CGFloat
+    /// Draws the avatar in the hero for rendered images, which cannot draw a navigation bar.
+    let inlineAvatar: Bool
+    let pulse: Int
+    let onOpenSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            Text(content.eyebrowDate, role: .eyebrow, monospacedDigits: true)
+                .fixedSize(horizontal: false, vertical: true)
+                // Keeps the date clear of the avatar beside it.
+                .padding(.trailing, 56)
+                .frame(minHeight: 44)
+            gauge
+            Statement(content.statement)
+                .padding(.top, -GeneratedTokens.Spacing.xl)
+        }
+        // VoiceOver reads the cover as one sentence: date, readiness, statement.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary)
+        .accessibilityAddTraits(.isHeader)
+        .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+        .padding(.top, topInset)
+        // Room for the tiles to overlap the bottom edge by 24.
+        .padding(.bottom, GeneratedTokens.Spacing.xl + GeneratedTokens.Spacing.xl)
+        .frame(maxWidth: .infinity, minHeight: 464, alignment: .topLeading)
+        .onFieldContent()
+        .background {
+            EnergyField(content.heroEnergy, showsScrim: true, pulse: pulse)
+        }
+        .overlay(alignment: .topTrailing) {
+            if inlineAvatar {
+                AvatarButton(initials: content.initials, action: onOpenSettings)
+                    .padding(.trailing, GeneratedTokens.Spacing.screenGutter)
+                    .padding(.top, topInset)
+            }
+        }
+    }
+
+    private var summary: String {
+        var score: Int?
+        if case .scored(let value, _) = content.readiness {
+            score = value
+        }
+        return TodayRules.heroSummary(date: content.eyebrowDate, readiness: score, statement: content.statement)
+    }
+
+    @ViewBuilder
+    private var gauge: some View {
+        switch content.readiness {
+        case .scored(let score, _):
+            ArcGauge(
+                progress: Double(score) / 100,
+                value: Double(score),
+                label: "Readiness",
+                onField: true
+            )
+        case .insufficientData:
+            ArcGauge(
+                progress: 0,
+                value: 0,
+                label: "Readiness",
+                format: { _ in "–" },
+                onField: true
+            )
+        }
+    }
+}

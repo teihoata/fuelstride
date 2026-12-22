@@ -25,6 +25,7 @@ struct MainTabView: View {
                     .tag(tab)
             }
         }
+        .modifier(MinimisingTabBar())
         .tint(scheme.accentColor(selectedTab.energy))
         .fuelstrideSensoryFeedback(.selection, trigger: selectedTab)
         .sheet(isPresented: $isShowingSettings) {
@@ -39,7 +40,10 @@ struct MainTabView: View {
         switch tab {
         case .today:
             NavigationStack {
-                TodayRootView { isShowingSettings = true }
+                TodayRootView(
+                    onOpenSettings: { isShowingSettings = true },
+                    onOpenTab: { selectedTab = $0 }
+                )
             }
         case .train:
             NavigationStack { TrainRootView() }
@@ -49,6 +53,17 @@ struct MainTabView: View {
             NavigationStack { ShopRootView() }
         case .coach:
             NavigationStack { CoachRootView() }
+        }
+    }
+}
+
+/// On iOS 26 the glass tab bar shrinks out of the way while content scrolls down.
+private struct MinimisingTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
         }
     }
 }

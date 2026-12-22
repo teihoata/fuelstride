@@ -127,6 +127,17 @@ struct EnergyTileSample: View {
                 .frame(width: 152)
             }
             EnergyTile(
+                "Train",
+                value: "52",
+                unit: "min",
+                line: "Completed: Run · 10.00 km",
+                actionTitle: "Open",
+                energy: .stride,
+                footnote: "Garmin Connect · Forerunner 265",
+                isDone: true
+            ) {}
+            .frame(width: 180)
+            EnergyTile(
                 "Shop",
                 value: "14",
                 unit: "left",
@@ -136,6 +147,30 @@ struct EnergyTileSample: View {
             ) {}
             .frame(width: 152)
         }
+    }
+}
+
+struct SignedTileSample: View {
+    var body: some View {
+        HStack(spacing: GeneratedTokens.Spacing.sm) {
+            SignedTile("HRV", value: "+15", detail: "62 ms", energy: .stride, accessibilityLabel: "HRV")
+            SignedTile("Rest HR", value: "+10", detail: "48 bpm", energy: .stride, accessibilityLabel: "Rest HR")
+            SignedTile("Sleep", value: "+8", detail: "8h", energy: .dusk, accessibilityLabel: "Sleep")
+            SignedTile("Load", value: "-5", detail: "85", energy: .fuel, accessibilityLabel: "Load")
+        }
+    }
+}
+
+struct AvatarButtonSample: View {
+    var body: some View {
+        HStack(spacing: GeneratedTokens.Spacing.md) {
+            AvatarButton(initials: "AT") {}
+            AvatarButton(initials: nil) {}
+        }
+        .padding(GeneratedTokens.Spacing.lg)
+        .frame(maxWidth: .infinity)
+        .background { EnergyField(.stride) }
+        .clipShape(ShapeScale.lg.roundedRectangle)
     }
 }
 

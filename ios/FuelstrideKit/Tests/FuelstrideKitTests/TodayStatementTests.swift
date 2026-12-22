@@ -43,7 +43,12 @@ import Testing
     }
 
     @Test func thePlanSaysTheDayWhenThereIsNoTarget() throws {
-        func day(intensity: String, minutes: Int, status: String = "planned", sport: String = "run") throws -> DayType? {
+        func day(
+            intensity: String,
+            minutes: Int,
+            status: String = "planned",
+            sport: String = "run"
+        ) throws -> DayType? {
             let plan = try plan(intensity: intensity, minutes: minutes, status: status, sport: sport)
             return TodayStatement.dayType(target: nil, plan: plan, date: "2026-12-21")
         }
@@ -63,6 +68,17 @@ import Testing
         #expect(TodayRules.nextMeal(among: slots, hour: 15) == .dinner)
         #expect(TodayRules.nextMeal(among: slots, hour: 22) == nil)
         #expect(TodayRules.nextMeal(among: [], hour: 7) == nil)
+    }
+
+    @Test func theHeroSummaryReadsDateReadinessThenStatement() {
+        #expect(
+            TodayRules.heroSummary(date: "Tuesday 22/12/2026", readiness: 86, statement: "Hard day. Eat for it.")
+                == "Tuesday 22/12/2026. Readiness 86 of 100. Hard day. Eat for it."
+        )
+        #expect(
+            TodayRules.heroSummary(date: "Tuesday 22/12/2026", readiness: nil, statement: "Ready when you are.")
+                == "Tuesday 22/12/2026. Readiness not available yet. Ready when you are."
+        )
     }
 
     @Test func initialsComeFromTheFirstAndLastName() {
