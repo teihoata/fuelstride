@@ -69,6 +69,10 @@ private val reviewState = GenerateWeekUiState.Review(
     recipeTitles = mapOf(
         "recipe-oats" to oatsRecipe.title,
         "recipe-toast" to toastRecipe.title
+    ),
+    recipeAisles = mapOf(
+        "recipe-oats" to coverAisles(oatsRecipe),
+        "recipe-toast" to coverAisles(toastRecipe)
     )
 )
 
@@ -87,6 +91,27 @@ private val allShots: List<FuelShot> = listOf(
     FuelShot("fuel-offline") { FuelScreen(FuelUiState.Offline, null, FuelActions()) },
     FuelShot("fuel-content") {
         FuelScreen(FuelUiState.Content(sampleContent, isStale = false), null, FuelActions())
+    },
+    FuelShot("fuel-rest-day") {
+        FuelScreen(
+            FuelUiState.Content(
+                sampleContent.copy(selectedDate = "2026-12-22", targets = sampleTargetsResponse.targets[1]),
+                isStale = false
+            ),
+            null,
+            FuelActions()
+        )
+    },
+    FuelShot("recipe-stale") {
+        RecipeDetailScreen(
+            RecipeDetailUiState.Content(
+                recipe = oatsRecipe,
+                servings = 2,
+                energyUnit = EnergyUnit.KCAL,
+                isStale = true
+            ),
+            RecipeDetailActions()
+        )
     },
     FuelShot("fuel-stale") {
         FuelScreen(FuelUiState.Content(sampleContent, isStale = true), null, FuelActions())
@@ -201,17 +226,6 @@ private val allShots: List<FuelShot> = listOf(
     }
 )
 
-private val darkShots = allShots.filter { shot ->
-    shot.name in setOf(
-        "fuel-content",
-        "fuel-empty",
-        "recipe-content",
-        "generate-preferences",
-        "generate-review",
-        "swap-content"
-    )
-}
-
 private val font200Shots = allShots.filter { shot ->
     shot.name in setOf("fuel-content", "recipe-content", "generate-review")
 }
@@ -230,13 +244,20 @@ class FuelScreenshotTest {
 
     @Test
     fun darkScreenshots() {
-        captureShots(darkShots, dark = true, suffix = "dark")
+        captureShots(allShots, dark = true, suffix = "dark")
     }
 
     @Test
     fun fontScale200Screenshots() {
         RuntimeEnvironment.setFontScale(2f)
         captureShots(font200Shots, dark = false, suffix = "font200")
+    }
+
+    /** The whole of the long screens, to see what is below the fold. */
+    @Test
+    @Config(qualifiers = "w411dp-h1900dp-xxhdpi")
+    fun tallScreenshots() {
+        captureShots(font200Shots.filter { it.name != "generate-review" }, dark = true, suffix = "tall")
     }
 
     private fun captureShots(shots: List<FuelShot>, dark: Boolean, suffix: String) {

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.MeResponse
 import nz.fuelstride.core.model.MealPlan
@@ -66,7 +67,8 @@ internal data class FuelContent(
     val energyUnit: EnergyUnit,
     val groceryAction: GroceryAction = GroceryAction.Idle,
     val message: String? = null,
-    val messageIsError: Boolean = false
+    val messageIsError: Boolean = false,
+    val tomorrowType: DayType? = null
 )
 
 internal sealed interface FuelUiState {
@@ -353,6 +355,8 @@ internal class FuelViewModel(
             ?: plannedDays.first().date
         val targetsContent = targets as? Loadable.Content
         val dayTargets = targetsContent?.data?.targets?.firstOrNull { it.date == date }
+        val tomorrow = LocalDate.parse(date).plusDays(1).toString()
+        val tomorrowType = targetsContent?.data?.targets?.firstOrNull { it.date == tomorrow }?.dayType
         val energyUnit = (profile as? Loadable.Content)?.data?.profile?.energyUnit ?: EnergyUnit.KJ
         val content = FuelContent(
             planId = data.id,
@@ -371,7 +375,8 @@ internal class FuelViewModel(
             energyUnit = energyUnit,
             groceryAction = inputs.action.grocery,
             message = inputs.action.message,
-            messageIsError = inputs.action.messageIsError
+            messageIsError = inputs.action.messageIsError,
+            tomorrowType = tomorrowType
         )
         val isStale = plan.isStale || targetsContent?.isStale == true
         return FuelUiState.Content(content, isStale)

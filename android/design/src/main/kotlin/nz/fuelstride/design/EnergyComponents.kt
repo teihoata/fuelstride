@@ -299,6 +299,34 @@ public fun Modifier.fieldScrim(): Modifier = drawBehind {
     )
 }
 
+/** A field's deep colour in the active scheme: the one that always carries [Role.OnField] text. */
+@Composable
+internal fun FieldName.deep(): Color = GeneratedTokens.Fields.token(this).stops(LocalDarkTheme.current)[0]
+
+/**
+ * Shades the top of a field with its own deep colour, fading to nothing over [height], so small
+ * text such as a week strip can sit at the top of a hero without meeting the field's highlight
+ * (docs/DESIGN_LANGUAGE.md §1.3).
+ */
+@Composable
+public fun Modifier.fieldHeaderShade(field: FieldName, height: Dp = 200.dp): Modifier {
+    val deep = field.deep()
+    return drawBehind {
+        val end = height.toPx()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to deep,
+                HEADER_SHADE_SOLID to deep,
+                1f to deep.copy(alpha = 0f),
+                endY = end
+            ),
+            size = Size(size.width, end)
+        )
+    }
+}
+
+private const val HEADER_SHADE_SOLID: Float = 0.6f
+
 /** The two hero type sizes for [HeroNumber]. */
 public enum class HeroNumberStyle {
     Hero,

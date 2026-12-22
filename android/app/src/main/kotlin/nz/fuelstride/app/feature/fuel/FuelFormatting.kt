@@ -11,6 +11,7 @@ import kotlin.math.round
 import kotlinx.serialization.json.JsonElement
 import nz.fuelstride.core.formatDate
 import nz.fuelstride.core.formatEnergy
+import nz.fuelstride.core.model.Aisle
 import nz.fuelstride.core.model.Allergen
 import nz.fuelstride.core.model.CookingSkill
 import nz.fuelstride.core.model.DayType
@@ -22,6 +23,8 @@ import nz.fuelstride.core.model.Ingredient
 import nz.fuelstride.core.model.MealPlan
 import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.model.QuantityUnit
+import nz.fuelstride.core.model.Recipe
+import nz.fuelstride.design.Aisle as CoverAisle
 
 internal val NewZealandZone: ZoneId = ZoneId.of("Pacific/Auckland")
 private val NewZealandLocale: Locale = Locale.forLanguageTag("en-NZ")
@@ -87,9 +90,6 @@ internal fun scaledIngredientQuantity(ingredient: Ingredient, recipeServings: In
 
 /** Grams with the metric unit, for example `24 g`. */
 internal fun formatGrams(grams: Double): String = "${formatQuantity(grams)} g"
-
-/** Millilitres with the metric unit, for example `3,000 ml`. */
-internal fun formatMillilitres(millilitres: Double): String = "${formatQuantity(millilitres)} ml"
 
 /** Servings count with a singular or plural noun, for example `1 serving` or `2 servings`. */
 internal fun formatServings(servings: Double): String {
@@ -178,3 +178,34 @@ internal fun preferencesSummary(dietary: DietaryPrefs, householdSize: Int): Pref
 /** Decodes a meal plan proposal payload, returning null when the payload is not a meal plan. */
 internal fun decodeMealPlanPayload(payload: JsonElement): MealPlan? =
     runCatching { FuelstrideJson.decodeFromJsonElement(MealPlan.serializer(), payload) }.getOrNull()
+
+/**
+ * The hero's spoken headline for a day, first match wins (docs/DESIGN_LANGUAGE.md §9.3): a hard
+ * day, a rest day, a long session tomorrow, otherwise the everyday line.
+ */
+internal fun dayStatement(today: DayType?, tomorrow: DayType?): String = when {
+    today == DayType.HARD -> "Hard day. Eat for it."
+    today == DayType.REST -> "Rest day. Eat steady."
+    tomorrow == DayType.LONG -> "Long one tomorrow. Carbs tonight."
+    else -> "Fuel the work."
+}
+
+/** The aisles of a recipe's three heaviest ingredients, heaviest first, which colour its cover. */
+internal fun coverAisles(recipe: Recipe): List<CoverAisle> =
+    recipe.ingredients.sortedByDescending { it.grams }.take(COVER_COLOURS).map { coverAisle(it.category) }
+
+private const val COVER_COLOURS = 3
+
+private fun coverAisle(aisle: Aisle): CoverAisle = when (aisle) {
+    Aisle.PRODUCE -> CoverAisle.Produce
+    Aisle.BAKERY -> CoverAisle.Bakery
+    Aisle.MEAT_SEAFOOD -> CoverAisle.MeatSeafood
+    Aisle.DAIRY_EGGS -> CoverAisle.DairyEggs
+    Aisle.CHILLED -> CoverAisle.Chilled
+    Aisle.FROZEN -> CoverAisle.Frozen
+    Aisle.PANTRY -> CoverAisle.Pantry
+    Aisle.DRINKS -> CoverAisle.Drinks
+    Aisle.HEALTH -> CoverAisle.Health
+    Aisle.HOUSEHOLD -> CoverAisle.Household
+    Aisle.OTHER -> CoverAisle.Other
+}

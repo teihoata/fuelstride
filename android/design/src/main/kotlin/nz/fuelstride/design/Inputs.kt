@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DatePicker as M3DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -455,6 +456,7 @@ public fun Stepper(
             text = "$value$valueSuffix",
             modifier = Modifier
                 .heightIn(min = 48.dp)
+                .wrapContentHeight()
                 .padding(horizontal = 8.dp)
                 .semantics { contentDescription = "$label, $value$valueSuffix" },
             role = TextRole.TitleMedium,

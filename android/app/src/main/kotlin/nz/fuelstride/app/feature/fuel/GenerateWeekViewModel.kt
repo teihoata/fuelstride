@@ -19,9 +19,11 @@ import nz.fuelstride.core.model.MealPlan
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalKind
 import nz.fuelstride.core.model.ProposalStatus
+import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.core.repository.Loadable
+import nz.fuelstride.design.Aisle
 
 private const val DEFAULT_PREFERENCES_ERROR = "Could not load your preferences. Try again."
 private const val NO_PROPOSAL_MESSAGE = "No meal plan proposal was ready. Try again."
@@ -45,6 +47,7 @@ internal sealed interface GenerateWeekUiState {
         val plan: MealPlan?,
         val weekStart: String,
         val recipeTitles: Map<String, String>,
+        val recipeAisles: Map<String, List<Aisle>> = emptyMap(),
         val submitting: Boolean = false,
         val errorMessage: String? = null
     ) : GenerateWeekUiState
@@ -237,23 +240,25 @@ internal class GenerateWeekViewModel(
                     val decoded = pending.map { proposal -> proposal to decodeMealPlanPayload(proposal.payload) }
                     val (proposal, plan) = decoded.firstOrNull { (_, candidate) -> candidate?.weekStart == start }
                         ?: decoded.first()
+                    val recipes = loadRecipes(plan)
                     _state.value = GenerateWeekUiState.Review(
                         proposal = proposal,
                         plan = plan,
                         weekStart = plan?.weekStart ?: start,
-                        recipeTitles = loadRecipeTitles(plan)
+                        recipeTitles = recipes.mapValues { (_, recipe) -> recipe?.title ?: "Recipe" },
+                        recipeAisles = recipes.mapValues { (_, recipe) -> recipe?.let(::coverAisles).orEmpty() }
                     )
                 }
             }
         }
     }
 
-    private suspend fun loadRecipeTitles(plan: MealPlan?): Map<String, String> = coroutineScope {
+    private suspend fun loadRecipes(plan: MealPlan?): Map<String, Recipe?> = coroutineScope {
         val ids = plan?.days?.flatMap { day -> day.meals }?.map { it.recipeId }?.distinct().orEmpty()
         ids.map { id ->
             async {
                 val recipe = repository.recipe(id).last()
-                id to ((recipe as? Loadable.Content)?.data?.title ?: "Recipe")
+                id to (recipe as? Loadable.Content)?.data
             }
         }.awaitAll().toMap()
     }

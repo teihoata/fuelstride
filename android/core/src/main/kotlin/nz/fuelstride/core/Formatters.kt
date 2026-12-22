@@ -94,6 +94,22 @@ public fun formatKilocalories(kilojoules: Double): String {
     return "$formatted kcal"
 }
 
+/**
+ * Formats a fluid amount: litres with one decimal from 1 L up (`2.5 L`), whole millilitres below
+ * (`750 ml`).
+ */
+public fun formatFluid(millilitres: Double): String {
+    require(millilitres.isFinite() && millilitres >= 0) { "Fluid must be a finite number of millilitres, zero or more" }
+    val whole = Math.round(millilitres)
+    return if (whole >= ML_PER_LITRE) {
+        String.format(Locale.ROOT, "%.1f L", whole / ML_PER_LITRE.toDouble())
+    } else {
+        "$whole ml"
+    }
+}
+
+private const val ML_PER_LITRE = 1000L
+
 /** Formats an energy amount stored in kilojoules using the person's preferred unit. */
 public fun formatEnergy(kilojoules: Double, unit: EnergyUnit = EnergyUnit.KJ): String = when (unit) {
     EnergyUnit.KJ -> formatEnergyKilojoules(kilojoules)

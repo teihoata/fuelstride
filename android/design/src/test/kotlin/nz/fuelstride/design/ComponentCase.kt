@@ -1007,6 +1007,65 @@ internal val componentCases: List<ComponentCase> = listOf(
                 energy = Energy.Fuel
             )
         }
+    ),
+    ComponentCase(
+        name = "fuel-hero-field",
+        bleed = true,
+        height = 420.dp,
+        semantics = hasContentDescription("Thu 18, meals planned"),
+        content = {
+            EnergyField(energy = Energy.Fuel, modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().fieldHeaderShade(FieldName.Fuel, height = 140.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    WeekStrip(
+                        days = listOf(WeekDay("Wed", "17"), WeekDay("Thu", "18", true, plannedLabel = "meals planned")),
+                        selectedIndex = 1,
+                        onSelect = {},
+                        energy = Energy.Fuel,
+                        onField = true
+                    )
+                    PlateRing(
+                        kilojoules = 12480,
+                        proteinG = 165f,
+                        carbsG = 420f,
+                        fatG = 95f,
+                        size = 240.dp,
+                        onField = true
+                    )
+                }
+            }
+        }
+    ),
+    ComponentCase(
+        name = "recipe-cover-hero",
+        bleed = true,
+        semantics = hasText("Overnight oats with berries"),
+        content = {
+            RecipeCoverHero(
+                recipeId = "porridge-with-berries",
+                aisles = listOf(Aisle.Pantry, Aisle.DairyEggs, Aisle.Produce),
+                title = "Overnight oats with berries"
+            )
+        }
+    ),
+    ComponentCase(
+        name = "receipt-list-ingredients",
+        semantics = hasContentDescription("Rolled oats, 80 g"),
+        content = {
+            ReceiptList {
+                ReceiptRow(name = "Rolled oats", quantity = "80 g", tickable = false)
+                ReceiptRow(name = "Milk", quantity = "250 ml", tickable = false)
+            }
+        }
+    ),
+    ComponentCase(
+        name = "macro-legend",
+        semantics = hasText("Protein 165 g"),
+        content = {
+            MacroLegend(proteinG = 165f, carbsG = 420f, fatG = 95f)
+        }
     )
 )
 

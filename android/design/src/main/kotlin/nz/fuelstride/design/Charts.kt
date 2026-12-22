@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,8 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -41,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -232,9 +238,16 @@ public fun PlateRing(
     modifier: Modifier = Modifier,
     size: Dp = 260.dp,
     startFromZero: Boolean = false,
-    label: String = "Macros"
+    label: String = "Macros",
+    unit: String = "kJ",
+    unitName: String = "kilojoules",
+    onField: Boolean = false
 ) {
-    val dark = LocalDarkTheme.current
+    // On a field the ring sits on its own plate of the field's deep colour, which is dark in both
+    // schemes, so it takes the dark data tones.
+    val dark = onField || LocalDarkTheme.current
+    val plate = if (onField) FieldName.Fuel.deep() else null
+    val textRole = if (onField) Role.OnField else Role.OnSurface
     val colorScheme = MaterialTheme.colorScheme
     val protein = max(proteinG, 0f)
     val carbs = max(carbsG, 0f)
@@ -248,7 +261,7 @@ public fun PlateRing(
     val formattedEnergy = String.format(java.util.Locale.ROOT, "%,d", kilojoules)
     val summary = "$label. Protein ${protein.roundToInt()} grams, " +
         "carbohydrate ${carbs.roundToInt()} grams, fat ${fat.roundToInt()} grams. " +
-        "Energy $formattedEnergy kilojoules."
+        "Energy $formattedEnergy $unitName."
     val reduceMotion = LocalReduceMotion.current
     val sweep = remember { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(reduceMotion) {
@@ -266,12 +279,20 @@ public fun PlateRing(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = this.size.minDimension * 0.17f
-            val radius = (this.size.minDimension - strokeWidth) / 2f
             val centre = Offset(this.size.width / 2f, this.size.height / 2f)
+            val margin = if (plate != null) PLATE_MARGIN.toPx() else 0f
+            if (plate != null) {
+                drawCircle(color = plate, radius = this.size.minDimension / 2f, center = centre)
+            }
+            val strokeWidth = this.size.minDimension * if (plate != null) 0.12f else 0.17f
+            val radius = (this.size.minDimension - strokeWidth) / 2f - margin
             if (total <= 0f) {
                 drawCircle(
-                    color = colorScheme.surfaceContainerHighest,
+                    color = if (onField) {
+                        colorScheme.colorFor(Role.OnField).copy(alpha = 0.26f)
+                    } else {
+                        colorScheme.surfaceContainerHighest
+                    },
                     radius = radius,
                     center = centre,
                     style = Stroke(width = strokeWidth)
@@ -304,15 +325,15 @@ public fun PlateRing(
                 value = kilojoules,
                 modifier = Modifier.width(size * 0.56f),
                 style = HeroNumberStyle.HeroSmall,
-                colorRole = Role.OnSurface,
+                colorRole = textRole,
                 startFromZero = startFromZero,
                 fit = true,
                 formatter = { String.format(java.util.Locale.ROOT, "%,d", it) }
             )
             Text(
-                text = "kJ",
+                text = unit,
                 role = TextRole.TitleMedium,
-                colorRole = Role.OnSurface
+                colorRole = textRole
             )
         }
     }
@@ -344,8 +365,9 @@ public enum class RecipeCoverLayout {
  * `hash = (hash * 16777619) mod 2^32`. The layout is `layoutIndex = hash mod 3` in this order:
  * 0 stacked arcs, 1 overlapping circles, 2 diagonal bands.
  *
- * Colours: the aisle colours of the three heaviest ingredients, heaviest first, resolved for the
- * active scheme (light or dark). Fewer than three aisles repeat the last (or use Other when empty).
+ * Colours: the aisle colours of the three heaviest ingredients, heaviest first. A cover is artwork,
+ * so it uses the bright (dark-scheme) aisle colours in both schemes. Fewer than three aisles repeat
+ * the last (or use Other when empty).
  *
  * Geometry on a 112 x 112 unit square, scaled to the bounds:
  * - StackedArcs: background colour A; circle centred (56, 124) radius 86 in B; radius 56 in C;
@@ -371,12 +393,12 @@ public fun recipeCoverHash(recipeId: String): Long {
 }
 
 /** The layout and resolved colours [RecipeCover] uses for [recipeId], deterministically. */
-public fun recipeCoverArt(recipeId: String, aisles: List<Aisle>, dark: Boolean): RecipeCoverArt {
+public fun recipeCoverArt(recipeId: String, aisles: List<Aisle>): RecipeCoverArt {
     val hash = recipeCoverHash(recipeId)
     val layout = RecipeCoverLayout.entries[(hash % 3L).toInt()]
     val padded = List(3) { index ->
         val aisle = aisles.getOrNull(index) ?: aisles.lastOrNull() ?: Aisle.Other
-        aisle.token.colorFor(dark)
+        aisle.token.colorFor(dark = true)
     }
     return RecipeCoverArt(layout = layout, colours = padded)
 }
@@ -393,8 +415,7 @@ public fun RecipeCover(
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = FuelstrideTokens.cardShape
 ) {
-    val dark = LocalDarkTheme.current
-    val art = remember(recipeId, aisles, dark) { recipeCoverArt(recipeId, aisles, dark) }
+    val art = remember(recipeId, aisles) { recipeCoverArt(recipeId, aisles) }
     Canvas(
         modifier = modifier
             .clip(shape)
@@ -446,6 +467,84 @@ public fun RecipeCover(
                 }
                 drawPath(path = bandOne, color = b)
                 drawPath(path = bandTwo, color = c)
+            }
+        }
+    }
+}
+
+/**
+ * The recipe screen's full-bleed hero: the [RecipeCover] with the title sitting on it
+ * (docs/DESIGN_LANGUAGE.md §9.3). A dark shade under the title keeps it readable over any cover
+ * colour. The hero grows with the title and never clips it.
+ */
+@Composable
+public fun RecipeCoverHero(recipeId: String, aisles: List<Aisle>, title: String, modifier: Modifier = Modifier) {
+    val shade = colorFromArgb(GeneratedTokens.Fields.scrim.color)
+    Box(modifier = modifier.fillMaxWidth()) {
+        RecipeCover(
+            recipeId = recipeId,
+            aisles = aisles,
+            modifier = Modifier.matchParentSize(),
+            shape = RectangleShape
+        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.height(COVER_HERO_ART_HEIGHT))
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(COVER_SHADE_RAMP)
+                    .background(
+                        Brush.verticalGradient(listOf(shade.copy(alpha = 0f), shade.copy(alpha = COVER_SHADE_ALPHA)))
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(shade.copy(alpha = COVER_SHADE_ALPHA))
+                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+            ) {
+                Statement(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    colorRole = Role.OnField
+                )
+            }
+        }
+    }
+}
+
+private val COVER_HERO_ART_HEIGHT = 168.dp
+private val COVER_SHADE_RAMP = 56.dp
+private const val COVER_SHADE_ALPHA: Float = 0.68f
+private val PLATE_MARGIN = 12.dp
+
+/** The key to a [PlateRing]: a swatch, the macro's name and its grams, wrapping as needed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+public fun MacroLegend(proteinG: Float, carbsG: Float, fatG: Float, modifier: Modifier = Modifier) {
+    val dark = LocalDarkTheme.current
+    val entries = listOf(
+        Triple("Protein", proteinG, GeneratedTokens.Macros.protein.colorFor(dark)),
+        Triple("Carbs", carbsG, GeneratedTokens.Macros.carbs.colorFor(dark)),
+        Triple("Fat", fatG, GeneratedTokens.Macros.fat.colorFor(dark))
+    )
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        entries.forEach { (name, grams, color) ->
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(modifier = Modifier.size(14.dp).background(color, RoundedCornerShape(4.dp)))
+                Text(
+                    text = "$name ${max(grams, 0f).roundToInt()} g",
+                    role = TextRole.TitleSmall,
+                    tabularNumbers = true
+                )
             }
         }
     }

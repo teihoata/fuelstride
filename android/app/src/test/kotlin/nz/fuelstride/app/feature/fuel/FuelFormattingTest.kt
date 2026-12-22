@@ -1,9 +1,12 @@
 package nz.fuelstride.app.feature.fuel
 
 import kotlinx.serialization.json.JsonPrimitive
+import nz.fuelstride.core.formatFluid
+import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.Ingredient
 import nz.fuelstride.core.model.QuantityUnit
+import nz.fuelstride.design.Aisle as CoverAisle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -87,7 +90,7 @@ class FuelFormattingTest {
     @Test
     fun formatsMetricAmountsAndServings() {
         assertEquals("24 g", formatGrams(24.0))
-        assertEquals("3,000 ml", formatMillilitres(3000.0))
+        assertEquals("3.0 L", formatFluid(3000.0))
         assertEquals("1 serving", formatServings(1.0))
         assertEquals("2 servings", formatServings(2.0))
         assertEquals("1.5 servings", formatServings(1.5))
@@ -144,5 +147,22 @@ class FuelFormattingTest {
     @Test
     fun returnsNullForAnUnrelatedPayload() {
         assertNull(decodeMealPlanPayload(JsonPrimitive("not a meal plan")))
+    }
+
+    @Test
+    fun dayStatementTakesTheFirstRuleThatMatches() {
+        assertEquals("Hard day. Eat for it.", dayStatement(DayType.HARD, DayType.LONG))
+        assertEquals("Rest day. Eat steady.", dayStatement(DayType.REST, DayType.LONG))
+        assertEquals("Long one tomorrow. Carbs tonight.", dayStatement(DayType.EASY, DayType.LONG))
+        assertEquals("Long one tomorrow. Carbs tonight.", dayStatement(DayType.LONG, DayType.LONG))
+        assertEquals("Long one tomorrow. Carbs tonight.", dayStatement(null, DayType.LONG))
+        assertEquals("Fuel the work.", dayStatement(DayType.EASY, DayType.HARD))
+        assertEquals("Fuel the work.", dayStatement(DayType.LONG, null))
+        assertEquals("Fuel the work.", dayStatement(null, null))
+    }
+
+    @Test
+    fun coverAislesAreTheThreeHeaviestIngredientsHeaviestFirst() {
+        assertEquals(listOf(CoverAisle.DairyEggs, CoverAisle.Produce, CoverAisle.Pantry), coverAisles(oatsRecipe))
     }
 }
