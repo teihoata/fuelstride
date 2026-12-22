@@ -449,3 +449,13 @@ requires iOS 26.4; the adapter uses compiler-version and availability checks so 
 Xcode 26.6 and 27.2 while the app's minimum stays iOS 17. Android is intentionally left out:
 ML Kit's GenAI Prompt API graduated to 1.0.0 (GA) on 08/12/2026, after this task was scoped, so a
 follow-up task can consider it.
+
+## D-40 iOS Google sign-in button and browser flow (22/12/2026)
+
+The button follows Google's sign-in branding guidelines: "Continue with Google", the "G" cut
+unaltered from Google's own button images, their colours and iOS spacing, and Google Sans Medium.
+The app bundles that one weight, cut down to basic Latin (21 kB, SIL Open Font Licence), which is
+the one exception to the design language's "no bundled fonts" on iOS. It is Google's dark button on
+paper and their light button on ink. After an account is refused, the next tap on the button opens a private
+browser session, so the refused account is not chosen again. The Kit uses CryptoKit for the PKCE challenge, and
+swift-crypto on Linux only, where CryptoKit does not exist.

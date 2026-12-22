@@ -62,6 +62,39 @@ actor StubAuthService: OnboardingAuthService {
     private(set) var requestEmails: [String] = []
     private(set) var verifyCalls: [(email: String, code: String)] = []
     private(set) var clearSessionCalls = 0
+    var optionsResult: APIResult<SignInOptions> = .success(SignInOptions(google: true, emailCode: true))
+    var beginResult: APIResult<GoogleSignInTicket> = .success(
+        GoogleSignInTicket(authorizationUrl: "https://accounts.example.test/auth", state: "state-1")
+    )
+    var finishResult: APIResult<VerifyOtpResponse> = .failure(stubAPIError())
+    private(set) var challenges: [String] = []
+    private(set) var finishCalls: [(code: String, verifier: String)] = []
+    private(set) var optionsCalls = 0
+
+    func signInOptions() async -> APIResult<SignInOptions> {
+        optionsCalls += 1
+        return optionsResult
+    }
+
+    func beginGoogleSignIn(codeChallenge: String) async -> APIResult<GoogleSignInTicket> {
+        challenges.append(codeChallenge)
+        return beginResult
+    }
+
+    func finishGoogleSignIn(code: String, codeVerifier: String) async -> APIResult<VerifyOtpResponse> {
+        finishCalls.append((code: code, verifier: codeVerifier))
+        return finishResult
+    }
+
+    func set(
+        optionsResult: APIResult<SignInOptions>? = nil,
+        beginResult: APIResult<GoogleSignInTicket>? = nil,
+        finishResult: APIResult<VerifyOtpResponse>? = nil
+    ) {
+        if let optionsResult { self.optionsResult = optionsResult }
+        if let beginResult { self.beginResult = beginResult }
+        if let finishResult { self.finishResult = finishResult }
+    }
 
     init(
         requestResult: APIResult<OkResponse> = .failure(stubAPIError()),

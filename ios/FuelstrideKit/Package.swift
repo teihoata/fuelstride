@@ -1,6 +1,7 @@
 // swift-tools-version: 6.0
 // Swift 6 language mode enables complete concurrency checking.
-// The package is Foundation only so it builds and tests on Linux as well as macOS.
+// The package builds and tests on Linux as well as macOS. Apple platforms use CryptoKit; Linux,
+// which has none, takes the same API from swift-crypto.
 
 import PackageDescription
 
@@ -15,8 +16,16 @@ let package = Package(
         .library(name: "FuelstrideKit", targets: ["FuelstrideKit"]),
         .library(name: "FuelstrideDesign", targets: ["FuelstrideDesign"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0")
+    ],
     targets: [
-        .target(name: "FuelstrideKit"),
+        .target(
+            name: "FuelstrideKit",
+            dependencies: [
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
+            ]
+        ),
         .target(name: "FuelstrideDesign"),
         .testTarget(
             name: "FuelstrideKitTests",

@@ -73,9 +73,12 @@ struct Banner: View {
         HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
             Icon(kind.symbol, accessibilityLabel: kind.label, size: 20)
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                // Always as tall as its words: a tight stack would otherwise cut them short.
                 Text(title, role: .titleSmall)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let message {
                     Text(message, role: .bodyMedium)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let actionTitle, let action {
                     SwiftUI.Button(action: action) {

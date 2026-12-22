@@ -6,6 +6,11 @@ public protocol OnboardingAuthService: Sendable {
     func verifyOtp(email: String, code: String) async -> APIResult<VerifyOtpResponse>
     func hasSession() async -> Bool
     func clearSession() async
+    /// Which ways to sign in the server has switched on.
+    func signInOptions() async -> APIResult<SignInOptions>
+    func beginGoogleSignIn(codeChallenge: String) async -> APIResult<GoogleSignInTicket>
+    /// Swaps the one-time code for a session, and saves the session as `verifyOtp` does.
+    func finishGoogleSignIn(code: String, codeVerifier: String) async -> APIResult<VerifyOtpResponse>
 }
 
 /// The account endpoints onboarding uses.
@@ -36,6 +41,32 @@ public protocol OnboardingConnectionsService: Sendable {
 extension APIClient: OnboardingAuthService {
     public func hasSession() async -> Bool {
         await loadSession() != nil
+    }
+
+    public func signInOptions() async -> APIResult<SignInOptions> {
+        switch await getSignInMethods() {
+        case .success(let methods):
+            .success(SignInOptions(google: methods.google, emailCode: methods.emailCode))
+        case .failure(let error):
+            .failure(error)
+        case .offline:
+            .offline
+        }
+    }
+
+    public func beginGoogleSignIn(codeChallenge: String) async -> APIResult<GoogleSignInTicket> {
+        switch await startGoogleSignIn(codeChallenge: codeChallenge) {
+        case .success(let start):
+            .success(GoogleSignInTicket(authorizationUrl: start.authorizationUrl, state: start.state))
+        case .failure(let error):
+            .failure(error)
+        case .offline:
+            .offline
+        }
+    }
+
+    public func finishGoogleSignIn(code: String, codeVerifier: String) async -> APIResult<VerifyOtpResponse> {
+        await completeGoogleSignIn(code: code, codeVerifier: codeVerifier)
     }
 }
 

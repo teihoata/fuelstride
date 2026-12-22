@@ -1,33 +1,134 @@
+import Accessibility
 import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-/// Sign in: email, then a 6-digit one-time code.
+/// Sign in: Google, an emailed 6-digit code, or both, as the server has switched on.
 struct SignInStepView: View {
     @Bindable var model: SignInViewModel
     let canGoBack: Bool
     let onBack: () -> Void
     let onSignedIn: () -> Void
 
+    @State private var authenticator = AppServices.webAuthenticator()
+
+    private var google: GoogleSignInViewModel {
+        model.google
+    }
+
+    private var options: SignInOptions? {
+        if case .loaded(let options) = google.options { options } else { nil }
+    }
+
+    private var offlineMessage: String? {
+        google.options == .offline || google.problem == .offline ? GoogleSignInProblem.offline.message : nil
+    }
+
+    private var isBusy: Bool {
+        model.isLoading || google.isBusy
+    }
+
     var body: some View {
         OnboardingStepScaffold(
             step: .signIn,
-            awaitingCode: model.phase == .code,
-            subtitle: "We'll email you a 6-digit code. No password to remember.",
+            awaitingCode: model.isAwaitingCode,
+            asksForEmail: options?.emailCode == true && options?.google == false,
+            subtitle: subtitle,
             canGoBack: canGoBack,
-            onBack: onBack
+            onBack: onBack,
+            offlineMessage: offlineMessage,
+            sheetAtBottom: options?.google == true && options?.emailCode == false && !model.isAwaitingCode
         ) {
-            switch model.phase {
-            case .email:
-                emailForm
-            case .code:
+            if model.isAwaitingCode {
                 codeForm
+            } else {
+                waysIn
+            }
+        }
+        .task { await google.loadOptions() }
+        .onChange(of: google.problem) { _, problem in
+            if let problem {
+                AccessibilityNotification.Announcement(problem.message).post()
+            }
+        }
+    }
+
+    /// Emailed codes are only mentioned when the server sends them.
+    private var subtitle: String? {
+        let emailCopy = "We'll email you a 6-digit code. No password to remember."
+        if model.isAwaitingCode { return emailCopy }
+        return switch (options?.google, options?.emailCode) {
+        case (true, true): "Use your Google account, or we'll email you a 6-digit code."
+        case (true, false): "Use your Google account. No password to remember."
+        case (false, true): emailCopy
+        default: nil
+        }
+    }
+
+    @ViewBuilder
+    private var waysIn: some View {
+        switch google.options {
+        case .loading:
+            Skeleton(height: 55, shape: .full, label: "Checking how to sign in")
+            Skeleton(height: 44, shape: .md, label: "Checking how to sign in")
+                .accessibilityHidden(true)
+        case .offline:
+            // The toast says why.
+            Button("Try again", variant: .filled, fillsWidth: true, action: reload)
+        case .failed(let message):
+            Banner(
+                "Couldn't check how to sign in",
+                message: message,
+                kind: .error,
+                actionTitle: "Try again",
+                action: reload
+            )
+        case .loaded(let options):
+            // Above the Google button, and kept if Google has just been switched off.
+            if let problem = google.problem, problem != .offline {
+                Banner(problem.message, kind: .error)
+            }
+            if options.google {
+                googleSignIn
+            }
+            if options.google, options.emailCode {
+                orDivider
+            }
+            if options.emailCode {
+                emailForm(isSecondChoice: options.google)
+            }
+            if !options.google, !options.emailCode {
+                Banner(
+                    "Sign-in isn't set up",
+                    message: "This server has no way to sign in switched on. Ask whoever runs it to set one up.",
+                    kind: .warning,
+                    actionTitle: "Check again",
+                    action: reload
+                )
             }
         }
     }
 
     @ViewBuilder
-    private var emailForm: some View {
+    private var googleSignIn: some View {
+        GoogleSignInButton { signInWithGoogle() }
+            .disabled(isBusy)
+        if google.isBusy {
+            OnboardingLoadingRow(message: google.phase == .completing ? "Signing you in…" : "Opening Google…")
+        }
+    }
+
+    private var orDivider: some View {
+        HStack(spacing: GeneratedTokens.Spacing.md) {
+            Divider()
+            Text("or", role: .bodyMedium, colorRole: .onSurfaceVariant)
+                .fixedSize()
+            Divider()
+        }
+    }
+
+    @ViewBuilder
+    private func emailForm(isSecondChoice: Bool) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
             TextField(
                 "Email",
@@ -46,10 +147,10 @@ struct SignInStepView: View {
         if let message = model.errorMessage {
             Banner("Couldn't send the code", message: message, kind: .error)
         }
-        Button("Send code", variant: .filled, fillsWidth: true) {
+        Button("Send code", variant: isSecondChoice ? .tonal : .filled, fillsWidth: true) {
             Task { @MainActor in await model.submitEmail() }
         }
-        .disabled(model.isLoading)
+        .disabled(isBusy)
         if model.isLoading {
             OnboardingLoadingRow(message: "Sending your code")
         }
@@ -95,5 +196,24 @@ struct SignInStepView: View {
             model.editEmail()
         }
         .disabled(model.isLoading)
+    }
+
+    private func reload() {
+        Task { @MainActor in await google.loadOptions(again: true) }
+    }
+
+    private func signInWithGoogle() {
+        Task { @MainActor in
+            let signedIn = await google.signIn { url, privateSession in
+                await authenticator.authenticate(
+                    url: url,
+                    callbackScheme: GoogleSignInCallback.scheme,
+                    privateSession: privateSession
+                )
+            }
+            if signedIn {
+                onSignedIn()
+            }
+        }
     }
 }

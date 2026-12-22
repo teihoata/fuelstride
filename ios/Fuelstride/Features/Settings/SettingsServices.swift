@@ -1,7 +1,5 @@
-import AuthenticationServices
 import Foundation
 import FuelstrideKit
-import UIKit
 
 /// Every endpoint the Settings screens use.
 protocol SettingsService: AiKeyServicing, Sendable {
@@ -76,59 +74,6 @@ struct SettingsLiveHealthService: SettingsHealthService {
         case .skipped, .failed:
             return .failure(.message("Couldn't sync Apple Health right now. Check your connection and try again."))
         }
-    }
-}
-
-/// Opens a provider's sign-in page in ASWebAuthenticationSession and returns the callback URL.
-@MainActor
-protocol SettingsWebAuthenticating {
-    func authenticate(url: URL, callbackScheme: String) async -> URL?
-}
-
-/// The system browser session for provider OAuth, returning the `fuelstride://connections/callback` URL.
-@MainActor
-final class SettingsWebAuthenticator: NSObject, SettingsWebAuthenticating,
-    ASWebAuthenticationPresentationContextProviding {
-    private var session: ASWebAuthenticationSession?
-
-    func authenticate(url: URL, callbackScheme: String) async -> URL? {
-        session?.cancel()
-        return await withCheckedContinuation { continuation in
-            let session = ASWebAuthenticationSession(
-                url: url,
-                callbackURLScheme: callbackScheme
-            ) { [weak self] callbackURL, _ in
-                Task { @MainActor in
-                    self?.session = nil
-                    continuation.resume(returning: callbackURL)
-                }
-            }
-            session.presentationContextProvider = self
-            self.session = session
-            if !session.start() {
-                self.session = nil
-                continuation.resume(returning: nil)
-            }
-        }
-    }
-
-    nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        MainActor.assumeIsolated {
-            Self.activeWindow()
-        }
-    }
-
-    @MainActor
-    private static func activeWindow() -> ASPresentationAnchor {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let windows = scenes.flatMap(\.windows)
-        if let key = windows.first(where: \.isKeyWindow) {
-            return key
-        }
-        if let first = windows.first {
-            return first
-        }
-        return ASPresentationAnchor(frame: .zero)
     }
 }
 

@@ -21,7 +21,41 @@ private func previewFailure<Value>(isOffline: Bool) -> APIResult<Value> {
 }
 
 struct OnboardingPreviewAuthService: OnboardingAuthService {
+    /// What the question "which ways to sign in" answers with.
+    enum Options: Sendable {
+        case loaded(google: Bool, emailCode: Bool)
+        case loading
+        case offline
+        case error
+    }
+
     var isOffline = false
+    var options = Options.loaded(google: true, emailCode: true)
+
+    func signInOptions() async -> APIResult<SignInOptions> {
+        switch options {
+        case .loaded(let google, let emailCode):
+            return .success(SignInOptions(google: google, emailCode: emailCode))
+        case .loading:
+            try? await Task.sleep(for: .seconds(600))
+            return .offline
+        case .offline:
+            return .offline
+        case .error:
+            return previewFailure(isOffline: false)
+        }
+    }
+
+    func beginGoogleSignIn(codeChallenge: String) async -> APIResult<GoogleSignInTicket> {
+        isOffline
+            ? .offline
+            : .success(GoogleSignInTicket(authorizationUrl: "https://accounts.example.test", state: "preview"))
+    }
+
+    func finishGoogleSignIn(code: String, codeVerifier: String) async -> APIResult<VerifyOtpResponse> {
+        try? await Task.sleep(for: .seconds(600))
+        return .offline
+    }
 
     func requestOtp(email: String) async -> APIResult<OkResponse> {
         previewFailure(isOffline: isOffline)
@@ -190,10 +224,13 @@ enum OnboardingPreviewFactory {
         )
     }
 
-    static func signIn(isOffline: Bool = false) -> SignInViewModel {
+    static func signIn(
+        isOffline: Bool = false,
+        options: OnboardingPreviewAuthService.Options = .loaded(google: true, emailCode: true)
+    ) -> SignInViewModel {
         let progress = OnboardingProgress(currentStep: .signIn)
         return SignInViewModel(
-            auth: OnboardingPreviewAuthService(isOffline: isOffline),
+            auth: OnboardingPreviewAuthService(isOffline: isOffline, options: options),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
