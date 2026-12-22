@@ -2,32 +2,40 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-/// The selected day's session: an intensity edge, the duration large, Done and Skip.
+/// One of the selected day's sessions: an intensity edge, the duration large, Done and Skip. The
+/// first is the screen's hero card; any others are ordinary cards.
 struct TrainSessionCard: View {
     let model: TrainViewModel
     let row: TrainPlannedRow
     let today: String
     let namespace: Namespace.ID
-
-    @Environment(\.scheme) private var scheme
+    var isHero = true
 
     var body: some View {
-        HeroCard {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-                DetailLink(id: row.id, namespace: namespace) {
-                    PlannedWorkoutDetailView(workoutId: row.id, service: model.service)
-                } label: {
-                    summary
-                }
-                .accessibilityElement(children: .combine)
-                actions
+        Group {
+            if isHero {
+                HeroCard { column }
+                    .overlay(alignment: .leading) { IntensityEdge(intensity: row.intensity) }
+                    .clipShape(heroCardShape)
+            } else {
+                Card { column }
+                    .overlay(alignment: .leading) { IntensityEdge(intensity: row.intensity) }
+                    .clipShape(ShapeScale.lg.roundedRectangle)
             }
-            .padding(.leading, GeneratedTokens.Spacing.sm)
         }
-        .overlay(alignment: .leading) {
-            IntensityEdge(intensity: row.intensity)
+    }
+
+    private var column: some View {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            DetailLink(id: row.id, namespace: namespace) {
+                PlannedWorkoutDetailView(workoutId: row.id, service: model.service)
+            } label: {
+                summary
+            }
+            .accessibilityElement(children: .combine)
+            actions
         }
-        .clipShape(heroCardShape)
+        .padding(.leading, GeneratedTokens.Spacing.sm)
     }
 
     private var summary: some View {

@@ -35,17 +35,15 @@ struct TrainContentColumn: View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
             Text("This week", role: .eyebrow, colorRole: .onSurfaceVariant)
                 .accessibilityAddTraits(.isHeader)
-            if let first = content.selectedPlanned.first {
-                TrainSessionCard(
-                    model: model,
-                    row: first,
-                    today: content.today,
-                    namespace: namespace
-                )
-                ForEach(content.selectedPlanned.dropFirst()) { row in
-                    Card {
-                        TrainPlanRow(model: model, row: row, namespace: namespace, idPrefix: "extra")
-                    }
+            if !content.selectedPlanned.isEmpty {
+                ForEach(content.selectedPlanned) { row in
+                    TrainSessionCard(
+                        model: model,
+                        row: row,
+                        today: content.today,
+                        namespace: namespace,
+                        isHero: row.id == content.selectedPlanned.first?.id
+                    )
                 }
             } else {
                 TrainQuietDayCard(content: content, onGenerate: onGenerate)
@@ -102,7 +100,7 @@ struct TrainContentColumn: View {
                     Text("No sessions this week.", role: .bodySmall, colorRole: .onSurfaceVariant)
                 } else {
                     ForEach(Array(week.days.enumerated()), id: \.element.id) { index, row in
-                        TrainPlanRow(model: model, row: row, namespace: namespace, idPrefix: "plan")
+                        TrainPlanRow(model: model, row: row, namespace: namespace)
                         if index < week.days.count - 1 {
                             Divider()
                         }

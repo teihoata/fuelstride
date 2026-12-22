@@ -7,10 +7,9 @@ struct TrainPlanRow: View {
     let model: TrainViewModel
     let row: TrainPlannedRow
     let namespace: Namespace.ID
-    let idPrefix: String
 
     var body: some View {
-        DetailLink(id: "\(idPrefix)-\(row.id)", namespace: namespace) {
+        DetailLink(id: "plan-\(row.id)", namespace: namespace) {
             PlannedWorkoutDetailView(workoutId: row.id, service: model.service)
         } label: {
             HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
