@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as M3Text
@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -175,18 +176,27 @@ public fun ReceiptRow(
         animationSpec = if (reduceMotion) reducedMotionTween() else motionSpec(GeneratedTokens.Motion.spatialBouncy),
         label = "receiptStrike"
     )
+    val itemDescription = buildString {
+        append(name)
+        if (quantity != null) append(", $quantity")
+        if (price != null) append(", $price")
+    }
     val tickModifier = if (onCheckedChange != null) {
         Modifier
             .pressSquash()
-            .clickable(role = SemanticsRole.Checkbox, onClickLabel = if (checked) "Untick" else "Tick") {
-                if (!checked) {
-                    haptics.tick()
-                    if (isLastItem) haptics.success()
-                } else {
-                    haptics.selection()
+            .toggleable(
+                value = checked,
+                role = SemanticsRole.Checkbox,
+                onValueChange = {
+                    if (!checked) {
+                        haptics.tick()
+                        if (isLastItem) haptics.success()
+                    } else {
+                        haptics.selection()
+                    }
+                    onCheckedChange()
                 }
-                onCheckedChange()
-            }
+            )
     } else {
         Modifier
     }
@@ -196,12 +206,8 @@ public fun ReceiptRow(
             .heightIn(min = 48.dp)
             .then(tickModifier)
             .semantics(mergeDescendants = true) {
-                contentDescription = buildString {
-                    append(if (checked) "Ticked: " else "Not ticked: ")
-                    append(name)
-                    if (quantity != null) append(", $quantity")
-                    if (price != null) append(", $price")
-                }
+                contentDescription = itemDescription
+                stateDescription = if (checked) "Ticked" else "Not ticked"
             }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically

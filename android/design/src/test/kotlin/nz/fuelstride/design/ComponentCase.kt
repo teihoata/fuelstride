@@ -714,7 +714,7 @@ internal val componentCases: List<ComponentCase> = listOf(
     ),
     ComponentCase(
         name = "receipt-row-unticked",
-        semantics = hasContentDescription("Not ticked: Kūmara, 1.2 kg, 5.40"),
+        semantics = hasContentDescription("Kūmara, 1.2 kg, 5.40"),
         content = {
             ReceiptList {
                 ReceiptRow(name = "Kūmara", quantity = "1.2 kg", price = "5.40")
@@ -723,7 +723,7 @@ internal val componentCases: List<ComponentCase> = listOf(
     ),
     ComponentCase(
         name = "receipt-row-ticked",
-        semantics = hasContentDescription("Ticked: Chicken thighs, 900 g, 14.50"),
+        semantics = hasContentDescription("Chicken thighs, 900 g, 14.50"),
         content = {
             ReceiptList {
                 ReceiptRow(

@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -288,9 +290,16 @@ class DesignSystemV2Test {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Not ticked: Kūmara, 1.2 kg, 5.40").performClick()
+        val row = hasContentDescription("Kūmara, 1.2 kg, 5.40") and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, SemanticsRole.Checkbox)
+        composeRule.onNode(row).assertExists().assertIsOff()
+        composeRule.onNode(row).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Ticked: Kūmara, 1.2 kg, 5.40").assertExists()
+        composeRule.onNode(row).assertIsOn()
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Ticked") and
+                hasContentDescription("Kūmara, 1.2 kg, 5.40")
+        ).assertExists()
     }
 
     @Test
