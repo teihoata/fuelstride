@@ -72,12 +72,16 @@ internal fun OnboardingStep.energy(): Energy = when (this) {
     OnboardingStep.CONNECT_SOURCES, OnboardingStep.FIRST_SYNC -> Energy.Fuel
 }
 
-private fun OnboardingStep.fieldShift(): Float =
-    if (this == OnboardingStep.WELCOME || this == OnboardingStep.SIGN_IN) 0f else FIELD_SHIFT
+/**
+ * Welcome and sign in are dawn; each later step has its energy's field whole, because dawn part of
+ * the way to another colour turns muddy.
+ */
+private fun OnboardingStep.field(): FieldName =
+    if (this == OnboardingStep.WELCOME || this == OnboardingStep.SIGN_IN) FieldName.Dawn else energy().field
 
 /**
- * One full-bleed page per step: the dawn field leaning toward the step's energy, a progress line of
- * scallops, the question as a statement, and the controls on an opaque panel.
+ * One full-bleed page per step: its field, a progress line of scallops, the
+ * question as a statement, and the controls on an opaque panel.
  */
 @Suppress("LongMethod")
 @Composable
@@ -101,10 +105,8 @@ internal fun OnboardingStepLayout(
     CompositionLocalProvider(LocalEnergy provides energy) {
         Box(modifier = Modifier.fillMaxSize()) {
             EnergyField(
-                field = FieldName.Dawn,
-                modifier = Modifier.matchParentSize(),
-                toward = energy.field,
-                amount = step.fieldShift()
+                field = step.field(),
+                modifier = Modifier.matchParentSize()
             )
             BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
                 val pageHeight = maxHeight
@@ -304,5 +306,4 @@ internal fun ScallopRow(
     }
 }
 
-private const val FIELD_SHIFT: Float = 0.7f
 private const val HEADER_FRACTION: Float = 0.34f

@@ -33,6 +33,7 @@ import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.navigation.Routes
 import nz.fuelstride.core.ai.AI_KEY_PRIVACY_URL
 import nz.fuelstride.design.Divider
+import nz.fuelstride.design.Energy
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.ListGroup
 import nz.fuelstride.design.ListRow
@@ -408,6 +409,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "Account",
                     supportingText = accountSupporting(state),
                     leadingSymbol = FuelstrideSymbols.AccountCircle,
+                    leadingEnergy = Energy.Stride,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open account",
                     onClick = actions.onOpenAccount
@@ -418,6 +420,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                         headline = "Try again",
                         supportingText = "Reload your account details",
                         leadingSymbol = FuelstrideSymbols.Refresh,
+                        leadingEnergy = Energy.Stride,
                         onClick = actions.onRetry
                     )
                 }
@@ -428,6 +431,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "Connections",
                     supportingText = "Health Connect, cloud providers, file import",
                     leadingSymbol = FuelstrideSymbols.Checklist,
+                    leadingEnergy = Energy.Stride,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open connections",
                     onClick = actions.onOpenConnections
@@ -446,6 +450,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "Privacy and data",
                     supportingText = "AI consent, export, delete data",
                     leadingSymbol = FuelstrideSymbols.Settings,
+                    leadingEnergy = Energy.Dusk,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open privacy and data",
                     onClick = actions.onOpenPrivacy
@@ -455,6 +460,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "Agents",
                     supportingText = "Personal access tokens and MCP endpoint",
                     leadingSymbol = FuelstrideSymbols.SmartToy,
+                    leadingEnergy = Energy.Dusk,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open agents",
                     onClick = actions.onOpenAgents
@@ -466,6 +472,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "Appearance",
                     supportingText = "Theme, colour and energy units",
                     leadingSymbol = FuelstrideSymbols.Palette,
+                    leadingEnergy = Energy.Fuel,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open appearance",
                     onClick = actions.onOpenAppearance
@@ -475,6 +482,7 @@ internal fun SettingsHomeScreen(state: SettingsHomeUiState, actions: SettingsHom
                     headline = "About",
                     supportingText = "Version, licences, attributions, disclaimer",
                     leadingSymbol = FuelstrideSymbols.Info,
+                    leadingEnergy = Energy.Fuel,
                     trailingSymbol = FuelstrideSymbols.ChevronRight,
                     trailingDescription = "Open about",
                     onClick = actions.onOpenAbout

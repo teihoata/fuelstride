@@ -94,7 +94,7 @@ internal data class CoachUiState(
 /** Text shown across the Coach screen, kept in one place so the copy stays consistent. */
 internal object CoachCopy {
     const val DISCLAIMER: String =
-        "General guidance only, not medical advice. Talk to a health professional about injury or illness."
+        "General guidance, not medical advice. Talk to a health professional about injury or illness."
     const val AI_OFF_TITLE: String = "AI is off"
     const val AI_OFF_MESSAGE: String =
         "Turn on AI processing in Settings › Privacy and data to chat with the coach. " +

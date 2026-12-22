@@ -18,7 +18,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
     OnboardingStepLayout(
         step = OnboardingStep.WELCOME,
         title = "Fuelstride",
-        question = "Train hard. Eat for it.",
+        question = "Train. Eat. Shop.",
         subtitle = "Training, fuel and groceries that fit your goal."
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

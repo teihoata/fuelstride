@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -149,7 +150,8 @@ public fun ListRow(
     trailingDescription: String? = null,
     trailingText: String? = null,
     onClick: (() -> Unit)? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    leadingEnergy: Energy? = null
 ) {
     val rowModifier = if (onClick != null) {
         modifier
@@ -170,16 +172,7 @@ public fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (leadingSymbol != null) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(symbol = leadingSymbol, contentDescription = null, size = 22.dp, tintRole = Role.Primary)
-            }
-        }
+        if (leadingSymbol != null) ListRowLeading(leadingSymbol, leadingEnergy)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = headline, role = TextRole.BodyLarge, colorRole = Role.OnSurface)
             if (supportingText != null) {
@@ -204,6 +197,26 @@ public fun ListRow(
                 contentDescription = trailingDescription,
                 tintRole = Role.OnSurfaceVariant
             )
+        }
+    }
+}
+
+/** The symbol a row leads with: a filled scallop in its energy, or a quiet circle. */
+@Composable
+private fun ListRowLeading(symbol: ImageVector, energy: Energy?) {
+    if (energy != null) {
+        // Decoration: the headline says what the row is.
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            ScallopBadge(contentDescription = "", symbol = symbol, filled = true, energy = energy, size = 44.dp)
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(symbol = symbol, contentDescription = null, size = 22.dp, tintRole = Role.Primary)
         }
     }
 }

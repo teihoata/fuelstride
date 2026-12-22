@@ -153,7 +153,13 @@ internal fun CoachProposalCard(
 /** The standing note that the coach is not medical advice. */
 @Composable
 internal fun CoachDisclaimer(modifier: Modifier = Modifier) {
-    Eyebrow(text = CoachCopy.DISCLAIMER, modifier = modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    Text(
+        text = CoachCopy.DISCLAIMER,
+        modifier = modifier.fillMaxWidth(),
+        role = TextRole.BodySmall,
+        colorRole = Role.OnSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
 }
 
 /** The message input on glass, staying above the keyboard and the tab bar. */

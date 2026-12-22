@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -88,11 +87,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.max
+import kotlin.math.min
 
 /** The AGSL field shader used on Android 13+ (docs/DESIGN_LANGUAGE.md §8). */
 private const val FIELD_AGSL: String = """
 uniform float2 uSize;
 uniform float uTime;
+uniform float uCore;
 uniform float4 uDeep;
 uniform float4 uMid;
 uniform float4 uVivid;
@@ -110,6 +111,10 @@ half4 main(float2 p) {
     float vividMix = smoothstep(0.80, 0.0, distance(uv, centreVivid));
     colour = mix(colour, half3(uVivid.rgb), half(vividMix * 0.92));
     float highlightMix = smoothstep(0.52, 0.0, distance(uv, centreHighlight));
+    if (uCore > 0.0) {
+        float corner = distance(p, centreHighlight * uSize) / min(uSize.x, uSize.y);
+        highlightMix = smoothstep(0.7, uCore, corner);
+    }
     colour = mix(colour, half3(uHighlight.rgb), half(highlightMix));
     return half4(colour, 1.0);
 }
@@ -142,8 +147,6 @@ public fun EnergyField(
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
     pulse: Int = 0,
-    toward: FieldName? = null,
-    amount: Float = 0f,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val dark = LocalDarkTheme.current
@@ -153,10 +156,9 @@ public fun EnergyField(
     val powerSaving = remember(context) {
         context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
     }
-    val token = GeneratedTokens.Fields.token(field)
-    val stops = remember(token, dark, toward, amount) {
-        blendFieldStops(token.stops(dark), toward?.let { GeneratedTokens.Fields.token(it).stops(dark) }, amount)
-    }
+    val stops = remember(field, dark) { fieldStops(field, dark) }
+    // Dawn's glow has a solid heart, so little of the field sits between its two colours.
+    val glowCore = if (field == FieldName.Dawn) DAWN_GLOW_CORE else 0f
     val resumed = rememberLifecycleResumed()
     val useShader = shouldUseRuntimeFieldShader(
         sdkInt = Build.VERSION.SDK_INT,
@@ -181,11 +183,12 @@ public fun EnergyField(
             RuntimeShaderField(
                 stops = stops,
                 reduceMotion = reduceMotion,
+                glowCore = glowCore,
                 modifier = Modifier.matchParentSize()
             )
         } else {
             Canvas(modifier = Modifier.matchParentSize()) {
-                drawStaticField(stops)
+                drawStaticField(stops, glowCore)
             }
         }
         if (pulse != 0) {
@@ -200,9 +203,17 @@ public fun EnergyField(
     }
 }
 
-/** The stops of one field moved [amount] of the way toward another, colour by colour. */
-internal fun blendFieldStops(from: List<Color>, toward: List<Color>?, amount: Float): List<Color> =
-    if (toward == null) from else from.mapIndexed { index, colour -> lerp(colour, toward[index], amount) }
+private const val DAWN_GLOW_CORE: Float = 0.25f
+
+/** The reach of dawn's glow, as a share of the field's shorter side, so it stays in its corner. */
+private const val DAWN_GLOW_REACH: Float = 0.7f
+
+/** A field's four colours. Dawn is the Stride field with a Fuel glow in place of its highlight. */
+internal fun fieldStops(field: FieldName, dark: Boolean): List<Color> {
+    val token = GeneratedTokens.Fields.token(field)
+    if (field != FieldName.Dawn) return token.stops(dark)
+    return GeneratedTokens.Fields.stride.stops(dark).take(3) + token.stops(dark)[3]
+}
 
 /** Whether the containing lifecycle is resumed, so field drift pauses in the background. */
 @Composable
@@ -235,7 +246,12 @@ internal fun shouldUseRuntimeFieldShader(
 ): Boolean = !reduceMotion && !inspection && !powerSaving && resumed && sdkInt >= Build.VERSION_CODES.TIRAMISU
 
 @Composable
-private fun RuntimeShaderField(stops: List<Color>, reduceMotion: Boolean, modifier: Modifier = Modifier) {
+private fun RuntimeShaderField(
+    stops: List<Color>,
+    reduceMotion: Boolean,
+    glowCore: Float,
+    modifier: Modifier = Modifier
+) {
     val shader = remember {
         @Suppress("NewApi")
         RuntimeShader(FIELD_AGSL)
@@ -253,7 +269,7 @@ private fun RuntimeShaderField(stops: List<Color>, reduceMotion: Boolean, modifi
         drawIntoCanvas { canvas ->
             val paint = android.graphics.Paint()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                applyShaderUniforms(shader, this, stops, if (reduceMotion) 0f else time)
+                applyShaderUniforms(shader, this, stops, glowCore, if (reduceMotion) 0f else time)
                 paint.shader = shader
                 canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint)
             }
@@ -262,7 +278,14 @@ private fun RuntimeShaderField(stops: List<Color>, reduceMotion: Boolean, modifi
 }
 
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun applyShaderUniforms(shader: RuntimeShader, canvas: DrawScope, stops: List<Color>, time: Float) {
+private fun applyShaderUniforms(
+    shader: RuntimeShader,
+    canvas: DrawScope,
+    stops: List<Color>,
+    glowCore: Float,
+    time: Float
+) {
+    shader.setFloatUniform("uCore", glowCore)
     shader.setFloatUniform("uSize", canvas.size.width, canvas.size.height)
     shader.setFloatUniform("uTime", time)
     shader.setFloatUniform("uDeep", stops[0].red, stops[0].green, stops[0].blue, 1f)
@@ -271,16 +294,11 @@ private fun applyShaderUniforms(shader: RuntimeShader, canvas: DrawScope, stops:
     shader.setFloatUniform("uHighlight", stops[3].red, stops[3].green, stops[3].blue, 1f)
 }
 
-private fun DrawScope.drawStaticField(stops: List<Color>) {
+private fun DrawScope.drawStaticField(stops: List<Color>, glowCore: Float) {
     drawRect(color = stops[0])
     val extent = max(size.width, size.height)
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(stops[3], stops[3].copy(alpha = 0f)),
-            center = Offset(size.width, 0f),
-            radius = extent * 0.50f
-        )
-    )
+    // A glow with a solid heart goes on top; a soft highlight stays under the other colours.
+    if (glowCore == 0f) drawFieldGlow(stops[3], extent, glowCore)
     drawRect(
         brush = Brush.radialGradient(
             colors = listOf(stops[2], stops[2].copy(alpha = 0f)),
@@ -293,6 +311,19 @@ private fun DrawScope.drawStaticField(stops: List<Color>) {
             colors = listOf(stops[1], stops[1].copy(alpha = 0f)),
             center = Offset(size.width * 0.22f, size.height * 0.88f),
             radius = extent * 0.95f
+        )
+    )
+    if (glowCore > 0f) drawFieldGlow(stops[3], extent, glowCore)
+}
+
+private fun DrawScope.drawFieldGlow(colour: Color, extent: Float, core: Float) {
+    drawRect(
+        brush = Brush.radialGradient(
+            0f to colour,
+            core to colour,
+            1f to colour.copy(alpha = 0f),
+            center = Offset(size.width, 0f),
+            radius = if (core > 0f) min(size.width, size.height) * DAWN_GLOW_REACH else extent * 0.50f
         )
     )
 }
@@ -447,9 +478,9 @@ private const val STATEMENT_MIN_SIZE_SP: Float = 16f
 private const val STATEMENT_SIZE_STEP_SP: Float = 2f
 
 /**
- * Breaks a statement only between sentences. If a sentence does not fit at the current size, the
- * size steps down before a sentence breaks; an inside-sentence wrap never leaves a single word
- * alone on its own line.
+ * A statement of several sentences breaks only between them, stepping down in size until each fits.
+ * A single sentence that does not fit on one line breaks into two balanced lines at the same size,
+ * and steps down only if those do not fit either. No wrap leaves one word alone on a line.
  */
 @Suppress("ReturnCount")
 internal fun breakStatementLines(
@@ -464,6 +495,9 @@ internal fun breakStatementLines(
     if (unbounded) return StatementLayout(sentences, baseSizeSp)
     var size = baseSizeSp
     while (size >= STATEMENT_MIN_SIZE_SP) {
+        if (sentences.size == 1 && measure(sentences[0], size) > maxWidthPx) {
+            balancedLines(sentences[0], size, maxWidthPx, measure)?.let { return StatementLayout(it, size) }
+        }
         if (sentences.all { measure(it, size) <= maxWidthPx }) {
             return StatementLayout(sentences, size)
         }
@@ -472,6 +506,25 @@ internal fun breakStatementLines(
     val floor = STATEMENT_MIN_SIZE_SP
     val lines = sentences.flatMap { sentence -> wrapSentence(sentence, floor, maxWidthPx, measure) }
     return StatementLayout(lines, floor)
+}
+
+/**
+ * The two most even lines a sentence breaks into at [sizeSp], with at least two words on each, or
+ * null when no such pair fits.
+ */
+private fun balancedLines(
+    sentence: String,
+    sizeSp: Float,
+    maxWidthPx: Int,
+    measure: (String, Float) -> Int
+): List<String>? {
+    val words = sentence.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return (2..words.size - 2)
+        .map { listOf(words.take(it).joinToString(" "), words.drop(it).joinToString(" ")) }
+        .map { lines -> lines to lines.maxOf { measure(it, sizeSp) } }
+        .filter { (_, widest) -> widest <= maxWidthPx }
+        .minByOrNull { (_, widest) -> widest }
+        ?.first
 }
 
 @Suppress("CyclomaticComplexMethod", "ReturnCount")
@@ -519,8 +572,8 @@ private fun wrapSentence(
 
 /**
  * The spoken headline in `statement`, at most three lines (docs/DESIGN_LANGUAGE.md §4 and §8).
- * Breaks only between sentences; steps down in size before a sentence breaks, and never leaves one
- * word alone on a line.
+ * Several sentences break only between them; one long sentence takes two balanced lines. It steps
+ * down in size only when that does not fit, and never leaves one word alone on a line.
  */
 @Composable
 public fun Statement(
