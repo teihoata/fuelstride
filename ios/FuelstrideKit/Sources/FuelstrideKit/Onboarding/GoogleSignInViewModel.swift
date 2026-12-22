@@ -46,9 +46,9 @@ public final class GoogleSignInViewModel {
         phase != .idle
     }
 
-    /// Asks the server what is switched on. Does nothing once it has answered.
-    public func loadOptions() async {
-        if case .loaded = options { return }
+    /// Asks the server what is switched on. Once it has answered, only `again` asks once more.
+    public func loadOptions(again: Bool = false) async {
+        if case .loaded = options, !again { return }
         guard !isLoadingOptions else { return }
         isLoadingOptions = true
         defer { isLoadingOptions = false }

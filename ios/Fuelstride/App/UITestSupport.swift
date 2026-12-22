@@ -55,6 +55,15 @@ private struct UITestEnvironmentModifier: ViewModifier {
     }
 }
 
+/// A browser sheet that comes straight back signed in, with the `state` it was opened with.
+struct UITestWebAuthenticator: WebAuthenticating {
+    func authenticate(url: URL, callbackScheme: String, privateSession: Bool) async -> URL? {
+        let state = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "state" }?.value ?? ""
+        return URL(string: "\(callbackScheme)://auth/callback?code=ui-code&state=\(state)")
+    }
+}
+
 /// Apple Health double for onboarding and Settings in UI tests.
 struct UITestHealthSource: HealthSource {
     func requestAuthorization() async throws -> HealthPermissionStatus {
@@ -164,6 +173,13 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return consentResponse(body: body)
         case ("GET", "/v1/me/export"):
             return fixture("export-account.response.json")
+        case ("GET", "/v1/auth/methods"):
+            return (200, Data(#"{"google":true,"emailCode":true}"#.utf8))
+        case ("POST", "/v1/auth/google/start"):
+            let url = "https://accounts.example.test/auth?state=ui-state"
+            return (200, Data(#"{"authorizationUrl":"\#(url)","state":"ui-state"}"#.utf8))
+        case ("POST", "/v1/auth/google/complete"):
+            return fixture("verify-otp.response.json")
         case ("POST", "/v1/auth/otp/request"):
             return fixture("request-otp.response.json")
         case ("POST", "/v1/auth/otp/verify"):

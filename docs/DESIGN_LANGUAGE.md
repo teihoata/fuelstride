@@ -144,7 +144,8 @@ always paired with a label or a pattern:
 Type is the loudest part of the app.
 
 - iOS: San Francisco. Hero and statement styles use the **expanded** width
-  (`.fontWidth(.expanded)`) at heavy weight. No bundled fonts.
+  (`.fontWidth(.expanded)`) at heavy weight. No bundled fonts, except the few glyphs of
+  Google Sans Medium that the "Continue with Google" button must use (D-40).
 - Android: **Roboto Flex** (variable, Open Font Licence) is bundled in the design module and used
   for every style, with its width and weight axes set per style. Its licence file ships with it.
 - New styles on top of the Material 3 scale:

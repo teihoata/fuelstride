@@ -1,6 +1,7 @@
 import FuelstrideKit
 import SwiftUI
 import Testing
+import UIKit
 @testable import Fuelstride
 
 /// One onboarding page or state, rendered in every mode.
@@ -27,6 +28,18 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
     case firstSyncError
     case firstSyncOffline
     case firstPlanError
+    case signInLoading
+    case signInMethodsOffline
+    case signInMethodsError
+    case signInGoogleOnly
+    case signInEmailOnly
+    case signInNotSetUp
+    case signInGoogleBusy
+    case signInCancelled
+    case signInNotAllowed
+    case signInExpired
+    case signInFailed
+    case signInGoogleOffline
 
     @MainActor
     // swiftlint:disable:next cyclomatic_complexity
@@ -54,6 +67,18 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
         case .firstSyncError: firstSync(.error, mode)
         case .firstSyncOffline: firstSync(.offline, mode)
         case .firstPlanError: await firstPlan(mode)
+        case .signInLoading: await signIn(options: .loading, mode)
+        case .signInMethodsOffline: await signIn(options: .offline, mode)
+        case .signInMethodsError: await signIn(options: .error, mode)
+        case .signInGoogleOnly: await signIn(options: .loaded(google: true, emailCode: false), mode)
+        case .signInEmailOnly: await signIn(options: .loaded(google: false, emailCode: true), mode)
+        case .signInNotSetUp: await signIn(options: .loaded(google: false, emailCode: false), mode)
+        case .signInGoogleBusy: await google(answer: nil, mode)
+        case .signInCancelled: await google(answer: "error=cancelled", mode)
+        case .signInNotAllowed: await google(answer: "error=not_allowed", mode)
+        case .signInExpired: await google(answer: "error=expired", mode)
+        case .signInFailed: await google(answer: "error=failed", mode)
+        case .signInGoogleOffline: await google(answer: "", isOffline: true, mode)
         }
     }
 
@@ -63,6 +88,45 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
         model.email = "alex.tane@example.test"
         await model.submitEmail()
         return AnyView(OnboardingPreviewHost(mode) {
+            SignInStepView(model: model, canGoBack: true, onBack: {}, onSignedIn: {})
+        })
+    }
+
+    @MainActor
+    private func signIn(options: OnboardingPreviewAuthService.Options, _ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.signIn(options: options)
+        // The loading state never answers; the view's own task leaves it showing.
+        if case .loading = options {} else {
+            await model.google.loadOptions()
+        }
+        return signInPage(model, mode)
+    }
+
+    /// The page after one Google attempt the browser answered with `answer`; nil leaves it open.
+    @MainActor
+    private func google(answer: String?, isOffline: Bool = false, _ mode: PreviewMode) async -> AnyView {
+        let model = OnboardingPreviewFactory.signIn(isOffline: isOffline)
+        await model.google.loadOptions()
+        let attempt = Task { @MainActor in
+            _ = await model.google.signIn { _, _ in
+                guard let answer else {
+                    try? await Task.sleep(for: .seconds(600))
+                    return nil
+                }
+                return URL(string: "fuelstride://auth/callback?\(answer)&state=preview")
+            }
+        }
+        if answer == nil {
+            await Task.yield()
+        } else {
+            await attempt.value
+        }
+        return signInPage(model, mode)
+    }
+
+    @MainActor
+    private func signInPage(_ model: SignInViewModel, _ mode: PreviewMode) -> AnyView {
+        AnyView(OnboardingPreviewHost(mode) {
             SignInStepView(model: model, canGoBack: true, onBack: {}, onSignedIn: {})
         })
     }
@@ -123,6 +187,12 @@ enum OnboardingRenderScreen: String, CaseIterable, Sendable {
 
 @MainActor
 @Suite(.serialized) struct OnboardingRenderTests {
+    @Test func theGoogleButtonsFontAndLogoAreInTheApp() {
+        #expect(UIFont(name: GoogleSignInButton.fontName, size: 14) != nil)
+        #expect(UIImage(named: "GoogleGOnWhite") != nil)
+        #expect(UIImage(named: "GoogleGOnInk") != nil)
+    }
+
     @Test(arguments: OnboardingRenderScreen.allCases, PreviewMode.allCases)
     func rendersEveryOnboardingPage(screen: OnboardingRenderScreen, mode: PreviewMode) async throws {
         let view = await screen.view(mode)

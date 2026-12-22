@@ -69,4 +69,17 @@ final class OnboardingFlowUITests: FuelstrideUITestCase {
         waitFor(labelled("Readiness", app: app))
         capture("09-today", app: app)
     }
+
+    func testGoogleSignInReachesAboutYou() {
+        let app = launchApp(onboarding: true)
+
+        waitFor(app.buttons["Get started"])
+        app.buttons["Get started"].tap()
+        let google = app.buttons["Continue with Google"]
+        waitFor(google)
+        capture("02b-onboarding-sign-in-google", app: app)
+        google.tap()
+
+        waitFor(app.staticTexts["About you"])
+    }
 }

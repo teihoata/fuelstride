@@ -8,11 +8,11 @@ import UniformTypeIdentifiers
 struct SettingsConnectionsScreen: View {
     @State private var model: SettingsConnectionsViewModel
     @State private var isShowingFileImporter = false
-    private let authenticator: any SettingsWebAuthenticating
+    private let authenticator: any WebAuthenticating
 
     init(
         model: SettingsConnectionsViewModel,
-        authenticator: any SettingsWebAuthenticating = SettingsWebAuthenticator()
+        authenticator: any WebAuthenticating = WebAuthenticator()
     ) {
         _model = State(initialValue: model)
         self.authenticator = authenticator

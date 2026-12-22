@@ -100,6 +100,14 @@ and follow its current brand and developer guidelines before enabling it.
   affiliation with them, shows no copied prices, and links to their public search pages only as a
   hand-off (`packages/core/src/grocery/retailers.ts`). Do not enable any scraping.
 
+## Google sign-in button (iOS)
+
+- **Google Sans** Medium, subset to basic Latin, used only on "Continue with Google". Copyright 2025
+  The Google Sans Project Authors, SIL Open Font License 1.1
+  (`ios/Fuelstride/Resources/Fonts/GoogleSans-OFL.txt`, which ships in the app).
+- The Google "G" comes unaltered from Google's sign-in button assets and is used only on that
+  button, under the [branding guidelines](https://developers.google.com/identity/branding-guidelines).
+
 ## Open-source components shown in the apps
 
 The About screen of each app lists the main components. Licences of dependencies are in
@@ -118,7 +126,7 @@ The About screen of each app lists the main components. Licences of dependencies
 - **Roboto Flex** — SIL Open Font Licence 1.1 (Copyright 2017 The Roboto Flex Project Authors).
   Android bundles the variable font in `android/design/src/main/res/font/roboto_flex.ttf` with its
   licence file at `android/design/src/main/assets/licenses/roboto-flex-OFL.txt`, shown in the
-  About screen. iOS uses the system San Francisco font.
+  About screen. iOS uses the system San Francisco font (and Google Sans on the Google button, above).
 - **Google Sans** — SIL Open Font Licence 1.1 (Copyright 2025 The Google Sans Project Authors).
   Android bundles a Latin subset at Medium weight, used only on the "Continue with Google" button, in
   `android/app/src/main/res/font/google_sans_medium.ttf`, with its licence file at

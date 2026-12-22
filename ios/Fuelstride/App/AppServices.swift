@@ -44,4 +44,15 @@ enum AppServices {
         #endif
         return SettingsLiveHealthService()
     }
+
+    /// The browser sheet Google sign-in opens. UI tests get one that answers at once.
+    @MainActor
+    static func webAuthenticator() -> any WebAuthenticating {
+        #if DEBUG
+        if UITestSupport.isActive {
+            return UITestWebAuthenticator()
+        }
+        #endif
+        return WebAuthenticator()
+    }
 }

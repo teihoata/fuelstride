@@ -18,6 +18,7 @@ struct OnboardingStepScaffold<Content: View>: View {
     init(
         step: OnboardingStep,
         awaitingCode: Bool = false,
+        asksForEmail: Bool = true,
         subtitle: String? = nil,
         canGoBack: Bool = false,
         onBack: @escaping () -> Void = {},
@@ -26,7 +27,11 @@ struct OnboardingStepScaffold<Content: View>: View {
     ) {
         self.offlineMessage = offlineMessage
         self.step = step
-        self.page = OnboardingPageCopy.page(for: step, awaitingCode: awaitingCode)
+        self.page = OnboardingPageCopy.page(
+            for: step,
+            awaitingCode: awaitingCode,
+            asksForEmail: asksForEmail
+        )
         self.subtitle = subtitle
         self.canGoBack = canGoBack
         self.onBack = onBack
