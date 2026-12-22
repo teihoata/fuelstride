@@ -127,15 +127,17 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         XCTAssertLessThan(retailer.frame.minY, total.frame.minY)
         XCTAssertLessThan(total.frame.minY, oats.frame.minY)
         XCTAssertLessThan(oats.frame.minY, app.buttons["Scan receipt"].frame.minY)
-        app.buttons["More for Rolled oats"].tap()
-        waitFor(app.buttons["Search for Rolled oats at PAK'nSAVE"])
-        XCTAssertTrue(app.buttons["Already have Rolled oats, add to pantry"].exists)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
-
         tapTab("Coach", app: app)
         waitFor(app.staticTexts["For race week, keep the easy runs short."])
         XCTAssertTrue(app.textFields["Message the coach"].firstMatch.exists)
         XCTAssertTrue(app.buttons["Send message"].exists)
+
+        // Last, because an open menu would swallow the next tap.
+        tapTab("Shop", app: app)
+        waitFor(app.buttons["More for Rolled oats"])
+        app.buttons["More for Rolled oats"].tap()
+        waitFor(app.buttons["Search for Rolled oats at PAK'nSAVE"])
+        XCTAssertTrue(app.buttons["Already have Rolled oats, add to pantry"].exists)
     }
 
     private func estimatedTotal(_ app: XCUIApplication) -> XCUIElement {
