@@ -60,6 +60,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -225,13 +226,15 @@ public fun FloatingTabBar(
     } else {
         modifier
     }
-    val barModifier = if (rail) {
-        outerModifier.width(RAIL_WIDTH)
-    } else {
-        outerModifier
-            .fillMaxWidth()
-            .height(BAR_HEIGHT)
-    }
+    val barModifier = (
+        if (rail) {
+            outerModifier.width(RAIL_WIDTH)
+        } else {
+            outerModifier
+                .fillMaxWidth()
+                .height(BAR_HEIGHT)
+        }
+        ).testTag(FLOATING_TAB_BAR_TAG)
     GlassSurface(
         modifier = barModifier,
         shape = FuelstrideTokens.fullShape,
@@ -428,6 +431,9 @@ private fun glyphForLabel(label: String, symbol: ImageVector): TabGlyph {
         else -> TabGlyph.Today
     }
 }
+
+/** Test tag for the floating tab bar root. */
+public const val FLOATING_TAB_BAR_TAG: String = "floating-tab-bar"
 
 private val BAR_HEIGHT = 64.dp
 private val RAIL_WIDTH = 128.dp

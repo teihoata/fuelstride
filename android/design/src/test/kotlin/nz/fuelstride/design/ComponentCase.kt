@@ -191,6 +191,16 @@ internal val componentCases: List<ComponentCase> = listOf(
         content = { IconButton(FuelstrideSymbols.Favorite, "Favourite", {}) }
     ),
     ComponentCase(
+        name = "icon-button-filled",
+        semantics = hasContentDescription("Add"),
+        content = { IconButton(FuelstrideSymbols.Add, "Add", {}, variant = IconButtonVariant.Filled) }
+    ),
+    ComponentCase(
+        name = "icon-button-tonal",
+        semantics = hasContentDescription("Edit"),
+        content = { IconButton(FuelstrideSymbols.Edit, "Edit", {}, variant = IconButtonVariant.Tonal) }
+    ),
+    ComponentCase(
         name = "fab",
         semantics = hasContentDescription("Add workout"),
         content = { Fab(FuelstrideSymbols.Add, "Add workout", {}) }
@@ -603,8 +613,7 @@ internal val componentCases: List<ComponentCase> = listOf(
                 line = "Easy run · Zone 2",
                 actionLabel = "Done",
                 onAction = {},
-                energy = Energy.Stride,
-                modifier = Modifier.width(156.dp)
+                energy = Energy.Stride
             )
         }
     ),
@@ -619,8 +628,7 @@ internal val componentCases: List<ComponentCase> = listOf(
                 line = "Next: lunch at 12:30",
                 actionLabel = "Open",
                 onAction = {},
-                energy = Energy.Fuel,
-                modifier = Modifier.width(156.dp)
+                energy = Energy.Fuel
             )
         }
     ),
@@ -635,8 +643,23 @@ internal val componentCases: List<ComponentCase> = listOf(
                 line = "Sleep goal tonight",
                 actionLabel = "Open",
                 onAction = {},
-                energy = Energy.Dusk,
-                modifier = Modifier.width(156.dp)
+                energy = Energy.Dusk
+            )
+        }
+    ),
+    ComponentCase(
+        name = "energy-tile-paper",
+        semantics = hasContentDescription("Open"),
+        content = {
+            EnergyTile(
+                eyebrow = "Shop",
+                value = "14",
+                unit = "left",
+                line = "About $86.40",
+                actionLabel = "Open",
+                onAction = {},
+                energy = Energy.Fuel,
+                paper = true
             )
         }
     ),
@@ -807,7 +830,8 @@ internal val componentCases: List<ComponentCase> = listOf(
         content = {
             Bubble(
                 text = "Can I move the long run to Saturday?",
-                author = BubbleAuthor.User
+                author = BubbleAuthor.User,
+                energy = Energy.Dusk
             )
         }
     ),
@@ -840,10 +864,12 @@ internal val componentCases: List<ComponentCase> = listOf(
         height = 120.dp,
         semantics = hasText("Today"),
         content = {
-            FloatingTabBar(
-                inset = false,
-                items = sampleTabs(0) {}
-            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                FloatingTabBar(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    items = sampleTabs(0) {}
+                )
+            }
         }
     ),
     ComponentCase(
@@ -852,10 +878,12 @@ internal val componentCases: List<ComponentCase> = listOf(
         height = 120.dp,
         semantics = hasText("Fuel"),
         content = {
-            FloatingTabBar(
-                inset = false,
-                items = sampleTabs(2) {}
-            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                FloatingTabBar(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    items = sampleTabs(2) {}
+                )
+            }
         }
     ),
     ComponentCase(
@@ -864,11 +892,12 @@ internal val componentCases: List<ComponentCase> = listOf(
         height = 340.dp,
         semantics = hasText("Today"),
         content = {
-            FloatingTabBar(
-                inset = false,
-                rail = true,
-                items = sampleTabs(0) {}
-            )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                FloatingTabBar(
+                    rail = true,
+                    items = sampleTabs(0) {}
+                )
+            }
         }
     ),
     ComponentCase(

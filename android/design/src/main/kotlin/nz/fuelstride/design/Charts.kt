@@ -65,16 +65,11 @@ public fun LoadSkyline(
     onField: Boolean = false,
     onFieldRole: Role = Role.OnField
 ) {
-    val dark = LocalDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
     val haptics = rememberFuelstrideHaptics()
     val accent = if (onField) colorScheme.colorFor(onFieldRole) else colorScheme.energyAccent(energy)
     val past = if (onField) accent.copy(alpha = 0.5f) else accent
-    val rest = if (onField) {
-        GeneratedTokens.Fields.dusk.stops(dark)[3]
-    } else {
-        colorScheme.energyAccent(Energy.Dusk)
-    }
+    val rest = colorScheme.secondary
     val topShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
     val dayLoads = List(7) { index -> loads.getOrElse(index) { 0f }.let { if (it.isFinite() && it > 0f) it else 0f } }
     val peak = max(dayLoads.maxOrNull() ?: 0f, 1f)
@@ -167,15 +162,6 @@ public fun LoadSkyline(
                                         .border(2.dp, accent, topShape)
                                 )
                             }
-                        }
-                    }
-                    Box(modifier = Modifier.height(1.5.dp).fillMaxWidth(0.5f)) {
-                        if (selected) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(accent, FuelstrideTokens.fullShape)
-                            )
                         }
                     }
                     Text(
@@ -289,15 +275,22 @@ public fun PlateRing(
                 }
             }
         }
-        HeroNumber(
-            value = kilojoules,
-            modifier = Modifier.width(size * 0.56f),
-            style = HeroNumberStyle.HeroSmall,
-            colorRole = Role.OnSurface,
-            startFromZero = startFromZero,
-            fit = true,
-            formatter = { String.format(java.util.Locale.ROOT, "%,d", it) }
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            HeroNumber(
+                value = kilojoules,
+                modifier = Modifier.width(size * 0.56f),
+                style = HeroNumberStyle.HeroSmall,
+                colorRole = Role.OnSurface,
+                startFromZero = startFromZero,
+                fit = true,
+                formatter = { String.format(java.util.Locale.ROOT, "%,d", it) }
+            )
+            Text(
+                text = "kJ",
+                role = TextRole.TitleMedium,
+                colorRole = Role.OnSurface
+            )
+        }
     }
 }
 

@@ -607,7 +607,7 @@ public fun WeekStrip(
                 Text(
                     text = day.dayLabel,
                     role = TextRole.LabelSmall,
-                    colorRole = if (selected) energyOnContainerRole(energy) else Role.OnSurfaceVariant,
+                    colorRole = Role.OnSurface,
                     textAlign = TextAlign.Center
                 )
                 Box(
@@ -629,7 +629,7 @@ public fun WeekStrip(
                     Text(
                         text = day.dateLabel,
                         role = TextRole.TitleSmall,
-                        colorRole = if (selected) energyOnContainerRole(energy) else Role.OnSurface,
+                        colorRole = if (selected) energy.onContainerRole() else Role.OnSurface,
                         tabularNumbers = true,
                         textAlign = TextAlign.Center
                     )
@@ -643,10 +643,4 @@ public fun WeekStrip(
             }
         }
     }
-}
-
-private fun energyOnContainerRole(energy: Energy): Role = when (energy) {
-    Energy.Stride -> Role.OnPrimaryContainer
-    Energy.Fuel -> Role.OnTertiaryContainer
-    Energy.Dusk -> Role.OnSecondaryContainer
 }

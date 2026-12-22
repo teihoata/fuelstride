@@ -28,6 +28,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+/**
+ * The gradient stops for a person's [Bubble] (docs/DESIGN_LANGUAGE.md §8): Dusk runs from the
+ * field's mid colour to its vivid colour, where white text measures 4.5:1 on both; Stride and Fuel
+ * run from deep to mid so body text stays legible.
+ */
+internal fun bubbleGradientColours(energy: Energy, dark: Boolean): List<Color> {
+    val stops = GeneratedTokens.Fields.token(energy.field).stops(dark)
+    return if (energy == Energy.Dusk) listOf(stops[1], stops[2]) else listOf(stops[0], stops[1])
+}
+
 /** Who wrote a [Bubble]: the person or the coach. */
 public enum class BubbleAuthor {
     User,
@@ -67,9 +77,9 @@ public fun Bubble(
         )
     }
     val bubbleModifier = if (author == BubbleAuthor.User) {
-        val stops = GeneratedTokens.Fields.token(energy.field).stops(dark)
+        val colours = bubbleGradientColours(energy, dark)
         Modifier.background(
-            Brush.linearGradient(listOf(stops[0], stops[1])),
+            Brush.linearGradient(colours),
             shape
         )
     } else {

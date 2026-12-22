@@ -20,9 +20,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,11 +32,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,16 +60,22 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -370,7 +380,92 @@ private fun FittedHeroText(text: String, style: TextStyle, color: Color, role: T
     }
 }
 
-/** The spoken headline in `statement`, at most three lines (docs/DESIGN_LANGUAGE.md §4 and §8). */
+/** Splits a statement into its sentences, breaking only after `.`, `!` or `?`. */
+internal fun splitStatementSentences(text: String): List<String> =
+    text.trim().split(Regex("(?<=[.!?])\\s+")).map { it.trim() }.filter { it.isNotEmpty() }
+
+/** The lines and chosen font size for a [Statement]. */
+internal data class StatementLayout(val lines: List<String>, val fontSizeSp: Float)
+
+private const val STATEMENT_MIN_SIZE_SP: Float = 16f
+private const val STATEMENT_SIZE_STEP_SP: Float = 2f
+
+/**
+ * Breaks a statement only between sentences. If a sentence does not fit at the current size, the
+ * size steps down before a sentence breaks; an inside-sentence wrap never leaves a single word
+ * alone on its own line.
+ */
+@Suppress("ReturnCount")
+internal fun breakStatementLines(
+    text: String,
+    maxWidthPx: Int,
+    baseSizeSp: Float,
+    measure: (String, Float) -> Int
+): StatementLayout {
+    val sentences = splitStatementSentences(text)
+    if (sentences.isEmpty()) return StatementLayout(listOf(text), baseSizeSp)
+    val unbounded = maxWidthPx <= 0 || maxWidthPx == Int.MAX_VALUE
+    if (unbounded) return StatementLayout(sentences, baseSizeSp)
+    var size = baseSizeSp
+    while (size >= STATEMENT_MIN_SIZE_SP) {
+        if (sentences.all { measure(it, size) <= maxWidthPx }) {
+            return StatementLayout(sentences, size)
+        }
+        size -= STATEMENT_SIZE_STEP_SP
+    }
+    val floor = STATEMENT_MIN_SIZE_SP
+    val lines = sentences.flatMap { sentence -> wrapSentence(sentence, floor, maxWidthPx, measure) }
+    return StatementLayout(lines, floor)
+}
+
+@Suppress("CyclomaticComplexMethod", "ReturnCount")
+private fun wrapSentence(
+    sentence: String,
+    sizeSp: Float,
+    maxWidthPx: Int,
+    measure: (String, Float) -> Int
+): List<String> {
+    if (measure(sentence, sizeSp) <= maxWidthPx) return listOf(sentence)
+    val words = sentence.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (words.size <= 1) return listOf(sentence)
+    val lines = mutableListOf<MutableList<String>>()
+    var current = mutableListOf<String>()
+    words.forEach { word ->
+        val candidate = if (current.isEmpty()) word else current.joinToString(" ") + " " + word
+        if (current.isNotEmpty() && measure(candidate, sizeSp) > maxWidthPx) {
+            lines.add(current)
+            current = mutableListOf(word)
+        } else {
+            current.add(word)
+        }
+    }
+    if (current.isNotEmpty()) lines.add(current)
+    var changed = true
+    while (changed && lines.size > 1) {
+        changed = false
+        for (index in lines.indices) {
+            if (lines[index].size != 1) continue
+            when {
+                index > 0 && lines[index - 1].size > 1 -> {
+                    lines[index].add(0, lines[index - 1].removeAt(lines[index - 1].size - 1))
+                    changed = true
+                }
+
+                index < lines.size - 1 && lines[index + 1].size > 1 -> {
+                    lines[index].add(lines[index + 1].removeAt(0))
+                    changed = true
+                }
+            }
+        }
+    }
+    return lines.map { it.joinToString(" ") }
+}
+
+/**
+ * The spoken headline in `statement`, at most three lines (docs/DESIGN_LANGUAGE.md §4 and §8).
+ * Breaks only between sentences; steps down in size before a sentence breaks, and never leaves one
+ * word alone on a line.
+ */
 @Composable
 public fun Statement(
     text: String,
@@ -378,14 +473,51 @@ public fun Statement(
     colorRole: Role = Role.OnSurface,
     textAlign: TextAlign? = null
 ) {
-    Text(
-        text = text,
-        modifier = modifier,
-        role = TextRole.Statement,
-        colorRole = colorRole,
-        textAlign = textAlign,
-        maxLines = 3
-    )
+    val style = TextRole.Statement.style(MaterialTheme.typography)
+    val color = MaterialTheme.colorScheme.colorFor(colorRole)
+    val density = LocalDensity.current
+    val cappedScale = minOf(density.fontScale, MAX_HERO_FONT_SCALE)
+    val renderDensity = Density(density.density, fontScale = 1f)
+    CompositionLocalProvider(LocalDensity provides renderDensity) {
+        val measurer = rememberTextMeasurer()
+        var maxWidthPx by remember { mutableIntStateOf(0) }
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .onSizeChanged { maxWidthPx = it.width }
+        ) {
+            val baseSize = style.fontSize.value * cappedScale
+            val lineRatio = if (style.fontSize.value > 0f) {
+                style.lineHeight.value / style.fontSize.value
+            } else {
+                1.05f
+            }
+            val layout = remember(text, maxWidthPx, baseSize, lineRatio, measurer) {
+                breakStatementLines(text, maxWidthPx, baseSize) { sentence, size ->
+                    measurer.measure(
+                        text = AnnotatedString(sentence),
+                        style = style.copy(
+                            fontSize = size.sp,
+                            lineHeight = (size * lineRatio).sp
+                        ),
+                        softWrap = false,
+                        maxLines = 1
+                    ).size.width
+                }
+            }
+            M3Text(
+                text = layout.lines.joinToString("\n"),
+                modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+                style = style.copy(
+                    fontSize = layout.fontSizeSp.sp,
+                    lineHeight = (layout.fontSizeSp * lineRatio).sp
+                ),
+                color = color,
+                textAlign = textAlign,
+                maxLines = 3
+            )
+        }
+    }
 }
 
 /**
@@ -561,29 +693,12 @@ public fun ScallopBadge(
     }
 }
 
-private fun Energy.accentRole(): Role = when (this) {
-    Energy.Stride -> Role.Primary
-    Energy.Fuel -> Role.Tertiary
-    Energy.Dusk -> Role.Secondary
-}
-
-private fun Energy.onContainerRole(): Role = when (this) {
-    Energy.Stride -> Role.OnPrimaryContainer
-    Energy.Fuel -> Role.OnTertiaryContainer
-    Energy.Dusk -> Role.OnSecondaryContainer
-}
-
-private fun Energy.containerRole(): Role = when (this) {
-    Energy.Stride -> Role.PrimaryContainer
-    Energy.Fuel -> Role.TertiaryContainer
-    Energy.Dusk -> Role.SecondaryContainer
-}
-
 /**
  * A square-ish tile filled with an energy's container colour: an `eyebrow`, a big value, one line
- * of text and one action (docs/DESIGN_LANGUAGE.md §8).
+ * of text and one action (docs/DESIGN_LANGUAGE.md §8). The number shrinks to fit its tile beside
+ * its unit, down to a floor, and then the tile grows so a number and unit never break or wrap.
  */
-@Suppress("LongParameterList", "LongMethod")
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @Composable
 public fun EnergyTile(
     eyebrow: String,
@@ -595,95 +710,182 @@ public fun EnergyTile(
     unit: String? = null,
     energy: Energy = LocalEnergy.current,
     onClick: (() -> Unit)? = null,
-    actionText: String = actionLabel
+    actionText: String = actionLabel,
+    paper: Boolean = false
 ) {
+    val dark = LocalDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
-    val container = colorScheme.energyContainer(energy)
-    val content = colorScheme.energyOnContainer(energy)
-    val shape = FuelstrideTokens.cardShape
-    Column(
-        modifier = modifier
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .pressSquash()
-                        .clip(shape)
-                        .background(container)
-                        .clickable(role = SemanticsRole.Button, onClick = onClick)
-                } else {
-                    Modifier
-                        .clip(shape)
-                        .background(container)
-                }
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = eyebrow,
-            role = TextRole.Eyebrow,
-            colorRole = energy.onContainerRole()
-        )
-        Row(
-            modifier = Modifier.padding(top = 8.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Text(
-                text = value,
-                modifier = Modifier
-                    .alignByBaseline()
-                    .padding(end = 0.dp),
-                role = TextRole.DisplaySmall,
-                colorRole = energy.onContainerRole(),
-                tabularNumbers = true,
-                maxLines = 1
-            )
-            if (unit != null) {
-                Text(
-                    text = unit,
-                    modifier = Modifier
-                        .alignByBaseline()
-                        .padding(start = 4.dp),
-                    role = TextRole.TitleSmall,
-                    colorRole = energy.onContainerRole()
-                )
-            }
+    val lightScheme = GeneratedTokens.lightSchemes.getValue(GeneratedTokens.Seed.BRAND).toColorScheme()
+    val container: Color
+    val content: Color
+    val buttonContainer: Color
+    val buttonContent: Color
+    if (paper) {
+        if (dark) {
+            container = lightScheme.surface
+            content = lightScheme.onSurface
+            buttonContainer = lightScheme.onSurface
+            buttonContent = lightScheme.surface
+        } else {
+            container = colorScheme.inverseSurface
+            content = colorScheme.inverseOnSurface
+            buttonContainer = colorScheme.surface
+            buttonContent = colorScheme.onSurface
         }
-        Text(
-            text = line,
-            modifier = Modifier.padding(top = 6.dp),
-            role = TextRole.BodySmall,
-            colorRole = energy.onContainerRole()
-        )
-        Box(modifier = Modifier.padding(top = 12.dp)) {
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
+    } else {
+        container = colorScheme.energyContainer(energy)
+        content = colorScheme.energyOnContainer(energy)
+        buttonContainer = content
+        buttonContent = colorScheme.energyContainer(energy)
+    }
+    val shape = FuelstrideTokens.cardShape
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val numberStyle = TextRole.DisplaySmall.style(MaterialTheme.typography)
+    val unitStyle = TextRole.TitleSmall.style(MaterialTheme.typography)
+    val paddingPx = with(density) { 16.dp.toPx() }
+    val gapPx = with(density) { 4.dp.toPx() }
+    val unitWidthPx = if (unit != null) {
+        measurer.measure(
+            text = unit,
+            style = unitStyle,
+            softWrap = false,
+            maxLines = 1
+        ).size.width
+    } else {
+        0
+    }
+    val floorWidthPx = measureTileNumber(measurer, value, numberStyle, ENERGY_TILE_MIN_NUMBER_SP.toFloat())
+    val requiredWidthDp = with(density) {
+        (paddingPx * 2f + floorWidthPx + (if (unit != null) gapPx + unitWidthPx else 0f)).toDp()
+    }
+    val minWidth = maxOf(ENERGY_TILE_MIN_WIDTH, requiredWidthDp)
+    val outerModifier = modifier
+        .width(minWidth)
+        .then(
+            if (onClick != null) {
+                Modifier
                     .pressSquash()
-                    .clip(FuelstrideTokens.fullShape)
-                    .clickable(
-                        role = SemanticsRole.Button,
-                        onClickLabel = actionText,
-                        onClick = onAction
-                    )
-                    .semantics { contentDescription = actionText }
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.CenterStart
+                    .clip(shape)
+                    .background(container)
+                    .clickable(role = SemanticsRole.Button, onClick = onClick)
+            } else {
+                Modifier
+                    .clip(shape)
+                    .background(container)
+            }
+        )
+    BoxWithConstraints(modifier = outerModifier.testTag(ENERGY_TILE_TAG)) {
+        val availablePx = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - paddingPx * 2f - (if (unit != null) gapPx + unitWidthPx else 0f)).toInt()
+        } else {
+            Int.MAX_VALUE
+        }
+        val chosenSize = chooseTileNumberSize(measurer, value, numberStyle, availablePx)
+        val lineRatio = if (numberStyle.fontSize.value > 0f) {
+            numberStyle.lineHeight.value / numberStyle.fontSize.value
+        } else {
+            1.2f
+        }
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            M3Text(
+                text = eyebrow.uppercase(java.util.Locale.ROOT),
+                style = TextRole.Eyebrow.style(MaterialTheme.typography),
+                color = content
+            )
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                verticalAlignment = Alignment.Bottom
             ) {
+                M3Text(
+                    text = value,
+                    modifier = Modifier.alignByBaseline(),
+                    style = numberStyle.copy(
+                        fontSize = chosenSize.sp,
+                        lineHeight = (chosenSize * lineRatio).sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = content,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                if (unit != null) {
+                    M3Text(
+                        text = unit,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .padding(start = 4.dp),
+                        style = unitStyle,
+                        color = content,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+            M3Text(
+                text = line,
+                modifier = Modifier.padding(top = 6.dp),
+                style = TextRole.BodySmall.style(MaterialTheme.typography),
+                color = content
+            )
+            Box(modifier = Modifier.padding(top = 12.dp)) {
                 Box(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .pressSquash()
                         .clip(FuelstrideTokens.fullShape)
-                        .background(content)
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                    contentAlignment = Alignment.Center
+                        .clickable(
+                            role = SemanticsRole.Button,
+                            onClickLabel = actionText,
+                            onClick = onAction
+                        )
+                        .semantics { contentDescription = actionText }
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    Text(
-                        text = actionLabel,
-                        role = TextRole.LabelLarge,
-                        colorRole = energy.containerRole()
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(FuelstrideTokens.fullShape)
+                            .background(buttonContainer)
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        M3Text(
+                            text = actionLabel,
+                            style = TextRole.LabelLarge.style(MaterialTheme.typography),
+                            color = buttonContent
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private fun measureTileNumber(measurer: TextMeasurer, value: String, style: TextStyle, sizeSp: Float): Int {
+    val ratio = if (style.fontSize.value > 0f) style.lineHeight.value / style.fontSize.value else 1.2f
+    return measurer.measure(
+        text = value,
+        style = style.copy(fontSize = sizeSp.sp, lineHeight = (sizeSp * ratio).sp),
+        softWrap = false,
+        maxLines = 1
+    ).size.width
+}
+
+private fun chooseTileNumberSize(measurer: TextMeasurer, value: String, style: TextStyle, availablePx: Int): Float {
+    var size = style.fontSize.value
+    while (size > ENERGY_TILE_MIN_NUMBER_SP) {
+        if (measureTileNumber(measurer, value, style, size) <= availablePx) return size
+        size -= 2f
+    }
+    return ENERGY_TILE_MIN_NUMBER_SP.toFloat()
+}
+
+/** Test tag for the energy tile root. */
+public const val ENERGY_TILE_TAG: String = "energy-tile"
+
+private val ENERGY_TILE_MIN_WIDTH = 156.dp
+private const val ENERGY_TILE_MIN_NUMBER_SP: Int = 20

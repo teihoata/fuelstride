@@ -23,7 +23,9 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider as M3Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch as M3Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -115,6 +117,8 @@ public fun Switch(
     enabled: Boolean = true
 ) {
     val haptics = rememberFuelstrideHaptics()
+    val colorScheme = MaterialTheme.colorScheme
+    val energy = LocalEnergy.current
     val description = if (supportingText != null) "$label. $supportingText" else label
     Row(
         modifier = modifier
@@ -145,7 +149,17 @@ public fun Switch(
                 )
             }
         }
-        M3Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        M3Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colorScheme.energyOnContainer(energy),
+                checkedTrackColor = colorScheme.energyContainer(energy),
+                checkedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                checkedIconColor = colorScheme.energyContainer(energy)
+            )
+        )
     }
 }
 
@@ -165,6 +179,8 @@ public fun Slider(
     enabled: Boolean = true
 ) {
     val haptics = rememberFuelstrideHaptics()
+    val colorScheme = MaterialTheme.colorScheme
+    val energy = LocalEnergy.current
     Column(modifier = modifier.fillMaxWidth()) {
         if (label != null || valueText != null) {
             Row(
@@ -203,6 +219,13 @@ public fun Slider(
             enabled = enabled,
             valueRange = valueRange,
             steps = steps,
+            colors = SliderDefaults.colors(
+                thumbColor = colorScheme.energyContainer(energy),
+                activeTrackColor = colorScheme.energyContainer(energy),
+                activeTickColor = colorScheme.energyOnContainer(energy),
+                inactiveTrackColor = colorScheme.surfaceContainerHighest,
+                inactiveTickColor = colorScheme.outlineVariant
+            ),
             onValueChangeFinished = { haptics.selection() }
         )
     }
@@ -220,6 +243,8 @@ public fun SegmentedControl(
     label: String? = null
 ) {
     val haptics = rememberFuelstrideHaptics()
+    val colorScheme = MaterialTheme.colorScheme
+    val energy = LocalEnergy.current
     Column(modifier = modifier.fillMaxWidth()) {
         if (label != null) {
             Text(
@@ -242,6 +267,10 @@ public fun SegmentedControl(
                         index = index,
                         count = options.size,
                         baseShape = FuelstrideTokens.fullShape
+                    ),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = colorScheme.energyContainer(energy),
+                        activeContentColor = colorScheme.energyOnContainer(energy)
                     ),
                     label = { M3Text(option) }
                 )

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package nz.fuelstride.design
 
 import androidx.compose.material3.ColorScheme
@@ -41,6 +43,34 @@ public enum class Energy {
 
 /** The energy the current screen belongs to. Components default their accent to it. */
 public val LocalEnergy: ProvidableCompositionLocal<Energy> = compositionLocalOf { Energy.Stride }
+
+/** The container role of an energy: the vivid seed colour used for every filled control. */
+public fun Energy.containerRole(): Role = when (this) {
+    Energy.Stride -> Role.PrimaryContainer
+    Energy.Fuel -> Role.TertiaryContainer
+    Energy.Dusk -> Role.SecondaryContainer
+}
+
+/** The content role that sits on [containerRole]. */
+public fun Energy.onContainerRole(): Role = when (this) {
+    Energy.Stride -> Role.OnPrimaryContainer
+    Energy.Fuel -> Role.OnTertiaryContainer
+    Energy.Dusk -> Role.OnSecondaryContainer
+}
+
+/** The pale accent role of an energy, for text, icons and thin strokes on ink or paper. */
+public fun Energy.accentRole(): Role = when (this) {
+    Energy.Stride -> Role.Primary
+    Energy.Fuel -> Role.Tertiary
+    Energy.Dusk -> Role.Secondary
+}
+
+/** The content role that sits on [accentRole]. */
+public fun Energy.onAccentRole(): Role = when (this) {
+    Energy.Stride -> Role.OnPrimary
+    Energy.Fuel -> Role.OnTertiary
+    Energy.Dusk -> Role.OnSecondary
+}
 
 /** The filled container role of an energy, for tiles, badges and the selected tab blob. */
 public fun ColorScheme.energyContainer(energy: Energy): Color = when (energy) {

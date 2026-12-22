@@ -40,8 +40,7 @@ public enum class ButtonStyle {
 }
 
 private fun defaultButtonRole(style: ButtonStyle): Role = when (style) {
-    ButtonStyle.Filled -> Role.Primary
-    ButtonStyle.Tonal -> Role.PrimaryContainer
+    ButtonStyle.Filled, ButtonStyle.Tonal -> Role.PrimaryContainer
     ButtonStyle.Outlined, ButtonStyle.Text -> Role.Primary
 }
 
@@ -147,8 +146,7 @@ public enum class IconButtonVariant {
 
 private fun defaultIconButtonRole(variant: IconButtonVariant): Role = when (variant) {
     IconButtonVariant.Standard -> Role.OnSurfaceVariant
-    IconButtonVariant.Filled -> Role.Primary
-    IconButtonVariant.Tonal -> Role.SecondaryContainer
+    IconButtonVariant.Filled, IconButtonVariant.Tonal -> Role.PrimaryContainer
     IconButtonVariant.Outlined -> Role.OnSurfaceVariant
 }
 
@@ -332,6 +330,8 @@ public fun Chip(
     enabled: Boolean = true
 ) {
     val haptics = rememberFuelstrideHaptics()
+    val energy = LocalEnergy.current
+    val colorScheme = MaterialTheme.colorScheme
     val handleClick = {
         if (selected != null) haptics.selection()
         onClick()
@@ -342,7 +342,7 @@ public fun Chip(
                 symbol = it,
                 contentDescription = null,
                 size = 18.dp,
-                tintRole = if (selected == true) Role.OnSecondaryContainer else Role.OnSurfaceVariant
+                tintRole = if (selected == true) energy.onContainerRole() else Role.OnSurfaceVariant
             )
         }
     }
@@ -356,7 +356,11 @@ public fun Chip(
             label = { M3Text(label, style = MaterialTheme.typography.labelLarge) },
             leadingIcon = leadingIcon,
             shape = FuelstrideTokens.fullShape,
-            colors = FilterChipDefaults.filterChipColors()
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = colorScheme.energyContainer(energy),
+                selectedLabelColor = colorScheme.energyOnContainer(energy),
+                selectedLeadingIconColor = colorScheme.energyOnContainer(energy)
+            )
         )
     } else {
         AssistChip(

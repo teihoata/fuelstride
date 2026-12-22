@@ -427,7 +427,7 @@ public fun EmptyState(
                 text = actionLabel,
                 onClick = onAction,
                 modifier = Modifier.padding(top = 24.dp),
-                role = energyAccentRole(energy)
+                role = energy.containerRole()
             )
         }
     }
@@ -478,16 +478,10 @@ public fun ErrorState(
                 onClick = onRetry,
                 modifier = Modifier.padding(top = 24.dp),
                 style = ButtonStyle.Tonal,
-                role = energyAccentRole(energy)
+                role = energy.containerRole()
             )
         }
     }
-}
-
-private fun energyAccentRole(energy: Energy): Role = when (energy) {
-    Energy.Stride -> Role.Primary
-    Energy.Fuel -> Role.Tertiary
-    Energy.Dusk -> Role.Secondary
 }
 
 @Composable

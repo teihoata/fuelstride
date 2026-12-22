@@ -230,7 +230,8 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                                 line = "About $86.40",
                                 actionLabel = "Open",
                                 onAction = {},
-                                energy = Energy.Dusk,
+                                energy = Energy.Fuel,
+                                paper = true,
                                 modifier = Modifier.weight(1f)
                             )
                             Row(
@@ -366,7 +367,8 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                         )
                         Bubble(
                             text = "Can I move the long run to Saturday?",
-                            author = BubbleAuthor.User
+                            author = BubbleAuthor.User,
+                            energy = Energy.Dusk
                         )
                         Bubble(
                             text = "Yes. Saturday keeps two easy days before it.",

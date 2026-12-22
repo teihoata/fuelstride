@@ -51,8 +51,10 @@ import java.util.Locale
 import kotlin.math.pow
 
 /**
- * A paper-toned till receipt card with perforated top and bottom edges, always in the light paper
- * palette so it reads as paper on ink and on paper alike (docs/DESIGN_LANGUAGE.md §8 and §9.4).
+ * A paper-toned till receipt card with perforated top and bottom edges. In the dark scheme it is
+ * paper (the light surface colour with dark text); in the light scheme it is
+ * `surfaceContainerLowest` with an `outlineVariant` hairline following its edge, perforations
+ * included (docs/DESIGN_LANGUAGE.md §1.2, §8 and §9.4).
  */
 @Composable
 public fun ReceiptList(
@@ -60,17 +62,29 @@ public fun ReceiptList(
     header: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val dark = LocalDarkTheme.current
     val paper = remember { GeneratedTokens.lightSchemes.getValue(GeneratedTokens.Seed.BRAND).toColorScheme() }
     val typography = MaterialTheme.typography
     val shapes = MaterialTheme.shapes
     val shape = remember { PerforatedReceiptShape() }
+    val background = if (dark) paper.surface else paper.surfaceContainerLowest
+    val hairline = if (dark) Color.Transparent else paper.outlineVariant
     CompositionLocalProvider(LocalDarkTheme provides false) {
         MaterialTheme(colorScheme = paper, typography = typography, shapes = shapes) {
             Column(
                 modifier = modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(paper.surface)
+                    .background(background)
+                    .drawBehind {
+                        if (hairline.alpha > 0f) {
+                            drawPath(
+                                path = shape.createPath(size, this),
+                                color = hairline,
+                                style = Stroke(width = 2.dp.toPx())
+                            )
+                        }
+                    }
                     .padding(horizontal = 18.dp)
                     .padding(top = 20.dp, bottom = 24.dp)
             ) {
@@ -85,23 +99,23 @@ public fun ReceiptList(
 
 /** A shape with semicircular tear perforations along the top and bottom edges. */
 public class PerforatedReceiptShape(private val notchWidth: Dp = 14.dp, private val notchDepth: Dp = 5.dp) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Generic(createPath(size, density))
+
+    internal fun createPath(size: Size, density: Density): Path {
         val width = with(density) { notchWidth.toPx() }
         val depth = with(density) { notchDepth.toPx() }
         val path = Path()
         path.moveTo(0f, 0f)
-        fun topEdge(startX: Float) {
-            var x = startX
-            while (x < size.width) {
-                val end = minOf(x + width, size.width)
-                val mid = (x + end) / 2f
-                path.quadraticTo(mid, depth * 2f, end, 0f)
-                x = end
-            }
+        var x = 0f
+        while (x < size.width) {
+            val end = minOf(x + width, size.width)
+            val mid = (x + end) / 2f
+            path.quadraticTo(mid, depth * 2f, end, 0f)
+            x = end
         }
-        topEdge(0f)
         path.lineTo(size.width, size.height)
-        var x = size.width
+        x = size.width
         while (x > 0f) {
             val start = maxOf(x - width, 0f)
             val mid = (x + start) / 2f
@@ -109,7 +123,7 @@ public class PerforatedReceiptShape(private val notchWidth: Dp = 14.dp, private 
             x = start
         }
         path.close()
-        return Outline.Generic(path)
+        return path
     }
 }
 
@@ -389,11 +403,8 @@ public fun Ticket(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(GeneratedTokens.Shape.lg.dp)
-    val accentRole = when (energy) {
-        Energy.Stride -> Role.Primary
-        Energy.Fuel -> Role.Tertiary
-        Energy.Dusk -> Role.Secondary
-    }
+    val accentRole = energy.accentRole()
+    val containerRole = energy.containerRole()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -434,7 +445,7 @@ public fun Ticket(
                     Button(
                         text = acceptLabel,
                         onClick = onAccept,
-                        role = accentRole
+                        role = containerRole
                     )
                 }
                 if (declineLabel != null && onDecline != null) {
