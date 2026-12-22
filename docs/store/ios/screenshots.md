@@ -5,8 +5,9 @@ the test result. The `ios-ui-screenshots` artifact holds the PNGs exported by
 `ios/scripts/export-screenshots.py`; the copies committed in `screenshots/` come from that
 artifact (see [README.md](README.md) for refreshing them).
 
-Every screenshot is 390 × 844 points or larger on an iPhone simulator, and the `40-` to `47-`
-series is captured on an iPad simulator in portrait and landscape.
+The iPhone screenshots are 1320 × 2868 pixels from an iPhone 18 Pro Max simulator (6.9-inch) and
+the `40-` to `47-` series is 2064 × 2752 pixels portrait or 2752 × 2064 pixels landscape from an
+iPad Pro 13-inch (M5) simulator.
 
 | File prefix | Screen | UI test |
 | --- | --- | --- |
@@ -42,7 +43,8 @@ series is captured on an iPad simulator in portrait and landscape.
 
 ## App Store Connect upload sizes
 
-App Store Connect accepts screenshots for iPhone and iPad. If the runner's iPhone simulator is
-not the 6.9-inch size, capture that size from the same UI tests on a 6.9-inch simulator without
-changing the tests. iPad screenshots must come from an iPad simulator; the `40-`–`45-` set is
-portrait and `46-`–`47-` shows the landscape layout.
+The workflow picks the first available 6.9-inch iPhone simulator (iPhone 18 Pro Max) and the
+13-inch iPad Pro simulator, so the committed set matches App Store Connect's 6.9-inch iPhone and
+13-inch iPad sizes. If the simulator names on a future runner change, check the "Testing on
+simulator" log line and re-export from the same UI tests. The `40-`–`45-` set is iPad portrait
+and `46-`–`47-` shows the landscape layout.

@@ -5,6 +5,7 @@ on:
     paths:
       - "ios/**"
       - "contracts/**"
+      - "docs/store/ios/**"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 

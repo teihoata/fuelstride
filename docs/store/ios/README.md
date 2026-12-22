@@ -23,8 +23,7 @@ The iOS workflow captures the screenshots in `FuelstrideUITests` on every push. 
 3. The export keeps only attachments named like `10-today`; automatic failure screenshots are
    not copied.
 
-The iPhone screenshots come from the first available iPhone simulator on the runner and the
-iPad screenshots from the first available iPad simulator. Before submitting, check the run log
-for the simulator names and, if App Store Connect requires a 6.9-inch iPhone size that the runner
-does not provide, capture that size from the same UI tests on a 6.9-inch simulator with
-`xcodebuild test -only-testing:FuelstrideUITests`.
+The iPhone screenshots come from the 6.9-inch iPhone simulator on the runner (iPhone 18 Pro Max)
+and the iPad screenshots from the 13-inch iPad Pro simulator. Check the run log's "Testing on
+simulator" lines if the runner's simulator list changes, and capture from the same UI tests with
+`xcodebuild test -only-testing:FuelstrideUITests` if App Store Connect asks for another size.
