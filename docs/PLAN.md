@@ -61,7 +61,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] I07 iOS Shop screens
 - [x] I08 iOS Coach chat
 - [x] I09 iOS Settings screens
-- [ ] I10 iOS release readiness
+- [x] I10 iOS release readiness
 
 ### Release
 - [x] R01 Docs and privacy pack
