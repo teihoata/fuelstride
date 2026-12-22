@@ -31,7 +31,8 @@ struct HeroScreen<Hero: View, Content: View>: View {
                 // At its own height, so nothing is squeezed to fit the image.
                 column(topInset: 54)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxHeight: .infinity, alignment: .top)
+                    // Both bounds, so the screen keeps the image's height and overlays stay on it.
+                    .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             } else {
                 GeometryReader { geometry in
                     ScrollView {

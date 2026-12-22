@@ -5,6 +5,7 @@ import SwiftUI
 /// Completed workout detail: duration, distance, heart rate, power and zone bar.
 struct WorkoutDetailView: View {
     @State private var model: WorkoutDetailViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(workoutId: String, service: (any TrainServicing)?) {
         if let service {
@@ -92,7 +93,10 @@ struct WorkoutDetailView: View {
 
     private func metricsGrid(_ content: WorkoutDetailContent, heroKind: WorkoutHero.Kind) -> some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 150), spacing: GeneratedTokens.Spacing.md)],
+            // One column at accessibility sizes, so a tile's words never break.
+            columns: dynamicTypeSize.isAccessibilitySize
+                ? [GridItem(.flexible())]
+                : [GridItem(.adaptive(minimum: 150), spacing: GeneratedTokens.Spacing.md)],
             alignment: .leading,
             spacing: GeneratedTokens.Spacing.md
         ) {

@@ -196,6 +196,8 @@ struct Sheet<Content: View>: View {
             // Rendered images cannot draw a scroll view.
             if isFrozen {
                 column
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             } else {
                 ScrollView { column }
             }

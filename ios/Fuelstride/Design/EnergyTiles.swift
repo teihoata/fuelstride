@@ -207,8 +207,8 @@ struct LoadSkyline: View {
                     Circle()
                         .fill(restColor)
                         .frame(width: 14, height: 14)
-                        .frame(height: maxHeight, alignment: .bottom)
                         .padding(.bottom, GeneratedTokens.Spacing.sm)
+                        .frame(height: maxHeight, alignment: .bottom)
                 } else {
                     barShape(height: height, day: day)
                         .frame(width: 22, height: height)

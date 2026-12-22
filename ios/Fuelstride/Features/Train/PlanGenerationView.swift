@@ -122,7 +122,8 @@ struct PlanGenerationScreen: View {
 
     private func generatingView(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
-            PlanFieldHeader(eyebrow: message, statement: "Building your plan.", showsProgress: true)
+            PlanFieldHeader(eyebrow: "New plan", statement: "Building your plan.", showsProgress: true)
+            Text(message, role: .titleMedium)
             Text("This can take a minute.", role: .bodyMedium, colorRole: .onSurfaceVariant)
         }
     }
