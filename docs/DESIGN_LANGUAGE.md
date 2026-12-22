@@ -40,6 +40,11 @@ Colour is expressed only as **roles**. Screens never use a raw hex value.
 - Each family is generated from its own seed with the **Fidelity** scheme variant of
   `@material/material-color-utilities`, so the colour on screen is recognisably the seed, not a
   greyed tonal cousin. The three families are assembled into one scheme.
+- **Vivid, not pale.** Filled buttons, the tab blob, selected chips and anything else that is
+  "filled" use the energy's **container** colour (the seed itself: `primaryContainer`,
+  `secondaryContainer`, `tertiaryContainer`) with its `on…Container` text, in both schemes. The pale
+  dark-scheme tones (`primary`, `secondary`, `tertiary`) are for text, icons and thin strokes on
+  ink, never for a fill.
 - `error` keeps Material's error family. The other roles are unchanged from version 1:
   `surface`, `onSurface`, `onSurfaceVariant`, `surfaceContainerLowest` … `surfaceContainerHighest`,
   `outline`, `outlineVariant`, `scrim`, `inverseSurface`, `inverseOnSurface`.
@@ -152,6 +157,9 @@ Type is the loudest part of the app.
   its style, the unit in `titleMedium` on the same baseline.
 - Text scales to 200% without clipping. `hero` and `statement` stop growing at 130% and wrap; the
   layout stacks rather than truncates.
+- A statement breaks only between its sentences: "Hard day." on one line, "Eat for it." on the
+  next. If a sentence still does not fit, the statement steps down in size before it breaks inside
+  a sentence. One word is never left alone on a line.
 - **Statements** are written, not generated: short, concrete, kind. "Easy day. Keep it easy."
   "Rest. You earned it." "Long run tomorrow. Carbs tonight." Never guilt, never a medical claim.
 
