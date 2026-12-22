@@ -73,21 +73,30 @@ export function registerGoogleSignInRoutes(app: Hono<AppEnv>, deps: AppDeps): vo
   async function findOrCreateUser(identity: GoogleIdentity, at: Date): Promise<UserRow | null> {
     const email = normalizeEmail(identity.email);
     const allowed = (address: string) => isEmailAllowed(config.allowedEmails, address);
-    return db.transaction(async (tx) => {
-      const bySub = await tx.select().from(users).where(eq(users.googleSub, identity.sub)).limit(1);
-      const linked = bySub[0];
-      // Session checks use the stored address, so that is the one that has to be on the list.
-      if (linked !== undefined) return allowed(linked.email) ? linked : null;
-      if (!allowed(email)) return null;
-      const byEmail = await tx.select().from(users).where(eq(users.email, email)).for('update');
-      const existing = byEmail[0];
-      if (existing === undefined) {
-        return createAccount(tx, { email, googleSub: identity.sub, at });
-      }
-      if (existing.googleSub !== null) return null;
-      await tx.update(users).set({ googleSub: identity.sub }).where(eq(users.id, existing.id));
-      return { ...existing, googleSub: identity.sub };
-    });
+    const attempt = () =>
+      db.transaction(async (tx) => {
+        const bySub = await tx
+          .select()
+          .from(users)
+          .where(eq(users.googleSub, identity.sub))
+          .limit(1);
+        const linked = bySub[0];
+        // Session checks use the stored address, so that is the one that has to be on the list.
+        if (linked !== undefined) return allowed(linked.email) ? linked : null;
+        if (!allowed(email)) return null;
+        const byEmail = await tx.select().from(users).where(eq(users.email, email)).for('update');
+        const existing = byEmail[0];
+        if (existing === undefined) {
+          return createAccount(tx, { email, googleSub: identity.sub, at });
+        }
+        // Linked already, perhaps by a sign-in that finished while this one waited for the row.
+        if (existing.googleSub !== null)
+          return existing.googleSub === identity.sub ? existing : null;
+        await tx.update(users).set({ googleSub: identity.sub }).where(eq(users.id, existing.id));
+        return { ...existing, googleSub: identity.sub };
+      });
+    // Two first sign-ins at once: the one that loses the insert finds the account the next time.
+    return attempt().catch(attempt);
   }
 
   app.get(
