@@ -47,10 +47,10 @@ struct EnergyTile: View {
             staticContent
             SwiftUI.Button(action: action) {
                 Text(actionTitle, role: .labelLarge, colorRole: nil)
-                    .foregroundStyle(containerColor)
+                    .foregroundStyle(actionForeground)
                     .padding(.horizontal, GeneratedTokens.Spacing.md)
                     .frame(minHeight: 44)
-                    .background(onContainerColor, in: ShapeScale.full.roundedRectangle)
+                    .background(actionBackground, in: ShapeScale.full.roundedRectangle)
             }
             .buttonStyle(PressedButtonStyle())
             .accessibilityLabel(AccessibilityText.tileAction(eyebrow: eyebrow, action: actionTitle))
@@ -101,11 +101,27 @@ struct EnergyTile: View {
     private var resolvedEnergy: Energy { energy ?? environmentEnergy }
 
     private var containerColor: Color {
-        style == .paper ? scheme.paperSurface : scheme.containerColor(resolvedEnergy)
+        if style == .paper {
+            return scheme.isDark ? scheme.paperSurface : scheme.color(.inverseSurface)
+        }
+        return scheme.containerColor(resolvedEnergy)
     }
 
     private var onContainerColor: Color {
-        style == .paper ? scheme.paperOnSurface : scheme.onContainerColor(resolvedEnergy)
+        if style == .paper {
+            return scheme.isDark ? scheme.paperOnSurface : scheme.color(.inverseOnSurface)
+        }
+        return scheme.onContainerColor(resolvedEnergy)
+    }
+
+    private var actionBackground: Color {
+        guard style == .paper else { return onContainerColor }
+        return scheme.isDark ? scheme.paperOnSurface : scheme.paperSurface
+    }
+
+    private var actionForeground: Color {
+        guard style == .paper else { return containerColor }
+        return scheme.isDark ? scheme.paperSurface : scheme.paperOnSurface
     }
 }
 

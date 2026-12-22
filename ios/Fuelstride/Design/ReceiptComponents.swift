@@ -272,6 +272,12 @@ struct ReceiptList: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 22)
         .background(scheme.paperSurface, in: PerforatedPaperShape())
+        .overlay {
+            if !scheme.isDark {
+                PerforatedPaperShape()
+                    .stroke(scheme.paperRule, lineWidth: 1)
+            }
+        }
         .foregroundStyle(scheme.paperOnSurface)
         .accessibilityElement(children: .contain)
         .fuelstrideSensoryFeedback(.success, trigger: allTicked) { oldValue, newValue in

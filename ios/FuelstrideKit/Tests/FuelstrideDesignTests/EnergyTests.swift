@@ -89,6 +89,15 @@ import Testing
         ])
     }
 
+    @Test func lightPaperUsesLowestSurfaceAndOutlineVariantHairline() throws {
+        let light = try #require(GeneratedTokens.lightSchemes[.brand])
+        let paper = Scheme(seed: .brand, isDark: false).paper
+        #expect(paper.surface == light.surfaceContainerLowest)
+        #expect(paper.onSurface == light.onSurface)
+        #expect(paper.variant == light.onSurfaceVariant)
+        #expect(paper.rule == light.outlineVariant)
+    }
+
     @Test func compositeBlendsBetweenTwoOpaqueColours() {
         #expect(Contrast.composite(foreground: 0xFF000000, over: 0xFFFFFFFF, alpha: 0) == 0xFFFF_FFFF)
         #expect(Contrast.composite(foreground: 0xFF000000, over: 0xFFFFFFFF, alpha: 1) == 0xFF00_0000)
