@@ -9,13 +9,221 @@ plan and a grocery list for the goal you set. Groceries are modelled for New Zea
   crosses Material You with Liquid Glass (`docs/DESIGN_LANGUAGE.md`).
 - **Server**: TypeScript (Hono, Postgres), with the Claude API for the coach and plan generators,
   and an MCP endpoint so your own agents can read your data with a token you control.
-- **Your data, your rules**: nothing reaches a model without your consent, each source's terms are
-  enforced in code, and you can export or delete everything.
+- **Your data, your rules**: health data reaches a model only with your consent, each source's
+  terms are enforced in code, and you can export your data and delete your account. The draft
+  privacy policy is `docs/PRIVACY.md` and the draft terms are `docs/TERMS.md`.
 
-## Status
+## Screenshots
 
-In active build. `docs/PLAN.md` tracks every task; `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`
-explain how it fits together and why.
+These are the Android reference renders from the screenshot tests in
+`android/app/src/test/screenshots` (light theme; run `./gradlew recordRoborazziDebug` to refresh
+them). The design v2 pass is in progress (see `docs/PLAN.md` P01–P13); iOS screens are not exported
+to the repository yet.
+
+| Today                                                                                                       | Train                                                                                                       | Fuel                                                                                                           | Shop                                                                                                           | Coach                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| <img src="android/app/src/test/screenshots/today-content-light.png" width="180" alt="Android Today screen"> | <img src="android/app/src/test/screenshots/train-content-light.png" width="180" alt="Android Train screen"> | <img src="android/app/src/test/screenshots/fuel-fuel-content-light.png" width="180" alt="Android Fuel screen"> | <img src="android/app/src/test/screenshots/shop-list-content-light.png" width="180" alt="Android Shop screen"> | <img src="android/app/src/test/screenshots/coach-conversation-light.png" width="180" alt="Android Coach screen"> |
+
+The design brief's reference mock-ups (not app screenshots) are in `docs/design/reference/`.
+
+## What is in the repository
+
+| Path                   | What it is                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/`            | Hono 5 API on Node 22, Drizzle + Postgres. Routes under `/v1`, `/mcp`, and `/healthz`, `/readyz`.                             |
+| `packages/core/`       | Zod schemas and API contracts, pure domain logic (training analytics, nutrition, grocery estimates), source policies. No I/O. |
+| `packages/connectors/` | Cloud provider adapters (Oura, WHOOP, Polar, Withings, Google Health, Garmin, Strava) and FIT/GPX/TCX file import.            |
+| `packages/ai/`         | Claude integration: coach, training and meal plan generators, receipt reader (tested with fakes).                             |
+| `contracts/`           | Generated OpenAPI document and golden JSON fixtures (`npm run contracts`).                                                    |
+| `design/`              | Token source and generator for the Kotlin and Swift design tokens (`npm run tokens`).                                         |
+| `android/`             | Kotlin, Jetpack Compose, Material 3 app (`nz.fuelstride.app`).                                                                |
+| `ios/`                 | Swift 6, SwiftUI app plus the pure-Swift `FuelstrideKit` package.                                                             |
+| `docs/`                | Architecture, decisions, plan, design language, runbook, privacy, terms, owner checklist, attributions and research.          |
+| `.github/workflows/`   | CI for the server, Android, iOS and the server image.                                                                         |
+
+See `docs/ARCHITECTURE.md` for how the pieces fit together and `docs/DECISIONS.md` for the choices
+behind them. `AGENTS.md` has extra notes for AI agents working in this repository.
+
+## How to run it
+
+### Prerequisites
+
+- **Server:** Node 22 (`.nvmrc`), npm 10+, and Docker with Compose if you want the containers or a
+  local Postgres.
+- **Android:** JDK 21 and Android SDK platform 36 with build-tools 36.0.0. There is no emulator
+  required for the checks; use Android Studio or an emulator to run the app by hand.
+- **iOS:** macOS with Xcode 26.6 or 27.2, XcodeGen and SwiftLint. This Linux environment cannot
+  build the iOS app target.
+
+### Server and database
+
+#### Option A: both containers with Docker Compose (quickest)
+
+From the repository root:
+
+```sh
+{
+  printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 16)"
+  printf 'JWT_SECRET=%s\n' "$(openssl rand -base64 48)"
+  printf 'TOKEN_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)"
+  # Local sign-in: the logging sender writes the 6-digit code to the API log.
+  # Do not use EMAIL_PROVIDER=log on a public server.
+  printf 'EMAIL_PROVIDER=log\n'
+} > .env
+chmod 600 .env
+docker compose up -d --build
+curl -fsS http://localhost:8787/healthz
+curl -fsS http://localhost:8787/readyz
+```
+
+Both should print `{"status":"ok"}`. Migrations and the seed recipe library are applied when the
+API starts. Read a local sign-in code with `docker compose logs api | grep 'email'` (the email
+address is masked; the code is in the message text). To enable AI features add
+`ANTHROPIC_API_KEY=...` to `.env` and run `docker compose up -d --force-recreate api`.
+
+For a public deployment, provider credentials, webhooks, backups and key rotation, follow
+`docs/RUNBOOK.md`.
+
+#### Option B: hot-reload development server
+
+Start Postgres on localhost and run the API with `tsx watch`:
+
+```sh
+npm ci
+docker run --rm -d --name fuelstride-postgres \
+  -e POSTGRES_DB=fuelstride -e POSTGRES_USER=fuelstride -e POSTGRES_PASSWORD=fuelstride \
+  -p 5432:5432 postgres:18-alpine
+
+DATABASE_URL=postgres://fuelstride:fuelstride@localhost:5432/fuelstride \
+JWT_SECRET=local-development-only-jwt-secret-change-me-now \
+TOKEN_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+EMAIL_PROVIDER=log \
+npm run dev --workspace=@fuelstride/api
+```
+
+The API listens on `http://localhost:8787`. In development `EMAIL_PROVIDER` defaults to `log`; add
+`ANTHROPIC_API_KEY` to the command to try the coach and generators. Stop the database with
+`docker rm -f fuelstride-postgres`.
+
+#### Server checks and scripts
+
+```sh
+npm run verify                                  # format, lint, types, tests, build, contracts/tokens
+npm run test --workspace=packages/core          # tests for one workspace
+npm run contracts                               # regenerate contracts/ from packages/core
+npm run tokens                                  # regenerate Kotlin/Swift design tokens from design/
+npm run db:generate --workspace=@fuelstride/api # generate a Drizzle migration after schema edits
+npm run prices:import --workspace=@fuelstride/api -- /path/to/stats-nz-prices.csv
+```
+
+API tests use PGlite in-process, so they need no database or Docker. The Stats NZ import script and
+its CSV shapes are described in `apps/api/scripts/README.md`.
+
+### Android app
+
+From `android/`:
+
+```sh
+echo "sdk.dir=$HOME/android-sdk" > local.properties   # use your SDK path; git-ignored
+export JAVA_HOME=$HOME/opt/jdk-21                    # JDK 21
+./gradlew check assembleDebug                        # lint, detekt, ktlint, tests, screenshots, build
+./gradlew installDebug                               # install on a connected emulator or device
+```
+
+Or open the `android/` folder in Android Studio with JDK 21 and run the `app` configuration. The
+debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Screenshot reference
+images live in `android/app/src/test/screenshots`; update them with `./gradlew recordRoborazziDebug`
+and look at them before committing.
+
+The debug build points at `http://10.0.2.2:8787` (the emulator's route to the host). Override it
+with `-Pfuelstride.apiUrl=https://api.example.test` (for example
+`./gradlew assembleDebug -Pfuelstride.apiUrl=https://api.example.test`).
+
+Android blocks plain HTTP by default on API 28+, and the repository does not commit a cleartext
+exception yet. To sign in against the local HTTP server from an emulator or device now, create a
+local, **uncommitted** debug-only manifest override before building:
+
+```sh
+mkdir -p android/app/src/debug
+cat > android/app/src/debug/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
+XML
+./gradlew installDebug
+```
+
+Gradle merges that file only into the debug build; release builds still block HTTP. Do not commit
+it — the Android release-readiness task (A10) will add the proper debug configuration, and
+cleartext must not ship. With a hosted HTTPS API instead, set `-Pfuelstride.apiUrl` and skip the
+override.
+
+### iOS app
+
+Requires macOS. From `ios/`:
+
+```sh
+brew install xcodegen swiftlint
+xcodegen generate
+open Fuelstride.xcodeproj
+```
+
+Choose an iPhone simulator and run the `Fuelstride` scheme, or from the command line:
+
+```sh
+xcodebuild test -project Fuelstride.xcodeproj -scheme Fuelstride \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+Use any available iPhone simulator from `xcrun simctl list devices available`. The API base URL is
+set in `ios/Config/Shared.xcconfig` (default `http://localhost:8787`, which the simulator can reach
+on the host); change it for a device or hosted server. Never commit the generated `.xcodeproj`.
+
+The pure-Swift Kit tests and SwiftLint also run here on Linux:
+
+```sh
+docker run --rm -v "$PWD/ios/FuelstrideKit":/pkg -w /pkg swift:6.4.4 swift test
+docker run --rm -v "$PWD/ios":/work -w /work ghcr.io/realm/swiftlint:latest lint --strict --quiet --config .swiftlint.yml
+```
+
+The app target is built and tested by the push-only `.github/workflows/ios.yml` workflow on
+GitHub's macOS runner (or the owner's Mac when the `IOS_RUNNER` variable is set). It must stay
+push-only.
+
+## Integration status
+
+Everything below matches the code in this tree on 22/12/2026. Features that need an operator key or
+approval are deliberately switched off, not faked: the server logs one warning per disabled feature
+at startup and its routes answer `503 feature_unavailable`. `docs/OWNER_CHECKLIST.md` lists the
+accounts and approvals the owner still has to provide.
+
+| Integration                                                     | What works now                                                                                                                                                                                                                                                                                              | Honest limits / what it needs                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Apple Health (HealthKit)**                                    | iOS sync reads workouts, heart rate, resting HR, HRV, sleep, steps, VO2 max, weight, body fat and energy; anchored incremental sync with deletions, background delivery and background refresh; onboarding permission and Settings connect/sync. Pure mapping and sync logic are tested in `FuelstrideKit`. | Needs Apple Developer signing and HealthKit capability on a real build; the app target is not built on this Linux machine. App Store listing and review notes come with I09/I10 (`docs/store/ios` not in the repo yet).                                                                                                                                                              |
+| **Health Connect**                                              | Android reader, incremental changes-token sync with deletion propagation, outbox batches, WorkManager periodic/foreground sync; Settings shows status, requests permission and syncs now.                                                                                                                   | The onboarding "Connect sources" step is still wired to `UnavailableHealthConnectPermissionReader`, so permission is requested from **Settings › Connections**, not during onboarding, in this build. Needs Play Console health declarations and a real device/emulator with Health Connect.                                                                                         |
+| **File import (FIT/GPX/TCX)**                                   | `POST /v1/imports/file` parses files server-side and queues upsert; both apps can pick and upload a file. Works without operator keys.                                                                                                                                                                      | Large Garmin bulk exports are not tested end to end; each file is uploaded by the API's 1 MB default body limit unless `BODY_LIMIT_BYTES` is raised.                                                                                                                                                                                                                                 |
+| **Oura, WHOOP, Polar, Withings**                                | Adapters (OAuth, PKCE where supported, incremental fetch, token refresh, webhooks, mapping), connection routes, encrypted token storage and sync jobs. Apps list a provider only when its server credentials are set.                                                                                       | Off until the operator registers each app and sets `<PROVIDER>_CLIENT_ID`/`_CLIENT_SECRET`. Live provider calls are not verified against real accounts here; adapter tests use recorded/invented fixtures. Polar needs `POLAR_WEBHOOK_SECRET` for webhooks; Oura needs `OURA_WEBHOOK_VERIFICATION_TOKEN` to create its webhook subscription.                                         |
+| **Google Health**                                               | Adapter with the three restricted read scopes and mapping; connection flow.                                                                                                                                                                                                                                 | Operator opt-in (`GOOGLE_HEALTH_*` unset by default) and restricted-scope verification plus a Google security assessment are required before real users. Needs the in-app disclosure Google requires.                                                                                                                                                                                |
+| **Garmin**                                                      | Adapter with OAuth 2 PKCE, webhook verification, push mapping and ping/pull fetch, "Garmin" attribution on records and connection policy note; never served over `/mcp` or external agents.                                                                                                                 | Operator opt-in: needs Garmin Connect Developer Program approval. The operator must confirm the pull endpoint paths in `packages/connectors/src/garmin/endpoints.ts` against the approved portal and confirm the agreement permits the AI consent toggle. Starter is push-only; history needs Enterprise. Brand guidelines require the Garmin logo/device model check before launch. |
+| **Strava**                                                      | OAuth adapter, incremental activity fetch, rate-limit header parsing, webhook challenge/events, mapping. Display only: policy forbids AI use and external agents, hides records after 7 days, and a daily purge job deletes them.                                                                           | Operator opt-in; needs a Strava API app. A new app can connect only one athlete until upgraded/reviewed. AI consent never includes Strava data.                                                                                                                                                                                                                                      |
+| **Claude AI (coach, training plan, meal plan, receipt reader)** | `packages/ai` and API jobs/routes with per-user AI consent and policy filters; coach streams over SSE with tool calls and creates proposals; generators validate output; receipts are read then the staged image is deleted. Tests inject fakes.                                                            | Off unless `ANTHROPIC_API_KEY` is set. The default model is `claude-opus-5-5` (`packages/ai/src/model.ts`); the API does not read a model override variable in this build. Receipt reading needs AI configured.                                                                                                                                                                      |
+| **Email sign-in**                                               | Passwordless 6-digit email codes (10-minute expiry, 5 attempts, HMAC-hashed at rest), short-lived access JWT and rotating refresh tokens. `EMAIL_PROVIDER=log` is for development.                                                                                                                          | In production email is off until `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM` are set (Resend HTTP API). Never use `log` in production.                                                                                                                                                                                                                                |
+| **MCP server and personal access tokens**                       | `POST /mcp` Streamable HTTP server with scoped bearer tokens (`read:training`, `read:recovery`, `read:nutrition`, `read:grocery`), seven read tools, tokens stored hashed and shown once, revocable; reads filtered by AI consent and never include Strava or Garmin.                                       | Available without optional keys once signed in. Tool responses and token management are tested with the MCP SDK test client.                                                                                                                                                                                                                                                         |
+| **Grocery estimates and receipts**                              | Own price book (manual prices and confirmed receipt lines), labelled Stats NZ national-average fallback via the operator import script, `PriceFeed` port (no feed configured), retailer search deep links; no supermarket scraping.                                                                         | National averages are absent until the operator runs the Stats NZ CSV import. Receipt scanning needs `ANTHROPIC_API_KEY`. Woolworths NZ online was unavailable when researched (08/12/2026); deep links open the retailer's site as it is.                                                                                                                                           |
+| **Recipe library and nutrition**                                | Nutrition targets from the Nutrient Reference Values; seed recipe library with deterministic allergen/diet checks; FOODfiles loader exists for operator-supplied data.                                                                                                                                      | The committed seed recipes use Fuelstride's own rounded reference values, not FOODfiles data (`apps/api/src/jobs/meals/foods.ts`). The About screen credits FOODfiles; see `docs/ATTRIBUTIONS.md` for the pre-launch decision.                                                                                                                                                       |
+| **Apps' release packaging**                                     | The repository has CI workflows for Android checks/debug build and for the iOS app target; Android reference screenshots are committed.                                                                                                                                                                     | Not release-ready yet: release readiness tasks A10/I10 (signing, store listings, `docs/store/*`, privacy manifests, accessibility pass) and design v2 tasks P01–P13 are still open in `docs/PLAN.md`. This Linux machine cannot build the iOS app target.                                                                                                                            |
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) — system contract and API surface.
+- [Decisions](docs/DECISIONS.md) — choices and why.
+- [Plan](docs/PLAN.md) — tasks and progress.
+- [Design language](docs/DESIGN_LANGUAGE.md) — version 2, "Two energies".
+- [Runbook](docs/RUNBOOK.md) — deploying and operating the API.
+- [Privacy policy (draft)](docs/PRIVACY.md) and [terms (draft)](docs/TERMS.md).
+- [Owner checklist](docs/OWNER_CHECKLIST.md) — accounts, keys, approvals and attributions.
+- [Attributions](docs/ATTRIBUTIONS.md) — FOODfiles, Stats NZ, provider brand rules, open source.
+- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
 
 ## Licence
 

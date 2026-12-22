@@ -97,8 +97,10 @@ All schemas live in `packages/core/src/schemas/` as Zod schemas with inferred ty
 - `Profile { userId, displayName?, birthYear?, sex?: 'female'|'male'|'unspecified', heightCm?, weightKg?, timeZone, locale, energyUnit: 'kJ'|'kcal', dietary: DietaryPrefs, householdSize, weeklyGroceryBudgetCents? }`
 - `DietaryPrefs { pattern: 'omnivore'|'vegetarian'|'vegan'|'pescatarian', allergens: Allergen[], dislikes: string[], cookingSkill: 'basic'|'confident'|'advanced', maxWeeknightMinutes }`
 - `Goal { id, userId, kind: 'event'|'weight'|'performance'|'general_fitness'|'strength', title, sport?, targetDate?, targetValue?, availability: { daysPerWeek, minutesPerDay: number[7] }, constraints: string[], status: 'active'|'achieved'|'archived' }`
-- `Consent { userId, aiProcessing: boolean, aiSources: SourceId[], grantedAt }`. No data reaches a
-  model unless `aiProcessing` is true, and only from sources listed in `aiSources`.
+- `Consent { userId, aiProcessing: boolean, aiSources: SourceId[], grantedAt }`. No health or
+  training data reaches a model unless `aiProcessing` is true, and only from sources listed in
+  `aiSources`. (A receipt photo you upload for reading is sent to the receipt generator without
+  the health-data consent toggle; see `docs/PRIVACY.md`.)
 
 ### 3.2 Health and training data
 
@@ -210,9 +212,10 @@ Runs on the Claude API through `@anthropic-ai/sdk`. The API hosts the loop itsel
 the SDK tool runner) so that health data stays in Fuelstride's database and is sent to the model
 only per request (decision D-07).
 
-- **Model**: `claude-opus-5-5` by default, overridable with `FUELSTRIDE_AI_MODEL`. Adaptive thinking
-  (the default; never send `budget_tokens`, sampling parameters or forced `tool_choice`). Effort is
-  set explicitly through `output_config.effort`.
+- **Model**: `claude-opus-5-5` by default (`packages/ai/src/model.ts`). The API currently constructs
+  its AI clients with that default; an environment override is not wired into `apps/api` yet.
+  Adaptive thinking (the default; never send `budget_tokens`, sampling parameters or forced
+  `tool_choice`). Effort is set explicitly through `output_config.effort`.
 - **Coach** (`coach/`): a streaming, multi-turn agent using `client.beta.messages.toolRunner` with
   `betaZodTool` tools. Read tools: `get_profile_and_goal`, `get_training_summary`, `list_workouts`,
   `get_recovery_trend`, `get_active_plan`, `get_nutrition_targets`, `get_meal_plan`,
@@ -220,8 +223,9 @@ only per request (decision D-07).
   `propose_plan_adjustment`, `propose_meal_swap`, `propose_grocery_change`. The system prompt and
   tool list are stable so the prefix caches; per-user context arrives through tools.
 - **Generators** (`generators/`): `generateTrainingPlan`, `generateMealPlan`, `readReceipt` (image
-  to `PriceObservation[]`). Each is one structured-output call: `client.messages.parse` with
-  `output_config.format = zodOutputFormat(schema)`, streamed when the output is long.
+  to `PriceObservation[]`). Each is one streamed structured-output call:
+  `client.messages.stream` with `output_config.format = zodOutputFormat(schema)`, reading the
+  final parsed message and checking `stop_reason`.
 - **Guardrails**: every generated plan is checked by deterministic validators in core before it
   becomes a proposal (`validateTrainingPlan`: weekly load ramp, rest days, availability;
   `validateMealPlan`: energy floor, allergens, protein range). A failed check is fed back for one
