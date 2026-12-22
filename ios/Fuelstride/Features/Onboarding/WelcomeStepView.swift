@@ -10,7 +10,6 @@ struct WelcomeStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .welcome,
-            title: "Welcome to Fuelstride",
             subtitle: "Training, food and groceries that fit your goal."
         ) {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {

@@ -11,7 +11,6 @@ struct FirstPlanStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .firstPlan,
-            title: "Your first plan",
             subtitle: "We can build a training plan from your goal and availability. "
                 + "You'll review it on Train before anything changes."
         ) {

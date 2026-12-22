@@ -17,7 +17,6 @@ struct AboutYouStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .aboutYou,
-            title: "About you",
             subtitle: "All of these are optional. They help estimate energy and training load, "
                 + "and you can change them later in Settings.",
             canGoBack: canGoBack,

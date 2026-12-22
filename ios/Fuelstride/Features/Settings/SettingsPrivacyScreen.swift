@@ -58,15 +58,11 @@ struct SettingsPrivacyScreen: View {
 
     private var contentScreen: some View {
         Screen {
-            if let notice = model.notice {
-                SettingsNoticeBanner(notice: notice) {
-                    model.dismissNotice()
-                }
-            }
             consentCard
             exportCard
             deleteCard
         }
+        .settingsToast(notice: model.notice) { model.dismissNotice() }
     }
 
     private var consentCard: some View {

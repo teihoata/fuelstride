@@ -70,77 +70,83 @@ struct SettingsRootScreen: View {
         .task { await model.loadIfNeeded() }
     }
 
-    @ViewBuilder
     private func contentScreen(_ content: SettingsRootContent, isStale: Bool) -> some View {
         Screen {
-            if isStale {
-                Banner(
-                    "Showing saved details",
-                    message: "Connect to the internet to refresh your account.",
-                    kind: .warning
-                )
-            }
-            ListGroup {
-                ForEach(Array(rows(for: content).enumerated()), id: \.element.id) { index, row in
-                    NavigationLink(value: row.route) {
-                        ListRow(
-                            row.title,
-                            subtitle: row.subtitle,
-                            systemImage: row.symbol,
-                            showsChevron: true,
-                            showsDivider: index < rows(for: content).count - 1
-                        )
+            ForEach(sections(for: content)) { section in
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                    SectionEyebrow(section.title)
+                    ListGroup {
+                        ForEach(section.rows) { row in
+                            NavigationLink(value: row.route) {
+                                ListRow(
+                                    row.title,
+                                    subtitle: row.subtitle,
+                                    systemImage: row.symbol,
+                                    showsChevron: true,
+                                    showsDivider: row.id != section.rows.last?.id,
+                                    iconEnergy: section.energy
+                                )
+                            }
+                            .buttonStyle(PressedButtonStyle())
+                        }
                     }
-                    .buttonStyle(PressedButtonStyle())
                 }
+                .padding(.bottom, GeneratedTokens.Spacing.sm)
             }
         }
+        .toast(isStale ? "Showing saved details. Connect to the internet to refresh your account." : nil)
     }
 
-    private func rows(for content: SettingsRootContent) -> [SettingsRootRow] {
+    private func sections(for content: SettingsRootContent) -> [SettingsRootSection] {
         [
-            SettingsRootRow(
-                route: .account,
-                title: "Account",
-                subtitle: content.email,
-                symbol: .account
-            ),
-            SettingsRootRow(
-                route: .connections,
-                title: "Connections",
-                subtitle: content.connectionsSummary,
-                symbol: .connections
-            ),
-            SettingsRootRow(
-                route: .ai,
-                title: "AI",
-                subtitle: "Gemini, Claude or this server's AI",
-                symbol: .ai
-            ),
-            SettingsRootRow(
-                route: .privacy,
-                title: "Privacy and data",
-                subtitle: "AI consent, export and deletion",
-                symbol: .privacy
-            ),
-            SettingsRootRow(
-                route: .agents,
-                title: "Agents",
-                subtitle: "Personal access tokens and MCP",
-                symbol: .agents
-            ),
-            SettingsRootRow(
-                route: .appearance,
-                title: "Appearance",
-                subtitle: "Theme, colour and energy units",
-                symbol: .appearance
-            ),
-            SettingsRootRow(
-                route: .about,
-                title: "About",
-                subtitle: "Version, licences and attributions",
-                symbol: .about
-            )
+            SettingsRootSection(title: "You", energy: .stride, rows: [
+                SettingsRootRow(
+                    route: .account,
+                    title: "Account",
+                    subtitle: content.email,
+                    symbol: .account
+                ),
+                SettingsRootRow(
+                    route: .connections,
+                    title: "Connections",
+                    subtitle: content.connectionsSummary,
+                    symbol: .connections
+                )
+            ]),
+            SettingsRootSection(title: "Your data", energy: .dusk, rows: [
+                SettingsRootRow(
+                    route: .ai,
+                    title: "AI",
+                    subtitle: "Gemini, Claude or this server's AI",
+                    symbol: .ai
+                ),
+                SettingsRootRow(
+                    route: .privacy,
+                    title: "Privacy and data",
+                    subtitle: "AI consent, export and deletion",
+                    symbol: .privacy
+                ),
+                SettingsRootRow(
+                    route: .agents,
+                    title: "Agents",
+                    subtitle: "Personal access tokens and MCP",
+                    symbol: .agents
+                )
+            ]),
+            SettingsRootSection(title: "The app", energy: .fuel, rows: [
+                SettingsRootRow(
+                    route: .appearance,
+                    title: "Appearance",
+                    subtitle: "Theme, colour and energy units",
+                    symbol: .appearance
+                ),
+                SettingsRootRow(
+                    route: .about,
+                    title: "About",
+                    subtitle: "Version, licences and attributions",
+                    symbol: .about
+                )
+            ])
         ]
     }
 
@@ -163,6 +169,14 @@ struct SettingsRootScreen: View {
             SettingsAboutScreen(content: model.aboutContent)
         }
     }
+}
+
+private struct SettingsRootSection: Identifiable {
+    let title: String
+    let energy: Energy
+    let rows: [SettingsRootRow]
+
+    var id: String { title }
 }
 
 private struct SettingsRootRow: Identifiable {

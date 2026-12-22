@@ -65,6 +65,7 @@ struct ListRow<Trailing: View>: View {
     private let systemImage: FuelstrideSymbol?
     private let showsChevron: Bool
     private let showsDivider: Bool
+    private let iconEnergy: Energy?
     private let action: (() -> Void)?
     private let trailing: Trailing
 
@@ -76,9 +77,11 @@ struct ListRow<Trailing: View>: View {
         systemImage: FuelstrideSymbol? = nil,
         showsChevron: Bool = false,
         showsDivider: Bool = true,
+        iconEnergy: Energy? = nil,
         action: (() -> Void)? = nil,
         @ViewBuilder trailing: () -> Trailing
     ) {
+        self.iconEnergy = iconEnergy
         self.title = title
         self.subtitle = subtitle
         self.systemImage = systemImage
@@ -113,7 +116,14 @@ struct ListRow<Trailing: View>: View {
     private var rowLabel: some View {
         HStack(spacing: GeneratedTokens.Spacing.md) {
             if let systemImage {
-                Icon(systemImage, size: 20, colorRole: .onSurfaceVariant)
+                if let iconEnergy {
+                    Icon(systemImage, size: 18)
+                        .foregroundStyle(scheme.onContainerColor(iconEnergy))
+                        .frame(width: 40, height: 40)
+                        .background(scheme.containerColor(iconEnergy), in: ScallopShape())
+                } else {
+                    Icon(systemImage, size: 20, colorRole: .onSurfaceVariant)
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title, role: .bodyLarge)
@@ -138,7 +148,7 @@ struct ListRow<Trailing: View>: View {
         if systemImage == nil {
             return GeneratedTokens.Spacing.cardPadding
         }
-        return GeneratedTokens.Spacing.cardPadding + 20 + GeneratedTokens.Spacing.md
+        return GeneratedTokens.Spacing.cardPadding + (iconEnergy == nil ? 20 : 40) + GeneratedTokens.Spacing.md
     }
 }
 
@@ -149,6 +159,7 @@ extension ListRow where Trailing == EmptyView {
         systemImage: FuelstrideSymbol? = nil,
         showsChevron: Bool = false,
         showsDivider: Bool = true,
+        iconEnergy: Energy? = nil,
         action: (() -> Void)? = nil
     ) {
         self.init(
@@ -157,6 +168,7 @@ extension ListRow where Trailing == EmptyView {
             systemImage: systemImage,
             showsChevron: showsChevron,
             showsDivider: showsDivider,
+            iconEnergy: iconEnergy,
             action: action
         ) {
             EmptyView()

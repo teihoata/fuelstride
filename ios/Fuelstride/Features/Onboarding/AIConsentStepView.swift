@@ -13,7 +13,6 @@ struct AIConsentStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .aiConsent,
-            title: "AI features",
             subtitle: "Turn on AI only for the sources you choose. You can change this later in Settings.",
             canGoBack: canGoBack,
             onBack: onBack

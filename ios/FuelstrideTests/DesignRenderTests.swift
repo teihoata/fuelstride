@@ -64,6 +64,7 @@ enum DesignSample: String, CaseIterable, Sendable {
     case ticket
     case bubble
     case tabGlyph
+    case scallopControls
 
     @MainActor @ViewBuilder
     var view: some View {
@@ -125,6 +126,7 @@ enum DesignSample: String, CaseIterable, Sendable {
         case .ticket: TicketSample()
         case .bubble: BubbleSample()
         case .tabGlyph: TabGlyphSample()
+        case .scallopControls: ScallopControlsSample()
         }
     }
 }

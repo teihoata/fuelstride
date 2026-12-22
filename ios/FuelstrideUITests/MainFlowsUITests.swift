@@ -153,7 +153,7 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         let app = launchApp()
         tapTab("Coach", app: app)
 
-        waitFor(app.staticTexts["For race week, keep the easy runs short."])
+        waitFor(app.staticTexts["Coach: For race week, keep the easy runs short."])
         capture("16-coach", app: app)
 
         let composer = app.textFields["Message the coach"].firstMatch

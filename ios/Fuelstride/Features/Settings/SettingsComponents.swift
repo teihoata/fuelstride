@@ -8,10 +8,9 @@ struct SettingsLoadingSection: View {
 
     var body: some View {
         Screen {
-            Text(title, role: .headlineSmall)
-                .accessibilityAddTraits(.isHeader)
             ForEach(0..<3, id: \.self) { index in
-                Skeleton(height: 72, shape: .lg, label: "Loading \(title) \(index + 1)")
+                Skeleton(width: 96, height: 14, label: "Loading \(title)")
+                Skeleton(height: 144, shape: .lg, label: "Loading \(title) \(index + 1)")
             }
         }
     }
@@ -37,18 +36,18 @@ struct SettingsErrorState: View {
     }
 }
 
-/// Shows a transient Settings message as a banner.
-struct SettingsNoticeBanner: View {
-    let notice: SettingsNotice
-    let onDismiss: () -> Void
-
-    var body: some View {
-        Banner(
-            notice.title,
-            message: notice.message,
-            kind: notice.kind.noticeKind,
-            actionTitle: "Dismiss",
-            action: onDismiss
+extension View {
+    /// Shows a transient Settings message, or a failed action, as a glass toast.
+    func settingsToast(
+        notice: SettingsNotice?,
+        onDismissNotice: @escaping () -> Void,
+        fallback: String? = nil
+    ) -> some View {
+        let message = notice.map { [$0.title, $0.message].compactMap { $0 }.joined(separator: ". ") }
+        return toast(
+            message ?? fallback,
+            kind: notice?.kind.noticeKind ?? .warning,
+            onDismiss: notice == nil ? nil : onDismissNotice
         )
     }
 }

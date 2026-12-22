@@ -15,9 +15,16 @@ private func previewConnection(
     return try? JSONDecoder().decode(Connection.self, from: Data(json.utf8))
 }
 
+/// What a preview service's request fails with: no connection, or a server error.
+private func previewFailure<Value>(isOffline: Bool) -> APIResult<Value> {
+    isOffline ? .offline : .failure(APIError(code: .internalError, message: "Preview"))
+}
+
 struct OnboardingPreviewAuthService: OnboardingAuthService {
+    var isOffline = false
+
     func requestOtp(email: String) async -> APIResult<OkResponse> {
-        .failure(APIError(code: .internalError, message: "Preview"))
+        previewFailure(isOffline: isOffline)
     }
 
     func verifyOtp(email: String, code: String) async -> APIResult<VerifyOtpResponse> {
@@ -32,12 +39,14 @@ struct OnboardingPreviewAuthService: OnboardingAuthService {
 }
 
 struct OnboardingPreviewAccountService: OnboardingAccountService {
+    var isOffline = false
+
     func getMe() async -> APIResult<MeResponse> {
         .failure(APIError(code: .internalError, message: "Preview"))
     }
 
     func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse> {
-        .failure(APIError(code: .internalError, message: "Preview"))
+        previewFailure(isOffline: isOffline)
     }
 
     func getConsent() async -> APIResult<Consent> {
@@ -45,21 +54,23 @@ struct OnboardingPreviewAccountService: OnboardingAccountService {
     }
 
     func updateConsent(_ body: UpdateConsentBody) async -> APIResult<Consent> {
-        .failure(APIError(code: .internalError, message: "Preview"))
+        previewFailure(isOffline: isOffline)
     }
 }
 
 struct OnboardingPreviewGoalService: OnboardingGoalService {
+    var isOffline = false
+
     func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal> {
-        .failure(APIError(code: .internalError, message: "Preview"))
+        previewFailure(isOffline: isOffline)
     }
 
     func updateGoal(id: String, _ body: GoalUpdateBody) async -> APIResult<Goal> {
-        .failure(APIError(code: .internalError, message: "Preview"))
+        previewFailure(isOffline: isOffline)
     }
 
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> {
-        .failure(APIError(code: .internalError, message: "Preview"))
+        previewFailure(isOffline: isOffline)
     }
 }
 
@@ -78,7 +89,31 @@ struct OnboardingPreviewAiKeyService: AiKeyServicing {
 }
 
 struct OnboardingPreviewConnectionsService: OnboardingConnectionsService {
+    /// What the list of services answers with, so every state of the step can be rendered.
+    enum Answer: String, CaseIterable, Sendable {
+        case content
+        case loading
+        case empty
+        case offline
+        case error
+    }
+
+    var answer = Answer.content
+
     func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse> {
+        switch answer {
+        case .content:
+            break
+        case .loading:
+            try? await Task.sleep(for: .seconds(600))
+            return .offline
+        case .empty:
+            return .success(ConnectionListResponse(items: [], nextCursor: nil))
+        case .offline:
+            return .offline
+        case .error:
+            return .failure(APIError(code: .internalError, message: "The service list is unavailable right now."))
+        }
         let items = [
             previewConnection(.oura, status: .connected, available: true),
             previewConnection(.strava, status: .disconnected, available: true)
@@ -102,6 +137,15 @@ struct OnboardingPreviewHealthSource: HealthSource {
 }
 
 struct OnboardingPreviewSyncRunner: OnboardingFirstSyncRunning {
+    /// Leaves the step running, or fails it; nil succeeds.
+    enum Outcome: Sendable {
+        case running
+        case error
+        case offline
+    }
+
+    var outcome: Outcome?
+
     func run(
         context: FirstSyncContext,
         progress: @escaping @Sendable (FirstSyncProgress) async -> Void
@@ -111,6 +155,16 @@ struct OnboardingPreviewSyncRunner: OnboardingFirstSyncRunning {
             detail: "Checking your Fuelstride account",
             fraction: 0.4
         ))
+        switch outcome {
+        case .running:
+            try? await Task.sleep(for: .seconds(600))
+        case .error:
+            return .failure(.api(.internalError))
+        case .offline:
+            return .failure(.offline)
+        case nil:
+            break
+        }
         await progress(FirstSyncProgress(
             stage: "done",
             detail: "Setup check complete",
@@ -136,25 +190,25 @@ enum OnboardingPreviewFactory {
         )
     }
 
-    static func signIn() -> SignInViewModel {
+    static func signIn(isOffline: Bool = false) -> SignInViewModel {
         let progress = OnboardingProgress(currentStep: .signIn)
         return SignInViewModel(
-            auth: OnboardingPreviewAuthService(),
+            auth: OnboardingPreviewAuthService(isOffline: isOffline),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
     }
 
-    static func aboutYou() -> AboutYouViewModel {
+    static func aboutYou(isOffline: Bool = false) -> AboutYouViewModel {
         let progress = OnboardingProgress(currentStep: .aboutYou)
         return AboutYouViewModel(
-            account: OnboardingPreviewAccountService(),
+            account: OnboardingPreviewAccountService(isOffline: isOffline),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
     }
 
-    static func goal() -> GoalViewModel {
+    static func goal(isOffline: Bool = false) -> GoalViewModel {
         let draft = GoalDraft(
             kind: .event,
             title: "Auckland Half Marathon",
@@ -166,30 +220,32 @@ enum OnboardingPreviewFactory {
         )
         let progress = OnboardingProgress(currentStep: .goal, goal: draft)
         return GoalViewModel(
-            goals: OnboardingPreviewGoalService(),
+            goals: OnboardingPreviewGoalService(isOffline: isOffline),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
     }
 
-    static func connectSources() -> ConnectSourcesViewModel {
+    static func connectSources(
+        _ answer: OnboardingPreviewConnectionsService.Answer = .content
+    ) -> ConnectSourcesViewModel {
         let progress = OnboardingProgress(currentStep: .connectSources, healthPermission: .requested)
         return ConnectSourcesViewModel(
-            connections: OnboardingPreviewConnectionsService(),
+            connections: OnboardingPreviewConnectionsService(answer: answer),
             health: OnboardingPreviewHealthSource(),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
     }
 
-    static func aiConsent() -> AIConsentViewModel {
+    static func aiConsent(isOffline: Bool = false) -> AIConsentViewModel {
         let progress = OnboardingProgress(
             currentStep: .aiConsent,
             availableProviders: [.oura, .strava],
             connectedProviders: [.oura]
         )
         let model = AIConsentViewModel(
-            account: OnboardingPreviewAccountService(),
+            account: OnboardingPreviewAccountService(isOffline: isOffline),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
@@ -212,7 +268,7 @@ enum OnboardingPreviewFactory {
         )
     }
 
-    static func firstSync() -> FirstSyncViewModel {
+    static func firstSync(_ outcome: OnboardingPreviewSyncRunner.Outcome? = nil) -> FirstSyncViewModel {
         let progress = OnboardingProgress(
             currentStep: .firstSync,
             healthPermission: .requested,
@@ -220,20 +276,20 @@ enum OnboardingPreviewFactory {
             aiConsent: AIConsentDraft(selectedSources: [.appleHealth, .oura], decision: .allowed)
         )
         return FirstSyncViewModel(
-            runner: OnboardingPreviewSyncRunner(),
+            runner: OnboardingPreviewSyncRunner(outcome: outcome),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )
     }
 
-    static func firstPlan() -> FirstPlanViewModel {
+    static func firstPlan(isOffline: Bool = false) -> FirstPlanViewModel {
         let progress = OnboardingProgress(
             currentStep: .firstPlan,
             goalId: "goal-preview",
             goalTitle: "Auckland Half Marathon"
         )
         let model = FirstPlanViewModel(
-            goals: OnboardingPreviewGoalService(),
+            goals: OnboardingPreviewGoalService(isOffline: isOffline),
             store: InMemoryOnboardingProgressStore(progress: progress),
             initialProgress: progress
         )

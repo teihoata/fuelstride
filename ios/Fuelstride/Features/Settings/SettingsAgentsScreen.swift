@@ -46,11 +46,6 @@ struct SettingsAgentsScreen: View {
 
     private func contentScreen(isEmpty: Bool) -> some View {
         Screen {
-            if let notice = model.notice {
-                SettingsNoticeBanner(notice: notice) {
-                    model.dismissNotice()
-                }
-            }
             if let error = model.revokeError {
                 Banner(
                     "Couldn't revoke that token",
@@ -61,6 +56,7 @@ struct SettingsAgentsScreen: View {
             mcpCard
             tokensSection(isEmpty: isEmpty)
         }
+        .settingsToast(notice: model.notice) { model.dismissNotice() }
     }
 
     private var mcpCard: some View {

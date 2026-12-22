@@ -33,7 +33,7 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         capture("33-largest-text-shop", app: app)
 
         tapTab("Coach", app: app)
-        waitFor(app.staticTexts["For race week, keep the easy runs short."])
+        waitFor(app.staticTexts["Coach: For race week, keep the easy runs short."])
         capture("34-largest-text-coach", app: app)
 
         tapTab("Today", app: app)
@@ -128,7 +128,7 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         XCTAssertLessThan(total.frame.minY, oats.frame.minY)
         XCTAssertLessThan(oats.frame.minY, app.buttons["Scan receipt"].frame.minY)
         tapTab("Coach", app: app)
-        waitFor(app.staticTexts["For race week, keep the easy runs short."])
+        waitFor(app.staticTexts["Coach: For race week, keep the easy runs short."])
         XCTAssertTrue(app.textFields["Message the coach"].firstMatch.exists)
         XCTAssertTrue(app.buttons["Send message"].exists)
 

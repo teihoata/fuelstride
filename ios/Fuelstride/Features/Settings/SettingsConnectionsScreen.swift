@@ -45,18 +45,6 @@ struct SettingsConnectionsScreen: View {
 
     private func connectionsScreen(connections: [Connection], isStale: Bool) -> some View {
         Screen {
-            if isStale {
-                Banner(
-                    "Showing saved connections",
-                    message: "Connect to the internet to refresh them.",
-                    kind: .warning
-                )
-            }
-            if let notice = model.notice {
-                SettingsNoticeBanner(notice: notice) {
-                    model.dismissNotice()
-                }
-            }
             if let error = model.actionError {
                 Banner(
                     "Couldn't finish that",
@@ -71,6 +59,11 @@ struct SettingsConnectionsScreen: View {
             cloudSection(connections: connections)
             fileImportCard
         }
+        .settingsToast(
+            notice: model.notice,
+            onDismissNotice: { model.dismissNotice() },
+            fallback: isStale ? "Showing saved connections. Connect to the internet to refresh them." : nil
+        )
     }
 
     private var healthCard: some View {

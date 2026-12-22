@@ -44,18 +44,6 @@ struct SettingsAppearanceScreen: View {
         isStale: Bool
     ) -> some View {
         Screen {
-            if isStale {
-                Banner(
-                    "Showing saved settings",
-                    message: "Connect to the internet to refresh them.",
-                    kind: .warning
-                )
-            }
-            if let notice = model.notice {
-                SettingsNoticeBanner(notice: notice) {
-                    model.dismissNotice()
-                }
-            }
             if let error = model.actionError {
                 Banner(
                     "Couldn't save that",
@@ -67,6 +55,11 @@ struct SettingsAppearanceScreen: View {
             colourCard
             energyCard(content)
         }
+        .settingsToast(
+            notice: model.notice,
+            onDismissNotice: { model.dismissNotice() },
+            fallback: isStale ? "Showing saved settings. Connect to the internet to refresh them." : nil
+        )
     }
 
     private var appearanceCard: some View {
@@ -93,27 +86,25 @@ struct SettingsAppearanceScreen: View {
 
     private var colourCard: some View {
         Card {
-            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
                 Text("Colour", role: .titleMedium)
                 Text(
                     "Choose the accent colour for buttons, highlights and charts.",
                     role: .bodySmall,
                     colorRole: .onSurfaceVariant
                 )
+                SettingsTodayPreview()
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 132), spacing: GeneratedTokens.Spacing.sm)],
-                    alignment: .leading,
-                    spacing: GeneratedTokens.Spacing.sm
+                    columns: [GridItem(.adaptive(minimum: 80), spacing: GeneratedTokens.Spacing.sm)],
+                    spacing: GeneratedTokens.Spacing.md
                 ) {
-                    ForEach(GeneratedTokens.Seed.allCases, id: \.self) { seed in
-                        Chip(
-                            SettingsLabels.seed(seed),
-                            isSelected: model.seed == seed
-                        ) {
+                    ForEach(GeneratedTokens.Seed.choices, id: \.self) { seed in
+                        SeedSwatch(SettingsLabels.seed(seed), seed: seed, isSelected: model.seed.choice == seed) {
                             model.setSeed(seed)
                         }
                     }
                 }
+                .fuelstrideSensoryFeedback(.selection, trigger: model.seed)
             }
         }
     }

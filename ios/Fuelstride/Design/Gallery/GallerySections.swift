@@ -81,6 +81,7 @@ struct EnergyGallerySection: View {
             GalleryEntry("ScallopBadge") { ScallopBadgeSample() }
             GalleryEntry("RollingNumber") { RollingNumberSample() }
             GalleryEntry("HeroCard") { HeroCardSample() }
+            GalleryEntry("Scallop controls") { ScallopControlsSample() }
         }
     }
 }

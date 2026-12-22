@@ -17,10 +17,12 @@ struct ConnectSourcesStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .connectSources,
-            title: "Connect your data",
             subtitle: "Use your own workouts and health data. You can change these later in Settings.",
             canGoBack: canGoBack,
-            onBack: onBack
+            onBack: onBack,
+            offlineMessage: model.connectionsState == .offline
+                ? "You're offline. Connect to check services, or continue and add them later."
+                : nil
         ) {
             appleHealthSection
             cloudProvidersSection
@@ -146,12 +148,7 @@ struct ConnectSourcesStepView: View {
                 }
             }
         case .offline:
-            Banner(
-                "You're offline",
-                message: "Connect to the internet to check services, or continue and add them later.",
-                kind: .warning,
-                actionTitle: "Try again"
-            ) {
+            Button("Try again", variant: .tonal) {
                 Task { @MainActor in await model.loadConnections() }
             }
         case .error(let error):
