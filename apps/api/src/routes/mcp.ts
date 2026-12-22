@@ -42,7 +42,7 @@ import {
 import { authenticateAccessToken, type AccessTokenIdentity } from './accessTokens.js';
 import { toGroceryList, toMealPlan } from './mappers.js';
 
-const SERVER_INFO = { name: 'fuelstride', version: '0.1.0' } as const;
+const SERVER_INFO = { name: 'fuelstride', version: '0.2.0' } as const;
 
 function round(value: number, decimals: number): number {
   const factor = 10 ** decimals;

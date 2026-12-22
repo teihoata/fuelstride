@@ -270,7 +270,7 @@ struct SettingsAboutContent: Equatable, Sendable {
     }
 
     static func current(bundle: Bundle = .main) -> SettingsAboutContent {
-        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         return SettingsAboutContent(
             version: version,

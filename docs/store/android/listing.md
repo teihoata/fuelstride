@@ -53,7 +53,8 @@ setup. Strava data is shown to you only, never sent to AI, and kept for 7 days.
 **Your data stays yours**
 Your data comes from Health Connect on your Android phone and the services you connect. You choose
 each source's AI permission separately. Export your data or delete your account and data in
-Settings at any time. No passwords: sign in with a one-time code sent to your email.
+Settings at any time. No Fuelstride password: sign in with your Google account, or with a one-time code sent to your
+email where the server offers it.
 
 **Things to know**
 - This is a fitness and meal-planning tool, not a medical device. It gives general guidance, not
@@ -70,10 +71,9 @@ Settings at any time. No passwords: sign in with a one-time code sent to your em
 training plan, running, marathon, meal plan, groceries, nz, receipts, health connect, workouts,
 coach, protein
 
-## What's new in 0.1.0
+## What's new in 0.2.0
 
-First release: onboarding, Today, Train, Fuel, Shop, Coach and Settings, with Health Connect sync,
-New Zealand grocery lists and receipt price scanning.
+Sign in with Google. A fix for connecting cloud services.
 
 ## Store listing assets
 

@@ -1,6 +1,6 @@
 # App Store submission pack — iOS
 
-Everything App Store Connect asks for when submitting Fuelstride 0.1.0 for iOS and iPadOS.
+Everything App Store Connect asks for when submitting Fuelstride 0.2.0 for iOS and iPadOS.
 Each answer matches the code and `ios/Fuelstride/Resources/PrivacyInfo.xcprivacy`; if a
 future change alters what the app collects or asks the system for, update both.
 

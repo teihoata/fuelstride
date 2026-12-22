@@ -110,6 +110,10 @@ After Release 0.1.0:
 - [x] N01 iPhone on-device coach (the coach's fallback when no AI is connected; iPhone only, read-only)
 - [x] L01 Fix iOS Shop leftovers (three minor review findings left by P12: tab colour, wrapped row price gap, offline notice)
 - [x] L02 One top banner on iOS (`Screen` and `HeroScreen` become one; no image may change)
+- [x] Google sign-in on the server (allowed list, `/v1/auth/google/*` and `GET /v1/auth/methods`, D-38)
+- [x] Google sign-in on Android (browser sheet flow and button, offered when the server has it on)
+- [x] Google sign-in on iPhone (browser sheet flow and button, D-40)
+- [x] Fix connecting apps on iPhone (follow the server's connection redirect)
 
 ## Screen specifications
 

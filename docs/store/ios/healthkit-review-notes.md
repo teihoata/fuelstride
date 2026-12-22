@@ -41,8 +41,10 @@ HealthKit store is the primary data source, as described in `docs/ARCHITECTURE.m
 
 Copy this into the App Review Notes field when submitting:
 
-> Fuelstride is a training and meal-planning app. Sign in with any email address: a six-digit
-> one-time code is emailed to it (no password). After sign-in, onboarding explains each step:
+> Fuelstride is a training and meal-planning app. Sign in with Google (Continue with
+> Google). The server only accepts accounts on its allowed list, so use the review account given in
+> the sign-in fields. Where the server has email codes on, a six-digit code can be emailed instead.
+> After sign-in, onboarding explains each step:
 > Apple Health permission (read-only), optional cloud sources (only available providers are
 > listed), AI consent with a **Not now** option, a first sync check, and an offer to generate a
 > first training plan.
@@ -63,5 +65,5 @@ Copy this into the App Review Notes field when submitting:
 ## Items only the owner can complete
 
 See `docs/OWNER_CHECKLIST.md` (R01) for the Apple Developer account, HealthKit capability
-registration, App Store Connect HealthKit submission answers, the privacy policy URL, and a review
-email sender that can deliver one-time codes to the reviewer.
+registration, App Store Connect HealthKit submission answers, the privacy policy URL, and a Google
+review account added to the server's allowed list (`AUTH_ALLOWED_EMAILS`).
