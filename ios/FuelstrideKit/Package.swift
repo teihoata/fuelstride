@@ -20,16 +20,19 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0")
     ],
     targets: [
+        // The system's zlib, to inflate the Apple Health export zip. Nothing is downloaded.
+        .systemLibrary(name: "CZlib"),
         .target(
             name: "FuelstrideKit",
             dependencies: [
+                "CZlib",
                 .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
             ]
         ),
         .target(name: "FuelstrideDesign"),
         .testTarget(
             name: "FuelstrideKitTests",
-            dependencies: ["FuelstrideKit"],
+            dependencies: ["FuelstrideKit", "CZlib"],
             resources: [.copy("Fixtures")]
         ),
         .testTarget(name: "FuelstrideDesignTests", dependencies: ["FuelstrideDesign"]),
