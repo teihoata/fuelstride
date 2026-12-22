@@ -453,8 +453,7 @@ public fun Ticket(
                     Button(
                         text = declineLabel,
                         onClick = onDecline,
-                        style = ButtonStyle.Outlined,
-                        role = Role.OnSurface
+                        style = ButtonStyle.Tonal
                     )
                 }
             }
