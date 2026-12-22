@@ -56,7 +56,8 @@ class CoachScreenshotTest {
             fontScale = 2f,
             suffix = "font200",
             states = allStates().filter { (name, _) ->
-                name in setOf("conversation", "streaming-with-tool", "proposal-pending", "no-consent")
+                name in
+                    setOf("empty", "conversation", "streaming-with-tool", "proposal-pending", "no-consent", "offline")
             }
         )
     }
@@ -163,6 +164,16 @@ class CoachScreenshotTest {
             screen = CoachScreenState.Content,
             isStale = true,
             messages = history()
+        ),
+        "proposal-rejected" to CoachUiState(
+            screen = CoachScreenState.Content,
+            messages = proposalMessages(ProposalStatus.REJECTED)
+        ),
+        "composer-error" to CoachUiState(
+            screen = CoachScreenState.Content,
+            messages = history(),
+            input = "Can I run today?",
+            composerError = CoachCopy.OFFLINE_SEND_ERROR
         ),
         "no-consent" to CoachUiState(screen = CoachScreenState.NoConsent),
         "server-unavailable" to CoachUiState(screen = CoachScreenState.ServerUnavailable),

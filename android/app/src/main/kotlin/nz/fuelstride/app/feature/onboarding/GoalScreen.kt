@@ -35,10 +35,12 @@ fun GoalScreen(
     OnboardingStepLayout(
         step = OnboardingStep.GOAL,
         title = "Your goal",
+        question = "What are you training for?",
+        errorTitle = "Couldn't save your goal",
+        error = state.errorMessage,
         subtitle = "What are you working towards? You can change this later.",
         onBack = onBack
     ) {
-        OnboardingErrorBanner(state.errorMessage, title = "Couldn't save your goal")
         Picker(
             options = GoalKindLabels,
             selectedIndex = state.kindIndex,
@@ -76,7 +78,8 @@ fun GoalScreen(
         Spacer(modifier = Modifier.height(4.dp))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             WeekdayLabels.forEachIndexed { index, day ->
                 Chip(

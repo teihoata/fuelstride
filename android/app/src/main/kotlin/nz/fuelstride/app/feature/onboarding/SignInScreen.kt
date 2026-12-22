@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.FuelstrideSymbols
@@ -33,18 +32,13 @@ fun SignInScreen(
     OnboardingStepLayout(
         step = OnboardingStep.SIGN_IN,
         title = "Sign in",
+        question = if (state.phase == SignInPhase.EMAIL) "Let's get you in." else "Check your email.",
+        notice = state.notice,
+        errorTitle = "Couldn't sign in",
+        error = state.errorMessage,
         subtitle = "No password. We'll email you a 6-digit code.",
         onBack = if (state.phase == SignInPhase.EMAIL) onBack else onBackToEmail
     ) {
-        if (state.notice != null) {
-            Banner(
-                title = state.notice,
-                symbol = FuelstrideSymbols.Info,
-                role = Role.PrimaryContainer
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-        OnboardingErrorBanner(state.errorMessage, title = "Couldn't sign in")
         when (state.phase) {
             SignInPhase.EMAIL -> {
                 TextField(

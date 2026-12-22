@@ -385,6 +385,19 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                         }
                     }
                     Section(title = "Coach and states") {
+                        ActivityLine(label = "Reading your active plan", symbol = FuelstrideSymbols.Timer)
+                        ComposerBar(
+                            value = "",
+                            onValueChange = {},
+                            onSend = {},
+                            canSend = false,
+                            label = "Message the coach",
+                            sendDescription = "Send message",
+                            energy = Energy.Dusk,
+                            header = { Eyebrow(text = "General guidance, not medical advice.") }
+                        )
+                        ScallopProgress(current = 3, total = 9, colorRole = Role.OnSurface)
+                        SeedSwatch(seed = GeneratedTokens.Seed.BRAND, label = "Brand", selected = true, onClick = {})
                         Bubble(
                             text = "HRV is up 6 ms and you slept 7 h 42. You're good for today's tempo session.",
                             author = BubbleAuthor.Coach

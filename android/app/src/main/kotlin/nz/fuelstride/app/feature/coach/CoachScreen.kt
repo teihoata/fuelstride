@@ -3,19 +3,27 @@
 package nz.fuelstride.app.feature.coach
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,10 +32,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -39,16 +52,27 @@ import androidx.navigation.compose.composable
 import kotlinx.coroutines.launch
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.feature.settings.SettingsRoutes
+import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
-import nz.fuelstride.design.Banner
+import nz.fuelstride.app.navigation.heroTopInset
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
+import nz.fuelstride.design.Chip
 import nz.fuelstride.design.EmptyState
+import nz.fuelstride.design.Energy
+import nz.fuelstride.design.EnergyField
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
+import nz.fuelstride.design.LocalEnergy
 import nz.fuelstride.design.Role
 import nz.fuelstride.design.Screen
+import nz.fuelstride.design.StateShape
+import nz.fuelstride.design.Statement
+import nz.fuelstride.design.Text
+import nz.fuelstride.design.TextRole
+import nz.fuelstride.design.Toast
 import nz.fuelstride.design.chromeInsets
+import nz.fuelstride.design.fieldScrim
 
 fun NavGraphBuilder.coachGraph(navController: NavHostController) {
     composable(TopLevelDestination.Coach.route) {
@@ -100,132 +124,87 @@ internal fun CoachContent(
     onConnectAi: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    when (val screen = state.screen) {
-        CoachScreenState.Loading -> Screen(modifier = modifier) {
-            val chrome = chromeInsets()
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = chrome.top, bottom = chrome.bottom)
-                    .padding(16.dp)
-            ) {
-                CoachLoadingView()
-                Box(modifier = Modifier.weight(1f))
-                CoachDisclaimer()
+    CompositionLocalProvider(LocalEnergy provides Energy.Dusk) {
+        when (val screen = state.screen) {
+            CoachScreenState.Loading -> CoachStatePage(modifier = modifier) {
+                CoachLoadingView(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
             }
-        }
 
-        CoachScreenState.NoConsent -> CoachGateScreen(
-            title = CoachCopy.AI_OFF_TITLE,
-            message = CoachCopy.AI_OFF_MESSAGE,
-            actionLabel = CoachCopy.AI_OFF_ACTION,
-            onAction = onRefresh,
-            symbol = FuelstrideSymbols.Info,
-            modifier = modifier
-        )
-
-        CoachScreenState.ServerUnavailable -> CoachGateScreen(
-            title = CoachCopy.SERVER_OFF_TITLE,
-            message = CoachCopy.SERVER_OFF_MESSAGE,
-            actionLabel = CoachCopy.CONNECT_AI_ACTION,
-            onAction = onConnectAi,
-            secondaryActionLabel = CoachCopy.SERVER_OFF_ACTION,
-            onSecondaryAction = onRefresh,
-            symbol = FuelstrideSymbols.SmartToy,
-            modifier = modifier
-        )
-
-        is CoachScreenState.Error -> CoachErrorScreen(
-            error = screen.error,
-            onRetry = onRefresh,
-            modifier = modifier
-        )
-
-        CoachScreenState.Empty, CoachScreenState.Content -> CoachConversation(
-            state = state,
-            onInputChange = onInputChange,
-            onSend = onSend,
-            onRetry = onRetry,
-            onAccept = onAccept,
-            onReject = onReject,
-            modifier = modifier
-        )
-    }
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun CoachGateScreen(
-    title: String,
-    message: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-    symbol: ImageVector,
-    modifier: Modifier = Modifier,
-    secondaryActionLabel: String? = null,
-    onSecondaryAction: (() -> Unit)? = null
-) {
-    val chrome = chromeInsets()
-    Screen(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = chrome.top, bottom = chrome.bottom)
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+            CoachScreenState.NoConsent -> CoachStatePage(modifier = modifier) {
                 EmptyState(
-                    title = title,
-                    message = message,
-                    symbol = symbol,
-                    actionLabel = actionLabel,
-                    onAction = onAction
+                    title = CoachCopy.AI_OFF_TITLE,
+                    message = CoachCopy.AI_OFF_MESSAGE,
+                    actionLabel = CoachCopy.AI_OFF_ACTION,
+                    onAction = onRefresh,
+                    shape = StateShape.Scallop
                 )
             }
-            if (secondaryActionLabel != null && onSecondaryAction != null) {
-                Button(
-                    text = secondaryActionLabel,
-                    onClick = onSecondaryAction,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    style = ButtonStyle.Text,
-                    role = Role.Secondary
-                )
-            }
-            CoachDisclaimer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        }
-    }
-}
 
-@Composable
-private fun CoachErrorScreen(error: CoachLoadError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    val chrome = chromeInsets()
-    val message = when (error) {
-        CoachLoadError.Offline -> CoachCopy.LOAD_ERROR_OFFLINE
-        is CoachLoadError.Message -> error.message
-    }
-    Screen(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = chrome.top, bottom = chrome.bottom)
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+            CoachScreenState.ServerUnavailable -> CoachStatePage(modifier = modifier) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    EmptyState(
+                        title = CoachCopy.SERVER_OFF_TITLE,
+                        message = CoachCopy.SERVER_OFF_MESSAGE,
+                        actionLabel = CoachCopy.CONNECT_AI_ACTION,
+                        onAction = onConnectAi,
+                        shape = StateShape.Chevron
+                    )
+                    Button(
+                        text = CoachCopy.SERVER_OFF_ACTION,
+                        onClick = onRefresh,
+                        style = ButtonStyle.Text,
+                        role = Role.Secondary
+                    )
+                }
+            }
+
+            is CoachScreenState.Error -> CoachStatePage(modifier = modifier) {
                 ErrorState(
                     title = CoachCopy.LOAD_ERROR_TITLE,
-                    message = message,
-                    onRetry = onRetry
+                    message = when (val error = screen.error) {
+                        CoachLoadError.Offline -> CoachCopy.LOAD_ERROR_OFFLINE
+                        is CoachLoadError.Message -> error.message
+                    },
+                    onRetry = onRefresh
                 )
             }
-            CoachDisclaimer(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
+            CoachScreenState.Empty, CoachScreenState.Content -> CoachConversation(
+                state = state,
+                onInputChange = onInputChange,
+                onSend = onSend,
+                onRetry = onRetry,
+                onAccept = onAccept,
+                onReject = onReject,
+                modifier = modifier
+            )
+        }
+    }
+}
+
+/** A state with no composer: its content centred and scrollable, the disclaimer at the foot. */
+@Composable
+private fun CoachStatePage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val chrome = chromeInsets()
+    Screen(modifier = modifier) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = chrome.top, bottom = chrome.bottom)
+        ) {
+            val height = maxHeight
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .heightIn(min = height),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Space between three items centres the content and still lets a tall one scroll.
+                Spacer(modifier = Modifier)
+                content()
+                CoachDisclaimer(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+            }
         }
     }
 }
@@ -244,9 +223,12 @@ private fun CoachConversation(
     val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     val bottomOffset = maxOf(chrome.bottom, imeBottom)
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    var toastHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
-    val bottomInset = bottomOffset + bottomBarHeight
+    val bottomInset = bottomOffset + with(density) { bottomBarHeightPx.toDp() }
+    val toastInset = if (state.isStale) with(density) { toastHeightPx.toDp() } else 0.dp
+    // At large text the disclaimer would fill the screen from the pinned bar, so it scrolls instead.
+    val disclaimerInBar = density.fontScale <= DISCLAIMER_PINNED_MAX_FONT_SCALE
     val listState = rememberLazyListState()
     val lastMessage = state.messages.lastOrNull()
     LaunchedEffect(
@@ -259,6 +241,9 @@ private fun CoachConversation(
             listState.animateScrollToItem(state.messages.lastIndex)
         }
     }
+    // The empty thread's hero runs under the shell's top bar; a conversation starts below it.
+    val heroInset = heroTopInset()
+    val toastTop = if (state.messages.isEmpty()) heroInset else chrome.top
     Screen(
         modifier = modifier,
         chrome = {
@@ -266,26 +251,33 @@ private fun CoachConversation(
                 state = state,
                 onInputChange = onInputChange,
                 onSend = onSend,
+                showDisclaimer = disclaimerInBar,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
                     .padding(bottom = bottomOffset)
                     .onSizeChanged { bottomBarHeightPx = it.height }
             )
+            if (state.isStale) {
+                Toast(
+                    message = "${CoachCopy.STALE_TITLE}. ${CoachCopy.STALE_MESSAGE}",
+                    symbol = FuelstrideSymbols.CloudOff,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = toastTop)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .onSizeChanged { toastHeightPx = it.height }
+                )
+            }
         }
     ) {
         if (state.messages.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = chrome.top, bottom = bottomInset)
-            ) {
-                EmptyState(
-                    title = CoachCopy.EMPTY_TITLE,
-                    message = CoachCopy.EMPTY_MESSAGE,
-                    symbol = FuelstrideSymbols.SmartToy
-                )
-            }
+            CoachEmptyThread(
+                topInset = heroInset + toastInset,
+                bottomInset = bottomInset,
+                showDisclaimer = !disclaimerInBar,
+                enabled = !state.isSending,
+                onSuggestion = onInputChange
+            )
         } else {
             LazyColumn(
                 state = listState,
@@ -293,20 +285,11 @@ private fun CoachConversation(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = chrome.top + 12.dp,
+                    top = chrome.top + toastInset + 12.dp,
                     bottom = bottomInset + 12.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (state.isStale) {
-                    item(key = "stale") {
-                        Banner(
-                            title = CoachCopy.STALE_TITLE,
-                            message = CoachCopy.STALE_MESSAGE,
-                            symbol = FuelstrideSymbols.CloudOff
-                        )
-                    }
-                }
                 items(state.messages, key = { it.id }) { message ->
                     CoachMessageBubble(
                         message = message,
@@ -316,7 +299,81 @@ private fun CoachConversation(
                         onReject = onReject
                     )
                 }
+                if (!disclaimerInBar) {
+                    item(key = "disclaimer") { CoachDisclaimer() }
+                }
             }
         }
     }
 }
+
+/** The empty thread: the statement on the Dusk field, then three suggestions to start from. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CoachEmptyThread(
+    topInset: Dp,
+    bottomInset: Dp,
+    showDisclaimer: Boolean,
+    enabled: Boolean,
+    onSuggestion: (String) -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val heroHeight = maxHeight * HERO_FRACTION
+        val scrollState = rememberScrollState()
+        HeroUnderTopBar(scrolled = scrollState.canScrollBackward)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(bottom = bottomInset)
+        ) {
+            EnergyField(
+                energy = Energy.Dusk,
+                shape = RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp),
+                modifier = Modifier.fillMaxWidth().testTag(COACH_HERO_TAG)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = heroHeight)
+                        .fieldScrim()
+                        .padding(top = topInset + 16.dp, bottom = 32.dp)
+                        .padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Statement(
+                        text = CoachCopy.EMPTY_TITLE,
+                        colorRole = Role.OnField,
+                        modifier = Modifier.semantics {
+                            heading()
+                            isTraversalGroup = true
+                            traversalIndex = -1f
+                        }
+                    )
+                }
+            }
+            Text(
+                text = CoachCopy.EMPTY_MESSAGE,
+                modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp),
+                role = TextRole.BodyLarge,
+                colorRole = Role.OnSurfaceVariant
+            )
+            FlowRow(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CoachCopy.SUGGESTIONS.forEach { suggestion ->
+                    Chip(label = suggestion, onClick = { onSuggestion(suggestion) }, enabled = enabled)
+                }
+            }
+            if (showDisclaimer) {
+                CoachDisclaimer(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            }
+        }
+    }
+}
+
+internal const val COACH_HERO_TAG: String = "coach-hero"
+private const val HERO_FRACTION: Float = 0.55f
+private const val DISCLAIMER_PINNED_MAX_FONT_SCALE: Float = 1.3f

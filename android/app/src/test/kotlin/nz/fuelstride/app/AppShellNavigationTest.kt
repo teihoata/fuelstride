@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import nz.fuelstride.app.feature.coach.COACH_HERO_TAG
 import nz.fuelstride.app.feature.coach.FakeCoachService
 import nz.fuelstride.app.feature.coach.makeConsent
 import nz.fuelstride.app.feature.coach.makeThreadPage
@@ -81,7 +82,7 @@ class AppShellNavigationTest {
             "Train" to "Plan calendar",
             "Fuel" to "Meals",
             "Shop" to "Pantry",
-            "Coach" to "Ask the coach",
+            "Coach" to "Ask me about your week.",
             "Today" to "Easy run"
         )
         markers.forEach { (label, marker) ->
@@ -93,8 +94,8 @@ class AppShellNavigationTest {
             composeRule.onNode(tab(label)).assertIsSelected()
             if (label == "Today") {
                 composeRule.onNode(hasTestTag(TODAY_HERO_TAG) and isHeading()).assertExists()
-            } else if (label == "Shop" || label == "Coach") {
-                // Train and Fuel open with a hero, so their bar is clear and untitled until scrolled.
+            } else if (label == "Shop") {
+                // Train, Fuel and the empty Coach open with a hero: a clear, untitled bar until scrolled.
                 composeRule.onNode(hasText(label) and isHeading()).assertExists()
             }
         }
@@ -139,14 +140,16 @@ class AppShellNavigationTest {
         val tabBar = composeRule.onNodeWithTag("app-tab-bar").fetchSemanticsNode().boundsInRoot
         composeRule.onNode(tab("Coach")).performClick()
         composeRule.waitUntil(CONTENT_TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("Ask the coach").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Ask me about your week.").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
+        val hero = composeRule.onNodeWithTag(COACH_HERO_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("The empty thread's hero runs to the top edge", 0f, hero.top, 0f)
         val topBar = composeRule.onNodeWithTag("app-top-bar").fetchSemanticsNode().boundsInRoot
         val send = composeRule.onNodeWithContentDescription("Send message")
             .fetchSemanticsNode().boundsInRoot
         assertTrue("Coach input bar sits above the tab bar", send.bottom <= tabBar.top)
-        val emptyTitle = composeRule.onNodeWithText("Ask the coach")
+        val emptyTitle = composeRule.onNodeWithText("Ask me about your week.")
             .fetchSemanticsNode().boundsInRoot
         assertTrue("Coach content starts below the top bar", emptyTitle.top >= topBar.bottom)
     }

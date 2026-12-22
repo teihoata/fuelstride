@@ -33,10 +33,12 @@ fun AboutYouScreen(
     OnboardingStepLayout(
         step = OnboardingStep.ABOUT_YOU,
         title = "About you",
+        question = "A bit about you.",
+        errorTitle = "Couldn't save your details",
+        error = state.errorMessage,
         subtitle = "Everything here is optional. Each one helps the numbers make sense.",
         onBack = onBack
     ) {
-        OnboardingErrorBanner(state.errorMessage, title = "Couldn't save your details")
         TextField(
             value = state.birthYear,
             onValueChange = onBirthYearChange,

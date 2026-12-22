@@ -9,14 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import nz.fuelstride.core.model.SourceId
-import nz.fuelstride.design.Banner
+import nz.fuelstride.design.ActivityLine
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
-import nz.fuelstride.design.Card
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.Role
-import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 
@@ -33,7 +31,20 @@ internal data class ConnectionsActions(
 
 @Composable
 internal fun ConnectionsScreen(state: ConnectionsUiState, actions: ConnectionsActions = ConnectionsActions()) {
-    SettingsSurface {
+    val shown = (state as? ConnectionsUiState.Content)?.content
+    val importError = (shown?.importState as? FileImportState.Error)?.let {
+        "Couldn't import that file. ${it.message}"
+    }
+    SettingsSurface(
+        notice = joinNotices(
+            importError,
+            shown?.notice,
+            shown?.takeIf { it.isStale }?.let {
+                "Showing saved connections. This updates when you're back online."
+            }
+        ),
+        noticeIsError = importError != null || shown?.noticeIsError == true
+    ) {
         SettingsColumn {
             SettingsHeader(title = "Connections", onBack = actions.onBack)
             when (state) {
@@ -71,20 +82,11 @@ internal fun ConnectionsScreen(state: ConnectionsUiState, actions: ConnectionsAc
 
 @Composable
 private fun ConnectionsContentColumn(content: ConnectionsContent, actions: ConnectionsActions) {
-    if (content.isStale) {
-        Banner(
-            title = "Showing saved connections",
-            message = "This updates when you're back online.",
-            symbol = FuelstrideSymbols.CloudOff,
-            role = Role.SurfaceContainerHigh
-        )
-    }
-    SettingsNotice(content.notice, content.noticeIsError)
     HealthConnectCard(content, actions.onSyncNow)
     SettingsSectionTitle("Cloud providers")
     SettingsNote("Connect providers for data Health Connect does not carry.")
     if (content.providers.isEmpty()) {
-        Card(tonalLevel = SurfaceLevel.Low) {
+        SettingsCard {
             Text(
                 text = "No cloud providers are available on this server yet.",
                 role = TextRole.BodyMedium,
@@ -109,7 +111,7 @@ private fun ConnectionsContentColumn(content: ConnectionsContent, actions: Conne
 
 @Composable
 private fun HealthConnectCard(content: ConnectionsContent, onSyncNow: () -> Unit) {
-    Card(tonalLevel = SurfaceLevel.Low) {
+    SettingsCard {
         Text(text = "Health Connect", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
         Text(
             text = healthStatusText(content.healthState),
@@ -157,7 +159,7 @@ private fun ProviderCard(
     onConnect: () -> Unit,
     onRequestDisconnect: () -> Unit
 ) {
-    Card(tonalLevel = SurfaceLevel.Low) {
+    SettingsCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -215,18 +217,22 @@ private fun FileImportSection(importState: FileImportState, onPickFile: () -> Un
             colorRole = Role.OnSurfaceVariant
         )
 
-        is FileImportState.Started -> Banner(
-            title = "Import started",
-            message = "${importState.filename} is being processed. You'll see it in Train when it's ready.",
-            symbol = FuelstrideSymbols.CheckCircle,
-            role = Role.PrimaryContainer
-        )
+        is FileImportState.Started -> {
+            ActivityLine(
+                label = "Import started",
+                symbol = FuelstrideSymbols.CheckCircle,
+                colorRole = Role.Primary
+            )
+            Text(
+                text = "${importState.filename} is being processed. You'll see it in Train when it's ready.",
+                role = TextRole.BodyMedium
+            )
+        }
 
-        is FileImportState.Error -> Banner(
-            title = "Couldn't import that file",
-            message = importState.message,
-            symbol = FuelstrideSymbols.Warning,
-            role = Role.ErrorContainer
+        is FileImportState.Error -> Text(
+            text = "Couldn't import that file.",
+            role = TextRole.BodyMedium,
+            colorRole = Role.Error
         )
     }
     SettingsNote(settingsSourcePolicyNote(SourceId.FILE_IMPORT))

@@ -3,9 +3,12 @@
 package nz.fuelstride.app.feature.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDate
@@ -24,7 +27,6 @@ import nz.fuelstride.design.ThemeSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -47,7 +49,16 @@ class OnboardingScreenshotTest {
         "ai-consent",
         "ai-key",
         "first-sync",
-        "first-plan"
+        "first-plan",
+        "sign-in-loading",
+        "sign-in-error",
+        "connect-sources-loading",
+        "connect-sources-error",
+        "ai-consent-loading",
+        "ai-consent-error",
+        "first-sync-done",
+        "first-sync-failed",
+        "first-plan-empty"
     )
 
     @Test
@@ -61,32 +72,24 @@ class OnboardingScreenshotTest {
     }
 
     @Test
-    fun aiKeyFontScale200Screenshot() {
-        RuntimeEnvironment.setFontScale(2f)
-        composeRule.setContent {
-            FuelstrideTheme(
-                settings = ThemeSettings(appearance = Appearance.Light, dynamicColor = false),
-                reduceMotion = true,
-                reduceTransparency = true
-            ) {
-                OnboardingScreenshotScreen(7)
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("src/test/screenshots/onboarding-ai-key-font200.png")
+    fun fontScale200Screenshots() {
+        captureAll(dark = false, suffix = "font200", fontScale = 2f)
     }
 
-    private fun captureAll(dark: Boolean, suffix: String) {
+    private fun captureAll(dark: Boolean, suffix: String, fontScale: Float = 1f) {
         composeRule.setContent {
-            FuelstrideTheme(
-                settings = ThemeSettings(
-                    appearance = if (dark) Appearance.Dark else Appearance.Light,
-                    dynamicColor = false
-                ),
-                reduceMotion = true,
-                reduceTransparency = true
-            ) {
-                OnboardingScreenshotScreen(selected.intValue)
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                FuelstrideTheme(
+                    settings = ThemeSettings(
+                        appearance = if (dark) Appearance.Dark else Appearance.Light,
+                        dynamicColor = false
+                    ),
+                    reduceMotion = true,
+                    reduceTransparency = true
+                ) {
+                    OnboardingScreenshotScreen(selected.intValue)
+                }
             }
         }
         screens.forEachIndexed { index, name ->
@@ -97,6 +100,7 @@ class OnboardingScreenshotTest {
     }
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 private fun OnboardingScreenshotScreen(index: Int) {
     when (index) {
@@ -239,6 +243,84 @@ private fun OnboardingScreenshotScreen(index: Int) {
             onRetry = {},
             onSkip = {},
             onContinue = {},
+            onBack = {}
+        )
+
+        9 -> SignInScreen(
+            state = SignInUiState(email = "alex.tane@example.test", isLoading = true),
+            onEmailChange = {},
+            onCodeChange = {},
+            onRequestCode = {},
+            onResendCode = {},
+            onVerifyCode = {},
+            onBackToEmail = {},
+            onBack = {}
+        )
+
+        10 -> SignInScreen(
+            state = SignInUiState(
+                email = "alex.tane@example.test",
+                errorMessage = "You're offline. Connect to the internet and try again."
+            ),
+            onEmailChange = {},
+            onCodeChange = {},
+            onRequestCode = {},
+            onResendCode = {},
+            onVerifyCode = {},
+            onBackToEmail = {},
+            onBack = {}
+        )
+
+        11, 12 -> ConnectSourcesScreen(
+            state = if (index == 11) {
+                ConnectSourcesUiState(connectionsLoading = true)
+            } else {
+                ConnectSourcesUiState(
+                    healthAvailability = HealthConnectAvailability.Unavailable,
+                    connectionsLoading = false,
+                    connectionsError = "You're offline."
+                )
+            },
+            onRequestHealthPermission = {},
+            onRetryHealth = {},
+            onRetryConnections = {},
+            onConnectProvider = {},
+            onPickFile = {},
+            onContinue = {},
+            onBack = {}
+        )
+
+        13, 14 -> AiConsentScreen(
+            state = if (index == 13) {
+                AiConsentUiState(loadingOptions = true)
+            } else {
+                AiConsentUiState(loadingOptions = false, errorMessage = "The server didn't respond.")
+            },
+            onToggle = { _, _ -> },
+            onRetryOptions = {},
+            onEnableAi = {},
+            onNotNow = {},
+            onBack = {}
+        )
+
+        15, 16 -> FirstSyncScreen(
+            state = FirstSyncUiState(
+                phase = if (index == 15) {
+                    SyncUiPhase.Done(uploaded = 12)
+                } else {
+                    SyncUiPhase.Failed("You're offline. Your data is saved on this phone.")
+                }
+            ),
+            onRetry = {},
+            onSkip = {},
+            onContinue = {},
+            onBack = {}
+        )
+
+        17 -> FirstPlanScreen(
+            state = FirstPlanUiState(hasGoal = false),
+            onGenerate = {},
+            onFinish = {},
             onBack = {}
         )
 

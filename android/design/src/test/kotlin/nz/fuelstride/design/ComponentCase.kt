@@ -1135,6 +1135,52 @@ internal val componentCases: List<ComponentCase> = listOf(
         content = {
             MacroLegend(proteinG = 165f, carbsG = 420f, fatG = 95f)
         }
+    ),
+    ComponentCase(
+        name = "eyebrow-and-activity",
+        semantics = hasText("Your data"),
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Eyebrow(text = "Your data")
+                ActivityLine(
+                    label = "Looking at your last 4 weeks",
+                    symbol = FuelstrideSymbols.CheckCircle,
+                    colorRole = Role.Secondary
+                )
+            }
+        }
+    ),
+    ComponentCase(
+        name = "composer-bar",
+        semantics = hasText("Not medical advice."),
+        content = {
+            ComposerBar(
+                value = "",
+                onValueChange = {},
+                onSend = {},
+                canSend = true,
+                label = "Message the coach",
+                sendDescription = "Send message",
+                energy = Energy.Dusk,
+                header = { Eyebrow(text = "Not medical advice.") }
+            )
+        }
+    ),
+    ComponentCase(
+        name = "scallop-progress",
+        semantics = hasContentDescription("Step 3 of 9"),
+        content = { ScallopProgress(current = 3, total = 9, colorRole = Role.OnSurface) }
+    ),
+    ComponentCase(
+        name = "seed-swatch",
+        semantics = hasText("Ocean"),
+        content = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SeedSwatch(seed = GeneratedTokens.Seed.BRAND, label = "Brand", selected = true, onClick = {})
+                SeedSwatch(seed = GeneratedTokens.Seed.OCEAN, label = "Ocean", selected = false, onClick = {})
+                SeedSwatch(seed = GeneratedTokens.Seed.VIOLET, label = "Violet", selected = false, onClick = {})
+            }
+        }
     )
 )
 

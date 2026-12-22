@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import nz.fuelstride.core.model.SourceId
-import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.Card
@@ -35,10 +34,12 @@ fun AiConsentScreen(
     OnboardingStepLayout(
         step = OnboardingStep.AI_CONSENT,
         title = "AI features",
+        question = "Use AI features?",
+        errorTitle = "Couldn't save your choice",
+        error = state.errorMessage,
         subtitle = "AI features build plans and power the coach. Nothing is sent unless you allow it.",
         onBack = onBack
     ) {
-        OnboardingErrorBanner(state.errorMessage, title = "Couldn't save your choice")
         Card(tonalLevel = SurfaceLevel.Low) {
             Text(text = "What is sent", role = TextRole.TitleMedium, colorRole = Role.OnSurface)
             Spacer(modifier = Modifier.height(4.dp))
@@ -65,14 +66,13 @@ fun AiConsentScreen(
         SectionTitle("Sources to include")
         if (state.optionsError != null) {
             Spacer(modifier = Modifier.height(8.dp))
-            Banner(
-                title = "Couldn't load connected providers",
-                message = state.optionsError,
+            ScallopRow(
                 symbol = FuelstrideSymbols.Warning,
-                role = Role.PrimaryContainer,
-                actionLabel = "Try again",
-                onAction = onRetryOptions
+                title = "Couldn't load connected providers",
+                body = state.optionsError,
+                filled = false
             )
+            Button(text = "Try again", onClick = onRetryOptions, style = ButtonStyle.Tonal)
         }
         Spacer(modifier = Modifier.height(8.dp))
         if (state.loadingOptions && state.options.isEmpty()) {

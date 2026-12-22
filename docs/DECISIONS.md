@@ -317,3 +317,9 @@ the first of today's meals whose usual time has not passed (breakfast 10:00, lun
 17:00, dinner 21:00). The Shop tile never holds back Today and is read again when Today resumes.
 Android 12+ draws its own splash, which allows one background colour: the launcher icon (the mark
 over `field.dawn`) on the dawn deep green. Older versions show the whole field.
+
+## D-32 Onboarding steps after sign in take their energy's field (22/12/2026)
+
+Blending `field.dawn` part of the way toward a step's energy gave yellow, blue or brown headers on
+Android. Welcome and sign in stay on `field.dawn` (on Android, the Stride field with a Fuel glow in
+the top trailing corner); every later step uses its energy's own field.

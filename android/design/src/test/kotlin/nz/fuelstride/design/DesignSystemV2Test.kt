@@ -338,6 +338,21 @@ class DesignSystemV2Test {
     }
 
     @Test
+    fun oneLongSentenceTakesTwoBalancedLinesBeforeItStepsDown() {
+        fun measure(text: String, size: Float): Int = (text.length * size * 0.6f).toInt()
+        val balanced = breakStatementLines("Ask me about your week.", 360, 40f, ::measure)
+        assertEquals(listOf("Ask me about", "your week."), balanced.lines)
+        assertEquals(40f, balanced.fontSizeSp)
+
+        val tight = breakStatementLines("Ask me about your week.", 200, 40f, ::measure)
+        assertEquals(2, tight.lines.size)
+        assertTrue("steps down when two lines do not fit", tight.fontSizeSp < 40f)
+
+        val short = breakStatementLines("Rest well today.", 200, 40f, ::measure)
+        assertEquals("never one word alone", listOf("Rest well today."), short.lines)
+    }
+
+    @Test
     fun statementRendersAt100Percent130PercentAndNarrowWidth() {
         var fontScale by mutableFloatStateOf(1f)
         var width by mutableFloatStateOf(380f)

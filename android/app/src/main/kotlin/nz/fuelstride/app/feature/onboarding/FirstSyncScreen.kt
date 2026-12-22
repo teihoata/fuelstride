@@ -10,13 +10,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import nz.fuelstride.design.Banner
+import kotlin.math.roundToInt
+import nz.fuelstride.design.ArcGauge
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
+import nz.fuelstride.design.ErrorState
+import nz.fuelstride.design.Eyebrow
 import nz.fuelstride.design.FuelstrideSymbols
-import nz.fuelstride.design.Ring
+import nz.fuelstride.design.HeroNumberStyle
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.ScallopBadge
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 
@@ -32,6 +37,7 @@ fun FirstSyncScreen(
     OnboardingStepLayout(
         step = OnboardingStep.FIRST_SYNC,
         title = "First sync",
+        question = "Getting your data ready.",
         subtitle = "Fuelstride is getting your data ready.",
         onBack = onBack
     ) {
@@ -42,25 +48,19 @@ fun FirstSyncScreen(
         ) {
             when (val phase = state.phase) {
                 SyncUiPhase.Idle -> {
-                    Ring(progress = 0f, label = "Sync progress", caption = "Starting")
+                    SyncGauge(fraction = 0f)
+                    Eyebrow(text = "Starting")
                     Text(
                         text = "Preparing sync…",
-                        role = TextRole.BodyMedium,
+                        role = TextRole.BodyLarge,
                         colorRole = Role.OnSurfaceVariant
                     )
                 }
 
                 is SyncUiPhase.Running -> {
-                    Ring(
-                        progress = phase.fraction,
-                        label = "Sync progress",
-                        caption = "Syncing"
-                    )
-                    Text(
-                        text = phase.message,
-                        role = TextRole.BodyMedium,
-                        colorRole = Role.OnSurfaceVariant
-                    )
+                    SyncGauge(fraction = phase.fraction)
+                    Eyebrow(text = "Syncing")
+                    Text(text = phase.message, role = TextRole.BodyLarge)
                     Text(
                         text = "Keep Fuelstride open for a moment.",
                         role = TextRole.BodySmall,
@@ -69,17 +69,23 @@ fun FirstSyncScreen(
                 }
 
                 is SyncUiPhase.Done -> {
-                    Ring(progress = 1f, label = "Sync progress", caption = "Done")
-                    Banner(
-                        title = "Sync complete",
-                        message = if (phase.uploaded == 0) {
+                    ScallopBadge(
+                        contentDescription = "Sync done",
+                        symbol = FuelstrideSymbols.CheckCircle,
+                        filled = true,
+                        size = 112.dp
+                    )
+                    Text(text = "Sync complete", role = TextRole.TitleLarge)
+                    Text(
+                        text = if (phase.uploaded == 0) {
                             "Nothing new to upload yet. New workouts will sync as they arrive."
                         } else {
                             "Uploaded ${phase.uploaded} queued " +
                                 if (phase.uploaded == 1) "record." else "records."
                         },
-                        symbol = FuelstrideSymbols.CheckCircle,
-                        role = Role.PrimaryContainer
+                        role = TextRole.BodyLarge,
+                        colorRole = Role.OnSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                     Button(
                         text = "Continue",
@@ -88,20 +94,11 @@ fun FirstSyncScreen(
                     )
                 }
 
-                is SyncUiPhase.Failed -> {
-                    Banner(
-                        title = "Sync didn't finish",
-                        message = phase.message,
-                        symbol = FuelstrideSymbols.Warning,
-                        role = Role.ErrorContainer
-                    )
-                    Button(
-                        text = "Try again",
-                        onClick = onRetry,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.Tonal
-                    )
-                }
+                is SyncUiPhase.Failed -> ErrorState(
+                    title = "Sync didn't finish",
+                    message = phase.message,
+                    onRetry = onRetry
+                )
             }
             if (state.phase !is SyncUiPhase.Done) {
                 Button(
@@ -119,4 +116,14 @@ fun FirstSyncScreen(
             colorRole = Role.OnSurfaceVariant
         )
     }
+}
+
+@Composable
+private fun SyncGauge(fraction: Float) {
+    ArcGauge(
+        value = (fraction * 100).roundToInt(),
+        label = "Sync progress",
+        style = HeroNumberStyle.HeroSmall,
+        colorRole = Role.Tertiary
+    )
 }

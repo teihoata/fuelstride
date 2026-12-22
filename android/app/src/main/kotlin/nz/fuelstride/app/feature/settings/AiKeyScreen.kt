@@ -36,7 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -53,7 +55,7 @@ import nz.fuelstride.core.ai.aiProviderStepOneAction
 import nz.fuelstride.core.ai.aiProviderStepOneTitle
 import nz.fuelstride.core.model.AiKeySource
 import nz.fuelstride.core.model.AiProvider
-import nz.fuelstride.design.Banner
+import nz.fuelstride.design.ActivityLine
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.Card
@@ -68,6 +70,7 @@ import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.LocalEnergy
 import nz.fuelstride.design.Role
 import nz.fuelstride.design.ScallopBadge
+import nz.fuelstride.design.ScallopProgress
 import nz.fuelstride.design.SegmentedControl
 import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.Statement
@@ -210,7 +213,6 @@ internal fun AiKeyScreen(
 
 @Composable
 private fun AiKeyHero(state: AiKeyUiState, mode: AiKeyScreenMode, onBack: () -> Unit) {
-    val field = if (mode == AiKeyScreenMode.Onboarding) FieldName.Dawn else FieldName.Dusk
     val settings = state.settings
     val title = if (settings != null) aiKeyStatusLine(settings) else "Use your own AI key"
     val detail = if (settings != null) {
@@ -219,7 +221,7 @@ private fun AiKeyHero(state: AiKeyUiState, mode: AiKeyScreenMode, onBack: () -> 
         "Gemini or Claude, checked and saved encrypted on your Fuelstride server."
     }
     Box(modifier = Modifier.fillMaxWidth()) {
-        EnergyField(field = field, modifier = Modifier.matchParentSize())
+        EnergyField(field = FieldName.Dusk, modifier = Modifier.matchParentSize())
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -239,30 +241,10 @@ private fun AiKeyHero(state: AiKeyUiState, mode: AiKeyScreenMode, onBack: () -> 
                     onClick = onBack,
                     role = Role.OnField
                 )
-                Text(
-                    text = if (mode == AiKeyScreenMode.Onboarding) {
-                        "Step ${OnboardingStepIndex.AI_KEY} of ${OnboardingStepIndex.TOTAL}"
-                    } else {
-                        "AI"
-                    },
-                    modifier = Modifier.weight(1f),
-                    role = TextRole.Eyebrow,
-                    colorRole = Role.OnField
-                )
-            }
-            if (mode == AiKeyScreenMode.Onboarding) {
-                Row(
-                    modifier = Modifier.padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    repeat(OnboardingStepIndex.TOTAL) { index ->
-                        ScallopBadge(
-                            contentDescription = "Step ${index + 1} of ${OnboardingStepIndex.TOTAL}",
-                            size = 14.dp,
-                            filled = index < OnboardingStepIndex.AI_KEY,
-                            energy = Energy.Dusk
-                        )
-                    }
+                if (mode == AiKeyScreenMode.Onboarding) {
+                    ScallopProgress(current = OnboardingStepIndex.AI_KEY, total = OnboardingStepIndex.TOTAL)
+                } else {
+                    Text(text = "AI", role = TextRole.Eyebrow, colorRole = Role.OnField)
                 }
             }
             Statement(
@@ -304,11 +286,9 @@ private fun AiKeyContentColumn(
     clipboard: AiKeyClipboard
 ) {
     if (load.isStale) {
-        Banner(
-            title = "Showing saved AI settings",
-            message = "This updates when you're back online.",
-            symbol = FuelstrideSymbols.CloudOff,
-            role = Role.SurfaceContainerHigh
+        ActivityLine(
+            label = "Showing saved AI settings. This updates when you're back online.",
+            symbol = FuelstrideSymbols.CloudOff
         )
     }
     ConnectSteps(
@@ -408,12 +388,7 @@ private fun StepOne(state: AiKeyUiState, actions: AiKeyActions) {
             enabled = !state.checking && !state.removing
         )
         if (state.browserError != null) {
-            Banner(
-                title = "Couldn't open your browser",
-                message = state.browserError,
-                symbol = FuelstrideSymbols.Warning,
-                role = Role.ErrorContainer
-            )
+            StepError(title = "Couldn't open your browser", message = state.browserError)
         }
     }
 }
@@ -490,21 +465,25 @@ private fun StepThree(state: AiKeyUiState, actions: AiKeyActions) {
             }
         }
         if (state.errorMessage != null) {
-            Banner(
-                title = "Couldn't save your key",
-                message = state.errorMessage,
-                symbol = FuelstrideSymbols.Warning,
-                role = Role.ErrorContainer
-            )
+            StepError(title = "Couldn't save your key", message = state.errorMessage)
         }
         if (state.successMessage != null) {
-            Banner(
-                title = state.successMessage,
-                message = "Your key is saved encrypted on this Fuelstride server.",
-                symbol = FuelstrideSymbols.CheckCircle,
-                role = Energy.Dusk.containerRole()
+            ActivityLine(label = state.successMessage, symbol = FuelstrideSymbols.CheckCircle)
+            Text(
+                text = "Your key is saved encrypted on this Fuelstride server.",
+                role = TextRole.BodySmall,
+                colorRole = Role.OnSurfaceVariant
             )
         }
+    }
+}
+
+/** What went wrong with a step, said under it and announced. */
+@Composable
+private fun StepError(title: String, message: String) {
+    Column(modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Text(text = title, role = TextRole.TitleSmall, colorRole = Role.Error)
+        Text(text = message, role = TextRole.BodySmall, colorRole = Role.Error)
     }
 }
 
