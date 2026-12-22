@@ -37,7 +37,7 @@ class SettingsFormattingTest {
     @Test
     fun parsesTheConnectionCallbackDeepLink() {
         val success = parseConnectionCallback(
-            "fuelstride://connections/callback?provider=oura&status=success"
+            "fuelstride://connections/callback?provider=oura&status=connected"
         )
         assertNotNull(success)
         assertEquals(SourceId.OURA, success?.provider)
@@ -57,17 +57,22 @@ class SettingsFormattingTest {
         assertFalse(failure?.success == true)
 
         val withError = parseConnectionCallback(
-            "fuelstride://connections/callback?provider=whoop&status=success&error=denied"
+            "fuelstride://connections/callback?provider=whoop&status=connected&error=denied"
         )
         assertFalse(withError?.success == true)
 
+        listOf("success", "ok", "true", "CONNECTED", "").forEach { status ->
+            val other = parseConnectionCallback("fuelstride://connections/callback?provider=oura&status=$status")
+            assertFalse(status, other?.success == true)
+        }
+
         val unknown = parseConnectionCallback(
-            "fuelstride://connections/callback?provider=mystery&status=success"
+            "fuelstride://connections/callback?provider=mystery&status=connected"
         )
         assertNull(unknown?.provider)
         assertEquals("mystery", unknown?.providerWire)
 
-        val missingProvider = parseConnectionCallback("fuelstride://connections/callback?status=success")
+        val missingProvider = parseConnectionCallback("fuelstride://connections/callback?status=connected")
         assertNull(missingProvider?.provider)
     }
 
@@ -75,9 +80,9 @@ class SettingsFormattingTest {
     fun ignoresLinksThatAreNotConnectionCallbacks() {
         assertNull(parseConnectionCallback(null))
         assertNull(parseConnectionCallback(""))
-        assertNull(parseConnectionCallback("https://example.test/connections/callback?provider=oura&status=success"))
-        assertNull(parseConnectionCallback("fuelstride://other/callback?provider=oura&status=success"))
-        assertNull(parseConnectionCallback("fuelstride://connections/other?provider=oura&status=success"))
+        assertNull(parseConnectionCallback("https://example.test/connections/callback?provider=oura&status=connected"))
+        assertNull(parseConnectionCallback("fuelstride://other/callback?provider=oura&status=connected"))
+        assertNull(parseConnectionCallback("fuelstride://connections/other?provider=oura&status=connected"))
         assertNull(parseConnectionCallback("::not a uri::"))
     }
 

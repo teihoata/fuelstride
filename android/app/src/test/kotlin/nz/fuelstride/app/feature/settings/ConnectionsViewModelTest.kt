@@ -325,7 +325,7 @@ class ConnectionsViewModelTest {
         advanceUntilIdle()
         val callsBefore = gateway.connectionsCalls
 
-        viewModel.handleCallbackUri("fuelstride://connections/callback?provider=oura&status=success")
+        viewModel.handleCallbackUri("fuelstride://connections/callback?provider=oura&status=connected")
         advanceUntilIdle()
         assertEquals("Oura connected.", viewModel.content().notice)
         assertFalse(viewModel.content().noticeIsError)
@@ -335,7 +335,7 @@ class ConnectionsViewModelTest {
         assertEquals("Couldn't connect WHOOP. Try again.", viewModel.content().notice)
         assertTrue(viewModel.content().noticeIsError)
 
-        viewModel.handleCallbackUri("fuelstride://connections/callback?provider=mystery&status=success")
+        viewModel.handleCallbackUri("fuelstride://connections/callback?provider=mystery&status=connected")
         assertEquals("Couldn't recognise that connection provider. Try again.", viewModel.content().notice)
         assertTrue(viewModel.content().noticeIsError)
 

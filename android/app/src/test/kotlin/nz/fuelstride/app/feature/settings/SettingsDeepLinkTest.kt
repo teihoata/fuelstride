@@ -19,7 +19,7 @@ class SettingsDeepLinkTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("fuelstride://connections/callback?provider=oura&status=success")
+            Uri.parse("fuelstride://connections/callback?provider=oura&status=connected")
         ).addCategory(Intent.CATEGORY_BROWSABLE)
         val activities = context.packageManager.queryIntentActivities(intent, 0)
         assertTrue(activities.any { it.activityInfo.name.endsWith("MainActivity") })
