@@ -271,7 +271,12 @@ public fun ReceiptRow(
             }
             ReceiptLineLayout(
                 name = {
-                    StruckName(name = name, dimmed = checked, strike = strike, reduceMotion = reduceMotion && struck)
+                    StruckName(
+                        name = name, // A struck list greys what is done; a pick list greys what is left out.
+                        dimmed = checked == strikeWhenChecked,
+                        strike = strike,
+                        reduceMotion = reduceMotion && struck
+                    )
                 },
                 figures = { ReceiptFigures(quantity, price) },
                 note = {

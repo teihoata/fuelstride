@@ -226,7 +226,7 @@ fun ShopContent(state: ShopListState, callbacks: ShopCallbacks, modifier: Modifi
         Screen(modifier = modifier) {
             Box(modifier = Modifier.fillMaxSize().energyGlow()) {
                 when (state) {
-                    ShopListState.Loading -> ShopLoading()
+                    ShopListState.Loading -> ShopLoading(bottomClearance)
                     ShopListState.Empty -> ShopEmpty(bottomClearance)
                     is ShopListState.Error -> ShopError(state, callbacks.retry, bottomClearance)
                     is ShopListState.Content -> ShopListBody(state.data, callbacks, bottomClearance)
@@ -258,12 +258,13 @@ private fun shopActions(callbacks: ShopCallbacks): List<ClusterAction> = listOf(
 
 /** The loading skeleton, in the shape of the total and the receipt under it. */
 @Composable
-private fun ShopLoading() {
+private fun ShopLoading(bottomClearance: Dp) {
     val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = chrome.top)
+            .padding(top = chrome.top, bottom = bottomClearance)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
