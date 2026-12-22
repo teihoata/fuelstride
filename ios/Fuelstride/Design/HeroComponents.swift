@@ -55,7 +55,11 @@ struct RollingNumber: View {
     @Environment(\.isOnFieldContent) private var isOnField
 
     @State private var fromText = "0"
-    @State private var progress = 1.0
+    @State private var animationStart = Date()
+    @State private var isRolling = false
+    @State private var rollGeneration = 0
+
+    private let settleToken = MotionRole.spatialDefault.token
 
     init(
         value: Double,
@@ -84,25 +88,34 @@ struct RollingNumber: View {
     }
 
     private func rollingView(_ settled: String) -> some View {
-        RollingDigits(
-            from: fromText,
-            to: settled,
-            progress: progress,
-            role: role,
-            color: scheme.inkColor(colorRole, onField: isOnField && colorRole == nil)
-        )
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !isRolling)) { timeline in
+            let elapsed = timeline.date.timeIntervalSince(animationStart)
+            RollingDigits(
+                from: fromText,
+                to: settled,
+                progress: settleToken.progress(at: elapsed),
+                role: role,
+                color: scheme.inkColor(colorRole, onField: isOnField && colorRole == nil)
+            )
+        }
         .onAppear {
-            fromText = format(0)
-            progress = 0
-            withAnimation(DesignMotion.spring(.spatialDefault)) {
-                progress = 1
-            }
+            startRoll(from: format(0))
         }
         .onChange(of: settled) { oldValue, _ in
-            fromText = oldValue
-            progress = 0
-            withAnimation(DesignMotion.spring(.spatialDefault)) {
-                progress = 1
+            startRoll(from: oldValue)
+        }
+    }
+
+    private func startRoll(from old: String) {
+        fromText = old
+        animationStart = Date()
+        isRolling = true
+        rollGeneration += 1
+        let generation = rollGeneration
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(650))
+            if rollGeneration == generation {
+                isRolling = false
             }
         }
     }
@@ -116,20 +129,15 @@ struct RollingNumber: View {
     }
 }
 
-/// One animated column set of rolling digits.
-private struct RollingDigits: View, Animatable {
+/// One column set of rolling digits at a 0...1 progress.
+private struct RollingDigits: View {
     let from: String
     let to: String
-    var progress: Double
+    let progress: Double
     let role: TextRole
     let color: Color
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
 
     var body: some View {
         let plan = RollingNumbers.plan(from: from, to: to)
