@@ -221,6 +221,9 @@ function createHarnessConfigStub(): Config {
     geminiApiKey: undefined,
     geminiModel: 'gemini-helium',
     email: { provider: 'log' as const },
+    publicUrl: null,
+    googleSignIn: null,
+    allowedEmails: null,
     providers: {
       oura: null,
       whoop: null,

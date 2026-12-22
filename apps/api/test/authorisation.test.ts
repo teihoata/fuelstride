@@ -86,6 +86,20 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
     body: () => ({ email: 'audit.unknown@example.test', code: '000000' }),
     anonymous: { status: 401, code: 'unauthorized' },
   },
+  'get-sign-in-methods': {
+    path: () => '/v1/auth/methods',
+    anonymous: { status: 200 },
+  },
+  'start-google-sign-in': {
+    path: () => '/v1/auth/google/start',
+    body: () => ({ codeChallenge: 'a'.repeat(43) }),
+    anonymous: { status: 503, code: 'feature_unavailable' },
+  },
+  'complete-google-sign-in': {
+    path: () => '/v1/auth/google/complete',
+    body: () => ({ code: 'unknown-code', codeVerifier: 'a'.repeat(43) }),
+    anonymous: { status: 503, code: 'feature_unavailable' },
+  },
   'refresh-token': {
     path: () => '/v1/auth/refresh',
     body: () => ({ refreshToken: 'audit-invalid-refresh-token' }),
@@ -850,7 +864,7 @@ describe('API authorisation audit', () => {
     try {
       const ip = '203.0.113.20';
       const authRoutes = ROUTES.filter((route) => route.path.startsWith('/v1/auth/'));
-      expect(authRoutes).toHaveLength(4);
+      expect(authRoutes).toHaveLength(7);
       for (const route of authRoutes) {
         const audit = auditCaseFor(route.name);
         const body = audit.body?.(resources);

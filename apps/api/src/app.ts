@@ -3,6 +3,7 @@ import type { ProviderAdapter, ProviderId } from '@fuelstride/connectors';
 import { Hono } from 'hono';
 import type { Logger } from 'pino';
 
+import type { FetchLike } from './auth/google.js';
 import { createAiService, type AiKeyVerifier, type AiProviderFactory } from './ai/service.js';
 import type { Config, RateLimits } from './config.js';
 import type { Database } from './db/client.js';
@@ -35,6 +36,11 @@ import { registerConnectionRoutes } from './routes/connections.js';
 import { registerDailyRoutes } from './routes/daily.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerGoalRoutes } from './routes/goals.js';
+import {
+  appCallbackUrl,
+  GOOGLE_CALLBACK_PATH,
+  registerGoogleSignInRoutes,
+} from './routes/googleSignIn.js';
 import { registerGroceryRoutes } from './routes/grocery.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerIngestRoutes } from './routes/ingest.js';
@@ -58,6 +64,8 @@ export interface AppOptions {
   logger: Logger;
   db: Database;
   emailSender?: EmailSender | null;
+  /** Test hook: replace the calls to Google sign-in (token endpoint and public keys). */
+  googleFetch?: FetchLike;
   now?: () => Date;
   rateLimits?: Partial<RateLimits>;
   trustProxy?: boolean;
@@ -103,6 +111,7 @@ export function createAppDeps(options: AppOptions): AppDeps {
     db,
     now,
     emailSender,
+    googleFetch: options.googleFetch ?? ((url, init) => fetch(url, init)),
     ai,
     readActivePlan: createActivePlanReader(db),
     adapters,
@@ -139,6 +148,12 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   app.use('*', ipRateLimit(middlewareOptions));
 
   app.onError((error, c) => {
+    // The sign-in callback is open in a browser sheet, which must always land back in the app.
+    if (c.req.path === GOOGLE_CALLBACK_PATH) {
+      c.get('logger').warn({ errorName: errorName(error) }, 'Google sign-in callback refused');
+      c.header('Cache-Control', 'no-store');
+      return c.redirect(appCallbackUrl({ error: 'failed' }), 302);
+    }
     if (error instanceof ApiError) {
       if (error.code === 'unauthorized') c.header('WWW-Authenticate', 'Bearer');
       return c.json(
@@ -161,6 +176,7 @@ export function createAppRuntime(options: AppOptions): { app: Hono<AppEnv>; deps
   const guard = requireAuth(middlewareOptions);
 
   registerAuthRoutes(app, deps);
+  registerGoogleSignInRoutes(app, deps);
   registerAccountRoutes(app, deps, guard);
   registerExportRoutes(app, deps, guard);
   registerAccessTokenRoutes(app, deps, guard);

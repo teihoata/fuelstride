@@ -19,6 +19,10 @@ import {
   AuthTokensSchema,
   RefreshTokenBodySchema,
   LogoutBodySchema,
+  SignInMethodsResponseSchema,
+  StartGoogleSignInBodySchema,
+  StartGoogleSignInResponseSchema,
+  CompleteGoogleSignInBodySchema,
 } from './auth.js';
 import {
   AccountExportResponseSchema,
@@ -238,6 +242,55 @@ export const ROUTES: readonly RouteDefinition[] = [
       schema: OkResponseSchema,
     },
     errors: ['validation_error', 'unauthorized', 'rate_limited', 'internal_error'],
+  },
+
+  {
+    name: 'get-sign-in-methods',
+    tag: 'Auth',
+    method: 'GET',
+    path: '/v1/auth/methods',
+    auth: 'none',
+    request: NONE,
+    response: {
+      status: 200,
+      description: 'The ways to sign in this server has switched on',
+      schema: SignInMethodsResponseSchema,
+    },
+    errors: ['rate_limited', 'internal_error'],
+  },
+  {
+    name: 'start-google-sign-in',
+    tag: 'Auth',
+    method: 'POST',
+    path: '/v1/auth/google/start',
+    auth: 'none',
+    request: { body: StartGoogleSignInBodySchema },
+    response: {
+      status: 200,
+      description: 'The Google address to open and the state to expect back',
+      schema: StartGoogleSignInResponseSchema,
+    },
+    errors: ['validation_error', 'rate_limited', 'feature_unavailable', 'internal_error'],
+  },
+  {
+    name: 'complete-google-sign-in',
+    tag: 'Auth',
+    method: 'POST',
+    path: '/v1/auth/google/complete',
+    auth: 'none',
+    request: { body: CompleteGoogleSignInBodySchema },
+    response: {
+      status: 200,
+      description: 'Signed in with an access token, refresh token and user',
+      schema: VerifyOtpResponseSchema,
+    },
+    errors: [
+      'validation_error',
+      'unauthorized',
+      'rate_limited',
+      'feature_unavailable',
+      'internal_error',
+    ],
   },
 
   // Account

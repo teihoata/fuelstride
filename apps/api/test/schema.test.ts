@@ -14,6 +14,7 @@ describe('database schema', () => {
       'connections',
       'consents',
       'goals',
+      'google_sign_in_attempts',
       'grocery_items',
       'grocery_lists',
       'ingest_idempotency_keys',
@@ -99,7 +100,12 @@ describe('database schema', () => {
     ).toBe(true);
 
     const users = getTableConfig(schema.users);
-    expect(users.columns.map((column) => column.name)).toEqual(['id', 'email', 'created_at']);
+    expect(users.columns.map((column) => column.name)).toEqual([
+      'id',
+      'email',
+      'google_sub',
+      'created_at',
+    ]);
 
     const workouts = getTableConfig(schema.workouts);
     expect(

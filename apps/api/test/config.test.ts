@@ -98,7 +98,7 @@ describe('loadConfig', () => {
 
   it('reports one warning for each optional feature that is switched off', () => {
     const config = loadConfig(REQUIRED);
-    expect(config.warnings).toHaveLength(PROVIDER_NAMES.length + 1);
+    expect(config.warnings).toHaveLength(PROVIDER_NAMES.length + 2);
     expect(config.warnings).toContain(
       'AI features have no operator key: provider "anthropic" is configured but ANTHROPIC_API_KEY is not set.',
     );

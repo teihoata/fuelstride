@@ -20,6 +20,7 @@ import nz.fuelstride.core.model.CoachStreamEvent
 import nz.fuelstride.core.model.CoachThread
 import nz.fuelstride.core.model.CoachThreadDetail
 import nz.fuelstride.core.model.CoachThreadListResponse
+import nz.fuelstride.core.model.CompleteGoogleSignInRequest
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionCallbackRequest
 import nz.fuelstride.core.model.ConnectionListResponse
@@ -94,7 +95,10 @@ import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageRequest
+import nz.fuelstride.core.model.SignInMethodsResponse
 import nz.fuelstride.core.model.StartConnectionRequest
+import nz.fuelstride.core.model.StartGoogleSignInRequest
+import nz.fuelstride.core.model.StartGoogleSignInResponse
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdateAiSettingsRequest
@@ -159,6 +163,7 @@ object ContractSerializers {
         "CoachThread" to CoachThread.serializer(),
         "CoachThreadDetail" to CoachThreadDetail.serializer(),
         "CoachThreadListResponse" to CoachThreadListResponse.serializer(),
+        "CompleteGoogleSignInRequest" to CompleteGoogleSignInRequest.serializer(),
         "Connection" to Connection.serializer(),
         "ConnectionCallbackRequest" to ConnectionCallbackRequest.serializer(),
         "ConnectionListResponse" to ConnectionListResponse.serializer(),
@@ -232,7 +237,10 @@ object ContractSerializers {
         "RetailerListResponse" to RetailerListResponse.serializer(),
         "ScanReceiptRequest" to ScanReceiptRequest.serializer(),
         "SendCoachMessageRequest" to SendCoachMessageRequest.serializer(),
+        "SignInMethodsResponse" to SignInMethodsResponse.serializer(),
         "StartConnectionRequest" to StartConnectionRequest.serializer(),
+        "StartGoogleSignInRequest" to StartGoogleSignInRequest.serializer(),
+        "StartGoogleSignInResponse" to StartGoogleSignInResponse.serializer(),
         "TrainingInsightsResponse" to TrainingInsightsResponse.serializer(),
         "TrainingPlan" to TrainingPlan.serializer(),
         "UpdateConsentRequest" to UpdateConsentRequest.serializer(),

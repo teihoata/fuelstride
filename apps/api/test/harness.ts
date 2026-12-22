@@ -7,6 +7,7 @@ import type { Hono } from 'hono';
 import { pino, type Logger } from 'pino';
 
 import { createAppRuntime } from '../src/app.js';
+import type { FetchLike } from '../src/auth/google.js';
 import type { AiKeyVerifier, AiProviderFactory } from '../src/ai/service.js';
 import { loadConfig, type Config, type RateLimits } from '../src/config.js';
 import { MIGRATIONS_FOLDER, type Database } from '../src/db/client.js';
@@ -29,7 +30,7 @@ export const BASE_TEST_ENV: NodeJS.ProcessEnv = {
 };
 
 const TRUNCATE_SQL =
-  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, access_tokens, otp_codes, consents, personal_ai_keys, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys, connections, oauth_states CASCADE';
+  'TRUNCATE TABLE coach_message_usage, coach_messages, coach_threads, receipt_scans, price_observations, national_average_prices, pantry_items, grocery_lists, proposals, meal_plans, recipes, planned_workouts, training_plans, jobs, refresh_tokens, access_tokens, otp_codes, consents, personal_ai_keys, goals, profiles, users, workouts, metric_samples, sleep_sessions, ingest_idempotency_keys, connections, oauth_states, google_sign_in_attempts CASCADE';
 
 interface PooledDatabase {
   client: PGlite;
@@ -115,6 +116,7 @@ export function createCapturingLogger(level = 'info'): CapturedLogger {
 export interface HarnessOptions {
   env?: NodeJS.ProcessEnv;
   emailSender?: EmailSender | null;
+  googleFetch?: FetchLike;
   aiClient?: AiClient | null;
   coachAgent?: CoachAgent | null;
   aiKeyVerifier?: AiKeyVerifier;
@@ -154,6 +156,7 @@ export async function createHarness(options: HarnessOptions = {}): Promise<TestH
     logger,
     db,
     emailSender: options.emailSender === undefined ? email : options.emailSender,
+    ...(options.googleFetch === undefined ? {} : { googleFetch: options.googleFetch }),
     aiClient: options.aiClient,
     coachAgent: options.coachAgent,
     ...(options.aiKeyVerifier === undefined ? {} : { aiKeyVerifier: options.aiKeyVerifier }),

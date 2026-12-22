@@ -18,6 +18,22 @@
       "schema": "Proposal"
     },
     {
+      "file": "complete-google-sign-in.request.json",
+      "route": "complete-google-sign-in",
+      "method": "POST",
+      "path": "/v1/auth/google/complete",
+      "kind": "request",
+      "schema": "CompleteGoogleSignInRequest"
+    },
+    {
+      "file": "complete-google-sign-in.response.json",
+      "route": "complete-google-sign-in",
+      "method": "POST",
+      "path": "/v1/auth/google/complete",
+      "kind": "response",
+      "schema": "VerifyOtpResponse"
+    },
+    {
       "file": "connection-callback.request.json",
       "route": "connection-callback",
       "method": "GET",
@@ -352,6 +368,14 @@
       "path": "/v1/recipes/:id",
       "kind": "response",
       "schema": "Recipe"
+    },
+    {
+      "file": "get-sign-in-methods.response.json",
+      "route": "get-sign-in-methods",
+      "method": "GET",
+      "path": "/v1/auth/methods",
+      "kind": "response",
+      "schema": "SignInMethodsResponse"
     },
     {
       "file": "get-training-insights.response.json",
@@ -752,6 +776,22 @@
       "path": "/v1/connections/:provider/start",
       "kind": "response",
       "schema": "ConnectionStartResponse"
+    },
+    {
+      "file": "start-google-sign-in.request.json",
+      "route": "start-google-sign-in",
+      "method": "POST",
+      "path": "/v1/auth/google/start",
+      "kind": "request",
+      "schema": "StartGoogleSignInRequest"
+    },
+    {
+      "file": "start-google-sign-in.response.json",
+      "route": "start-google-sign-in",
+      "method": "POST",
+      "path": "/v1/auth/google/start",
+      "kind": "response",
+      "schema": "StartGoogleSignInResponse"
     },
     {
       "file": "update-ai-settings.request.json",

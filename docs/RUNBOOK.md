@@ -57,6 +57,9 @@ container. Compose-only settings are replaced by the container environment in `d
 | `FUELSTRIDE_AI_MODEL` | no | `claude-opus-5-5` | Optional Claude model override. |
 | `GEMINI_API_KEY` | no | off | Operator Gemini key, used when `FUELSTRIDE_AI_PROVIDER=gemini`. |
 | `FUELSTRIDE_GEMINI_MODEL` | no | `gemini-helium` | Gemini model override (default checked 22/12/2026). |
+| `PUBLIC_URL` | for Google sign-in | unset (`https://fuelstride.marcusball.nz` on the NAS) | The server's public origin. Builds the redirect addresses for Google sign-in and, when set, for provider connections. |
+| `GOOGLE_SIGNIN_CLIENT_ID`, `GOOGLE_SIGNIN_CLIENT_SECRET` | no | off | Google sign-in OAuth client. Not the `GOOGLE_HEALTH_*` client. |
+| `AUTH_ALLOWED_EMAILS` | for Google sign-in in production | unset | Addresses that may sign in, comma separated; `*` for anyone. See "Who may sign in" below. |
 | `EMAIL_PROVIDER` | no | off in production, `log` in development | `resend` or `log`. `log` writes sign-in codes to the log: development only. |
 | `RESEND_API_KEY` | for Resend email | - | Resend API key. |
 | `EMAIL_FROM` | for Resend email | - | Sender address, for example `Fuelstride <noreply@example.test>`. |
@@ -85,6 +88,15 @@ container. Compose-only settings are replaced by the container environment in `d
 | `REFRESH_REUSE_GRACE_SECONDS` | no | `30` | Retry grace for a just-rotated refresh token before reuse revokes the session family. |
 | `COACH_DAILY_MESSAGE_LIMIT` | no | `50` | Maximum coach messages per signed-in user per local day. |
 | `SSE_HEARTBEAT_MS` | no | `15000` | Interval for coach stream heartbeat comments. |
+
+### Who may sign in
+
+With `AUTH_ALLOWED_EMAILS` unset, email codes work for any address and Google sign-in is off in
+production. Once it is set, only the addresses it names can sign in by either route, and removing
+one ends that person's access at their next request (sessions, refresh and personal access tokens).
+To remove the last person, leave the line as `AUTH_ALLOWED_EMAILS=`, which lets nobody in; deleting
+the line lifts the restriction. Restart the API container after a change
+(`docker compose ... up -d --force-recreate api`). Addresses are compared without regard to case.
 
 Back up the `.env` secrets (or keep them in a secret manager). In particular,
 `TOKEN_ENCRYPTION_KEY` cannot be recovered from a database dump.
@@ -227,14 +239,15 @@ against `/readyz`, `restart: unless-stopped` and the same 10 MB × 5 log limits 
    | `TOKEN_ENCRYPTION_KEY` | `openssl rand -hex 32` | 64 hex characters (or 32 random bytes as base64). Keep a copy off the NAS: a database dump without this key cannot decrypt stored provider tokens or personal AI keys. |
 
    Add optional settings as features are turned on, using the variable names in "Environment
-   variables" above: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`; `ANTHROPIC_API_KEY`
+   variables" above. To let people sign in with Google add `GOOGLE_SIGNIN_CLIENT_ID`,
+   `GOOGLE_SIGNIN_CLIENT_SECRET` and `AUTH_ALLOWED_EMAILS` (`PUBLIC_URL` already defaults to the
+   public address); see `docs/OWNER_CHECKLIST.md`. Then: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`; `ANTHROPIC_API_KEY`
    (or `FUELSTRIDE_AI_PROVIDER=gemini` and `GEMINI_API_KEY`); provider `*_CLIENT_ID` /
    `*_CLIENT_SECRET` pairs and webhook secrets; `LOG_LEVEL`; `API_HOST_PORT`.
 
    The public API address is `https://fuelstride.marcusball.nz` (decision D-36). Put the public
    web origin (the browser app URL that calls the API) in `CORS_ALLOWED_ORIGINS` in `.env`. OAuth
-   callbacks use the public API hostname the request arrives on (Cloudflare Tunnel forwards the
-   `Host` header); register
+   callbacks use `PUBLIC_URL`, because the tunnel ends TLS and a request looks like `http://`; register
    `https://fuelstride.marcusball.nz/v1/connections/<provider>/callback` with each provider, as
    described under "Turning providers and optional features on".
 
@@ -502,7 +515,12 @@ Startup warnings name exactly what is missing:
   (or the matching `gemini`/`GEMINI_API_KEY` line). People can still add a personal AI key with
   `PUT /v1/settings/ai`; with no operator key and no personal key, AI routes answer
   `503 feature_unavailable`.
-- **Email sign-in**: set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM`. Without a
+- **Google sign-in**: set `GOOGLE_SIGNIN_CLIENT_ID`, `GOOGLE_SIGNIN_CLIENT_SECRET`, `PUBLIC_URL`
+  and, in production, `AUTH_ALLOWED_EMAILS`. The log says which is missing, for example
+  `Google sign-in is disabled: PUBLIC_URL is not set.` Register
+  `<PUBLIC_URL>/v1/auth/google/callback` as the client's redirect address. Check with
+  `curl https://<api-host>/v1/auth/methods`.
+- **Email sign-in** (optional when Google sign-in is on): set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM`. Without a
   sender in production the log says `Email is disabled: set EMAIL_PROVIDER=resend with
   RESEND_API_KEY and EMAIL_FROM to send sign-in codes.` and sign-in routes answer
   `503 feature_unavailable`. Do not use `EMAIL_PROVIDER=log` in production: it writes the sign-in

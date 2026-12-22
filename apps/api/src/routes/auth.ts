@@ -8,6 +8,8 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import type { z } from 'zod';
 
+import { isEmailAllowed, normalizeEmail } from '../auth/allowList.js';
+import { startSession } from '../auth/session.js';
 import { issueAccessToken } from '../auth/tokens.js';
 import {
   generateOpaqueToken,
@@ -17,13 +19,14 @@ import {
   otpCodeMatches,
   uuidv7,
 } from '../crypto.js';
-import { consents, otpCodes, profiles, refreshTokens, users } from '../db/schema.js';
+import { createAccount } from '../data/accounts.js';
+import { otpCodes, refreshTokens, users } from '../db/schema.js';
 import type { EmailSender } from '../email.js';
 import { ApiError, errorName } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
-import { DEFAULT_DIETARY, toUser } from './mappers.js';
+import { toUser } from './mappers.js';
 
 export type RequestOtpBody = z.infer<typeof RequestOtpBodySchema>;
 export type VerifyOtpBody = z.infer<typeof VerifyOtpBodySchema>;
@@ -32,36 +35,10 @@ export type LogoutBody = z.infer<typeof LogoutBodySchema>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
 type VerifyOutcome = { kind: 'invalid' } | { kind: 'ok'; user: typeof users.$inferSelect };
 
 export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
   const { config, db, now, logger } = deps;
-
-  async function issueTokens(
-    userId: string,
-    familyId: string,
-  ): Promise<{ accessToken: string; refreshToken: string }> {
-    const at = now();
-    const accessToken = await issueAccessToken(userId, {
-      secret: config.jwtSecret,
-      ttlSeconds: config.tokens.accessTtlSeconds,
-      now: at,
-    });
-    const refreshToken = generateOpaqueToken();
-    await db.insert(refreshTokens).values({
-      id: uuidv7(at.getTime()),
-      userId,
-      familyId,
-      tokenHash: hashToken(refreshToken),
-      expiresAt: new Date(at.getTime() + config.tokens.refreshTtlDays * DAY_MS),
-      createdAt: at,
-    });
-    return { accessToken, refreshToken };
-  }
 
   function emailSender(): EmailSender {
     if (config.email === null || deps.emailSender === null) {
@@ -76,6 +53,10 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
       const sender = emailSender();
       const at = now();
       const email = normalizeEmail(body.email);
+      // Answer as usual and send nothing, so the response does not say who is on the list.
+      if (!isEmailAllowed(config.allowedEmails, email)) {
+        return { status: 202, body: { ok: true } };
+      }
       const code = generateOtpCode();
       const expiresAt = new Date(at.getTime() + config.otp.ttlSeconds * 1000);
       const codeHash = hashOtpCode(email, code, config.jwtSecret);
@@ -120,6 +101,8 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
     defineRoute<undefined, undefined, VerifyOtpBody>('verify-otp', async ({ body }) => {
       const at = now();
       const email = normalizeEmail(body.email);
+      const invalid = () => new ApiError('unauthorized', 'That code is not valid or has expired.');
+      if (!isEmailAllowed(config.allowedEmails, email)) throw invalid();
       const outcome = await db.transaction(async (tx): Promise<VerifyOutcome> => {
         const rows = await tx
           .select()
@@ -147,33 +130,13 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
         await tx.update(otpCodes).set({ consumedAt: at }).where(eq(otpCodes.id, otp.id));
 
         const existing = await tx.select().from(users).where(eq(users.email, email)).limit(1);
-        let user = existing[0];
-        if (user === undefined) {
-          const userId = uuidv7(at.getTime());
-          await tx.insert(users).values({ id: userId, email, createdAt: at });
-          await tx.insert(profiles).values({
-            userId,
-            dietary: DEFAULT_DIETARY,
-            createdAt: at,
-            updatedAt: at,
-          });
-          await tx.insert(consents).values({
-            userId,
-            aiProcessing: false,
-            aiSources: [],
-            grantedAt: at,
-          });
-          user = { id: userId, email, createdAt: at };
-        }
+        const user = existing[0] ?? (await createAccount(tx, { email, at }));
         return { kind: 'ok', user };
       });
 
-      if (outcome.kind !== 'ok') {
-        throw new ApiError('unauthorized', 'That code is not valid or has expired.');
-      }
+      if (outcome.kind !== 'ok') throw invalid();
 
-      const familyId = uuidv7(at.getTime());
-      const tokens = await issueTokens(outcome.user.id, familyId);
+      const tokens = await startSession(db, config, outcome.user.id, at);
       return {
         status: 200,
         body: { ...tokens, user: toUser(outcome.user) },
@@ -196,6 +159,22 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
         const existing = rows[0];
         if (existing === undefined) return null;
         if (existing.revokedAt !== null) return null;
+        // An address taken off the allowed list ends that person's sessions.
+        const owners = await tx
+          .select({ email: users.email })
+          .from(users)
+          .where(eq(users.id, existing.userId))
+          .limit(1);
+        const owner = owners[0];
+        if (owner === undefined || !isEmailAllowed(config.allowedEmails, owner.email)) {
+          await tx
+            .update(refreshTokens)
+            .set({ revokedAt: at })
+            .where(
+              and(eq(refreshTokens.familyId, existing.familyId), isNull(refreshTokens.revokedAt)),
+            );
+          return null;
+        }
         if (existing.rotatedAt === null) {
           if (existing.expiresAt.getTime() <= at.getTime()) return null;
           await tx

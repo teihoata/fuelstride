@@ -160,7 +160,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 
 | Area | Routes |
 | --- | --- |
-| Auth | `POST /v1/auth/otp/request`, `POST /v1/auth/otp/verify`, `POST /v1/auth/refresh`, `POST /v1/auth/logout` |
+| Auth | `GET /v1/auth/methods`, `POST /v1/auth/google/start`, `POST /v1/auth/google/complete`, `POST /v1/auth/otp/request`, `POST /v1/auth/otp/verify`, `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `GET /v1/auth/google/callback` (below) |
 | Account | `GET/PATCH /v1/me`, `GET/PUT /v1/me/consent`, `GET /v1/me/export`, `DELETE /v1/me` |
 | Goals | `GET/POST /v1/goals`, `PATCH/DELETE /v1/goals/:id` |
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
@@ -174,8 +174,24 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | AI settings | `GET/PUT/DELETE /v1/settings/ai` |
 | System | `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json`, `GET /v1/jobs/:id` |
 
-- **Auth**: passwordless email one-time code. Access token is a 15-minute JWT (HS256); the refresh
+- **Auth**: Google sign-in, or a passwordless email one-time code; a server switches each on by
+  configuration and `GET /v1/auth/methods` says which. Access token is a 15-minute JWT (HS256); the refresh
   token is opaque, rotated on every use, stored hashed, and reuse revokes the whole family.
+- **Google sign-in** runs through this server in a browser sheet, so the apps hold no Google SDK or
+  client id. The app makes a `codeVerifier` (32 random bytes, base64url) and posts its S256
+  `codeChallenge` to `start`, which returns `{ authorizationUrl, state }`. Google returns to
+  `GET /v1/auth/google/callback`, which is not in the contract's route table because only a browser
+  calls it and it only redirects. It answers `302 fuelstride://auth/callback?code=…&state=…`, or
+  `?error=cancelled|not_allowed|expired|failed&state=…` (no `state` when the server does not
+  recognise it). The app accepts a callback only with the `state` of its own pending `start`, then
+  posts `{ code, codeVerifier }` to `complete` for the same response as `otp/verify`. The server
+  runs the authorization code flow with its own PKCE verifier, `state` and `nonce`, verifies the ID
+  token against Google's published keys and keeps no Google token. State and one-time code are
+  single use, last 10 and 2 minutes and are stored hashed. Accounts match on Google's `sub`, then
+  on the verified email, which links an existing account.
+- **Allowed list**: `AUTH_ALLOWED_EMAILS` limits sign-in, refresh, sessions and personal access
+  tokens to the addresses it names (`*` for anyone). Unset, email codes are unrestricted; set but
+  empty, nobody gets in. In production Google sign-in stays off until it names someone.
 - **Jobs**: long work (plan generation, provider sync, receipt reading, purges) runs from a `jobs`
   table claimed with `FOR UPDATE SKIP LOCKED`. Generation routes return `202 { jobId }`.
 - **Storage**: Postgres. Provider tokens and personal AI keys are encrypted with AES-256-GCM

@@ -25,6 +25,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nz.fuelstride.core.model.AcceptProposalRequest
 import nz.fuelstride.core.model.CoachStreamEvent
+import nz.fuelstride.core.model.CompleteGoogleSignInRequest
 import nz.fuelstride.core.model.ConnectionCallbackRequest
 import nz.fuelstride.core.model.CreateAccessTokenRequest
 import nz.fuelstride.core.model.CreateCoachThreadRequest
@@ -70,6 +71,7 @@ import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageRequest
 import nz.fuelstride.core.model.StartConnectionRequest
+import nz.fuelstride.core.model.StartGoogleSignInRequest
 import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateGoalRequest
@@ -548,6 +550,7 @@ class ApiClientTest {
     private fun assertAuthHeaders(route: String, request: HttpRequestData) {
         when (route) {
             "request-otp", "verify-otp", "refresh-token", "logout", "connection-callback",
+            "get-sign-in-methods", "start-google-sign-in", "complete-google-sign-in",
             "healthz", "readyz", "openapi"
             -> {
                 assertNull("$route should be anonymous", request.headers[HttpHeaders.Authorization])
@@ -594,6 +597,13 @@ class ApiClientTest {
         "request-otp" -> api.requestOtp(decodeRequest<RequestOtpRequest>(requestText))
 
         "verify-otp" -> api.verifyOtp(decodeRequest<VerifyOtpRequest>(requestText))
+
+        "get-sign-in-methods" -> api.getSignInMethods()
+
+        "start-google-sign-in" -> api.startGoogleSignIn(decodeRequest<StartGoogleSignInRequest>(requestText))
+
+        "complete-google-sign-in" ->
+            api.completeGoogleSignIn(decodeRequest<CompleteGoogleSignInRequest>(requestText))
 
         "refresh-token" -> api.refreshToken(decodeRequest<RefreshTokenRequest>(requestText))
 

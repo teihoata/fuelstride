@@ -2,6 +2,7 @@ import { Uuid, WorkoutSchema } from '@fuelstride/core';
 import type { Logger } from 'pino';
 import { z } from 'zod';
 
+import { deleteExpiredAttempts } from '../auth/googleAttempts.js';
 import type { Database } from '../db/client.js';
 import { errorName } from '../errors.js';
 import { defineJobHandler, enqueueJob, type JobHandlers } from '../jobs/runner.js';
@@ -31,9 +32,10 @@ export function createDataJobHandlers(db: Database): JobHandlers {
     ],
     [
       PURGE_EXPIRED_RECORDS_JOB,
-      defineJobHandler(EmptyJobPayloadSchema, async (_payload, context) =>
-        purgeExpiredRecords(db, context.now),
-      ),
+      defineJobHandler(EmptyJobPayloadSchema, async (_payload, context) => {
+        await deleteExpiredAttempts(db, context.now);
+        return purgeExpiredRecords(db, context.now);
+      }),
     ],
   ]);
 }

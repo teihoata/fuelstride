@@ -53,6 +53,8 @@ import nz.fuelstride.core.model.CoachThread
 import nz.fuelstride.core.model.CoachThreadCreateBody
 import nz.fuelstride.core.model.CoachThreadDetail
 import nz.fuelstride.core.model.CoachThreadListResponse
+import nz.fuelstride.core.model.CompleteGoogleSignInBody
+import nz.fuelstride.core.model.CompleteGoogleSignInRequest
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionCallbackRequest
 import nz.fuelstride.core.model.ConnectionListResponse
@@ -153,9 +155,13 @@ import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageBody
 import nz.fuelstride.core.model.SendCoachMessageRequest
+import nz.fuelstride.core.model.SignInMethodsResponse
 import nz.fuelstride.core.model.SourceId
 import nz.fuelstride.core.model.Sport
 import nz.fuelstride.core.model.StartConnectionRequest
+import nz.fuelstride.core.model.StartGoogleSignInBody
+import nz.fuelstride.core.model.StartGoogleSignInRequest
+import nz.fuelstride.core.model.StartGoogleSignInResponse
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdateAiSettingsBody
@@ -220,6 +226,30 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         method = HttpMethod.Post,
         path = "/v1/auth/otp/verify",
         body = encode(VerifyOtpBody.serializer(), request.body),
+        auth = AuthMode.NONE,
+        serializer = VerifyOtpResponse.serializer()
+    )
+
+    public suspend fun getSignInMethods(): ApiResult<SignInMethodsResponse> = send(
+        method = HttpMethod.Get,
+        path = "/v1/auth/methods",
+        auth = AuthMode.NONE,
+        serializer = SignInMethodsResponse.serializer()
+    )
+
+    public suspend fun startGoogleSignIn(request: StartGoogleSignInRequest): ApiResult<StartGoogleSignInResponse> =
+        send(
+            method = HttpMethod.Post,
+            path = "/v1/auth/google/start",
+            body = encode(StartGoogleSignInBody.serializer(), request.body),
+            auth = AuthMode.NONE,
+            serializer = StartGoogleSignInResponse.serializer()
+        )
+
+    public suspend fun completeGoogleSignIn(request: CompleteGoogleSignInRequest): ApiResult<VerifyOtpResponse> = send(
+        method = HttpMethod.Post,
+        path = "/v1/auth/google/complete",
+        body = encode(CompleteGoogleSignInBody.serializer(), request.body),
         auth = AuthMode.NONE,
         serializer = VerifyOtpResponse.serializer()
     )

@@ -53,6 +53,10 @@ import {
   AuthTokensSchema,
   VerifyOtpBodySchema,
   VerifyOtpResponseSchema,
+  SignInMethodsResponseSchema,
+  StartGoogleSignInBodySchema,
+  StartGoogleSignInResponseSchema,
+  CompleteGoogleSignInBodySchema,
 } from './auth.js';
 import {
   AccountExportResponseSchema,
@@ -172,6 +176,10 @@ export const API_SCHEMAS = {
   RequestOtpBody: RequestOtpBodySchema,
   VerifyOtpBody: VerifyOtpBodySchema,
   VerifyOtpResponse: VerifyOtpResponseSchema,
+  SignInMethodsResponse: SignInMethodsResponseSchema,
+  StartGoogleSignInBody: StartGoogleSignInBodySchema,
+  StartGoogleSignInResponse: StartGoogleSignInResponseSchema,
+  CompleteGoogleSignInBody: CompleteGoogleSignInBodySchema,
   RefreshTokenBody: RefreshTokenBodySchema,
   LogoutBody: LogoutBodySchema,
   AuthTokens: AuthTokensSchema,

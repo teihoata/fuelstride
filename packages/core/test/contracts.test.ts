@@ -105,6 +105,9 @@ const architectureRoutes = [
   'GET /healthz',
   'GET /readyz',
   'GET /v1/openapi.json',
+  'GET /v1/auth/methods',
+  'POST /v1/auth/google/start',
+  'POST /v1/auth/google/complete',
   'GET /v1/jobs/:id',
 ];
 
