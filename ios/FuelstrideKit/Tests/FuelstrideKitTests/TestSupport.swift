@@ -135,6 +135,136 @@ final class LockedCounter: @unchecked Sendable {
     }
 }
 
+/// A one-shot async gate for tests that force a particular interleaving.
+final class AsyncGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        await withCheckedContinuation { continuation in
+            lock.lock()
+            if isOpen {
+                lock.unlock()
+                continuation.resume()
+            } else {
+                waiters.append(continuation)
+                lock.unlock()
+            }
+        }
+    }
+
+    func open() {
+        lock.lock()
+        isOpen = true
+        let pending = waiters
+        waiters.removeAll()
+        lock.unlock()
+        for waiter in pending {
+            waiter.resume()
+        }
+    }
+}
+
+/// A token store whose loads can be held closed after capturing the tokens they
+/// saw, so a test can suspend every caller at the same token load.
+final class GatedTokenStore: TokenStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var tokens: AuthTokens?
+    private var gateClosed = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var gatedLoads = 0
+
+    init(tokens: AuthTokens? = nil) {
+        self.tokens = tokens
+    }
+
+    var gatedLoadCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return gatedLoads
+    }
+
+    func closeGate() {
+        lock.lock()
+        gateClosed = true
+        lock.unlock()
+    }
+
+    func openGate() {
+        lock.lock()
+        gateClosed = false
+        let pending = waiters
+        waiters.removeAll()
+        lock.unlock()
+        for waiter in pending {
+            waiter.resume()
+        }
+    }
+
+    func loadTokens() async throws -> AuthTokens? {
+        let (snapshot, shouldWait) = beginLoad()
+        if shouldWait {
+            await withCheckedContinuation { continuation in
+                if !registerWaiter(continuation) {
+                    continuation.resume()
+                }
+            }
+        }
+        return snapshot
+    }
+
+    func saveTokens(_ tokens: AuthTokens) async throws {
+        store(tokens)
+    }
+
+    func clearTokens() async throws {
+        clear()
+    }
+
+    private func beginLoad() -> (AuthTokens?, Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        let snapshot = tokens
+        let shouldWait = gateClosed
+        if shouldWait {
+            gatedLoads += 1
+        }
+        return (snapshot, shouldWait)
+    }
+
+    private func registerWaiter(_ continuation: CheckedContinuation<Void, Never>) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if gateClosed {
+            waiters.append(continuation)
+            return true
+        }
+        return false
+    }
+
+    private func store(_ tokens: AuthTokens) {
+        lock.lock()
+        self.tokens = tokens
+        lock.unlock()
+    }
+
+    private func clear() {
+        lock.lock()
+        tokens = nil
+        lock.unlock()
+    }
+}
+
+/// Yields until `condition` holds; used only to wait on events the test itself gates.
+func waitForCondition(
+    _ condition: @escaping @Sendable () async -> Bool
+) async {
+    while !(await condition()) {
+        await Task.yield()
+    }
+}
+
 func makeTestClient(
     _ transport: StubTransport,
     tokens: AuthTokens = AuthTokens(accessToken: "access-1", refreshToken: "refresh-1")
