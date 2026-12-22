@@ -57,6 +57,8 @@ public enum CoachEngineResolver {
 /// Plain copy for the on-device coach and its states.
 public enum OnDeviceCoachCopy {
     public static let eyebrow = "On this iPhone"
+    public static let detail = "The coach reads your data on this phone and answers your questions "
+        + "about it. It cannot change your plans or meals."
     public static let suggestions = [
         "How was my week?",
         "What should I eat today?",

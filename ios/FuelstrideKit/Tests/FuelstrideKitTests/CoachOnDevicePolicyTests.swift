@@ -121,5 +121,6 @@ import Testing
         #expect(message.contains("Settings › Apple Intelligence & Siri"))
         #expect(OnDeviceCoachCopy.unavailableTitle(.modelNotReady) == "Coach is getting ready")
         #expect(OnDeviceCoachCopy.unavailableMessage(.deviceNotEligible).contains("Connect"))
+        #expect(OnDeviceCoachCopy.detail.contains("cannot change"))
     }
 }

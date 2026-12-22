@@ -85,6 +85,7 @@ struct OnDeviceCoachScreen: View {
                         if model.messages.isEmpty {
                             CoachHeader(
                                 eyebrow: OnDeviceCoachCopy.eyebrow,
+                                detail: OnDeviceCoachCopy.detail,
                                 topInset: geometry.safeAreaInsets.top,
                                 minHeight: geometry.size.height * 0.42
                             )
@@ -152,11 +153,7 @@ struct OnDeviceCoachMessageRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
             if message.isNotice {
-                CoachQuietLine(
-                    symbol: .refresh,
-                    text: message.text,
-                    spoken: "Conversation restarted. \(message.text)"
-                )
+                CoachNoticeLine(text: message.text)
             } else if !message.text.isEmpty {
                 Bubble(
                     message.text,
@@ -183,6 +180,21 @@ struct OnDeviceCoachMessageRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// A gentle sentence-case line in the thread saying the session restarted with a short summary.
+struct CoachNoticeLine: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: GeneratedTokens.Spacing.xs) {
+            Icon(.refresh, size: 12, colorRole: .secondary)
+            Text(text, role: .bodySmall, colorRole: .onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Conversation restarted. \(text)")
     }
 }
 

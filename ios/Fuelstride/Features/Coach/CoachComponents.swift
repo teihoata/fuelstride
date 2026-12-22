@@ -6,6 +6,7 @@ import SwiftUI
 /// The Dusk field over an empty thread: the spoken headline and what the coach does.
 struct CoachHeader: View {
     var eyebrow: String = CoachCopy.eyebrow
+    var detail: String = CoachCopy.detail
     let topInset: CGFloat
     let minHeight: CGFloat
 
@@ -16,7 +17,7 @@ struct CoachHeader: View {
                 .accessibilitySortPriority(ReadingPart.eyebrow.priority)
             Statement(CoachCopy.statement)
                 .accessibilitySortPriority(ReadingPart.headline.priority)
-            Text(CoachCopy.detail, role: .bodyMedium)
+            Text(detail, role: .bodyMedium)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilitySortPriority(ReadingPart.detail.priority)
         }
