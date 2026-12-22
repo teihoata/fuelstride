@@ -46,5 +46,6 @@ final class AppEnvironment {
         hasCompletedOnboarding = false
         defaults.set(false, forKey: Self.onboardingKey)
         UserDefaultsOnboardingProgressStore(defaults: defaults).clear()
+        FileOnDeviceCoachConversationStore.live().clearSynchronously()
     }
 }

@@ -74,7 +74,10 @@ struct SettingsPrivacyScreen: View {
                         + "Anthropic's Claude API or Google's Gemini API to write training plans, "
                         + "meal plans and coach replies. It sends only what each request needs. "
                         + "With your own key, data goes to that provider under your account and its "
-                        + "terms; a free Gemini key may let Google use prompts to improve its products.",
+                        + "terms; a free Gemini key may let Google use prompts to improve its products. "
+                        + "On an iPhone that supports Apple Intelligence, the coach can run on the "
+                        + "phone with no key; its conversation and data summary stay on your phone and "
+                        + "are deleted when you sign out or delete your account.",
                     role: .bodyMedium,
                     colorRole: .onSurfaceVariant
                 )

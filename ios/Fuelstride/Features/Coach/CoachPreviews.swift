@@ -16,6 +16,15 @@ enum CoachPreviewState: String, CaseIterable, Sendable {
     case noConsent
     case serverUnavailable
     case loadError
+    case onDeviceEmpty
+    case onDeviceConversation
+    case onDeviceStreaming
+    case onDeviceFailed
+    case onDeviceRestarted
+    case onDeviceCannotDo
+    case modelNotAvailable
+    case modelDownloading
+    case appleIntelligenceOff
 }
 
 /// A preview of one Coach screen state in a chosen scheme and text size.
@@ -23,21 +32,52 @@ struct CoachPreviewScreen: View {
     let state: CoachPreviewState
     let mode: PreviewMode
     @State private var model: CoachViewModel
+    @State private var onDeviceModel: OnDeviceCoachConversationModel
 
     @MainActor
     init(state: CoachPreviewState, mode: PreviewMode) {
         self.state = state
         self.mode = mode
         _model = State(initialValue: CoachPreviewModelFactory.make(state))
+        _onDeviceModel = State(initialValue: OnDeviceCoachPreviewFactory.make(state))
     }
 
     var body: some View {
         NavigationStack {
-            CoachContentView(model: model)
+            content
                 .navigationTitle("Coach")
         }
         .fuelstrideScheme(mode.scheme)
         .dynamicTypeSize(mode.dynamicTypeSize)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch state {
+        case .onDeviceEmpty, .onDeviceConversation, .onDeviceStreaming,
+             .onDeviceFailed, .onDeviceRestarted, .onDeviceCannotDo:
+            OnDeviceCoachScreen(model: onDeviceModel)
+        case .modelNotAvailable:
+            OnDeviceCoachUnavailableScreen(
+                availability: .deviceNotEligible,
+                onConnectAI: {},
+                onRetry: {}
+            )
+        case .modelDownloading:
+            OnDeviceCoachUnavailableScreen(
+                availability: .modelNotReady,
+                onConnectAI: {},
+                onRetry: {}
+            )
+        case .appleIntelligenceOff:
+            OnDeviceCoachUnavailableScreen(
+                availability: .appleIntelligenceOff,
+                onConnectAI: {},
+                onRetry: {}
+            )
+        default:
+            CoachContentView(model: model)
+        }
     }
 }
 
@@ -79,8 +119,10 @@ private final class CoachPreviewService: CoachServicing {
 @MainActor
 enum CoachPreviewModelFactory {
     // swiftlint:disable:next cyclomatic_complexity
+    // swiftlint:disable:next cyclomatic_complexity
     static func make(_ state: CoachPreviewState) -> CoachViewModel {
         let model = CoachViewModel(service: CoachPreviewService(), reconnectDelay: .zero) { _ in }
+        model.engineEyebrow = "Gemini"
         switch state {
         case .loading:
             model.screen = .loading
@@ -111,6 +153,10 @@ enum CoachPreviewModelFactory {
             model.screen = .serverUnavailable
         case .loadError:
             model.screen = .error(.message("The coach could not load your conversation."))
+        case .onDeviceEmpty, .onDeviceConversation, .onDeviceStreaming, .onDeviceFailed,
+             .onDeviceRestarted, .onDeviceCannotDo, .modelNotAvailable, .modelDownloading,
+             .appleIntelligenceOff:
+            model.screen = .empty
         }
         return model
     }

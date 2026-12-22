@@ -93,6 +93,15 @@ final class SwiftDataCacheStore: CacheStore {
         }
         try context.save()
     }
+
+    func allEntries() async throws -> [String: CachedEntry] {
+        let entities = try context.fetch(FetchDescriptor<CachedResponseEntity>())
+        var entries: [String: CachedEntry] = [:]
+        for entity in entities {
+            entries[entity.key] = CachedEntry(data: entity.data, fetchedAt: entity.fetchedAt)
+        }
+        return entries
+    }
 }
 
 /// SwiftData-backed offline write queue.
