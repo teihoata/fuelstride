@@ -52,7 +52,7 @@ enum AiKeyRenderState: String, CaseIterable, Sendable {
         let service = RenderAiKeyService()
         switch self {
         case .loading:
-            return AiKeySettingsViewModel(service: service)
+            return AiKeySettingsViewModel(service: service, initialState: .loading)
         case .noKey:
             return AiKeySettingsViewModel(service: service, initialState: .loaded(.none))
         default:
@@ -234,7 +234,7 @@ let aiKeyRenderCases: [AiKeyRenderCase] = AiKeyRenderState.allCases.flatMap { st
             .fuelstrideScheme(mode.scheme)
             .dynamicTypeSize(mode.dynamicTypeSize)
             .designFrozen()
-        let height: CGFloat = mode == .largestText ? 4800 : 3600
+        let height: CGFloat = mode == .largestText ? 3400 : 2400
         let controller = UIHostingController(rootView: root)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
         window.rootViewController = controller
@@ -244,11 +244,14 @@ let aiKeyRenderCases: [AiKeyRenderCase] = AiKeyRenderState.allCases.flatMap { st
         controller.view.layoutIfNeeded()
 
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
+        format.scale = 1
         format.opaque = true
         let renderer = UIGraphicsImageRenderer(bounds: controller.view.bounds, format: format)
-        let tallImage = renderer.image { _ in
-            _ = controller.view.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true)
+        let tallImage = renderer.image { context in
+            window.layoutIfNeeded()
+            if !controller.view.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true) {
+                controller.view.layer.render(in: context.cgContext)
+            }
         }
         window.isHidden = true
         return cropBottom(tallImage) ?? tallImage
@@ -287,7 +290,8 @@ let aiKeyRenderCases: [AiKeyRenderCase] = AiKeyRenderState.allCases.flatMap { st
             }
         }
         let padding = Int(image.scale * 24)
-        let cropHeight = min(height, lastContentRow + padding)
+        let minimumHeight = min(height, Int(image.scale * 844))
+        let cropHeight = min(height, max(minimumHeight, lastContentRow + padding))
         guard cropHeight > 0,
               let cropped = cgImage.cropping(to: CGRect(x: 0, y: 0, width: width, height: cropHeight))
         else { return nil }
