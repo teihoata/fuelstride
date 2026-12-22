@@ -295,3 +295,9 @@ compile the stub. The workflow's per-push `build-and-test` job runs the cheap ch
 Kit tests and app unit tests on one existing simulator. Its `full` job runs on pushes to `main`,
 tags and manual dispatch with `full=true`: UI tests on fresh 6.9-inch iPhone and 13-inch iPad
 simulators, screenshot export, and the unsigned Release archive with its checks.
+
+## D-30 The Shop total's estimate line is a sentence, not an eyebrow (22/12/2026)
+
+The design review of the Android Shop screens found that the estimate's basis and date set as an
+`eyebrow` ran to two or three lines of capitals. `TillTotal` now shows it in sentence case in a
+small body style, on every platform.

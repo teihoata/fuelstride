@@ -350,6 +350,13 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                                 onCheckedChange = { checkedRow = !checkedRow }
                             )
                             ReceiptRow(name = "Spinach", quantity = "1 bag", price = "3.90")
+                            ReceiptRow(
+                                name = "Rolled oats",
+                                quantity = "1.5 kg",
+                                note = "Best before 01/03/2027",
+                                tickable = false,
+                                action = ReceiptRowAction(FuelstrideSymbols.Delete, "Remove Rolled oats", {})
+                            )
                             ReceiptAisleHeader(aisle = Aisle.MeatSeafood)
                             ReceiptRow(
                                 name = "Chicken thighs",
@@ -491,6 +498,13 @@ private fun GalleryContent(modifier: Modifier = Modifier) {
                                 actions = listOf(
                                     ClusterAction(FuelstrideSymbols.Add, "Add item", {}, isPrimary = true),
                                     ClusterAction(FuelstrideSymbols.Share, "Share list", {})
+                                )
+                            )
+                            ActionCluster(
+                                actions = listOf(
+                                    ClusterAction(FuelstrideSymbols.Checklist, "Pantry", {}, label = "Pantry"),
+                                    ClusterAction(FuelstrideSymbols.Camera, "Scan", {
+                                    }, isPrimary = true, label = "Scan")
                                 )
                             )
                             Chip(label = "Under 30 min", onClick = {}, symbol = FuelstrideSymbols.Timer)

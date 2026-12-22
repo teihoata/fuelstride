@@ -936,3 +936,27 @@ public const val ENERGY_TILE_TAG: String = "energy-tile"
 
 private val ENERGY_TILE_MIN_WIDTH = 156.dp
 private const val ENERGY_TILE_MIN_NUMBER_SP: Int = 20
+
+/**
+ * A soft glow of the energy's colour from the top-trailing corner, behind a hero that sits on the
+ * bare surface rather than on a full field (the Shop total).
+ */
+@Composable
+public fun Modifier.energyGlow(energy: Energy = LocalEnergy.current): Modifier {
+    val color = MaterialTheme.colorScheme.energyContainer(energy)
+    val strength = if (LocalDarkTheme.current) DARK_GLOW else LIGHT_GLOW
+    return drawBehind {
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(color.copy(alpha = strength), Color.Transparent),
+                center = Offset(size.width * GLOW_CENTRE_X, size.height * GLOW_CENTRE_Y),
+                radius = size.width
+            )
+        )
+    }
+}
+
+private const val DARK_GLOW: Float = 0.42f
+private const val LIGHT_GLOW: Float = 0.16f
+private const val GLOW_CENTRE_X: Float = 0.85f
+private const val GLOW_CENTRE_Y: Float = 0.1f

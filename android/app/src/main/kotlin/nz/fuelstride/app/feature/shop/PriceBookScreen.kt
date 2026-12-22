@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,12 +25,11 @@ import nz.fuelstride.core.model.Retailer
 import nz.fuelstride.core.repository.LoadErrorKind
 import nz.fuelstride.design.Banner
 import nz.fuelstride.design.Button
-import nz.fuelstride.design.Card
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.Picker
+import nz.fuelstride.design.ReceiptList
 import nz.fuelstride.design.Role
-import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Switch
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextField
@@ -119,9 +120,9 @@ private fun PriceBookForm(state: PriceBookState.Content, callbacks: PriceBookCal
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 4.dp,
+            start = 20.dp,
+            end = 20.dp,
+            top = 8.dp,
             bottom = chrome.bottom + 32.dp
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -131,13 +132,18 @@ private fun PriceBookForm(state: PriceBookState.Content, callbacks: PriceBookCal
                 title = "Scan a receipt",
                 message = "Photograph a receipt and check its lines before saving them as prices.",
                 symbol = FuelstrideSymbols.ReceiptLong,
+                role = Role.SurfaceContainerHigh,
                 actionLabel = "Scan receipt",
                 onAction = callbacks.scanReceipt
             )
         }
         item {
-            Card(tonalLevel = SurfaceLevel.Low) {
-                Text(text = "Add a price by hand", role = TextRole.TitleMedium)
+            ReceiptList {
+                Text(
+                    text = "Add a price by hand",
+                    modifier = Modifier.semantics { heading() },
+                    role = TextRole.TitleLarge
+                )
                 Text(
                     text = "Prices you add are used for your own estimates.",
                     modifier = Modifier.padding(top = 2.dp),
@@ -230,7 +236,8 @@ private fun PriceFormFields(
             onClick = callbacks.save,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             enabled = !state.isSaving,
-            symbol = FuelstrideSymbols.CheckCircle
+            symbol = FuelstrideSymbols.CheckCircle,
+            role = Role.TertiaryContainer
         )
     }
 }

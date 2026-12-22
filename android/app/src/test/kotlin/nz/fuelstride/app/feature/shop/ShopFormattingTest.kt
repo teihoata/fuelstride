@@ -206,4 +206,57 @@ class ShopFormattingTest {
         assertEquals("L", unitPriceBasisLabel(UnitPriceBasis.L))
         assertEquals("each", unitPriceBasisLabel(UnitPriceBasis.EACH))
     }
+
+    @Test
+    fun largeWeightsAndVolumesReadInKilogramsAndLitres() {
+        assertEquals("999 g", formatQuantity(999.0, QuantityUnit.G))
+        assertEquals("1 kg", formatQuantity(1000.0, QuantityUnit.G))
+        assertEquals("1.2 kg", formatQuantity(1200.0, QuantityUnit.G))
+        assertEquals("1 L", formatQuantity(1000.0, QuantityUnit.ML))
+        assertEquals("1.25 L", formatQuantity(1250.0, QuantityUnit.ML))
+        assertEquals("1000 each", formatQuantity(1000.0, QuantityUnit.EACH))
+        assertEquals("1.5 kg", formatAmount(1500.0, "g"))
+        assertEquals("2 L", formatAmount(2.0, "L"))
+    }
+
+    @Test
+    fun theTotalSaysWhereItsPricesCameFromInOneSentence() {
+        val own = sampleEstimate()
+        val national = sampleEstimate(basis = PriceEstimateBasis.NATIONAL_AVERAGE, observedAt = null)
+
+        assertEquals("Estimate from your prices, 12/12/2026", estimateSummary(listOf(own)))
+        assertEquals("Estimate from national averages", estimateSummary(listOf(national)))
+        assertEquals(
+            "Estimate from your prices and national averages, 12/12/2026",
+            estimateSummary(listOf(national, own))
+        )
+        assertEquals("No prices yet", estimateSummary(emptyList()))
+    }
+
+    @Test
+    fun theTotalIsWhatIsStillToBuy() {
+        val oats = sampleItem()
+        val apples = sampleItem(id = SECOND_ITEM_ID, name = "Apples")
+        val estimate = sampleEstimateResponse(totalCents = 900, items = listOf(oats, apples))
+        val applesCents = estimate.items.first { it.itemId == SECOND_ITEM_ID }.estimate.cents
+
+        assertEquals(900L, stillToBuyCents(estimate, listOf(oats, apples)))
+        assertEquals(900L - applesCents, stillToBuyCents(estimate, listOf(oats, apples.copy(checked = true))))
+        assertEquals(0L, stillToBuyCents(estimate, listOf(oats.copy(checked = true), apples.copy(checked = true))))
+        assertEquals(
+            0L,
+            stillToBuyCents(estimate.copy(totalCents = 1), listOf(oats, apples.copy(checked = true)))
+        )
+    }
+
+    @Test
+    fun theLineUnderTheTotalCountsWhatIsLeft() {
+        val item = sampleItem()
+        val ticked = item.copy(checked = true)
+
+        assertEquals("Estimated total · 2 items left", itemsLeftLine(listOf(item, item, ticked), true))
+        assertEquals("Estimated total · 1 item left", itemsLeftLine(listOf(item, ticked), true))
+        assertEquals("Estimated total · all ticked off", itemsLeftLine(listOf(ticked), true))
+        assertEquals("All ticked off", itemsLeftLine(listOf(ticked), false))
+    }
 }
