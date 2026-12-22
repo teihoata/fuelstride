@@ -477,7 +477,7 @@ public fun ErrorState(
                 text = retryLabel,
                 onClick = onRetry,
                 modifier = Modifier.padding(top = 24.dp),
-                style = ButtonStyle.Tonal,
+                style = ButtonStyle.Filled,
                 role = energy.containerRole()
             )
         }

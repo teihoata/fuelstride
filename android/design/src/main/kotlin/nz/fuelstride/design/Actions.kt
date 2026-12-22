@@ -47,7 +47,7 @@ private fun defaultButtonRole(style: ButtonStyle): Role = when (style) {
 /**
  * A themed Material 3 button. Fully rounded, at least 48dp tall, with a role name for colour.
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 public fun Button(
     text: String,
@@ -60,11 +60,13 @@ public fun Button(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = when (style) {
-        ButtonStyle.Filled, ButtonStyle.Tonal -> colorScheme.colorFor(role)
+        ButtonStyle.Filled -> colorScheme.colorFor(role)
+        ButtonStyle.Tonal -> colorScheme.surfaceContainerHighest
         ButtonStyle.Outlined, ButtonStyle.Text -> androidx.compose.ui.graphics.Color.Transparent
     }
     val contentColor = when (style) {
-        ButtonStyle.Filled, ButtonStyle.Tonal -> colorScheme.colorFor(role.onRole())
+        ButtonStyle.Filled -> colorScheme.colorFor(role.onRole())
+        ButtonStyle.Tonal -> colorScheme.onSurface
         ButtonStyle.Outlined, ButtonStyle.Text -> colorScheme.colorFor(role)
     }
     val colors = ButtonDefaults.buttonColors(
@@ -75,7 +77,8 @@ public fun Button(
     )
     val contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
     val iconRole = when (style) {
-        ButtonStyle.Filled, ButtonStyle.Tonal -> role.onRole()
+        ButtonStyle.Filled -> role.onRole()
+        ButtonStyle.Tonal -> Role.OnSurface
         ButtonStyle.Outlined, ButtonStyle.Text -> role
     }
     val shapedModifier = modifier
@@ -153,6 +156,7 @@ private fun defaultIconButtonRole(variant: IconButtonVariant): Role = when (vari
 /**
  * A themed 48dp Material 3 icon button. [contentDescription] is required for TalkBack.
  */
+@Suppress("LongMethod")
 @Composable
 public fun IconButton(
     symbol: ImageVector,
@@ -165,15 +169,18 @@ public fun IconButton(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = when (variant) {
-        IconButtonVariant.Filled, IconButtonVariant.Tonal -> colorScheme.colorFor(role)
+        IconButtonVariant.Filled -> colorScheme.colorFor(role)
+        IconButtonVariant.Tonal -> colorScheme.surfaceContainerHighest
         else -> androidx.compose.ui.graphics.Color.Transparent
     }
     val contentColor = when (variant) {
-        IconButtonVariant.Filled, IconButtonVariant.Tonal -> colorScheme.colorFor(role.onRole())
+        IconButtonVariant.Filled -> colorScheme.colorFor(role.onRole())
+        IconButtonVariant.Tonal -> colorScheme.onSurface
         else -> colorScheme.colorFor(role)
     }
     val iconRole = when (variant) {
-        IconButtonVariant.Filled, IconButtonVariant.Tonal -> role.onRole()
+        IconButtonVariant.Filled -> role.onRole()
+        IconButtonVariant.Tonal -> Role.OnSurface
         IconButtonVariant.Standard, IconButtonVariant.Outlined -> role
     }
     val iconModifier = modifier
