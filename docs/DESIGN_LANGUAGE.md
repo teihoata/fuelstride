@@ -162,9 +162,10 @@ Type is the loudest part of the app.
   its style, the unit in `titleMedium` on the same baseline.
 - Text scales to 200% without clipping. `hero` and `statement` stop growing at 130% and wrap; the
   layout stacks rather than truncates.
-- A statement breaks only between its sentences: "Hard day." on one line, "Eat for it." on the
-  next. If a sentence still does not fit, the statement steps down in size before it breaks inside
-  a sentence. One word is never left alone on a line.
+- A statement of two or more sentences breaks only between its sentences: "Hard day." on one
+  line, "Eat for it." on the next. A single sentence that does not fit on one line ("Ask me about
+  your week.") stays at full size and breaks into two balanced lines. Only when it still does not
+  fit does the statement step down in size. One word is never left alone on a line.
 - **Statements** are written, not generated: short, concrete, kind. "Easy day. Keep it easy."
   "Rest. You earned it." "Long run tomorrow. Carbs tonight." Never guilt, never a medical claim.
 
@@ -324,12 +325,20 @@ the platform wins. Its data is invented.
 ### 9.5 Coach
 
 - Energy: Dusk. Obvious thing: the conversation, and when there is one, the `Ticket`.
+- The large statement header belongs to the empty state. Once the thread has messages it gives
+  way to the conversation. The guidance note by the input bar is sentence case in a small body
+  style, two lines at most ("General guidance, not medical advice. Talk to a health professional
+  about injury or illness."), never a block of capitals.
 - `Bubble`s as in §8; proposals as `Ticket`s in the thread; the input bar on glass above the tab
   bar with the disclaimer as an `eyebrow` line, not a card.
 - Empty thread: a `Statement` ("Ask me about your week.") over `field.dusk`, with three suggestion
   chips.
 
 ### 9.6 Onboarding, Settings and states
+
+- Welcome's statement is "Train. Eat. Shop." on `field.dawn`, which is Stride with a Fuel glow in
+  one corner, never a blend that passes through olive or brown. Settings rows lead with a
+  `ScallopBadge` icon in the energy the row belongs to.
 
 - Onboarding: one full-bleed page per step on `field.dawn` shifting toward the step's energy, a
   `Statement` as the question, the control large and central, a progress line of scallops.
