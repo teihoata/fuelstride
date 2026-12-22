@@ -13,8 +13,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import nz.fuelstride.core.model.AcceptProposalRequest
 import nz.fuelstride.core.model.AccessTokenCreateResponse
 import nz.fuelstride.core.model.AccessTokenListResponse
-import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.AccountExportResponse
+import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.AuthTokens
 import nz.fuelstride.core.model.CoachStreamEvent
 import nz.fuelstride.core.model.CoachThread
