@@ -431,13 +431,6 @@ private fun StepTwo(state: AiKeyUiState, actions: AiKeyActions, pasteAvailable: 
                 role = Energy.Dusk.containerRole(),
                 enabled = !state.checking && !state.removing
             )
-        } else {
-            Text(
-                text = "Come back to this screen after copying your key, and a large Paste key " +
-                    "button will appear.",
-                role = TextRole.BodySmall,
-                colorRole = Role.OnSurfaceVariant
-            )
         }
     }
 }
