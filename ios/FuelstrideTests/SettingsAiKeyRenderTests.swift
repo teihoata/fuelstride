@@ -20,7 +20,7 @@ private struct RenderAiKeyService: AiKeyServicing {
     }
 }
 
-private enum AiKeyRenderState: String, CaseIterable, Sendable {
+enum AiKeyRenderState: String, CaseIterable, Sendable {
     case loading
     case noKey
     case server
