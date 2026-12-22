@@ -46,7 +46,13 @@ enum ShopFormat {
     }
 
     static func quantity(_ quantity: Double, unit: QuantityUnit) -> String {
-        "\(DesignNumber.text(quantity)) \(unitTitle(unit))"
+        ShopReceipt.largeQuantity(quantity, unit: unit.rawValue)
+            ?? "\(DesignNumber.text(quantity)) \(unitTitle(unit))"
+    }
+
+    /// A pack size with the unit it was saved with.
+    static func pack(_ size: Double, unit: String) -> String {
+        ShopReceipt.largeQuantity(size, unit: unit) ?? "\(amount(size)) \(unit)"
     }
 
     static func localDate(from date: Date) -> String {

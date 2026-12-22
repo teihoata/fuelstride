@@ -102,13 +102,11 @@ struct ShopReceiptScreen: View {
 
     @ViewBuilder
     private var idleContent: some View {
+        Statement("Snap it. We'll read it.")
         ReceiptPaper {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
                 ScallopBadge(symbol: .receipt, isFilled: true, energy: .fuel, size: 72, accessibilityLabel: "Receipt")
                     .accessibilityHidden(true)
-                // Small enough that no word breaks at the largest text size.
-                Text("Read a supermarket receipt", role: .titleLarge)
-                    .accessibilityAddTraits(.isHeader)
                 Text(
                     "Take a photo of your receipt or choose one from Photos. "
                         + "You'll check the lines before they're saved as prices.",
@@ -207,7 +205,7 @@ struct ShopReceiptScreen: View {
                     id: "scanned",
                     title: "Read from the photo",
                     lines: lines.map { line in
-                        let pack = "\(ShopFormat.amount(line.packSize)) \(line.packUnit)"
+                        let pack = ShopFormat.pack(line.packSize, unit: line.packUnit)
                         let price = ShopFormat.money(line.priceCents)
                         return ReceiptLine(
                             id: line.id,

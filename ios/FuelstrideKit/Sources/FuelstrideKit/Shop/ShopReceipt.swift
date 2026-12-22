@@ -82,6 +82,26 @@ public enum ShopReceipt {
         return lines
     }
 
+    /// Grams and millilitres from 1,000 up, as a person would say them: "1.2 kg", "1 L". Nil for
+    /// anything smaller or counted another way, which is shown as stored. Display only.
+    public static func largeQuantity(_ amount: Double, unit: String) -> String? {
+        let larger: String
+        switch unit.lowercased() {
+        case "g": larger = "kg"
+        case "ml": larger = "L"
+        default: return nil
+        }
+        guard amount.isFinite, amount >= 1000, amount < 1e12 else { return nil }
+        // The amount in grams or millilitres is the number of thousandths of the larger unit.
+        let thousandths = Int(amount.rounded())
+        var fraction = String(1000 + thousandths % 1000).dropFirst()
+        while fraction.hasSuffix("0") {
+            fraction = fraction.dropLast()
+        }
+        let decimals = fraction.isEmpty ? "" : ".\(fraction)"
+        return "\(thousandths / 1000)\(decimals) \(larger)"
+    }
+
     /// What VoiceOver reads for the till total: the label, the amount, then where it came from.
     public static func totalSummary(label: String, amount: String, basis: String?) -> String {
         [label.replacingOccurrences(of: " · ", with: ", "), amount, basis]

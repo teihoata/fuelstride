@@ -92,7 +92,7 @@ struct ShopPriceBookScreen: View {
     }
 
     private func line(_ price: ShopSavedPrice) -> ReceiptLine {
-        let pack = "\(ShopFormat.amount(price.packSize)) \(price.packUnit)"
+        let pack = ShopFormat.pack(price.packSize, unit: price.packUnit)
         var parts = [ShopRetailers.displayName(price.retailer)]
         if let brand = price.brand, !brand.isEmpty {
             parts.insert(brand, at: 0)

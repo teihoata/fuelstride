@@ -47,7 +47,7 @@ struct ShopReceiptLineEditor: View {
                         push(packSizeText: value)
                     }
                 Text(
-                    "\(ShopFormat.amount(line.packSize)) \(line.packUnit) · "
+                    "\(ShopFormat.pack(line.packSize, unit: line.packUnit)) · "
                         + "\(ShopFormat.money(line.unitPriceCents)) per "
                         + ShopUnitPrice.shortBasisTitle(line.unitPriceBasis),
                     role: .bodySmall,

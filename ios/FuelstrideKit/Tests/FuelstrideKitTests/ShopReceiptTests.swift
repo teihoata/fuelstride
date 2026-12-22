@@ -35,6 +35,17 @@ import Testing
         #expect(ShopReceipt.legend([.feed, .nationalAverage]) == ["* National average", "† Price feed"])
     }
 
+    @Test func largeQuantitiesReadInKilogramsAndLitres() {
+        #expect(ShopReceipt.largeQuantity(1200, unit: "g") == "1.2 kg")
+        #expect(ShopReceipt.largeQuantity(1000, unit: "g") == "1 kg")
+        #expect(ShopReceipt.largeQuantity(1500, unit: "g") == "1.5 kg")
+        #expect(ShopReceipt.largeQuantity(1000, unit: "ml") == "1 L")
+        #expect(ShopReceipt.largeQuantity(1250, unit: "g") == "1.25 kg")
+        #expect(ShopReceipt.largeQuantity(2005, unit: "ml") == "2.005 L")
+        #expect(ShopReceipt.largeQuantity(999, unit: "g") == nil)
+        #expect(ShopReceipt.largeQuantity(1200, unit: "each") == nil)
+    }
+
     @Test func heroTextSummaryReadsLabelAmountThenBasis() {
         #expect(
             ShopReceipt.totalSummary(
