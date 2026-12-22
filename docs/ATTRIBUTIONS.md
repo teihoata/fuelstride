@@ -115,9 +115,10 @@ The About screen of each app lists the main components. Licences of dependencies
 - **Ktor, kotlinx.serialization, kotlinx.coroutines** — Apache License 2.0, JetBrains.
 - **Hono, Drizzle ORM, Zod, pino and other server dependencies** — licences as declared in
   `node_modules/<package>/LICENSE` and `package-lock.json`.
-- **Design language v2 font:** `docs/DESIGN_LANGUAGE.md` specifies Roboto Flex (SIL Open Font
-  Licence 1.1) for Android; when the design v2 task adds the bundled font, its licence file must
-  ship beside it and this list must include it. The current build does not bundle a custom font.
+- **Roboto Flex** — SIL Open Font Licence 1.1 (Copyright 2017 The Roboto Flex Project Authors).
+  Android bundles the variable font in `android/design/src/main/res/font/roboto_flex.ttf` with its
+  licence file at `android/design/src/main/assets/licenses/roboto-flex-OFL.txt`, shown in the
+  About screen. iOS uses the system San Francisco font.
 
 When adding a dependency or dataset, add its licence and attribution here and to the app's About
 screen if users see it.

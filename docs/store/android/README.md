@@ -28,8 +28,9 @@ Production signing comes from four environment variables and is never committed:
 
 When they are absent the release build is unsigned. The Android workflow builds a release bundle
 with a throwaway CI-only key, runs `./gradlew check assembleDebug bundleRelease`, and uploads the
-`.aab` on `main` as the `release-bundle` artifact. Release uses `https://api.fuelstride.nz` and
-has cleartext traffic disabled; Debug alone allows HTTP to the emulator host for local development.
+debug APK as the `debug-apk` artifact and, on `main`, the `.aab` as the `release-bundle` artifact.
+Release uses `https://fuelstride.marcusball.nz` and has cleartext traffic disabled; Debug alone
+allows HTTP to the emulator host for local development.
 
 ## Refreshing the screenshots
 
@@ -40,6 +41,6 @@ From the repository root, after changing a screen:
 3. Look at the changed PNGs in `docs/store/android/screenshots/` and commit them with the code.
 
 The phone screenshots are 1233 × 2673 pixels (411 × 891 dp at xxhdpi, the same Roborazzi device
-as the app screenshot tests). The `40`–`45` set is 2048 × 1536 pixels (1024 × 768 dp at xhdpi, a
-landscape tablet) and shows the floating tab bar as a leading rail. The `30`–`35` set is at 200%
-font scale.
+as the app screenshot tests) and lead with dark mode (ink) from the rendered reference images, one
+per tab. The `40`–`45` set is 2048 × 1536 pixels (1024 × 768 dp at xhdpi, a landscape tablet) and
+shows the floating tab bar as a leading rail. The `30`–`35` set is at 200% font scale.

@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
+
+## [0.1.0] - 22/12/2026
+
+First release.
+
+### Added
+
+- Passwordless email sign-in (one-time codes, short-lived access tokens, rotating refresh tokens),
+  account export and account deletion, with per-source AI consent.
+- Server API (Hono on Node 22, Postgres with Drizzle migrations) covering training data, plans,
+  nutrition, grocery lists and prices, coach chat, settings, jobs, personal access tokens and an
+  MCP endpoint for a person's own agents.
+- Health and training data from the phone health stores (Apple Health on iOS, Health Connect on
+  Android), FIT/GPX/TCX file import, and optional cloud connectors for Oura, WHOOP, Polar, Withings,
+  Google Health, Garmin and Strava. Each source's policy is enforced in the server: Strava data is
+  display only, never used by AI or external agents, and kept for 7 days.
+- Deterministic training analytics (load, readiness, plan validation), nutrition targets and
+  validation from the Nutrient Reference Values for Australia and New Zealand, a seed recipe
+  library, and a New Zealand grocery engine with pantry subtraction, unit pricing, own-price-book
+  estimates and labelled Stats NZ national-average fallback. No supermarket scraping; hand-off is a
+  search deep link per item.
+- AI training plan and meal plan generators, receipt reading and the streamed coach with tool
+  calls, on Claude and Gemini behind one interface. Agents only create proposals; the person
+  accepts or rejects them. Each person can store their own encrypted Gemini or Claude key in the
+  app.
+- Native Android app (Kotlin, Jetpack Compose, Material 3) and native iOS app (Swift 6, SwiftUI,
+  iOS 17+): onboarding, the five tabs (Today, Train, Fuel, Shop, Coach), Settings, the AI key
+  screen, offline tick-off through an outbox, health sync and release build configuration.
+- Design language version 2, "Two energies": the light paper and dark ink schemes, brand seed
+  colours, expanded display type, custom tab glyphs and app mark, restyled onboarding, five tabs and
+  Settings on both platforms. Android bundles Roboto Flex under the Open Font Licence.
+- Hosting on the owner's Synology NAS at `https://fuelstride.marcusball.nz`, with release builds of
+  both apps pointing at it and a deploy workflow that runs after the server image is published.
+- Store submission packs for Android (`docs/store/android`) and iOS (`docs/store/ios`), the iOS
+  privacy manifest and unsigned Release archive, privacy policy and terms drafts, the owner
+  checklist, attributions and the deployment runbook.
+
+### Known limits at 0.1.0
+
+- The hosted server runs at `https://fuelstride.marcusball.nz`. Email sign-in is switched off there
+  until an email sender is configured (`EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` in the NAS
+  `.env`), so nobody can sign in yet.
+- AI features need a Claude or Gemini key, on the server or per person in the app. No real Gemini
+  call was made in this build; tests use fakes. The iPhone on-device coach is a later task.
+- The iOS file attached to the GitHub release is unsigned. It cannot be installed until it is
+  signed with an Apple developer identity, and Apple Health needs a signed build with the HealthKit
+  entitlement.
+- `docs/OWNER_CHECKLIST.md` lists the accounts, keys, approvals, declarations and public pages that
+  only the owner can provide before a store release.
+
+[0.1.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.1.0

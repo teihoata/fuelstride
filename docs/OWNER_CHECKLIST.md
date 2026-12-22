@@ -33,9 +33,8 @@ landed yet, the task is named in `docs/PLAN.md`.
       strings in `ios/Config/Info-Release.plist` (`NSHealthShareUsageDescription`; the app never
       writes to Apple Health, so there is no `NSHealthUpdateUsageDescription`). Health data must
       not be used for advertising or sold. The store answers are in `docs/store/ios/app-privacy.md`.
-- [ ] When the iOS release-readiness task (I10) lands, use its `docs/store/ios` listing text,
-      HealthKit review notes and screenshots; upload the build (signing is owner-only). Check the
-      privacy policy URL is live before submitting.
+- [ ] Use the `docs/store/ios` listing text, HealthKit review notes and screenshots; upload the
+      build (signing is owner-only). Check the privacy policy URL is live before submitting.
 
 ## 3. Google Play Console and health declarations
 
@@ -58,8 +57,8 @@ landed yet, the task is named in `docs/PLAN.md`.
 - [ ] Put the live privacy policy link in the store listing. The Android Health Connect rationale
       screen already links to `https://fuelstride.nz/privacy`; make that page live before
       submission.
-- [ ] When the Android release-readiness task (A10) lands, use its `docs/store/android` listing
-      text, declarations and screenshots, and upload the signed bundle.
+- [ ] Use the `docs/store/android` listing text, declarations and screenshots, and upload the
+      signed bundle.
 
 ## 4. AI provider key
 
@@ -213,8 +212,8 @@ NAS (the highlighted alternative).
   - **Strava** — brand/API policy, display-only and 7-day limits; no implied endorsement.
   - **Other providers and retailers** — factual names only, no logos without permission, no
     implied endorsement, no scraping.
-  - **Open-source** — MIT licence and the components listed in the app's About screen (and
-    Roboto Flex's OFL licence file when the design v2 font lands).
+  - **Open-source** — MIT licence and the components listed in the app's About screen, including
+    Roboto Flex (SIL Open Font Licence 1.1; the licence file ships in `android/design`).
 - [ ] Before saying "released": tick every step above, confirm `docs/RUNBOOK.md`'s first deploy
       still matches hosting, and hand the release task (R02) the remaining owner items for the
       release notes.

@@ -5,9 +5,10 @@ invented data and a stubbed API, then copied here by
 `android/scripts/export-store-screenshots.sh`. The copies committed in `screenshots/` come from that
 script; see [README.md](README.md) for refreshing them.
 
-The phone screenshots are 1233 × 2673 pixels (411 × 891 dp at xxhdpi). The `30`–`35` set is at 200%
-font scale; the `40`–`45` set is a 1024 × 768 dp landscape tablet (2048 × 1536 pixels) and shows
-the floating tab bar as a leading rail.
+The phone screenshots are 1233 × 2673 pixels (411 × 891 dp at xxhdpi) and lead with dark mode
+(ink), one per tab, taken from the rendered reference images. The `30`–`35` set is at 200% font
+scale; the `40`–`45` set is a 1024 × 768 dp landscape tablet (2048 × 1536 pixels) and shows the
+floating tab bar as a leading rail.
 
 | File prefix | Screen | Source Roborazzi test (under `android/app/src/test`) |
 | --- | --- | --- |

@@ -59,6 +59,13 @@ jobs:
       - name: Check and assemble
         run: ./gradlew check assembleDebug bundleRelease
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
       - name: Upload release bundle
         if: github.ref == 'refs/heads/main' && success()
         uses: actions/upload-artifact@v7
