@@ -204,6 +204,7 @@ struct EmptyState: View {
                 .multilineTextAlignment(.center)
             Text(message, role: .bodyMedium, colorRole: .onSurfaceVariant)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let actionTitle, let action {
                 Button(actionTitle, variant: .filled, action: action)
             }
@@ -247,6 +248,7 @@ struct ErrorState: View {
                 .accessibilityLabel("Error: \(title)")
             Text(message, role: .bodyMedium, colorRole: .onSurfaceVariant)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let onRetry {
                 Button(retryTitle, variant: .filled, action: onRetry)
             }
