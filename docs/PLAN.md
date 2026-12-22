@@ -118,11 +118,12 @@ source, and a clear "not now" that leaves AI features off) → AI key (optional 
 a free Gemini key from Google AI Studio or a Claude key from the Claude Console) → first sync with
 progress → offer to generate the first plan.
 
-**Today.** Date and greeting; readiness card (score, the drivers behind it: sleep, HRV, resting
-heart rate, recent load; or "not enough data yet" with what is missing); today's workout (the
-planned session with done and skip, or the completed workout matched to it); fuel card (today's
-energy and macro targets as a bar, and today's meals); a banner when proposals are waiting; sync
-status with last sync time.
+**Today.** Date; readiness (score, the drivers behind it: sleep, HRV, resting heart rate, recent
+load; or "not enough data yet" with what is missing); the day's statement; today's workout (the
+planned session with done and skip, or the completed workout matched to it); fuel (today's energy
+target and next meal); shop (items left and estimated total); a ticket when proposals are waiting;
+sync status with last sync time. Macro targets and the full meal list are in Fuel. Layout: design
+language §9.1.
 
 **Train.** Week strip and plan calendar; planned workout detail (purpose, intensity, steps);
 history of completed workouts merged across sources, each with its source attribution; workout

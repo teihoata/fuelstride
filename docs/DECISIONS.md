@@ -301,3 +301,16 @@ simulators, screenshot export, and the unsigned Release archive with its checks.
 The design review of the Android Shop screens found that the estimate's basis and date set as an
 `eyebrow` ran to two or three lines of capitals. `TillTotal` now shows it in sentence case in a
 small body style, on every platform.
+
+## D-31 Android bold Today and shell (22/12/2026)
+
+Choices made where the design language was silent. The Train tile keeps Skip as a quiet second
+action beside Done, because Today could already skip a workout. Today draws its own top bar
+(`HeroTopBar`) and the shell draws none for it; the other tabs keep the large-title glass bar and
+its Settings button until they have heroes. The day's type comes from the nutrition target and,
+without one, from the planned workout using the server's rule; a long day counts as hard, and a
+day only reads as rest inside an active plan. "Next meal" is the first of today's meals whose
+usual time has not passed (breakfast 10:00, lunch 14:00, snack 17:00, dinner 21:00). The Shop tile
+never holds back Today and is read again when Today resumes. Android 12+ draws its own splash,
+which allows one background colour: the launcher icon (the mark over `field.dawn`) on the dawn
+deep green. Older versions show the whole field.

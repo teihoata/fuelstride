@@ -2,15 +2,9 @@ package nz.fuelstride.app.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +21,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -40,18 +35,19 @@ import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.feature.settings.parseConnectionCallback
 import nz.fuelstride.app.feature.settings.settingsGraph
 import nz.fuelstride.app.feature.shop.shopGraph
+import nz.fuelstride.app.feature.today.TodayNavigation
 import nz.fuelstride.app.feature.today.todayGraph
 import nz.fuelstride.app.feature.train.trainGraph
 import nz.fuelstride.design.ChromeInsets
+import nz.fuelstride.design.FloatingTabBar
+import nz.fuelstride.design.FloatingTabItem
 import nz.fuelstride.design.FuelstrideSymbols
-import nz.fuelstride.design.GlassTabBar
 import nz.fuelstride.design.GlassTopBar
 import nz.fuelstride.design.GlassTopBarDefaults
+import nz.fuelstride.design.GlassTopBarState
 import nz.fuelstride.design.IconButton
 import nz.fuelstride.design.LocalChromeInsets
 import nz.fuelstride.design.LocalGlassState
-import nz.fuelstride.design.LocalSpacing
-import nz.fuelstride.design.TabBarItem
 import nz.fuelstride.design.rememberGlassState
 import nz.fuelstride.design.rememberGlassTopBarState
 
@@ -82,21 +78,11 @@ fun FuelstrideApp(
     }
     val glassState = rememberGlassState()
     val topBarState = rememberGlassTopBarState()
-    val spacing = LocalSpacing.current
     val density = LocalDensity.current
-    val fontScale = density.fontScale
-    val horizontalMargin = if (fontScale > LARGE_FONT_SCALE) spacing.sm else spacing.lg
     var tabBarHeightPx by remember { mutableIntStateOf(0) }
     val tabBarHeight = with(density) { tabBarHeightPx.toDp() }
-    val chromeInsets = if (currentTab != null) {
-        ChromeInsets(
-            top = GlassTopBarDefaults.expandedTotalHeight(),
-            bottom = tabBarHeight
-        )
-    } else {
-        null
-    }
-    val topBarScrollModifier = if (currentTab != null) {
+    val shellTopBar = currentTab != null && !currentTab.ownsTopBar
+    val topBarScrollModifier = if (shellTopBar) {
         Modifier.nestedScroll(topBarState.nestedScrollConnection)
     } else {
         Modifier
@@ -104,85 +90,114 @@ fun FuelstrideApp(
     LaunchedEffect(currentTab) {
         topBarState.expand()
     }
+    val openSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
 
-    CompositionLocalProvider(
-        LocalGlassState provides glassState,
-        LocalChromeInsets provides chromeInsets
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-                .then(topBarScrollModifier)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val rail = maxWidth >= WIDE_SCREEN
+        val chromeInsets = if (currentTab != null) {
+            ChromeInsets(
+                top = GlassTopBarDefaults.expandedTotalHeight(),
+                bottom = if (rail) 0.dp else tabBarHeight
+            )
+        } else {
+            null
+        }
+        val railInset = if (rail && currentTab != null) RAIL_INSET else 0.dp
+
+        CompositionLocalProvider(
+            LocalGlassState provides glassState,
+            LocalChromeInsets provides chromeInsets
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = TopLevelDestination.Today.route,
-                modifier = Modifier.fillMaxSize()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .then(topBarScrollModifier)
             ) {
-                todayGraph()
-                trainGraph(navController)
-                fuelGraph(navController)
-                shopGraph(navController)
-                coachGraph(navController)
-                onboardingGraph(onFinished = navController::finishOnboarding)
-                settingsGraph(
+                NavHost(
                     navController = navController,
-                    connectionCallback = pendingConnectionCallback,
-                    onConnectionCallbackConsumed = { pendingConnectionCallback = null }
-                )
-            }
-            if (currentTab != null) {
-                GlassTopBar(
-                    title = stringResource(currentTab.labelRes),
+                    startDestination = TopLevelDestination.Today.route,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .testTag("app-top-bar"),
-                    state = topBarState,
-                    actions = {
-                        IconButton(
-                            symbol = FuelstrideSymbols.Settings,
-                            contentDescription = stringResource(R.string.action_settings),
-                            onClick = {
-                                navController.navigate(Routes.SETTINGS) {
-                                    launchSingleTop = true
-                                }
-                            }
-                        )
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .testTag("app-tab-bar")
-                        .onSizeChanged { tabBarHeightPx = it.height }
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                        )
-                        .navigationBarsPadding()
-                        .padding(
-                            start = horizontalMargin,
-                            end = horizontalMargin,
-                            top = spacing.sm,
-                            bottom = spacing.lg
-                        )
+                        .fillMaxSize()
+                        .padding(start = railInset)
                 ) {
-                    GlassTabBar(
-                        modifier = Modifier.fillMaxWidth(),
-                        glassState = glassState,
-                        items = TopLevelDestination.entries.map { destination ->
-                            TabBarItem(
-                                label = stringResource(destination.labelRes),
-                                symbol = destination.icon,
-                                selected = destination == currentTab,
-                                onClick = { navController.navigateToTab(destination) }
-                            )
-                        }
+                    todayGraph(TodayNavigation(openTab = navController::navigateToTab, openSettings = openSettings))
+                    trainGraph(navController)
+                    fuelGraph(navController)
+                    shopGraph(navController)
+                    coachGraph(navController)
+                    onboardingGraph(onFinished = navController::finishOnboarding)
+                    settingsGraph(
+                        navController = navController,
+                        connectionCallback = pendingConnectionCallback,
+                        onConnectionCallbackConsumed = { pendingConnectionCallback = null }
+                    )
+                }
+                if (shellTopBar) {
+                    ShellTopBar(
+                        tab = checkNotNull(currentTab),
+                        state = topBarState,
+                        onOpenSettings = openSettings,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(start = railInset)
+                    )
+                }
+                if (currentTab != null) {
+                    ShellTabBar(
+                        currentTab = currentTab,
+                        rail = rail,
+                        onSelect = navController::navigateToTab,
+                        modifier = Modifier
+                            .align(if (rail) Alignment.CenterStart else Alignment.BottomCenter)
+                            .onSizeChanged { tabBarHeightPx = it.height }
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ShellTopBar(
+    tab: TopLevelDestination,
+    state: GlassTopBarState,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    GlassTopBar(
+        title = stringResource(tab.labelRes),
+        modifier = modifier.testTag("app-top-bar"),
+        state = state,
+        actions = {
+            IconButton(
+                symbol = FuelstrideSymbols.Settings,
+                contentDescription = stringResource(R.string.action_settings),
+                onClick = onOpenSettings
+            )
+        }
+    )
+}
+
+/** The floating glass pill, or a rail on the leading edge of a wide screen. */
+@Composable
+private fun ShellTabBar(
+    currentTab: TopLevelDestination,
+    rail: Boolean,
+    onSelect: (TopLevelDestination) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val items = TopLevelDestination.entries.map { destination ->
+        FloatingTabItem(
+            label = stringResource(destination.labelRes),
+            energy = destination.energy,
+            glyph = destination.glyph,
+            selected = destination == currentTab,
+            onClick = { onSelect(destination) }
+        )
+    }
+    Box(modifier = modifier.testTag("app-tab-bar")) {
+        FloatingTabBar(items = items, rail = rail)
     }
 }
 
@@ -202,4 +217,8 @@ private fun NavHostController.navigateToTab(destination: TopLevelDestination) {
     }
 }
 
-private const val LARGE_FONT_SCALE: Float = 1.5f
+/** From this width the tab bar is a rail on the leading edge. */
+private val WIDE_SCREEN = 600.dp
+
+/** The room the rail takes: its width and the 16 dp inset on each side. */
+private val RAIL_INSET = 160.dp
