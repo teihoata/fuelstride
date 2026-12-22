@@ -37,7 +37,7 @@ struct ShopPantryScreen: View {
                 ) {
                     openAdd()
                 }
-            case .content(let items, let isStale):
+            case .content(let items, _):
                 Text(itemCountTitle(items.count), role: .headlineMedium)
                     .accessibilityAddTraits(.isHeader)
                 pantryReceipt(items)
