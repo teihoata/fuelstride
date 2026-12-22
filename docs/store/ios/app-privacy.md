@@ -20,9 +20,9 @@ advertising or third-party advertising.
 | --- | --- | --- | --- | --- | --- |
 | Health | Yes | Yes | No | App Functionality | Body measurements and profile details (birth year, sex, height, weight) and health values synced from Apple Health or connected sources to build readiness, targets and plans |
 | Fitness | Yes | Yes | No | App Functionality | Workouts, steps, active energy and training history synced from Apple Health or connected sources |
-| Email Address | Yes | Yes | No | App Functionality | Passwordless sign-in code and account identity |
+| Email Address | Yes | Yes | No | App Functionality | Sign-in (Google or a one-time code) and account identity |
 | Name | Yes | Yes | No | App Functionality | Optional display name in the profile |
-| User ID | Yes | Yes | No | App Functionality | Account identifier that ties records to the signed-in person |
+| User ID | Yes | Yes | No | App Functionality | Account identifier that ties records to the signed-in person, and the Google account identifier for Google sign-in |
 | Other User Content | Yes | Yes | No | App Functionality | Coach messages, goals, pantry items, grocery lists, the person's own prices, and a personal AI provider key if one is stored (encrypted at rest; never available to personal access tokens or external agents) |
 | Photos or Videos | Yes | Yes | No | App Functionality | A receipt photo the person chooses to upload is sent to the API, read for price lines, and deleted once the reading job finishes |
 | Contacts, Location, Payment, Browsing, Search, Diagnostics, Purchases, Usage | No | — | — | — | Not collected; the app has no location, contacts, payment, analytics or crash-reporting SDK |

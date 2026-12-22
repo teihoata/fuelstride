@@ -110,7 +110,7 @@ describe('API common schemas', () => {
     rejects(OkResponseSchema, { ok: false });
     accepts(OpenApiDocumentSchema, {
       openapi: '3.1.0',
-      info: { title: 'Fuelstride API', version: '0.1.0' },
+      info: { title: 'Fuelstride API', version: '0.2.0' },
       paths: {},
       extra: true,
     });

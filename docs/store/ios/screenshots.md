@@ -15,7 +15,7 @@ Reduce Motion and Reduce Transparency, and the `40`–`47` set is 2064 × 2752 p
 | File prefix | Screen | Source render / UI test |
 | --- | --- | --- |
 | `01-onboarding-welcome` | Welcome | `screen-onboarding-welcome-dark` render |
-| `02-onboarding-sign-in` | Sign in (email and one-time code) | `screen-onboarding-signIn-dark` render |
+| `02-onboarding-sign-in` | Sign in | `screen-onboarding-signIn-dark` render |
 | `03-onboarding-about-you` | About you | `screen-onboarding-aboutYou-dark` render |
 | `04-onboarding-goal` | Your goal | `screen-onboarding-goal-dark` render |
 | `05-onboarding-connect` | Connect your data (Apple Health, services, file import) | `screen-onboarding-connectSources-dark` render |

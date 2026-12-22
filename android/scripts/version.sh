@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints "VERSION_NAME VERSION_CODE" for the Android app from git tags.
-# A tag v0.1.0 gives version name 0.1.0; before the first tag the app starts at 0.1.0.
+# A tag v0.1.0 gives version name 0.1.0; before the first tag the app starts at 0.2.0.
 # The version code is the commit count, so every bundle is distinguishable.
 set -eu
 
@@ -16,12 +16,12 @@ fi
 if [ -n "$tag" ]; then
   version=${tag#v}
 else
-  version=0.1.0
+  version=0.2.0
 fi
 
 case "$version" in
   [0-9]*.[0-9]*.[0-9]*) ;;
-  *) version=0.1.0 ;;
+  *) version=0.2.0 ;;
 esac
 
 case "$count" in

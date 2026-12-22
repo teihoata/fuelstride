@@ -13,7 +13,7 @@ floating tab bar as a leading rail.
 | File prefix | Screen | Source Roborazzi test (under `android/app/src/test`) |
 | --- | --- | --- |
 | `01-onboarding-welcome` | Welcome | `OnboardingScreenshotTest` |
-| `02-onboarding-sign-in` | Sign in with a one-time code | `OnboardingScreenshotTest` |
+| `02-onboarding-sign-in` | Sign in | `OnboardingScreenshotTest` |
 | `03-onboarding-about-you` | About you | `OnboardingScreenshotTest` |
 | `04-onboarding-goal` | Your goal | `OnboardingScreenshotTest` |
 | `05-onboarding-connect` | Connect your data (Health Connect, services, file import) | `OnboardingScreenshotTest` |

@@ -2,6 +2,38 @@
 
 All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
+## [0.2.0] - 22/12/2026
+
+### Added
+
+- Google sign-in on the server, Android and iPhone. The server runs the whole flow in a browser
+  sheet and limits it to an allowed list of accounts (`AUTH_ALLOWED_EMAILS`); the apps need no
+  Google SDK or client id. `GET /v1/auth/methods` tells the apps which sign-in options to show.
+- iPhone on-device coach with Apple Foundation Models, used when AI is allowed and no server or
+  personal AI key is set. It is read-only, works from the data already on the phone and keeps its
+  conversation on the phone.
+
+### Changed
+
+- The iPhone and Android sign-in screens offer only what the server has switched on.
+- iPhone Train's hero is drawn like the other tabs' banners; nothing should look different.
+- The iOS workflow gives each test run its own freshly booted simulator.
+
+### Fixed
+
+- Connecting a cloud service on iPhone failed after the provider sent the person back to the app.
+  Android now accepts only the connection results the server sends.
+- iPhone Shop: the trolley tab colour, the price gap on a wrapped row and a hidden offline notice.
+
+### Known limits at 0.2.0
+
+- Google sign-in works on the owner's server for accounts on its allowed list only. Email codes are
+  switched off there.
+- The iOS file attached to the GitHub release is unsigned. It cannot be installed until it is
+  signed, and Apple Health needs the HealthKit entitlement.
+- Not tried for real: a Google sign-in on a phone, connections to real provider accounts, real
+  Gemini calls and answers from the on-device coach.
+
 ## [0.1.0] - 22/12/2026
 
 First release.
@@ -51,4 +83,5 @@ First release.
 - `docs/OWNER_CHECKLIST.md` lists the accounts, keys, approvals, declarations and public pages that
   only the owner can provide before a store release.
 
+[0.2.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.2.0
 [0.1.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.1.0

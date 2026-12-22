@@ -21,14 +21,15 @@ data is sold.
 ## Data types
 
 All collected data is optional or needed for App Functionality, is linked to the person's account
-(email sign-in) and is **not** used for tracking. “Collected” means sent off the device to
+(Google or email-code sign-in) and is **not** used for tracking. “Collected” means sent off the device to
 Fuelstride's API (or an AI provider when AI is enabled).
 
 | Play data type | Collected? | Shared? | Purpose | Why |
 | --- | --- | --- | --- | --- |
 | Health — fitness (workouts, exercise, steps, active/total energy) | Yes | Only with configured AI provider when AI is on and the source is allowed | App Functionality; Personalisation | Read from Health Connect, cloud providers or file import to build training history, load, readiness and plans |
 | Health — health (heart rate, resting heart rate, HRV, sleep, VO2 max, weight, body fat) | Yes | Only with configured AI provider when AI is on and the source is allowed | App Functionality; Personalisation | Readiness drivers, recovery, nutrition targets and progress context |
-| Personal info — email address | Yes | No | App Functionality | Passwordless one-time-code sign-in and account identity |
+| Personal info — email address | Yes | No | App Functionality | Sign-in (Google or a one-time code) and account identity |
+| Personal info — user IDs | Yes | No | App Functionality | Fuelstride account identifier, and the Google account identifier for Google sign-in |
 | Personal info — name | Yes (optional) | No | App Functionality | Optional display name in the profile |
 | Personal info — other info (birth year, sex, height, weight, time zone, locale, energy unit) | Yes (optional) | Only with configured AI provider when AI is on | App Functionality; Personalisation | Energy and nutrition targets and plan context; the AI context omits name, email and exact birth date |
 | Messages — other in-app messages (coach conversations) | Yes | Only with the configured AI provider when AI is on | App Functionality | Coach history stored in Fuelstride's database and sent per request to Claude or Gemini |
