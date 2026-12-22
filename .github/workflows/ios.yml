@@ -95,15 +95,21 @@ jobs:
       - name: Test the app
         run: |
           set -o pipefail
-          DEVICE_ID=$(xcrun simctl list devices available --json | jq -r '
-            [.devices[][] | select(.name | test("^iPhone")) | select(.name | test("Duo") | not)]
-            | (map(select(.name | test("Pro Max")))[0] // .[0]) | .udid')
-          if [ -z "$DEVICE_ID" ] || [ "$DEVICE_ID" = "null" ]; then
-            echo "No iPhone simulator is available on this runner." >&2
-            exit 1
-          fi
-          echo "Testing on simulator $DEVICE_ID"
-          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
+          TEST_DEVICE=$(xcrun simctl list devicetypes -j | jq -r '
+            ([.devicetypes[] | select(.name == "iPhone 18 Pro Max")][0]
+              // [.devicetypes[] | select(.name | test("iPhone.*Pro Max"))][0]
+              // [.devicetypes[] | select(.name | test("^iPhone"))][0]).identifier')
+          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '
+            [.runtimes[] | select(.isAvailable and (.identifier | test("SimRuntime.iOS-")))]
+            | sort_by(.version) | last.identifier')
+          DEVICE_ID=$(xcrun simctl create "Fuelstride-iPhone-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$TEST_DEVICE" "$RUNTIME")
+          cleanup_sim() {
+            xcrun simctl shutdown "$DEVICE_ID" >/dev/null 2>&1 || true
+            xcrun simctl delete "$DEVICE_ID" >/dev/null 2>&1 || true
+          }
+          trap cleanup_sim EXIT
+          echo "Testing on simulator $DEVICE_ID ($TEST_DEVICE, $RUNTIME)"
+          xcrun simctl bootstatus "$DEVICE_ID" -b
           rm -rf build/UITests.xcresult
           xcodebuild test \
             -project Fuelstride.xcodeproj \
@@ -120,14 +126,20 @@ jobs:
       - name: Check iPad layout
         run: |
           set -o pipefail
-          IPAD_ID=$(xcrun simctl list devices available --json | jq -r '
-            [.devices[][] | select(.name | test("^iPad"))]
-            | (map(select(.name | test("Pro 13")))[0] // .[0]) | .udid')
-          if [ -z "$IPAD_ID" ] || [ "$IPAD_ID" = "null" ]; then
-            echo "No iPad simulator is available on this runner." >&2
-            exit 1
-          fi
-          echo "Testing iPad layout on simulator $IPAD_ID"
+          TEST_DEVICE=$(xcrun simctl list devicetypes -j | jq -r '
+            ([.devicetypes[] | select(.name | test("^iPad Pro 13-inch"))][0]
+              // [.devicetypes[] | select(.name | test("^iPad"))][0]).identifier')
+          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '
+            [.runtimes[] | select(.isAvailable and (.identifier | test("SimRuntime.iOS-")))]
+            | sort_by(.version) | last.identifier')
+          IPAD_ID=$(xcrun simctl create "Fuelstride-iPad-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$TEST_DEVICE" "$RUNTIME")
+          cleanup_ipad() {
+            xcrun simctl shutdown "$IPAD_ID" >/dev/null 2>&1 || true
+            xcrun simctl delete "$IPAD_ID" >/dev/null 2>&1 || true
+          }
+          trap cleanup_ipad EXIT
+          echo "Testing iPad layout on simulator $IPAD_ID ($TEST_DEVICE, $RUNTIME)"
+          xcrun simctl bootstatus "$IPAD_ID" -b
           rm -rf build/iPadTests.xcresult
           xcodebuild test \
             -project Fuelstride.xcodeproj \
