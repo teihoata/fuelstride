@@ -36,7 +36,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 - [x] T23 Coach chat API
 - [x] T24 MCP server and tokens
 - [x] T25 Server deploy and ops
-- [ ] T26 API authorisation audit
+- [x] T26 API authorisation audit
 - [ ] T27 API journey test
 
 ### Android
