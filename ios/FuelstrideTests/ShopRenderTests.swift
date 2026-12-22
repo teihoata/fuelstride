@@ -12,6 +12,7 @@ enum ShopScreenState: String, CaseIterable, Sendable {
     case pantryContent, pantryLoading, pantryEmpty, pantryError, pantryOffline
     case pricesContent, pricesLoading, pricesEmpty, pricesError, pricesOffline
     case receiptSource, receiptReading, receiptReview, receiptSaved, receiptEmpty, receiptError
+    case receiptUnavailable
 
     var isContent: Bool {
         [.listContent, .listTrolley, .pantryContent, .pricesContent, .receiptReview].contains(self)
@@ -123,7 +124,8 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
             AnyView(NavigationStack {
                 ShopPriceBookScreen(model: ShopPreviewSupport.priceBookModel(state: priceState(state)))
             })
-        case .receiptSource, .receiptReading, .receiptReview, .receiptSaved, .receiptEmpty, .receiptError:
+        case .receiptSource, .receiptReading, .receiptReview, .receiptSaved, .receiptEmpty, .receiptError,
+             .receiptUnavailable:
             AnyView(ShopReceiptScreen(model: ShopPreviewSupport.receiptModel(state: receiptState(state))) {})
         }
     }
@@ -180,6 +182,7 @@ let shopRenderCases: [ShopRenderCase] = ShopScreenState.allCases.flatMap { state
         case .receiptSaved: .saved(count: 2)
         case .receiptEmpty: .empty
         case .receiptError: .error(.offline)
+        case .receiptUnavailable: .error(.unavailable)
         default: .idle
         }
     }
