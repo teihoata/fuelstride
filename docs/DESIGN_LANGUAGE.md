@@ -230,6 +230,14 @@ Each screen below lists its energy, its one obvious thing, and its layout from t
 shared "Screen specifications" in `docs/PLAN.md` still decide what data and states each screen has;
 this section decides how it looks.
 
+**Reference mock-up.** `docs/design/reference/` holds a mock-up of the five tabs in dark mode:
+`today.png`, `train.png`, `fuel.png`, `shop.png`, `coach.png`, and their source `mockup.html` (plain HTML
+and CSS with every size, radius, colour and gradient written out; it expects Roboto Flex beside it and
+falls back to a system font). It is the target for how bold the screens should be: the proportions of
+the heroes, the size of the numbers, the tiles, the receipt, the tickets and the floating tab bar. Where
+it and this document disagree on a detail, this document wins; where a platform control does it better,
+the platform wins. Its data is invented.
+
 ### 9.1 Today (a cover, not a list)
 
 - Energy: follows the day. Training day `field.stride`; hard day `field.fuel`; rest day
