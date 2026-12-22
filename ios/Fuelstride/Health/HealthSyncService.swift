@@ -93,7 +93,7 @@ enum HealthSyncService {
         guard await source.authorizationState() == .authorized else {
             return nil
         }
-        guard let stores = try? AppDataStores.make() else {
+        guard let stores = AppDataStores.live() else {
             return nil
         }
         guard case .success(let me) = await api.getMe() else {

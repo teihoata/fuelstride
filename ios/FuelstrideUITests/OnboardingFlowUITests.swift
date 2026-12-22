@@ -60,7 +60,7 @@ final class OnboardingFlowUITests: FuelstrideUITestCase {
         capture("08-onboarding-first-plan", app: app)
         app.buttons["Start using Fuelstride"].tap()
 
-        waitFor(app.tabBars.buttons["Today"])
+        waitFor(tabButton("Today", app: app))
         waitFor(app.staticTexts["Readiness"])
         capture("09-today", app: app)
     }

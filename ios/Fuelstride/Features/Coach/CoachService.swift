@@ -46,7 +46,7 @@ extension CoachLiveService {
     static func make(baseURL: URL) -> CoachLiveService {
         let api = AppServices.apiClient(baseURL: baseURL)
         let cache: any CacheStore
-        if let stores = try? AppDataStores.make() {
+        if let stores = AppDataStores.live() {
             cache = stores.cache
         } else {
             cache = InMemoryCacheStore()

@@ -43,14 +43,18 @@ class FuelstrideUITestCase: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing \(element)", file: file, line: line)
     }
 
-    func tapTab(_ title: String, app: XCUIApplication) {
-        let tab = app.tabBars.buttons[title]
-        if tab.waitForExistence(timeout: 5) {
-            tab.tap()
-        } else {
-            waitFor(app.buttons[title].firstMatch)
-            app.buttons[title].firstMatch.tap()
+    func tabButton(_ title: String, app: XCUIApplication) -> XCUIElement {
+        let barButton = app.tabBars.buttons[title]
+        if barButton.exists {
+            return barButton
         }
+        return app.buttons[title].firstMatch
+    }
+
+    func tapTab(_ title: String, app: XCUIApplication) {
+        let button = tabButton(title, app: app)
+        waitFor(button)
+        button.tap()
     }
 
     func openSettings(app: XCUIApplication) {
@@ -58,6 +62,12 @@ class FuelstrideUITestCase: XCTestCase {
         waitFor(settings)
         settings.tap()
         waitFor(app.navigationBars["Settings"].firstMatch)
+    }
+
+    func tapSettingsRow(_ title: String, app: XCUIApplication) {
+        let row = app.staticTexts[title].firstMatch
+        waitFor(row)
+        row.tap()
     }
 
     func tapBack(app: XCUIApplication) {

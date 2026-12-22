@@ -55,16 +55,24 @@ def main() -> int:
                 suggested = attachment.get("suggestedHumanReadableName", "")
                 if not exported or not suggested:
                     continue
-                if not suggested.lower().endswith(".png"):
+                source = staging_path / exported
+                if not source.is_file():
                     continue
                 stem = Path(suggested).stem
                 stem = re.sub(r"_\d+_[0-9A-Fa-f-]{36}$", "", stem)
+                if suggested.lower().endswith(".ips") or "Crash Log" in suggested:
+                    crash_dir = output / "crashlogs"
+                    crash_dir.mkdir(parents=True, exist_ok=True)
+                    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem)
+                    safe = safe_stem if safe_stem.endswith(".ips") else safe_stem + ".ips"
+                    shutil.copy2(source, crash_dir / safe)
+                    continue
+                if not suggested.lower().endswith(".png"):
+                    continue
                 if not NAME_PATTERN.match(stem):
                     continue
-                source = staging_path / exported
-                if source.is_file():
-                    shutil.copy2(source, output / f"{stem}.png")
-                    copied += 1
+                shutil.copy2(source, output / f"{stem}.png")
+                copied += 1
         print(f"Exported {copied} screenshots from {result} into {output}")
     return 0
 

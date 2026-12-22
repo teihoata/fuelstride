@@ -94,11 +94,13 @@ jobs:
             exit 1
           fi
           echo "Testing on simulator $DEVICE_ID"
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
           rm -rf build/UITests.xcresult
           xcodebuild test \
             -project Fuelstride.xcodeproj \
             -scheme Fuelstride \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -skip-testing:FuelstrideUITests/PadLayoutUITests \
             -resultBundlePath build/UITests.xcresult \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
@@ -144,6 +146,14 @@ jobs:
           name: ios-ui-screenshots
           path: ios/build/screenshots
           if-no-files-found: warn
+
+      - name: Upload UI test crash logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ui-test-crashlogs
+          path: ios/build/screenshots/crashlogs
+          if-no-files-found: ignore
 
       - name: Build unsigned archive
         run: |

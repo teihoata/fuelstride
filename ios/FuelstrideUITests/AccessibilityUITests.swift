@@ -47,11 +47,9 @@ final class AccessibilityUITests: FuelstrideUITestCase {
 
         waitFor(app.staticTexts["Readiness"])
         XCTAssertTrue(app.buttons["Settings"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Today"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Train"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Fuel"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Shop"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Coach"].exists)
+        for title in ["Today", "Train", "Fuel", "Shop", "Coach"] {
+            XCTAssertTrue(tabButton(title, app: app).exists, "Missing \(title) tab button")
+        }
 
         tapTab("Shop", app: app)
         waitFor(app.staticTexts["Estimated total"])

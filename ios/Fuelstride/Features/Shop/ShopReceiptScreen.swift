@@ -10,6 +10,7 @@ struct ShopReceiptScreen: View {
     let onClose: () -> Void
 
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showingPhotoPicker = false
     @State private var showingCamera = false
     @Environment(\.scheme) private var scheme
 
@@ -27,6 +28,7 @@ struct ShopReceiptScreen: View {
             )
             .ignoresSafeArea()
         }
+        .photosPicker(isPresented: $showingPhotoPicker, selection: $selectedPhoto, matching: .images)
         .onChange(of: selectedPhoto) { _, newItem in
             guard let newItem else { return }
             selectedPhoto = nil
@@ -106,22 +108,14 @@ struct ShopReceiptScreen: View {
                 kind: .info
             )
         }
-        PhotosPicker(selection: $selectedPhoto, matching: .images) {
+        Button(variant: .outlined, fillsWidth: true, accessibilityLabel: "Choose a receipt photo from Photos") {
+            showingPhotoPicker = true
+        } label: {
             HStack(spacing: GeneratedTokens.Spacing.xs) {
                 Icon(.photoLibrary, size: 18)
                 Text("Choose from Photos", role: .labelLarge)
             }
-            .foregroundStyle(scheme.color(.primary))
-            .padding(.horizontal, GeneratedTokens.Spacing.xl)
-            .padding(.vertical, GeneratedTokens.Spacing.sm)
-            .frame(minHeight: 44)
-            .frame(maxWidth: .infinity)
-            .overlay {
-                ShapeScale.full.roundedRectangle.stroke(scheme.color(.outline), lineWidth: 1)
-            }
-            .contentShape(ShapeScale.full.roundedRectangle)
         }
-        .accessibilityLabel("Choose a receipt photo from Photos")
     }
 
     private var processingContent: some View {

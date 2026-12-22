@@ -20,7 +20,7 @@ final class LiveShopService: ShopService {
     static func live(baseURL: URL) -> LiveShopService {
         let cache: any CacheStore
         let outbox: any OutboxStore
-        if let stores = try? AppDataStores.make() {
+        if let stores = AppDataStores.live() {
             cache = stores.cache
             outbox = stores.outbox
         } else {

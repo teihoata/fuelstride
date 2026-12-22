@@ -210,6 +210,25 @@ struct AppDataStores {
         cursors = SwiftDataCursorStore(container: container)
     }
 
+    private static var liveStores: AppDataStores?
+
+    /// The one on-disk store shared by every feature for the app's lifetime.
+    /// Creating a second ModelContainer for the same store crashes SwiftData.
+    static func live() -> AppDataStores? {
+        if let liveStores {
+            return liveStores
+        }
+        var inMemory = false
+        #if DEBUG
+        if UITestSupport.isActive {
+            inMemory = true
+        }
+        #endif
+        let stores = try? make(inMemory: inMemory)
+        liveStores = stores
+        return stores
+    }
+
     static func make(inMemory: Bool = false) throws -> AppDataStores {
         let schema = Schema([
             CachedResponseEntity.self,

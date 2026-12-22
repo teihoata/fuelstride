@@ -6,7 +6,7 @@ extension FuelServices {
     @MainActor
     static func live(baseURL: URL) -> FuelServices {
         let api = AppServices.apiClient(baseURL: baseURL)
-        let stores = try? AppDataStores.make()
+        let stores = AppDataStores.live()
         let cache: any CacheStore = stores?.cache ?? InMemoryCacheStore()
         let outbox: any OutboxStore = stores?.outbox ?? InMemoryOutboxStore()
         return FuelServices(
