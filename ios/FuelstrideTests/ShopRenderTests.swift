@@ -171,17 +171,80 @@ private enum ShopRenderData {
     }
 
     private static let rows: [Row] = [
-        Row(id: "kumara", name: "Kūmara", quantity: 1200, unit: .gram, aisle: .produce, cents: 540),
-        Row(id: "berries", name: "Blueberries", quantity: 2, unit: .each, aisle: .produce,
-            cents: 900, basis: .nationalAverage),
-        Row(id: "spinach", name: "Spinach", quantity: 1, unit: .each, aisle: .produce, cents: 390),
-        Row(id: "chicken", name: "Chicken thighs", quantity: 900, unit: .gram, aisle: .meatSeafood, cents: 1450),
-        Row(id: "salmon", name: "Salmon fillets", quantity: 400, unit: .gram, aisle: .meatSeafood, cents: 1980),
-        Row(id: "yoghurt", name: "Greek yoghurt", quantity: 1000, unit: .gram, aisle: .dairyEggs, cents: 750),
-        Row(id: "eggs", name: "Eggs", quantity: 12, unit: .each, aisle: .dairyEggs,
-            cents: 990, basis: .nationalAverage),
-        Row(id: "oats", name: "Rolled oats", quantity: 1500, unit: .gram, aisle: .pantry, cents: 620),
-        Row(id: "soba", name: "Soba noodles", quantity: 2, unit: .each, aisle: .pantry, cents: 760)
+        Row(
+            id: "kumara",
+            name: "Kūmara",
+            quantity: 1200,
+            unit: .gram,
+            aisle: .produce,
+            cents: 540
+        ),
+        Row(
+            id: "berries",
+            name: "Blueberries",
+            quantity: 2,
+            unit: .each,
+            aisle: .produce,
+            cents: 900,
+            basis: .nationalAverage
+        ),
+        Row(
+            id: "spinach",
+            name: "Spinach",
+            quantity: 1,
+            unit: .each,
+            aisle: .produce,
+            cents: 390
+        ),
+        Row(
+            id: "chicken",
+            name: "Chicken thighs",
+            quantity: 900,
+            unit: .gram,
+            aisle: .meatSeafood,
+            cents: 1450
+        ),
+        Row(
+            id: "salmon",
+            name: "Salmon fillets",
+            quantity: 400,
+            unit: .gram,
+            aisle: .meatSeafood,
+            cents: 1980
+        ),
+        Row(
+            id: "yoghurt",
+            name: "Greek yoghurt",
+            quantity: 1000,
+            unit: .gram,
+            aisle: .dairyEggs,
+            cents: 750
+        ),
+        Row(
+            id: "eggs",
+            name: "Eggs",
+            quantity: 12,
+            unit: .each,
+            aisle: .dairyEggs,
+            cents: 990,
+            basis: .nationalAverage
+        ),
+        Row(
+            id: "oats",
+            name: "Rolled oats",
+            quantity: 1500,
+            unit: .gram,
+            aisle: .pantry,
+            cents: 620
+        ),
+        Row(
+            id: "soba",
+            name: "Soba noodles",
+            quantity: 2,
+            unit: .each,
+            aisle: .pantry,
+            cents: 760
+        )
     ]
 
     static func list(ticked: Set<String>) -> ShopListData {

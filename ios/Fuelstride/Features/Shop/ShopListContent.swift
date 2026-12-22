@@ -97,10 +97,13 @@ struct ShopReceiptCard: View {
             onToggle: { id in
                 Task { await model.toggle(itemID: id) }
             },
-            actions: actions
-        ) {
-            ShopReceiptFooter(model: model, isEmpty: list.items.isEmpty)
-        }
+            actions: actions,
+            footer: footer
+        )
+    }
+
+    private func footer() -> ShopReceiptFooter {
+        ShopReceiptFooter(model: model, isEmpty: list.items.isEmpty)
     }
 
     private func actions(_ id: String) -> [ReceiptAction] {
