@@ -89,6 +89,8 @@ struct ShopCoachGallerySection: View {
     var body: some View {
         GallerySection("Meals, shop and coach") {
             GalleryEntry("EnergyTile") { EnergyTileSample() }
+            GalleryEntry("SignedTile") { SignedTileSample() }
+            GalleryEntry("AvatarButton") { AvatarButtonSample() }
             GalleryEntry("LoadSkyline") { LoadSkylineSample() }
             GalleryEntry("PlateRing") { PlateRingSample() }
             GalleryEntry("RecipeCover") { RecipeCoverSample() }

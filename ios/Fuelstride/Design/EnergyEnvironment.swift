@@ -103,34 +103,30 @@ struct EnergyField: View {
         scheme.fieldColors(energy)
     }
 
-    /// The fallback for iOS 17, Reduce Motion, Low Power Mode and tests: deep, mid and vivid fill
-    /// the field and the highlight sits as a small lick in the top-trailing corner.
+    /// The fallback for iOS 17, Reduce Motion, Low Power Mode and tests: deep and mid fill the
+    /// leading and lower part, where text goes, vivid glows through the trailing middle and the
+    /// highlight sits as a small lick in the top-trailing corner.
     private var layeredGradients: some View {
         GeometryReader { geometry in
             let size = geometry.size
             let side = min(size.width, size.height)
             ZStack {
                 colors[0]
-                RadialGradient(
-                    colors: [colors[2].opacity(0.9), colors[2].opacity(0)],
-                    center: UnitPoint(x: 0.16, y: 0.24),
-                    startRadius: 0,
-                    endRadius: side * 0.72
-                )
-                RadialGradient(
-                    colors: [colors[1], colors[1].opacity(0)],
-                    center: UnitPoint(x: 0.82, y: 0.94),
-                    startRadius: 0,
-                    endRadius: side * 0.85
-                )
-                RadialGradient(
-                    colors: [colors[3], colors[3].opacity(0)],
-                    center: UnitPoint(x: 1.0, y: 0.0),
-                    startRadius: 0,
-                    endRadius: side * 0.42
-                )
+                glow(colors[1], center: UnitPoint(x: 0.1, y: 0.12), radius: side * 0.95)
+                glow(colors[1], center: UnitPoint(x: 0.85, y: 0.9), radius: side * 0.7)
+                glow(colors[2], center: UnitPoint(x: 0.95, y: 0.32), radius: side * 0.62)
+                glow(colors[3], center: UnitPoint(x: 1.0, y: 0.0), radius: side * 0.42)
             }
         }
+    }
+
+    private func glow(_ color: Color, center: UnitPoint, radius: CGFloat) -> some View {
+        RadialGradient(
+            colors: [color, color.opacity(0)],
+            center: center,
+            startRadius: 0,
+            endRadius: radius
+        )
     }
 
     @available(iOS 18.0, *)
@@ -143,8 +139,10 @@ struct EnergyField: View {
                 width: 3,
                 height: 3,
                 points: meshPoints(phase: phase),
-                colors: [colors[0], colors[1], colors[2], colors[0], colors[2], colors[2],
-                         colors[0], colors[0], colors[3]]
+                // Rows from the top: the highlight top-trailing, vivid in the trailing middle,
+                // deep and mid under the text.
+                colors: [colors[1], colors[1], colors[3], colors[0], colors[1], colors[2],
+                         colors[0], colors[0], colors[1]]
             )
         }
     }
@@ -153,15 +151,17 @@ struct EnergyField: View {
     private func meshPoints(phase: Double) -> [SIMD2<Float>] {
         let first = Float(sin(phase)) * 0.07
         let second = Float(cos(phase)) * 0.07
+        // Points on an edge only slide along it: pulled inward they would let the page show
+        // through at the side of the field.
         return [
             SIMD2<Float>(0, 0),
-            SIMD2<Float>(0.5 + first, 0.02 + second * 0.4),
+            SIMD2<Float>(0.5 + first, 0),
             SIMD2<Float>(1, 0),
-            SIMD2<Float>(0.02 + second * 0.4, 0.48 + first * 0.5),
+            SIMD2<Float>(0, 0.48 + first * 0.5),
             SIMD2<Float>(0.5 + first * 0.8, 0.5 + second * 0.7),
-            SIMD2<Float>(0.98 - second * 0.4, 0.52 + first * 0.5),
+            SIMD2<Float>(1, 0.52 + first * 0.5),
             SIMD2<Float>(0, 1),
-            SIMD2<Float>(0.5 - first, 0.98 - second * 0.4),
+            SIMD2<Float>(0.5 - first, 1),
             SIMD2<Float>(1, 1)
         ]
     }

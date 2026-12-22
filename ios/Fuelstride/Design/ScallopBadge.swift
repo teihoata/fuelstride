@@ -9,6 +9,7 @@ struct ScallopBadge: View {
     private let energy: Energy
     private let size: CGFloat
     private let labelText: String
+    private let tileColors: (content: Color, fill: Color)?
 
     @Environment(\.scheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,6 +21,7 @@ struct ScallopBadge: View {
         isFilled: Bool = false,
         energy: Energy? = nil,
         size: CGFloat = 56,
+        tileColors: (content: Color, fill: Color)? = nil,
         accessibilityLabel: String
     ) {
         self.text = text
@@ -28,6 +30,7 @@ struct ScallopBadge: View {
         self.energy = energy ?? .stride
         self.size = size
         self.labelText = accessibilityLabel
+        self.tileColors = tileColors
     }
 
     var body: some View {
@@ -63,15 +66,21 @@ struct ScallopBadge: View {
     private var energyValue: Energy { energy }
 
     private var fillColor: Color {
-        isFilled ? scheme.containerColor(energyValue) : scheme.color(.surfaceContainerHighest)
+        if let tileColors {
+            return isFilled ? tileColors.fill : Color.clear
+        }
+        return isFilled ? scheme.containerColor(energyValue) : scheme.color(.surfaceContainerHighest)
     }
 
     private var borderColor: Color {
-        scheme.accentColor(energyValue)
+        tileColors?.fill ?? scheme.accentColor(energyValue)
     }
 
     private var contentColor: Color {
-        isFilled ? scheme.onContainerColor(energyValue) : scheme.accentColor(energyValue)
+        if let tileColors {
+            return isFilled ? tileColors.content : tileColors.fill
+        }
+        return isFilled ? scheme.onContainerColor(energyValue) : scheme.accentColor(energyValue)
     }
 
     private var animation: Animation? {

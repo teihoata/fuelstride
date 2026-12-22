@@ -1,53 +1,45 @@
 {
   "groups": [
     {
-      "name": "stride",
+      "name": "mark",
       "specular": true,
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.8
+        "opacity": 0.5
       },
       "lighting": "combined",
       "layers": [
         {
-          "name": "stride",
-          "image-name": "stride.svg"
+          "name": "chevron",
+          "image-name": "chevron.png"
         }
       ]
     },
     {
-      "name": "fuel",
-      "specular": true,
+      "name": "field",
+      "specular": false,
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.6
+        "kind": "none",
+        "opacity": 0
       },
-      "lighting": "individual",
+      "lighting": "combined",
       "layers": [
         {
-          "name": "fuel",
-          "image-name": "fuel.svg"
+          "name": "dawn",
+          "glass": false,
+          "image-name": "dawn.png",
+          "image-name-specializations": [
+            { "value": "dawn.png" },
+            { "appearance": "dark", "value": "dawn-dark.png" },
+            { "appearance": "tinted", "value": "dawn-tinted.png" }
+          ]
         }
       ]
     }
   ],
   "fill": {
-    "automatic-gradient": "display-p3:0.122,0.541,0.439,1.0"
+    "automatic-gradient": "display-p3:0.000,0.302,0.227,1.0"
   },
-  "fill-specializations": [
-    {
-      "appearance": "dark",
-      "value": {
-        "automatic-gradient": "display-p3:0.047,0.267,0.216,1.0"
-      }
-    },
-    {
-      "appearance": "tinted",
-      "value": {
-        "solid": "gray:0.16,1.0"
-      }
-    }
-  ],
   "color-space-for-untagged-svg-colors": "display-p3",
   "supported-platforms": {
     "squares": "shared"

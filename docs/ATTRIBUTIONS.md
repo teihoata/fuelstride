@@ -73,7 +73,9 @@ and follow its current brand and developer guidelines before enabling it.
   “Garmin [model]” — on primary and secondary screens, exports and derived data. The server
   returns the attribution text `Garmin` with Garmin data
   (`packages/connectors/src/garmin/mapping.ts`, `packages/core/src/policy/sources.ts`), and the
-  apps show “Garmin” beside Garmin-sourced workouts and on the connection card. Before enabling
+  apps show “Garmin” beside Garmin-sourced workouts and on the connection card, except the iOS
+  Today Train tile, which shows only sport and distance (the source is on the workout’s own
+  screen; settle this against the guidelines before enabling Garmin). Before enabling
   Garmin, the owner must confirm the current brand guidelines' exact logo and device-model
   requirements against the screens and exports, and confirm the agreement allows the AI use the
   app's consent toggle offers.

@@ -17,9 +17,15 @@ struct EnergyTile: View {
     private let actionTitle: String
     private let energy: Energy?
     private let style: EnergyTileStyle
+    private let footnote: String?
+    private let secondaryTitle: String?
+    private let onSecondary: (() -> Void)?
+    private let isDone: Bool?
+    private let isBusy: Bool
     private let action: () -> Void
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.energy) private var environmentEnergy
 
     init(
@@ -30,6 +36,11 @@ struct EnergyTile: View {
         actionTitle: String,
         energy: Energy? = nil,
         style: EnergyTileStyle = .energy,
+        footnote: String? = nil,
+        secondaryTitle: String? = nil,
+        onSecondary: (() -> Void)? = nil,
+        isDone: Bool? = nil,
+        isBusy: Bool = false,
         action: @escaping () -> Void
     ) {
         self.eyebrow = eyebrow
@@ -39,12 +50,29 @@ struct EnergyTile: View {
         self.actionTitle = actionTitle
         self.energy = energy
         self.style = style
+        self.footnote = footnote
+        self.secondaryTitle = secondaryTitle
+        self.onSecondary = onSecondary
+        self.isDone = isDone
+        self.isBusy = isBusy
         self.action = action
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             staticContent
+            Spacer(minLength: GeneratedTokens.Spacing.md)
+            actions
+        }
+        .padding(GeneratedTokens.Spacing.lg)
+        .frame(minWidth: 152, maxWidth: .infinity, minHeight: 172, maxHeight: .infinity, alignment: .topLeading)
+        .background(containerColor, in: ShapeScale.lg.roundedRectangle)
+        .foregroundStyle(onContainerColor)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var actions: some View {
+        HStack(spacing: GeneratedTokens.Spacing.xs) {
             SwiftUI.Button(action: action) {
                 Text(actionTitle, role: .labelLarge, colorRole: nil)
                     .foregroundStyle(actionForeground)
@@ -54,31 +82,38 @@ struct EnergyTile: View {
             }
             .buttonStyle(PressedButtonStyle())
             .accessibilityLabel(AccessibilityText.tileAction(eyebrow: eyebrow, action: actionTitle))
-            .padding(.top, GeneratedTokens.Spacing.md)
+            if let secondaryTitle, let onSecondary {
+                SwiftUI.Button(action: onSecondary) {
+                    Text(secondaryTitle, role: .labelLarge, colorRole: nil)
+                        .foregroundStyle(onContainerColor)
+                        .padding(.horizontal, GeneratedTokens.Spacing.sm)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressedButtonStyle())
+                .accessibilityLabel(AccessibilityText.tileAction(eyebrow: eyebrow, action: secondaryTitle))
+            }
         }
-        .padding(GeneratedTokens.Spacing.lg)
-        .frame(minWidth: 152, maxWidth: .infinity, minHeight: 172, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(containerColor, in: ShapeScale.lg.roundedRectangle)
-        .foregroundStyle(onContainerColor)
-        .accessibilityElement(children: .contain)
+        .disabled(isBusy)
     }
 
     private var staticContent: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-            Text(eyebrow, role: .eyebrow, colorRole: nil)
-                .foregroundStyle(onContainerColor)
+            HStack(spacing: GeneratedTokens.Spacing.xs) {
+                Text(eyebrow, role: .eyebrow, colorRole: nil)
+                    .foregroundStyle(onContainerColor)
+                Spacer(minLength: 0)
+                if isBusy {
+                    ProgressView()
+                        .tint(onContainerColor)
+                        .accessibilityLabel("Saving")
+                }
+            }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(
-                    value,
-                    role: .headlineLarge,
-                    colorRole: nil,
-                    monospacedDigits: true,
-                    lineLimit: 1,
-                    minimumScaleFactor: 0.25
-                )
-                .foregroundStyle(onContainerColor)
-                .layoutPriority(1)
+                Text(value, colorRole: nil, lineLimit: 1, minimumScaleFactor: 0.25)
+                    .font(valueFont)
+                    .foregroundStyle(onContainerColor)
+                    .layoutPriority(1)
                 if let unit {
                     Text(unit, role: .titleSmall, colorRole: nil)
                         .foregroundStyle(onContainerColor)
@@ -88,14 +123,38 @@ struct EnergyTile: View {
             Text(line, role: .bodySmall, colorRole: nil)
                 .foregroundStyle(onContainerColor)
                 .fixedSize(horizontal: false, vertical: true)
+            if let footnote {
+                Text(footnote, role: .labelSmall, colorRole: nil)
+                    .foregroundStyle(onContainerColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(AccessibilityText.tileSummary(
             eyebrow: eyebrow,
             value: value,
             unit: unit,
-            line: line
+            line: [line, footnote].compactMap { $0 }.joined(separator: ", ")
         ))
+        .overlay(alignment: .topTrailing) {
+            if let isDone, !isBusy {
+                ScallopBadge(
+                    symbol: isDone ? .check : nil,
+                    isFilled: isDone,
+                    size: 32,
+                    tileColors: (content: containerColor, fill: onContainerColor),
+                    accessibilityLabel: "Today's workout"
+                )
+                .offset(x: 4, y: -6)
+            }
+        }
+    }
+
+    /// The big value: heavy and expanded, scaled with Dynamic Type.
+    private var valueFont: Font {
+        DesignFont.font(for: .headlineLarge, step: dynamicTypeSize.typeSizeStep, monospacedDigits: true)
+            .weight(.heavy)
+            .width(.expanded)
     }
 
     private var resolvedEnergy: Energy { energy ?? environmentEnergy }

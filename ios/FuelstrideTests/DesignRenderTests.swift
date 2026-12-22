@@ -51,6 +51,8 @@ enum DesignSample: String, CaseIterable, Sendable {
     case rollingNumber
     case heroCard
     case energyTile
+    case signedTile
+    case avatarButton
     case loadSkyline
     case plateRing
     case recipeCover
@@ -108,6 +110,8 @@ enum DesignSample: String, CaseIterable, Sendable {
         case .rollingNumber: RollingNumberSample()
         case .heroCard: HeroCardSample()
         case .energyTile: EnergyTileSample()
+        case .signedTile: SignedTileSample()
+        case .avatarButton: AvatarButtonSample()
         case .loadSkyline: LoadSkylineSample()
         case .plateRing: PlateRingSample()
         case .recipeCover: RecipeCoverSample()
@@ -149,6 +153,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
     }
 
     @Test func rendersEveryRegisteredScreenInEveryMode() throws {
+        TodayScreens.register()
         for entry in ScreenGallery.entries {
             for mode in PreviewMode.allCases {
                 let name = "screen-\(entry.name)-\(mode.rawValue)"

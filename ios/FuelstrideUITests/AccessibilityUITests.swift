@@ -13,8 +13,8 @@ final class AccessibilityUITests: FuelstrideUITestCase {
     func testLargestTextAndReducedEffectsAcrossTabs() {
         let app = launchApp(extraEnvironment: accessibilityEnvironment)
 
-        waitFor(app.staticTexts["Readiness"])
-        waitFor(app.staticTexts["Threshold intervals"])
+        waitFor(labelled("Readiness", app: app))
+        waitFor(labelled("Threshold intervals", app: app))
         capture("30-largest-text-today", app: app)
 
         tapTab("Train", app: app)
@@ -42,10 +42,29 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         capture("35-largest-text-settings", app: app)
     }
 
+    func testTodayReadsFromTheCoverDown() {
+        let app = launchApp()
+
+        let hero = labelled("Readiness 78 of 100", app: app)
+        waitFor(hero)
+        XCTAssertTrue(hero.label.contains("Readiness 78 of 100. "), "The hero reads readiness then statement")
+        XCTAssertTrue(app.buttons["Settings"].exists)
+
+        // VoiceOver follows the layout: the hero, then the Train and Fuel tiles, then the breakdown.
+        let train = app.buttons["Train, Done"]
+        let fuel = app.buttons["Fuel, Open"]
+        let breakdown = labelled("Resting heart rate, ", app: app)
+        waitFor(train)
+        XCTAssertTrue(fuel.exists)
+        XCTAssertTrue(app.buttons["Train, Skip"].exists)
+        XCTAssertLessThan(hero.frame.minY, train.frame.minY)
+        XCTAssertLessThan(train.frame.maxY, breakdown.frame.maxY)
+    }
+
     func testVoiceOverLabelsOnKeyControls() {
         let app = launchApp()
 
-        waitFor(app.staticTexts["Readiness"])
+        waitFor(labelled("Readiness", app: app))
         XCTAssertTrue(app.buttons["Settings"].exists)
         for title in ["Today", "Train", "Fuel", "Shop", "Coach"] {
             XCTAssertTrue(tabButton(title, app: app).exists, "Missing \(title) tab button")

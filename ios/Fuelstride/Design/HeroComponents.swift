@@ -65,6 +65,7 @@ struct RollingNumber: View {
     @State private var animationStart = Date()
     @State private var isRolling = false
     @State private var rollGeneration = 0
+    @State private var hasArrived = false
 
     private let settleToken = MotionRole.spatialDefault.token
 
@@ -89,6 +90,15 @@ struct RollingNumber: View {
                 rollingView(settled)
             }
         }
+        .onAppear {
+            // Arrive: roll up from zero the first time only.
+            guard !hasArrived, !isFrozen, !reduceMotion else { return }
+            hasArrived = true
+            startRoll(from: format(0))
+        }
+        .onChange(of: settled) { oldValue, _ in
+            startRoll(from: oldValue)
+        }
         .animation(reduceMotion && !isFrozen ? DesignMotion.crossfade : nil, value: settled)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(settled)
@@ -104,12 +114,6 @@ struct RollingNumber: View {
                 role: role,
                 color: scheme.inkColor(colorRole, onField: isOnField && colorRole == nil)
             )
-        }
-        .onAppear {
-            startRoll(from: format(0))
-        }
-        .onChange(of: settled) { oldValue, _ in
-            startRoll(from: oldValue)
         }
     }
 

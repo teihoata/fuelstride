@@ -323,3 +323,17 @@ over `field.dawn`) on the dawn deep green. Older versions show the whole field.
 Blending `field.dawn` part of the way toward a step's energy gave yellow, blue or brown headers on
 Android. Welcome and sign in stay on `field.dawn` (on Android, the Stride field with a Fuel glow in
 the top trailing corner); every later step uses its energy's own field.
+
+## D-33 iOS app mark, launch screen and Today (22/12/2026)
+
+`AppIcon.icon` is now the white double chevron over `field.dawn`, with dark and tinted
+backgrounds, replacing D-29's teal icon. The launch screen is `LaunchScreen.storyboard` instead of
+the `UILaunchScreen` dictionary, which cannot stretch a field to fill every screen size. The art is
+drawn from the generated tokens by `ios/scripts/generate-app-art.py`. A long day counts as a hard
+day for Today's statement and field. The day type comes from the
+active plan's session with the same rules as `packages/core`, and from the nutrition target when
+there is no session. From the design review: the hero shows sleep
+and HRV beside the gauge when there are readings, and the Train tile of a finished workout shows
+only sport and distance, without the source and device. To match D-31 on Android, the HRV side stat
+is the change against the mean of the previous 28 days, a day only reads as rest inside an active
+plan, a session titled as a race is hard, and dinner stops being the next meal at 21:00.

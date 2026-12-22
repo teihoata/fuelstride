@@ -10,6 +10,8 @@ struct TodayUpdateCall: Equatable {
 
 final class FakeTodayService: TodayServicing, @unchecked Sendable {
     var dailyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
+    /// The days before today, read for the HRV baseline.
+    var historyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
     var planStream: AsyncStream<Loadable<TrainingPlan>> = TestFixtures.stream([.empty])
     var workoutsStream: AsyncStream<Loadable<WorkoutListResponse>> = TestFixtures.stream([.empty])
     var proposalsStream: AsyncStream<Loadable<ProposalListResponse>> = TestFixtures.stream([.empty])
@@ -22,7 +24,7 @@ final class FakeTodayService: TodayServicing, @unchecked Sendable {
     private(set) var updateCalls: [TodayUpdateCall] = []
 
     func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>> {
-        dailyStream
+        from == to ? dailyStream : historyStream
     }
 
     func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {

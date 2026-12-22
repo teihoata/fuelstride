@@ -6,10 +6,9 @@ final class MainFlowsUITests: FuelstrideUITestCase {
     func testTodayAndSettingsFlow() {
         let app = launchApp()
 
-        waitFor(app.staticTexts["Readiness"])
-        waitFor(app.staticTexts["78 of 100"])
-        waitFor(app.staticTexts["Threshold intervals"])
-        waitFor(app.staticTexts["Today's meals"])
+        waitFor(labelled("Readiness", app: app))
+        waitFor(labelled("Readiness 78 of 100", app: app))
+        waitFor(labelled("Threshold intervals", app: app))
         capture("10-today", app: app)
 
         openSettings(app: app)

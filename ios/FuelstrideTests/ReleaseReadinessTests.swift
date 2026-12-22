@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Fuelstride
 
 @Suite struct ReleaseReadinessTests {
@@ -42,9 +43,10 @@ import Testing
         let camera = try #require(info["NSCameraUsageDescription"] as? String)
         #expect(!camera.isEmpty)
         #expect(info["ITSAppUsesNonExemptEncryption"] as? Bool == false)
-        let launch = try #require(info["UILaunchScreen"] as? [String: Any])
-        #expect(launch["UIColorName"] as? String == "LaunchBackground")
-        #expect(launch["UIImageName"] as? String == "LaunchMark")
+        #expect(info["UILaunchStoryboardName"] as? String == "LaunchScreen")
+        // The launch art: the chevron over the dawn field.
+        #expect(UIImage(named: "LaunchField", in: .main, compatibleWith: nil) != nil)
+        #expect(UIImage(named: "LaunchMark", in: .main, compatibleWith: nil) != nil)
         #expect(info["CFBundleShortVersionString"] is String)
         #expect(info["CFBundleVersion"] is String)
     }
