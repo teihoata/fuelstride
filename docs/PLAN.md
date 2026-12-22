@@ -66,6 +66,7 @@ touched pass, new code has tests, and the docs you made untrue are updated.
 ### Hosting
 
 - [x] H01 NAS deploy workflow (the server on the owner's Synology NAS, gated by `NAS_DEPLOY`)
+- [ ] H02 Point apps at the NAS server (`https://fuelstride.marcusball.nz` in release builds)
 
 ### Release
 - [x] R01 Docs and privacy pack
