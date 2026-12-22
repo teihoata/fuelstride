@@ -303,16 +303,20 @@ struct ArcGauge: View {
             .padding(.horizontal, 24)
         }
         .frame(width: size, height: size)
-        .onAppear {
-            withAnimation(DesignMotion.spring(.spatialDefault)) {
-                revealed = true
-            }
-        }
+        .animation(gaugeAnimation, value: shown)
+        .onAppear { revealed = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label) gauge")
         .accessibilityValue(
             "\(format(value))\(unit.map { " \($0)" } ?? ""), \(AccessibilitySummary.percent(clamped))"
         )
+    }
+
+    private var gaugeAnimation: Animation? {
+        if isFrozen {
+            return nil
+        }
+        return reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialDefault)
     }
 
     private var accentColor: Color {

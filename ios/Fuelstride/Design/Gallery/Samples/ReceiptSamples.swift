@@ -1,7 +1,7 @@
 import FuelstrideDesign
 import SwiftUI
 
-private let doNothing: () -> Void = {}
+private let doNothing: @Sendable () -> Void = {}
 
 struct ReceiptListSample: View {
     @State private var ticked: Set<String> = ["yoghurt", "eggs"]
@@ -61,7 +61,7 @@ struct ReceiptListSample: View {
 }
 
 struct ReceiptRowSample: View {
-    @State private var ticked = false
+    @State private var ticked = true
 
     var body: some View {
         ReceiptList(sections: [

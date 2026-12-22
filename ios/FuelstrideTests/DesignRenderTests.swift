@@ -143,7 +143,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
             hasVisibleContent(image),
             "Expected \(renderCase.description) to render visible content"
         )
-        try write(image, name: renderCase.description)
+        try write(image, name: "gallery-\(renderCase.description)")
     }
 
     @Test func rendersEveryRegisteredScreenInEveryMode() throws {

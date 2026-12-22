@@ -72,6 +72,10 @@ struct PlateRing: View {
             }
         }
         .padding(11)
+        .animation(
+            isFrozen ? nil : (reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialDefault)),
+            value: revealed
+        )
     }
 
     private struct RingSegment: Identifiable {

@@ -4,7 +4,7 @@ import Testing
 import UIKit
 @testable import Fuelstride
 
-private let doNothing: () -> Void = {}
+private let doNothing: @Sendable () -> Void = {}
 
 /// Checks that the components expose readable accessibility labels, values and traits.
 @MainActor

@@ -129,6 +129,13 @@ struct EmptyStateSample: View {
             if requested {
                 Text("Import requested", role: .bodySmall, colorRole: .onSurfaceVariant)
             }
+            EmptyState(
+                title: "Rest day",
+                message: "Nothing planned today. Recover well.",
+                systemImage: .sleep,
+                shape: .chevron
+            )
+            .energy(.dusk)
         }
     }
 }
@@ -147,6 +154,12 @@ struct ErrorStateSample: View {
             if retried {
                 Text("Retry requested", role: .bodySmall, colorRole: .onSurfaceVariant)
             }
+            ErrorState(
+                title: "Couldn't reach the shop",
+                message: "Check your connection and try again.",
+                shape: .chevron
+            ) {}
+            .energy(.fuel)
         }
     }
 }

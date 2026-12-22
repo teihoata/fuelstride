@@ -109,8 +109,8 @@ struct ScallopBadgeSample: View {
 
 struct EnergyTileSample: View {
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: GeneratedTokens.Spacing.md) {
+        VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            HStack(alignment: .top, spacing: GeneratedTokens.Spacing.md) {
                 EnergyTile(
                     "Train",
                     value: "40",
@@ -119,7 +119,6 @@ struct EnergyTileSample: View {
                     actionTitle: "Done",
                     energy: .stride
                 ) {}
-                .frame(width: 156)
                 EnergyTile(
                     "Fuel",
                     value: "11,200",
@@ -128,17 +127,15 @@ struct EnergyTileSample: View {
                     actionTitle: "Open",
                     energy: .fuel
                 ) {}
-                .frame(width: 156)
-                EnergyTile(
-                    "Recover",
-                    value: "7 h 42",
-                    line: "Sleep last night",
-                    actionTitle: "Open",
-                    energy: .dusk
-                ) {}
-                .frame(width: 156)
             }
-            .padding(.vertical, 2)
+            EnergyTile(
+                "Shop",
+                value: "14",
+                unit: "left",
+                line: "About $86.40",
+                actionTitle: "Open",
+                energy: .fuel
+            )
         }
     }
 }

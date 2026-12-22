@@ -88,8 +88,8 @@ struct AisleTab: View {
             .padding(.vertical, 3)
             .background(scheme.aisleColor(aisle), in: ShapeScale.xs.roundedRectangle)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Aisle")
-            .accessibilityValue(title)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -102,6 +102,7 @@ struct ReceiptRow: View {
     private let onToggle: (() -> Void)?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         name: String,
@@ -188,8 +189,12 @@ struct ReceiptRow: View {
                 Rectangle()
                     .fill(scheme.paperVariant)
                     .frame(height: 2)
-                    .scaleEffect(x: isTicked ? 1 : 0, anchor: .leading)
-                    .fuelstrideAnimation(.spatialBouncy, value: isTicked)
+                    .scaleEffect(x: reduceMotion ? 1 : (isTicked ? 1 : 0), anchor: .leading)
+                    .opacity(isTicked ? 1 : 0)
+                    .animation(
+                        reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialBouncy),
+                        value: isTicked
+                    )
             }
     }
 
