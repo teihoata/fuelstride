@@ -192,6 +192,15 @@ class ThemeTest {
         assertFalse(shouldUseRuntimeFieldShader(36, reduceMotion = true, powerSaving = false, inspection = false))
         assertFalse(shouldUseRuntimeFieldShader(36, reduceMotion = false, powerSaving = true, inspection = false))
         assertFalse(shouldUseRuntimeFieldShader(36, reduceMotion = false, powerSaving = false, inspection = true))
+        assertFalse(
+            shouldUseRuntimeFieldShader(
+                36,
+                reduceMotion = false,
+                powerSaving = false,
+                inspection = false,
+                resumed = false
+            )
+        )
     }
 
     @Suppress("CyclomaticComplexMethod")

@@ -32,9 +32,12 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +71,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.max
 
 /** The AGSL field shader used on Android 13+ (docs/DESIGN_LANGUAGE.md §8). */
@@ -134,11 +140,13 @@ public fun EnergyField(
     }
     val token = GeneratedTokens.Fields.token(field)
     val stops = remember(token, dark) { token.stops(dark) }
+    val resumed = rememberLifecycleResumed()
     val useShader = shouldUseRuntimeFieldShader(
         sdkInt = Build.VERSION.SDK_INT,
         reduceMotion = reduceMotion,
         powerSaving = powerSaving,
-        inspection = inspection
+        inspection = inspection,
+        resumed = resumed
     )
     val pulseAlpha = remember { Animatable(0f) }
     LaunchedEffect(pulse, reduceMotion) {
@@ -174,13 +182,35 @@ public fun EnergyField(
     }
 }
 
+/** Whether the containing lifecycle is resumed, so field drift pauses in the background. */
+@Composable
+private fun rememberLifecycleResumed(): Boolean {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return resumed
+}
+
 /** Whether the Android 13+ runtime shader draws the field or the static layered gradients do. */
 internal fun shouldUseRuntimeFieldShader(
     sdkInt: Int,
     reduceMotion: Boolean,
     powerSaving: Boolean,
-    inspection: Boolean
-): Boolean = !reduceMotion && !inspection && !powerSaving && sdkInt >= Build.VERSION_CODES.TIRAMISU
+    inspection: Boolean,
+    resumed: Boolean = true
+): Boolean = !reduceMotion && !inspection && !powerSaving && resumed && sdkInt >= Build.VERSION_CODES.TIRAMISU
 
 @Composable
 private fun RuntimeShaderField(stops: List<Color>, reduceMotion: Boolean, modifier: Modifier = Modifier) {

@@ -30,12 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -300,6 +301,13 @@ public fun PlateRing(
     }
 }
 
+/** Per-channel 8-bit sRGB multiply, shared by the overlapping circles layout. */
+public fun multiplyColours(first: Color, second: Color): Color = Color(
+    red = ((first.red * 255f + 0.5f).toInt() * (second.red * 255f + 0.5f).toInt() + 127) / 255,
+    green = ((first.green * 255f + 0.5f).toInt() * (second.green * 255f + 0.5f).toInt() + 127) / 255,
+    blue = ((first.blue * 255f + 0.5f).toInt() * (second.blue * 255f + 0.5f).toInt() + 127) / 255
+)
+
 /** A deterministic piece of recipe cover art: one of three layouts and three resolved colours. */
 public data class RecipeCoverArt(public val layout: RecipeCoverLayout, public val colours: List<Color>)
 
@@ -326,7 +334,9 @@ public enum class RecipeCoverLayout {
  * - StackedArcs: background colour A; circle centred (56, 124) radius 86 in B; radius 56 in C;
  *   radius 28 in A.
  * - OverlappingCircles: background C; circle centred (36, 44) radius 40 in A; circle centred
- *   (82, 74) radius 40 in B multiplied over it.
+ *   (82, 74) radius 40 in B, multiplied over the background as multiply(B, C) and over circle A
+ *   as multiply(B, A). `multiply(x, y)` is per channel `(x * y + 127) / 255` using 8-bit sRGB
+ *   channels.
  * - DiagonalBands: background A; band 1 polygon (-10,70) (70,-10) (114,-10) (-10,114) in B;
  *   band 2 polygon (30,122) (122,30) (122,74) (74,122) in C.
  */
@@ -390,13 +400,15 @@ public fun RecipeCover(
 
             RecipeCoverLayout.OverlappingCircles -> {
                 drawRect(color = c)
-                drawCircle(color = a, radius = 40f * max(sx, sy), center = Offset(x(36f), y(44f)))
-                drawCircle(
-                    color = b,
-                    radius = 40f * max(sx, sy),
-                    center = Offset(x(82f), y(74f)),
-                    blendMode = BlendMode.Multiply
-                )
+                val radius = 40f * max(sx, sy)
+                val circleA = Offset(x(36f), y(44f))
+                val circleB = Offset(x(82f), y(74f))
+                drawCircle(color = a, radius = radius, center = circleA)
+                drawCircle(color = multiplyColours(b, c), radius = radius, center = circleB)
+                val clip = Path().apply { addOval(Rect(circleA, radius)) }
+                clipPath(clip) {
+                    drawCircle(color = multiplyColours(b, a), radius = radius, center = circleB)
+                }
             }
 
             RecipeCoverLayout.DiagonalBands -> {
