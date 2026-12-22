@@ -231,11 +231,12 @@ against `/readyz`, `restart: unless-stopped` and the same 10 MB × 5 log limits 
    (or `FUELSTRIDE_AI_PROVIDER=gemini` and `GEMINI_API_KEY`); provider `*_CLIENT_ID` /
    `*_CLIENT_SECRET` pairs and webhook secrets; `LOG_LEVEL`; `API_HOST_PORT`.
 
-   The public address is not fixed in this repository. Put the public web origin (the browser app
-   URL that calls the API) in `CORS_ALLOWED_ORIGINS` in `.env`. OAuth callbacks use the public API
-   hostname the request arrives on (Cloudflare Tunnel forwards the `Host` header); register
-   `https://<public-api-host>/v1/connections/<provider>/callback` with each provider, as described
-   under "Turning providers and optional features on".
+   The public API address is `https://fuelstride.marcusball.nz` (decision D-36). Put the public
+   web origin (the browser app URL that calls the API) in `CORS_ALLOWED_ORIGINS` in `.env`. OAuth
+   callbacks use the public API hostname the request arrives on (Cloudflare Tunnel forwards the
+   `Host` header); register
+   `https://fuelstride.marcusball.nz/v1/connections/<provider>/callback` with each provider, as
+   described under "Turning providers and optional features on".
 
 2. **Give the runner access to the image.** The workflow logs in to `ghcr.io` with its
    `GITHUB_TOKEN` (`packages: read`), so `ghcr.io/<owner>/fuelstride:<commit-sha>` works when the
@@ -250,7 +251,7 @@ against `/readyz`, `restart: unless-stopped` and the same 10 MB × 5 log limits 
    service. The job uses no secrets other than the ephemeral `GITHUB_TOKEN`.
 
 4. **Point the Cloudflare Tunnel at the API.** In Cloudflare Zero Trust → Networks → Tunnels, add
-   the public API hostname to the tunnel running on the NAS with service URL
+   the public API hostname `fuelstride.marcusball.nz` to the tunnel running on the NAS with service URL
    `http://host.docker.internal:3187` (or the `API_HOST_PORT` chosen in `.env`). TLS ends at
    Cloudflare and the API sees plain HTTP from the tunnel. Do not expose port 3187 on the internet
    directly; if the NAS firewall allows it on the LAN only, that is enough for the tunnel.

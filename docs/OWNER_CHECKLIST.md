@@ -10,9 +10,10 @@ landed yet, the task is named in `docs/PLAN.md`.
 
 - [ ] Decide the legal entity and privacy officer contact. Fill the placeholders in
       `docs/PRIVACY.md` and `docs/TERMS.md`, and have a New Zealand privacy lawyer review both.
-- [ ] Choose the API domain (for example `api.fuelstride.nz`) and the public web domain for
-      `https://<web-domain>/privacy` and `/terms`. Both app stores require an active privacy
-      policy URL.
+- [x] API domain chosen: `https://fuelstride.marcusball.nz` (the owner's Synology NAS behind a
+      Cloudflare Tunnel; see decision D-36).
+- [ ] Choose the public web domain for `https://<web-domain>/privacy` and `/terms`. Both app
+      stores require an active privacy policy URL.
 - [ ] Fix the code gaps listed at the bottom of `docs/PRIVACY.md` (OTP cleanup, backups/log
       retention values, Health Connect privacy link, export completeness, provider revocation on
       account deletion) or decide to state them in the published policy.

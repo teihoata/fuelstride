@@ -363,3 +363,14 @@ semantics node so TalkBack never reads `m` as metres. Grocery estimate labels an
 sentences that start with a capital (`From your prices, 12/12/2026`, `Mixed estimate: your prices
 and national average, 12/12/2026`). Fluid uses litres with one decimal from 1 L up (`3.0 L`) via
 `formatFluid`.
+
+## D-36 The server address is `fuelstride.marcusball.nz` (22/12/2026)
+
+Release builds of both apps talk to `https://fuelstride.marcusball.nz`, the owner's Synology NAS
+behind the existing Cloudflare Tunnel, so no new domain needs to be bought and hosting stays where
+the owner runs it. This supersedes the `https://api.fuelstride.nz` address named in D-29 and D-34
+(their text is kept as history). Debug builds keep talking to the local server
+(`http://localhost:8787` on iOS, `http://10.0.2.2:8787` on Android). On Android the Gradle
+property `fuelstride.apiUrl` still overrides both build types, and `fuelstride.releaseApiUrl`
+overrides the release address alone. The `https://fuelstride.nz/...` marketing, support and
+privacy URLs are a separate decision the owner has not made yet.

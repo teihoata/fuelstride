@@ -52,7 +52,7 @@ class ReleaseConfigurationTest {
         assertTrue(gradle.contains("FUELSTRIDE_KEYSTORE_PASSWORD"))
         assertTrue(gradle.contains("FUELSTRIDE_KEY_ALIAS"))
         assertTrue(gradle.contains("FUELSTRIDE_KEY_PASSWORD"))
-        assertTrue(gradle.contains("https://api.fuelstride.nz"))
+        assertTrue(gradle.contains("https://fuelstride.marcusball.nz"))
         assertTrue(gradle.contains("scripts/version.sh"))
         assertTrue(File(rootDir, "scripts/version.sh").isFile)
         assertFalse(
