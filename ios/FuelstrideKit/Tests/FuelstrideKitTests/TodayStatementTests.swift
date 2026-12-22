@@ -1,0 +1,86 @@
+import Foundation
+import Testing
+@testable import FuelstrideKit
+
+@Suite struct TodayStatementTests {
+    private func text(
+        done: Bool = false,
+        day: DayType? = .easy,
+        readiness: Int? = 70,
+        plan: Bool = true
+    ) -> String {
+        TodayStatement.text(for: TodayStatementInput(
+            isWorkoutDone: done,
+            dayType: day,
+            readiness: readiness,
+            hasActivePlan: plan
+        ))
+    }
+
+    @Test func aDoneWorkoutWinsOverEverything() {
+        #expect(text(done: true, day: .rest, readiness: 10, plan: false) == "Done. Refuel.")
+    }
+
+    @Test func theTableInOrder() {
+        #expect(text(day: .rest, readiness: 10) == "Rest. You earned it.")
+        #expect(text(day: .hard, readiness: 49) == "Hard day planned. Go by feel.")
+        #expect(text(day: .hard, readiness: 50) == "Hard day. Eat for it.")
+        #expect(text(day: .hard, readiness: nil) == "Hard day. Eat for it.")
+        #expect(text(day: .long, readiness: 80) == "Hard day. Eat for it.")
+        #expect(text(day: .easy, readiness: 10) == "Easy day. Keep it easy.")
+        #expect(text(day: nil, plan: false) == "No plan yet. Set a goal.")
+        #expect(text(day: nil, plan: true) == "Ready when you are.")
+    }
+
+    @Test func aDayKnownFromTargetsBeatsHavingNoPlan() {
+        #expect(text(day: .rest, plan: false) == "Rest. You earned it.")
+        #expect(text(day: .easy, plan: false) == "Easy day. Keep it easy.")
+    }
+
+    @Test func theTargetDayTypeWins() {
+        #expect(TodayStatement.dayType(target: .long, plan: nil, date: "2026-12-21") == .long)
+        #expect(TodayStatement.dayType(target: nil, plan: nil, date: "2026-12-21") == nil)
+    }
+
+    @Test func thePlanSaysTheDayWhenThereIsNoTarget() throws {
+        func day(intensity: String, minutes: Int, status: String = "planned", sport: String = "run") throws -> DayType? {
+            let plan = try plan(intensity: intensity, minutes: minutes, status: status, sport: sport)
+            return TodayStatement.dayType(target: nil, plan: plan, date: "2026-12-21")
+        }
+        #expect(try day(intensity: "easy", minutes: 40) == .easy)
+        #expect(try day(intensity: "threshold", minutes: 50) == .hard)
+        #expect(try day(intensity: "easy", minutes: 30, sport: "hiit") == .hard)
+        #expect(try day(intensity: "easy", minutes: 90) == .long)
+        #expect(try day(intensity: "vo2", minutes: 50, status: "skipped") == .rest)
+        let other = try plan(intensity: "easy", minutes: 40, status: "planned", sport: "run")
+        #expect(TodayStatement.dayType(target: nil, plan: other, date: "2026-12-22") == .rest)
+    }
+
+    @Test func theNextMealFollowsTheClock() {
+        let slots: [MealSlot] = [.breakfast, .lunch, .dinner]
+        #expect(TodayRules.nextMeal(among: slots, hour: 7) == .breakfast)
+        #expect(TodayRules.nextMeal(among: slots, hour: 10) == .lunch)
+        #expect(TodayRules.nextMeal(among: slots, hour: 15) == .dinner)
+        #expect(TodayRules.nextMeal(among: slots, hour: 22) == nil)
+        #expect(TodayRules.nextMeal(among: [], hour: 7) == nil)
+    }
+
+    @Test func initialsComeFromTheFirstAndLastName() {
+        #expect(TodayRules.initials("Alex Tane") == "AT")
+        #expect(TodayRules.initials("alex van der berg") == "AB")
+        #expect(TodayRules.initials("Alex") == "A")
+        #expect(TodayRules.initials("  ") == nil)
+        #expect(TodayRules.initials(nil) == nil)
+    }
+
+    private func plan(intensity: String, minutes: Int, status: String, sport: String) throws -> TrainingPlan {
+        let json = """
+        {"id":"plan-1","userId":"user-1","goalId":"goal-1","status":"active","startDate":"2026-12-21",
+        "weeks":[{"index":0,"focus":"Base","plannedLoad":100,"days":[{"id":"w1","date":"2026-12-21",
+        "sport":"\(sport)","title":"Session","purpose":"Test","durationMin":\(minutes),
+        "intensity":"\(intensity)","steps":[],"status":"\(status)","completedWorkoutId":null}]}],
+        "rationale":"Test","generatedBy":{"model":"test","at":"2026-12-20T00:00:00Z"}}
+        """
+        return try StrictJSONDecoder().decode(TrainingPlan.self, from: Data(json.utf8))
+    }
+}
