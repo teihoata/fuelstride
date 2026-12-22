@@ -44,6 +44,12 @@ public protocol CacheStore: Sendable {
     func entry(forKey key: String) async throws -> CachedEntry?
     func set(_ entry: CachedEntry, forKey key: String) async throws
     func remove(forKey key: String) async throws
+    /// Every cached entry, for features that read the synced data already on the phone.
+    func allEntries() async throws -> [String: CachedEntry]
+}
+
+public extension CacheStore {
+    func allEntries() async throws -> [String: CachedEntry] { [:] }
 }
 
 /// An in-memory cache store for tests and previews.
@@ -64,6 +70,10 @@ public actor InMemoryCacheStore: CacheStore {
 
     public func remove(forKey key: String) async throws {
         entries[key] = nil
+    }
+
+    public func allEntries() async throws -> [String: CachedEntry] {
+        entries
     }
 }
 
