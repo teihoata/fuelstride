@@ -35,9 +35,12 @@ internal data class AccountActions(
 internal fun AccountScreen(state: AccountUiState, actions: AccountActions = AccountActions()) {
     val shown = state as? AccountUiState.Content
     SettingsSurface(
-        notice = shown?.notice ?: shown?.takeIf { it.isStale }?.let {
-            "Showing saved account details. This updates when you're back online."
-        },
+        notice = joinNotices(
+            shown?.notice,
+            shown?.takeIf { it.isStale }?.let {
+                "Showing saved account details. This updates when you're back online."
+            }
+        ),
         noticeIsError = shown?.noticeIsError == true
     ) {
         SettingsColumn {
@@ -142,9 +145,12 @@ internal fun EditProfileScreen(state: EditProfileUiState, actions: EditProfileAc
     val shown = state as? EditProfileUiState.Content
     val saveError = shown?.errorMessage?.let { "Couldn't save your profile. $it" }
     SettingsSurface(
-        notice = saveError ?: shown?.takeIf { it.isStale }?.let {
-            "Showing saved profile details. This updates when you're back online."
-        },
+        notice = joinNotices(
+            saveError,
+            shown?.takeIf { it.isStale }?.let {
+                "Showing saved profile details. This updates when you're back online."
+            }
+        ),
         noticeIsError = saveError != null
     ) {
         SettingsColumn {

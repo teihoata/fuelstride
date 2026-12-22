@@ -43,9 +43,12 @@ internal data class PrivacyActions(
 internal fun PrivacyScreen(state: PrivacyUiState, actions: PrivacyActions = PrivacyActions()) {
     val shown = (state as? PrivacyUiState.Content)?.content
     SettingsSurface(
-        notice = shown?.notice ?: shown?.takeIf { it.isStale }?.let {
-            "Showing saved privacy settings. This updates when you're back online."
-        },
+        notice = joinNotices(
+            shown?.notice,
+            shown?.takeIf { it.isStale }?.let {
+                "Showing saved privacy settings. This updates when you're back online."
+            }
+        ),
         noticeIsError = shown?.noticeIsError == true
     ) {
         SettingsColumn {

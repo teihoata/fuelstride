@@ -36,9 +36,13 @@ internal fun ConnectionsScreen(state: ConnectionsUiState, actions: ConnectionsAc
         "Couldn't import that file. ${it.message}"
     }
     SettingsSurface(
-        notice = importError ?: shown?.notice ?: shown?.takeIf { it.isStale }?.let {
-            "Showing saved connections. This updates when you're back online."
-        },
+        notice = joinNotices(
+            importError,
+            shown?.notice,
+            shown?.takeIf { it.isStale }?.let {
+                "Showing saved connections. This updates when you're back online."
+            }
+        ),
         noticeIsError = importError != null || shown?.noticeIsError == true
     ) {
         SettingsColumn {

@@ -41,8 +41,8 @@ fun ConnectSourcesScreen(
         step = OnboardingStep.CONNECT_SOURCES,
         title = "Connect your sources",
         question = "Bring your training in.",
-        errorTitle = state.providerError?.let { "Couldn't open that provider" } ?: "Couldn't import that file",
-        error = state.providerError ?: state.importError,
+        errorTitle = if (state.providerError != null) "Couldn't open that provider" else "Couldn't import that file",
+        error = connectSourcesError(state),
         subtitle = "Fuelstride reads only from the sources you choose. You can add or remove them later.",
         onBack = onBack
     ) {
@@ -89,6 +89,13 @@ fun ConnectSourcesScreen(
             modifier = Modifier.fillMaxWidth()
         )
     }
+}
+
+/** Both failures can stand at once, so the one toast carries each of them. */
+internal fun connectSourcesError(state: ConnectSourcesUiState): String? {
+    val provider = state.providerError ?: return state.importError
+    val imported = state.importError ?: return provider
+    return "$provider Couldn't import that file. $imported"
 }
 
 @Composable
