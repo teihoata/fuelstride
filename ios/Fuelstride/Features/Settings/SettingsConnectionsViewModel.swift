@@ -87,8 +87,7 @@ final class SettingsConnectionsViewModel {
             }
             let request = ProviderAuthorizationRequest(
                 provider: provider,
-                authorizationURL: url,
-                state: response.state
+                authorizationURL: url
             )
             pendingAuthorization = request
             return request
@@ -120,48 +119,23 @@ final class SettingsConnectionsViewModel {
             actionError = .message("Start connecting again from Settings.")
             return
         }
+        pendingAuthorization = nil
+        let name = SettingsLabels.sourceName(pending.provider)
         switch SettingsCallbackParser.parse(url: url, pending: pending) {
         case .failure(let error):
-            pendingAuthorization = nil
             actionError = .message(error.message)
-        case .success(.authorization(let provider, let code, let state)):
-            pendingAuthorization = nil
+        case .success(.error):
+            actionError = .message("Couldn't connect \(name). Try again.")
+        case .success(.connected):
             isCompletingConnection = true
             defer { isCompletingConnection = false }
-            let result = await services.connectionCallback(
-                provider: provider,
-                code: code,
-                state: state,
-                error: nil
-            )
-            switch result {
-            case .success(let connection):
-                upsert(connection)
-                notice = SettingsNotice(
-                    kind: .success,
-                    title: "\(SettingsLabels.sourceName(provider)) is connected"
-                )
-            case .failure(let error):
-                actionError = .api(error.code)
-            case .offline:
-                actionError = .offline
+            if let error = await reloadConnections() {
+                actionError = error
+            } else if !isShownConnected(pending.provider) {
+                actionError = .message("Couldn't connect \(name). Try again.")
+                return
             }
-        case .success(.failure(let provider, let error, let state)):
-            pendingAuthorization = nil
-            isCompletingConnection = true
-            defer { isCompletingConnection = false }
-            let result = await services.connectionCallback(
-                provider: provider,
-                code: nil,
-                state: state,
-                error: error
-            )
-            if case .success(let connection) = result {
-                upsert(connection)
-            }
-            actionError = .message(
-                "Couldn't connect \(SettingsLabels.sourceName(provider)). Try again."
-            )
+            notice = SettingsNotice(kind: .success, title: "\(name) is connected")
         }
     }
 
@@ -179,7 +153,8 @@ final class SettingsConnectionsViewModel {
                 kind: .success,
                 title: "\(SettingsLabels.sourceName(provider)) disconnected"
             )
-            await refreshAfterDisconnect()
+            // The local state already shows the disconnect, so a failed refresh is not reported.
+            _ = await reloadConnections()
         case .failure(let error):
             actionError = .api(error.code)
         case .offline:
@@ -275,25 +250,6 @@ final class SettingsConnectionsViewModel {
 
     // MARK: - Helpers
 
-    private func upsert(_ connection: Connection) {
-        switch state {
-        case .content(var connections, let isStale):
-            if let index = connections.firstIndex(where: { $0.provider == connection.provider }) {
-                connections[index] = connection
-            } else if connection.available {
-                connections.append(connection)
-            }
-            let sorted = Self.sorted(connections)
-            state = sorted.isEmpty ? .empty : .content(sorted, isStale: isStale)
-        case .empty:
-            if connection.available {
-                state = .content([connection], isStale: false)
-            }
-        case .loading, .error:
-            break
-        }
-    }
-
     private func markDisconnected(provider: SourceId) {
         guard case .content(var connections, let isStale) = state else { return }
         guard let index = connections.firstIndex(where: { $0.provider == provider }) else {
@@ -308,11 +264,21 @@ final class SettingsConnectionsViewModel {
         state = visible.isEmpty ? .empty : .content(visible, isStale: isStale)
     }
 
-    /// Refreshes the list after a disconnect, keeping the local state if the refresh fails.
-    private func refreshAfterDisconnect() async {
-        let result = await services.listConnections(query: PaginationQuery())
-        guard case .success(let page) = result else { return }
-        let visible = Self.sorted(Self.visible(page.items))
-        state = visible.isEmpty ? .empty : .content(visible, isStale: false)
+    private func isShownConnected(_ provider: SourceId) -> Bool {
+        state.value?.contains { $0.provider == provider && $0.status == .connected } == true
+    }
+
+    /// Refreshes the list from the server, keeping the local state and returning the error if it fails.
+    private func reloadConnections() async -> SettingsError? {
+        switch await services.listConnections(query: PaginationQuery()) {
+        case .success(let page):
+            let visible = Self.sorted(Self.visible(page.items))
+            state = visible.isEmpty ? .empty : .content(visible, isStale: false)
+            return nil
+        case .failure(let error):
+            return .api(error.code)
+        case .offline:
+            return .offline
+        }
     }
 }

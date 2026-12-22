@@ -181,30 +181,14 @@ enum SettingsFixtures {
         return try settingsDecode(AccountExportResponse.self, json)
     }
 
-    static func callbackURL(
-        code: String? = "auth-code",
-        state: String? = "example-state",
-        error: String? = nil,
-        scheme: String = "fuelstride",
-        host: String = "connections",
-        path: String = "/callback"
-    ) -> URL {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = host
-        components.path = path
-        var items: [URLQueryItem] = []
-        if let code {
-            items.append(URLQueryItem(name: "code", value: code))
-        }
-        if let state {
-            items.append(URLQueryItem(name: "state", value: state))
-        }
-        if let error {
-            items.append(URLQueryItem(name: "error", value: error))
-        }
-        components.queryItems = items
-        return components.url ?? URL(fileURLWithPath: "/invalid")
+    /// The redirects `apps/api/test/connections.test.ts` expects from the server.
+    static let connectedCallback = "fuelstride://connections/callback?provider=oura&status=connected"
+    static let errorCallback = "fuelstride://connections/callback?provider=oura&status=error"
+    static let wrongProviderCallback = "fuelstride://connections/callback?provider=whoop&status=connected"
+    static let unknownStatusCallback = "fuelstride://connections/callback?provider=oura&status=success"
+
+    static func url(_ string: String) throws -> URL {
+        try #require(URL(string: string))
     }
 }
 
@@ -225,42 +209,4 @@ func fixedSettingsNow() -> Date {
 
 func fakeSettingsService() -> FakeSettingsService {
     FakeSettingsService()
-}
-
-struct SettingsCallbackCall: Equatable, Sendable {
-    let provider: SourceId
-    let code: String?
-    let state: String
-    let error: String?
-}
-
-func settingsPending(
-    provider: SourceId = .oura,
-    state: String = "example-state"
-) throws -> ProviderAuthorizationRequest {
-    let url = try #require(URL(string: "https://example.test/oauth/authorize?state=example-state"))
-    return ProviderAuthorizationRequest(provider: provider, authorizationURL: url, state: state)
-}
-
-final class FakeSettingsHealth: SettingsHealthService, @unchecked Sendable {
-    var statusInfo = SettingsHealthInfo(authorization: .notDetermined, lastSyncAt: nil)
-    var authorizationState: HealthAuthorizationState = .authorized
-    var syncResult: SettingsHealthSyncResult = .success(Date(timeIntervalSince1970: 1_797_807_600))
-    private(set) var requestCount = 0
-    private(set) var syncCount = 0
-
-    func status() async -> SettingsHealthInfo {
-        statusInfo
-    }
-
-    func requestAuthorization() async -> HealthAuthorizationState {
-        requestCount += 1
-        statusInfo = SettingsHealthInfo(authorization: authorizationState, lastSyncAt: statusInfo.lastSyncAt)
-        return authorizationState
-    }
-
-    func syncNow() async -> SettingsHealthSyncResult {
-        syncCount += 1
-        return syncResult
-    }
 }

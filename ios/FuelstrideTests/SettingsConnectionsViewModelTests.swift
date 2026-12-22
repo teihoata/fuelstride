@@ -87,7 +87,6 @@ import Testing
         let request = await model.beginConnect(provider: .oura)
         let pending = try #require(request)
         #expect(pending.provider == .oura)
-        #expect(pending.state == "example-state")
         #expect(model.pendingAuthorization == pending)
         #expect(model.isConnecting == nil)
 
@@ -126,107 +125,91 @@ import Testing
         #expect(model.actionError == .offline)
     }
 
-    @Test func cancellingConnectionClearsPendingRequest() async throws {
+    /// A model waiting on the browser for Oura, with the server's list answering `reload` afterwards.
+    private func pendingModel(
+        reload: APIResult<ConnectionListResponse> = .offline
+    ) async throws -> (SettingsConnectionsViewModel, FakeSettingsService) {
         let service = fakeSettingsService()
         service.startConnectionResult = .success(try SettingsFixtures.makeConnectionStart())
-        let model = makeModel(service: service, state: .empty)
-        _ = await model.beginConnect(provider: .oura)
-        model.connectionCancelled()
-        #expect(model.pendingAuthorization == nil)
-        #expect(model.notice?.kind == .info)
-        #expect(model.actionError == nil)
-    }
-
-    @Test func callbackSuccessConnectsAndUpdatesList() async throws {
-        let service = fakeSettingsService()
-        service.startConnectionResult = .success(try SettingsFixtures.makeConnectionStart())
+        service.connectionsResults = [reload]
         let initial = try SettingsFixtures.makeConnection(provider: .oura)
         let model = makeModel(service: service, state: .content([initial], isStale: false))
         _ = await model.beginConnect(provider: .oura)
-        let connected = try SettingsFixtures.makeConnection(provider: .oura, status: .connected)
-        service.callbackResult = .success(connected)
+        return (model, service)
+    }
 
-        await model.handleCallback(SettingsFixtures.callbackURL(code: "abc", state: "example-state"))
+    private func list(_ status: ConnectionStatus) throws -> APIResult<ConnectionListResponse> {
+        let connection = try SettingsFixtures.makeConnection(provider: .oura, status: status)
+        return .success(SettingsFixtures.makeConnections([connection]))
+    }
 
+    private func handle(_ callback: String, _ model: SettingsConnectionsViewModel) async throws {
+        await model.handleCallback(try SettingsFixtures.url(callback))
+    }
+
+    @Test func cancellingConnectionClearsPendingRequest() async throws {
+        let (model, _) = try await pendingModel()
+        model.connectionCancelled()
         #expect(model.pendingAuthorization == nil)
-        #expect(service.callbackCalls == [
-            SettingsCallbackCall(provider: .oura, code: "abc", state: "example-state", error: nil)
-        ])
+        #expect(model.notice?.title == "Connection cancelled")
+        #expect(model.actionError == nil)
+    }
+
+    @Test func connectedCallbackReloadsAndShowsTheProviderConnected() async throws {
+        let (model, _) = try await pendingModel(reload: try list(.connected))
+        try await handle(SettingsFixtures.connectedCallback, model)
+        #expect(model.pendingAuthorization == nil)
         #expect(model.state.value?.first?.status == .connected)
         #expect(model.notice?.title == "Oura is connected")
         #expect(model.actionError == nil)
         #expect(!model.isCompletingConnection)
     }
 
-    @Test func callbackAppendsToEmptyList() async throws {
-        let service = fakeSettingsService()
-        service.startConnectionResult = .success(try SettingsFixtures.makeConnectionStart())
-        let model = makeModel(service: service, state: .empty)
-        _ = await model.beginConnect(provider: .garmin)
-        let connected = try SettingsFixtures.makeConnection(provider: .garmin, status: .connected)
-        service.callbackResult = .success(connected)
-        await model.handleCallback(SettingsFixtures.callbackURL())
-        #expect(model.state.value?.map(\.provider) == [.garmin])
-    }
-
-    @Test func callbackWithoutPendingRequestFails() async {
-        let service = fakeSettingsService()
-        let model = makeModel(service: service, state: .empty)
-        await model.handleCallback(SettingsFixtures.callbackURL())
-        #expect(model.actionError != nil)
-        #expect(service.callbackCalls.isEmpty)
-    }
-
-    @Test func callbackWithWrongStateDoesNotCallTheAPI() async throws {
-        let service = fakeSettingsService()
-        service.startConnectionResult = .success(try SettingsFixtures.makeConnectionStart())
-        let model = makeModel(service: service, state: .empty)
-        _ = await model.beginConnect(provider: .oura)
-        await model.handleCallback(SettingsFixtures.callbackURL(state: "wrong-state"))
-        #expect(model.actionError == .message(SettingsCallbackError.stateMismatch.message))
-        #expect(model.pendingAuthorization == nil)
-        #expect(service.callbackCalls.isEmpty)
-    }
-
-    @Test func callbackProviderErrorIsReportedAndUpserted() async throws {
-        let service = fakeSettingsService()
-        service.startConnectionResult = .success(try SettingsFixtures.makeConnectionStart())
-        let model = makeModel(
-            service: service,
-            state: .content([try SettingsFixtures.makeConnection(provider: .oura)], isStale: false)
-        )
-        _ = await model.beginConnect(provider: .oura)
-        service.callbackResult = .success(
-            try SettingsFixtures.makeConnection(provider: .oura, status: .error)
-        )
-        await model.handleCallback(
-            SettingsFixtures.callbackURL(code: nil, error: "access_denied")
-        )
-        #expect(service.callbackCalls == [
-            SettingsCallbackCall(
-                provider: .oura,
-                code: nil,
-                state: "example-state",
-                error: "access_denied"
-            )
-        ])
+    @Test func connectedCallbackTheServerDoesNotConfirmIsNotShownAsConnected() async throws {
+        let (model, _) = try await pendingModel(reload: try list(.disconnected))
+        try await handle(SettingsFixtures.connectedCallback, model)
+        #expect(model.notice == nil)
         #expect(model.actionError == .message("Couldn't connect Oura. Try again."))
-        #expect(model.state.value?.first?.status == .error)
     }
 
-    @Test func callbackApiFailureAndOfflineSetErrors() async throws {
-        let service = fakeSettingsService()
-        service.startConnectionResult = .success(try SettingsFixtures.makeConnectionStart())
-        let model = makeModel(service: service, state: .empty)
-        _ = await model.beginConnect(provider: .oura)
-        service.callbackResult = .failure(APIError(code: .upstreamError, message: "No"))
-        await model.handleCallback(SettingsFixtures.callbackURL())
-        #expect(model.actionError == .api(.upstreamError))
-
-        _ = await model.beginConnect(provider: .oura)
-        service.callbackResult = .offline
-        await model.handleCallback(SettingsFixtures.callbackURL())
+    @Test func connectedCallbackStillReportsSuccessWhenTheReloadFails() async throws {
+        let (model, _) = try await pendingModel(reload: .offline)
+        try await handle(SettingsFixtures.connectedCallback, model)
+        #expect(model.notice?.title == "Oura is connected")
         #expect(model.actionError == .offline)
+        #expect(model.state.value?.map(\.provider) == [.oura])
+    }
+
+    @Test func errorCallbackShowsAPlainMessageAndAllowsAnotherTry() async throws {
+        let (model, service) = try await pendingModel()
+        try await handle(SettingsFixtures.errorCallback, model)
+        #expect(model.actionError == .message("Couldn't connect Oura. Try again."))
+        #expect(model.notice == nil)
+        let retry = await model.beginConnect(provider: .oura)
+        #expect(retry != nil)
+        #expect(service.startedProviders == [.oura, .oura])
+    }
+
+    @Test func callbackForAnotherProviderOrUnknownStatusIsRefused() async throws {
+        let refused: [(String, SettingsCallbackError)] = [
+            (SettingsFixtures.wrongProviderCallback, .wrongProvider),
+            (SettingsFixtures.unknownStatusCallback, .unknownStatus)
+        ]
+        for (callback, error) in refused {
+            let (model, _) = try await pendingModel(reload: try list(.connected))
+            try await handle(callback, model)
+            #expect(model.actionError == .message(error.message))
+            #expect(model.notice == nil)
+            #expect(model.pendingAuthorization == nil)
+            #expect(model.state.value?.first?.status == .disconnected)
+        }
+    }
+
+    @Test func callbackWithoutPendingRequestFails() async throws {
+        let model = makeModel(service: fakeSettingsService(), state: .empty)
+        try await handle(SettingsFixtures.connectedCallback, model)
+        #expect(model.actionError != nil)
+        #expect(model.notice == nil)
     }
 
     @Test func disconnectRefreshesConnections() async throws {

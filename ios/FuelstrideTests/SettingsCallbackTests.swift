@@ -4,79 +4,45 @@ import Testing
 @testable import FuelstrideKit
 
 @Suite struct SettingsCallbackTests {
+    private func parse(_ string: String) throws -> Result<SettingsConnectionStatus, SettingsCallbackError> {
+        let pending = ProviderAuthorizationRequest(
+            provider: .oura,
+            authorizationURL: try SettingsFixtures.url("https://example.test/authorize")
+        )
+        return SettingsCallbackParser.parse(url: try SettingsFixtures.url(string), pending: pending)
+    }
+
     @Test func callbackURLConstantMatchesTheAppScheme() {
         #expect(SettingsCallbackParser.callbackURL == "fuelstride://connections/callback")
         #expect(SettingsCallbackParser.scheme == "fuelstride")
     }
 
-    @Test func parsesAuthorizationCodeAndState() throws {
-        let pending = try settingsPending(provider: .oura, state: "state-123")
-        let url = SettingsFixtures.callbackURL(code: "code-456", state: "state-123")
-        let result = SettingsCallbackParser.parse(url: url, pending: pending)
-        #expect(
-            result == .success(
-                .authorization(provider: .oura, code: "code-456", state: "state-123")
-            )
-        )
+    @Test func readsTheStatusTheServerSends() throws {
+        #expect(try parse(SettingsFixtures.connectedCallback) == .success(.connected))
+        #expect(try parse(SettingsFixtures.errorCallback) == .success(.error))
     }
 
-    @Test func percentEncodedValuesAreDecoded() throws {
-        let pending = try settingsPending(state: "state/+=")
-        let url = SettingsFixtures.callbackURL(code: "a/b+c", state: "state/+=")
-        let result = SettingsCallbackParser.parse(url: url, pending: pending)
-        #expect(
-            result == .success(
-                .authorization(provider: .oura, code: "a/b+c", state: "state/+=")
-            )
-        )
+    @Test func refusesAnotherOrMissingProvider() throws {
+        #expect(try parse(SettingsFixtures.wrongProviderCallback) == .failure(.wrongProvider))
+        #expect(try parse("fuelstride://connections/callback?status=connected") == .failure(.wrongProvider))
     }
 
-    @Test func trailingSlashAndUppercaseHostAreAccepted() throws {
-        let pending = try settingsPending()
-        let url = SettingsFixtures.callbackURL(host: "Connections", path: "/callback/")
-        let result = SettingsCallbackParser.parse(url: url, pending: pending)
-        #expect(result == .success(.authorization(provider: .oura, code: "auth-code", state: "example-state")))
+    @Test func refusesAnUnknownOrMissingStatus() throws {
+        #expect(try parse(SettingsFixtures.unknownStatusCallback) == .failure(.unknownStatus))
+        #expect(try parse("fuelstride://connections/callback?provider=oura") == .failure(.unknownStatus))
     }
 
-    @Test func providerErrorIsReturnedWithState() throws {
-        let pending = try settingsPending(provider: .whoop)
-        let url = SettingsFixtures.callbackURL(code: nil, error: "access_denied")
-        let result = SettingsCallbackParser.parse(url: url, pending: pending)
-        #expect(
-            result == .success(
-                .failure(provider: .whoop, error: "access_denied", state: "example-state")
-            )
-        )
-    }
-
-    @Test func wrongSchemeHostOrPathIsRejected() throws {
-        let pending = try settingsPending()
-        let wrongScheme = SettingsFixtures.callbackURL(scheme: "https")
-        let wrongHost = SettingsFixtures.callbackURL(host: "evil")
-        let wrongPath = SettingsFixtures.callbackURL(path: "/other")
-        #expect(SettingsCallbackParser.parse(url: wrongScheme, pending: pending) == .failure(.wrongURL))
-        #expect(SettingsCallbackParser.parse(url: wrongHost, pending: pending) == .failure(.wrongURL))
-        #expect(SettingsCallbackParser.parse(url: wrongPath, pending: pending) == .failure(.wrongURL))
-    }
-
-    @Test func missingOrWrongStateIsRejected() throws {
-        let pending = try settingsPending(state: "expected")
-        let missing = SettingsFixtures.callbackURL(state: nil)
-        let wrong = SettingsFixtures.callbackURL(state: "other")
-        #expect(SettingsCallbackParser.parse(url: missing, pending: pending) == .failure(.missingState))
-        #expect(SettingsCallbackParser.parse(url: wrong, pending: pending) == .failure(.stateMismatch))
-    }
-
-    @Test func missingCodeWithoutErrorIsRejected() throws {
-        let pending = try settingsPending()
-        let missing = SettingsFixtures.callbackURL(code: nil)
-        let empty = SettingsFixtures.callbackURL(code: "")
-        #expect(SettingsCallbackParser.parse(url: missing, pending: pending) == .failure(.missingCode))
-        #expect(SettingsCallbackParser.parse(url: empty, pending: pending) == .failure(.missingCode))
+    @Test(arguments: [
+        "https://connections/callback?provider=oura&status=connected",
+        "fuelstride://evil/callback?provider=oura&status=connected",
+        "fuelstride://connections/other?provider=oura&status=connected"
+    ])
+    func refusesAnotherSchemeHostOrPath(url: String) throws {
+        #expect(try parse(url) == .failure(.wrongURL))
     }
 
     @Test func callbackErrorsHavePlainMessages() {
-        let errors: [SettingsCallbackError] = [.wrongURL, .missingState, .stateMismatch, .missingCode]
+        let errors: [SettingsCallbackError] = [.wrongURL, .wrongProvider, .unknownStatus]
         for error in errors {
             #expect(!error.message.isEmpty)
         }

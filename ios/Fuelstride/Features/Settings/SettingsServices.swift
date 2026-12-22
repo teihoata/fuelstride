@@ -14,12 +14,6 @@ protocol SettingsService: AiKeyServicing, Sendable {
 
     func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse>
     func startConnection(provider: SourceId) async -> APIResult<ConnectionStartResponse>
-    func connectionCallback(
-        provider: SourceId,
-        code: String?,
-        state: String,
-        error: String?
-    ) async -> APIResult<Connection>
     func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse>
     func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse>
 
