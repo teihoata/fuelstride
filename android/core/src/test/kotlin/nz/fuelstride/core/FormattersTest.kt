@@ -84,4 +84,18 @@ class FormattersTest {
     fun rejectsNonFiniteEnergy() {
         formatEnergy(Double.POSITIVE_INFINITY)
     }
+
+    @Test
+    fun formatsFluidInMillilitresBelowALitre() {
+        assertEquals("0 ml", formatFluid(0.0))
+        assertEquals("750 ml", formatFluid(750.0))
+        assertEquals("999 ml", formatFluid(999.4))
+    }
+
+    @Test
+    fun formatsFluidInLitresWithOneDecimalFromALitre() {
+        assertEquals("1.0 L", formatFluid(999.5))
+        assertEquals("1.0 L", formatFluid(1000.0))
+        assertEquals("2.5 L", formatFluid(2500.0))
+    }
 }
