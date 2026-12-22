@@ -507,6 +507,9 @@ public object FuelstrideSymbols {
             "8Z"
     )
 
+    /** Tab symbol for Today. */
+    public val TabToday: ImageVector get() = Today
+
     /** Tab symbol for Train. */
     public val TabTrain: ImageVector get() = DirectionsRun
 

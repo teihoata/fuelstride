@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -29,15 +31,26 @@ import androidx.compose.ui.unit.dp
 /**
  * The screen base: opaque `surface` background, content marked as the glass backdrop, and an
  * optional chrome overlay (top bar, navigation bar, floating cluster) above it.
+ *
+ * Inside the app shell's glass chrome (when [LocalChromeInsets] is set) the content fills the
+ * screen behind the bars and applies only horizontal safe drawing insets; the screen adds the
+ * shell's top and bottom insets to its scrolling content. Outside the shell it applies all safe
+ * drawing insets itself.
  */
 @Composable
 public fun Screen(
     modifier: Modifier = Modifier,
-    glassState: GlassState = rememberGlassState(),
+    glassState: GlassState? = LocalGlassState.current,
     chrome: @Composable BoxScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {
-    CompositionLocalProvider(LocalGlassState provides glassState) {
+    val state = glassState ?: rememberGlassState()
+    val insetsModifier = if (LocalChromeInsets.current != null) {
+        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    } else {
+        Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+    }
+    CompositionLocalProvider(LocalGlassState provides state) {
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -46,15 +59,15 @@ public fun Screen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .glassSource(glassState)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .glassSource(state)
+                    .then(insetsModifier)
             ) {
                 content()
             }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                    .then(insetsModifier),
                 content = chrome
             )
         }

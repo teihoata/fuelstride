@@ -1,6 +1,5 @@
 package nz.fuelstride.app.feature.train
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,17 +35,15 @@ import nz.fuelstride.design.EmptyState
 import nz.fuelstride.design.ErrorState
 import nz.fuelstride.design.FuelstrideSymbols
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.Screen
 import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
+import nz.fuelstride.design.chromeInsets
 
 @Composable
 internal fun PlanFlowScreen(flow: PlanFlowUi, zone: ZoneId, actions: PlanFlowActions, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(modifier = modifier) {
         when (flow) {
             PlanFlowUi.Idle -> Unit
             PlanFlowUi.NoGoal -> NoGoalScreen(actions)
@@ -61,10 +57,11 @@ internal fun PlanFlowScreen(flow: PlanFlowUi, zone: ZoneId, actions: PlanFlowAct
 
 @Composable
 private fun NoGoalScreen(actions: PlanFlowActions) {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 8.dp),
+            .padding(top = chrome.top + 8.dp, bottom = chrome.bottom),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -87,10 +84,16 @@ private fun NoGoalScreen(actions: PlanFlowActions) {
 
 @Composable
 private fun GoalSummaryScreen(flow: PlanFlowUi.GoalSummary, actions: PlanFlowActions) {
+    val chrome = chromeInsets()
     val title = if (flow.hasActivePlan) "Regenerate plan" else "Generate plan"
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = chrome.top + 8.dp,
+            end = 16.dp,
+            bottom = chrome.bottom + 32.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "bar") { DetailTopBar(title = title, onBack = actions.onBack) }
@@ -216,10 +219,12 @@ private fun availabilityMinutes(goal: Goal): String {
 
 @Composable
 private fun ProgressScreen(flow: PlanFlowUi.Progress, actions: PlanFlowActions) {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .padding(top = chrome.top + 8.dp, bottom = chrome.bottom + 8.dp)
+            .padding(horizontal = 8.dp)
     ) {
         DetailTopBar(title = "Generate plan", onBack = actions.onBack)
         Column(
@@ -268,10 +273,16 @@ private fun ProgressScreen(flow: PlanFlowUi.Progress, actions: PlanFlowActions) 
 @Suppress("LongMethod")
 @Composable
 private fun ReviewScreen(flow: PlanFlowUi.Review, zone: ZoneId, actions: PlanFlowActions) {
+    val chrome = chromeInsets()
     val plan = flow.plan
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = chrome.top + 8.dp,
+            end = 16.dp,
+            bottom = chrome.bottom + 32.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "bar") { DetailTopBar(title = "Review proposal", onBack = actions.onBack) }
@@ -474,9 +485,15 @@ private fun ReviewDayRow(workout: PlannedWorkout, modifier: Modifier = Modifier)
 
 @Composable
 private fun FailedScreen(flow: PlanFlowUi.Failed, actions: PlanFlowActions) {
+    val chrome = chromeInsets()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = chrome.top + 8.dp,
+            end = 16.dp,
+            bottom = chrome.bottom + 32.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "bar") { DetailTopBar(title = "Generate plan", onBack = actions.onBack) }

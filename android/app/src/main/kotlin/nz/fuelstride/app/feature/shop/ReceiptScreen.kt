@@ -57,6 +57,7 @@ import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextField
 import nz.fuelstride.design.TextRole
+import nz.fuelstride.design.chromeInsets
 
 private const val MAX_RECEIPT_BYTES: Int = 8 * 1024 * 1024
 private const val JPEG_QUALITY: Int = 90
@@ -200,11 +201,13 @@ fun ReceiptContent(
 
 @Composable
 private fun ReceiptSource(callbacks: ReceiptCallbacks) {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 16.dp, bottom = chrome.bottom + 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Card {
@@ -240,8 +243,12 @@ private fun ReceiptSource(callbacks: ReceiptCallbacks) {
 
 @Composable
 private fun ReceiptReading() {
+    val chrome = chromeInsets()
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = chrome.bottom)
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -265,6 +272,7 @@ private fun ReceiptReading() {
 
 @Composable
 private fun ReceiptReview(state: ReceiptState.Review, callbacks: ReceiptCallbacks) {
+    val chrome = chromeInsets()
     val includedCount = state.lines.count { it.included }
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
@@ -296,7 +304,9 @@ private fun ReceiptReview(state: ReceiptState.Review, callbacks: ReceiptCallback
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = chrome.bottom + 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
@@ -353,8 +363,12 @@ private fun receiptLineSupportingText(line: ReceiptLine): String =
 
 @Composable
 private fun ReceiptSaved(count: Int, callbacks: ReceiptCallbacks) {
+    val chrome = chromeInsets()
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = chrome.bottom)
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -386,8 +400,12 @@ private fun ReceiptSaved(count: Int, callbacks: ReceiptCallbacks) {
 
 @Composable
 private fun ReceiptError(state: ReceiptState.Error, callbacks: ReceiptCallbacks) {
+    val chrome = chromeInsets()
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = chrome.bottom)
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

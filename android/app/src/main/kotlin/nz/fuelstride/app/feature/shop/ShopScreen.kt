@@ -66,6 +66,7 @@ import nz.fuelstride.design.SurfaceLevel
 import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 import nz.fuelstride.design.Toast
+import nz.fuelstride.design.chromeInsets
 
 /** The Shop tab's navigation graph: the list, pantry, price book and receipt scan. */
 fun NavGraphBuilder.shopGraph() {
@@ -191,24 +192,28 @@ data class ShopCallbacks(
 /** The stateless Shop tab, used by the app and the screenshot tests. */
 @Composable
 fun ShopContent(state: ShopListState, callbacks: ShopCallbacks, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Chip(label = "Pantry", onClick = callbacks.openPantry, symbol = FuelstrideSymbols.Checklist)
-            Chip(label = "Price book", onClick = callbacks.openPriceBook, symbol = FuelstrideSymbols.ReceiptLong)
-            Chip(label = "Scan receipt", onClick = callbacks.scanReceipt, symbol = FuelstrideSymbols.Camera)
-        }
-        Box(modifier = Modifier.weight(1f)) {
-            when (state) {
-                ShopListState.Loading -> ShopLoading()
-                ShopListState.Empty -> ShopEmpty()
-                is ShopListState.Error -> ShopError(state, callbacks.retry)
-                is ShopListState.Content -> ShopListBody(state.data, callbacks)
+    val chrome = chromeInsets()
+    Screen(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = chrome.top)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Chip(label = "Pantry", onClick = callbacks.openPantry, symbol = FuelstrideSymbols.Checklist)
+                Chip(label = "Price book", onClick = callbacks.openPriceBook, symbol = FuelstrideSymbols.ReceiptLong)
+                Chip(label = "Scan receipt", onClick = callbacks.scanReceipt, symbol = FuelstrideSymbols.Camera)
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                when (state) {
+                    ShopListState.Loading -> ShopLoading()
+                    ShopListState.Empty -> ShopEmpty()
+                    is ShopListState.Error -> ShopError(state, callbacks.retry)
+                    is ShopListState.Content -> ShopListBody(state.data, callbacks)
+                }
             }
         }
     }
@@ -216,9 +221,11 @@ fun ShopContent(state: ShopListState, callbacks: ShopCallbacks, modifier: Modifi
 
 @Composable
 private fun ShopLoading() {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(bottom = chrome.bottom)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -232,15 +239,18 @@ private fun ShopLoading() {
 
 @Composable
 private fun ShopEmpty() {
+    val chrome = chromeInsets()
     EmptyState(
         title = "No shopping list yet",
         message = "Add the week from Fuel and your list will appear here.",
-        symbol = FuelstrideSymbols.ShoppingBasket
+        symbol = FuelstrideSymbols.ShoppingBasket,
+        modifier = Modifier.padding(bottom = chrome.bottom)
     )
 }
 
 @Composable
 private fun ShopError(state: ShopListState.Error, onRetry: () -> Unit) {
+    val chrome = chromeInsets()
     val message = when (state.kind) {
         LoadErrorKind.OFFLINE -> "You're offline and there is no saved list yet. Connect to load your list."
         LoadErrorKind.API -> state.message ?: "Something went wrong loading your list."
@@ -249,19 +259,26 @@ private fun ShopError(state: ShopListState.Error, onRetry: () -> Unit) {
         title = "Couldn't load your list",
         message = message,
         onRetry = onRetry,
-        modifier = Modifier.padding(top = 24.dp)
+        modifier = Modifier
+            .padding(top = 24.dp, bottom = chrome.bottom)
     )
 }
 
 @Composable
 @Suppress("LongMethod")
 private fun ShopListBody(data: ShopListData, callbacks: ShopCallbacks) {
+    val chrome = chromeInsets()
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = data.list.items.firstOrNull { it.id == selectedId }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 4.dp,
+                bottom = chrome.bottom + 32.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (data.pendingSyncCount > 0) {
@@ -318,7 +335,7 @@ private fun ShopListBody(data: ShopListData, callbacks: ShopCallbacks) {
                 message = data.notice,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(16.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = chrome.bottom + 16.dp)
             )
         }
     }
@@ -543,11 +560,13 @@ internal fun ShopSubScreen(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val chrome = chromeInsets()
     Screen(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = chrome.top)
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -573,8 +592,12 @@ internal fun ShopSubScreen(
 /** A shared loading view for the pushed Shop screens. */
 @Composable
 internal fun ShopSubLoading(message: String) {
+    val chrome = chromeInsets()
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = chrome.bottom)
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(text = message, role = TextRole.TitleMedium)

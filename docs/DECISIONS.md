@@ -217,3 +217,15 @@ derived key id beside it, so keys can be rotated later; OAuth state is stored ha
 verifier encrypted server-side. Webhooks verify the adapter signature, resolve the connection by
 provider user id, and enqueue a `provider_sync` job that refreshes tokens under a per-connection
 lock, upserts through ingest, and marks the connection `needs_reauth` on `auth_expired`.
+
+## D-26 Android glass shell chrome uses TopBar and TabBar with labels always visible (22/12/2026)
+
+F03 builds the Android app shell's top bar and tab bar on `GlassSurface` in `:design`, so they
+share the Android 12+ Haze blur, opaque `surfaceContainerHigh` fallback below Android 12, reduced
+transparency, battery saver and screenshot-test fallback. The top bar has a large title that
+collapses as tab content scrolls under it. The tab bar is a floating full-pill glass bar with the
+Material 3 `secondaryContainer` selected indicator, a 16 dp edge inset (8 dp at large font scale)
+and labels always visible on every tab, as the F03 brief requires (version 2's `FloatingTabBar`
+pill with unselected glyphs only and custom glyphs is P02 and P04's bold shell work). Tab screens
+use `Screen` with shell-provided `LocalChromeInsets` so their content scrolls behind both bars and
+clears them; pushed and modal routes outside the tab shell keep their own safe-drawing insets.

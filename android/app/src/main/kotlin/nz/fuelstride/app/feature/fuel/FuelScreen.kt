@@ -2,9 +2,7 @@
 
 package nz.fuelstride.app.feature.fuel
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +64,7 @@ import nz.fuelstride.design.ListGroup
 import nz.fuelstride.design.ListRow
 import nz.fuelstride.design.MacroBar
 import nz.fuelstride.design.Role
+import nz.fuelstride.design.Screen
 import nz.fuelstride.design.Sheet
 import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.SurfaceLevel
@@ -74,16 +72,12 @@ import nz.fuelstride.design.Text
 import nz.fuelstride.design.TextRole
 import nz.fuelstride.design.WeekDay
 import nz.fuelstride.design.WeekStrip
+import nz.fuelstride.design.chromeInsets
 
-/** Opaque screen surface for the Fuel screens; the app shell already applies the system insets. */
+/** The shared screen base for Fuel screens: opaque surface, glass backdrop and shell insets. */
 @Composable
 internal fun FuelSurface(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-        content = content
-    )
+    Screen(modifier = modifier, content = content)
 }
 
 internal object FuelRoutes {
@@ -269,6 +263,7 @@ internal fun FuelScreen(
     actions: FuelActions,
     modifier: Modifier = Modifier
 ) {
+    val chrome = chromeInsets()
     FuelSurface(modifier = modifier) {
         when (state) {
             FuelUiState.Loading -> FuelLoading()
@@ -278,20 +273,25 @@ internal fun FuelScreen(
                 message = "Generate a week of meals to see your daily targets and recipes.",
                 symbol = FuelstrideSymbols.RestaurantMenu,
                 actionLabel = "Generate week",
-                onAction = actions.onGenerateWeek
+                onAction = actions.onGenerateWeek,
+                modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
             )
 
             is FuelUiState.Error -> ErrorState(
                 title = "Could not load your meals",
                 message = state.message,
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = chrome.top, bottom = chrome.bottom),
                 onRetry = actions.onRetry
             )
 
             FuelUiState.Offline -> ErrorState(
                 title = "You're offline",
                 message = "Connect to the internet to load your meal plan and targets.",
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = chrome.top, bottom = chrome.bottom),
                 onRetry = actions.onRetry
             )
 
@@ -303,9 +303,11 @@ internal fun FuelScreen(
 
 @Composable
 private fun FuelLoading() {
+    val chrome = chromeInsets()
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = chrome.top, bottom = chrome.bottom)
             .padding(16.dp)
             .semantics { heading() },
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -323,13 +325,15 @@ private fun FuelLoading() {
 
 @Composable
 private fun FuelContentList(state: FuelUiState.Content, actions: FuelActions) {
+    val chrome = chromeInsets()
     val content = state.content
     val selectedIndex = content.days.indexOfFirst { it.date == content.selectedDate }.coerceAtLeast(0)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = chrome.top + 16.dp, bottom = chrome.bottom + 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (state.isStale) {
