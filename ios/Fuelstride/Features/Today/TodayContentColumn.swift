@@ -123,8 +123,12 @@ struct TodayContentColumn: View {
             eyebrow: "Proposal waiting",
             title: message,
             secondaryTitle: "Review",
-            onSecondary: { onOpenTab(content.proposalTab) }
+            onSecondary: openProposal
         )
+    }
+
+    private func openProposal() {
+        onOpenTab(content.proposalTab)
     }
 }
 
