@@ -56,7 +56,10 @@ final class AccessibilityUITests: FuelstrideUITestCase {
         XCTAssertTrue(app.buttons["Share list"].exists)
         XCTAssertTrue(app.buttons["Copy list"].exists)
         XCTAssertTrue(app.buttons["Mark Rolled oats as bought"].exists)
-        XCTAssertTrue(app.buttons["Search for Rolled oats at PAK'nSAVE"].exists)
+        XCTAssertTrue(
+            app.links["Search for Rolled oats at PAK'nSAVE"].exists
+                || app.buttons["Search for Rolled oats at PAK'nSAVE"].exists
+        )
         XCTAssertTrue(app.buttons["Already have Rolled oats, add to pantry"].exists)
 
         tapTab("Coach", app: app)

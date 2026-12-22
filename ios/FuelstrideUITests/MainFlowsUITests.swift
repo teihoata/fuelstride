@@ -116,9 +116,10 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("13b-shop-ticked", app: app)
 
         app.buttons["Pantry"].tap()
-        waitFor(app.navigationBars["Pantry"])
+        waitFor(app.staticTexts["1 item in your pantry"])
         waitFor(app.staticTexts["Rolled oats"])
         capture("14-pantry", app: app)
+        waitFor(app.buttons["Done"].firstMatch)
         app.buttons["Done"].firstMatch.tap()
 
         waitFor(app.buttons["Price book"])

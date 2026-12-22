@@ -71,9 +71,22 @@ class FuelstrideUITestCase: XCTestCase {
     }
 
     func tapBack(app: XCUIApplication) {
-        let back = app.navigationBars.buttons.firstMatch
-        if back.waitForExistence(timeout: 5) {
-            back.tap()
+        let candidates = [
+            app.navigationBars.buttons.firstMatch,
+            app.buttons.matching(
+                NSPredicate(format: "label == 'Back' OR identifier == 'BackButton' OR label == 'BackButton'")
+            ).firstMatch
+        ]
+        for button in candidates {
+            if button.waitForExistence(timeout: 1) {
+                button.tap()
+                return
+            }
         }
+        // Some iOS 27 layouts move the system back control outside navigationBars;
+        // the edge swipe still pops the pushed screen.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: end)
     }
 }
