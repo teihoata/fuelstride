@@ -43,6 +43,9 @@ public enum Statements {
     }
 
     /// Splits a statement at sentence boundaries, keeping each sentence whole on its own line.
+    ///
+    /// A single long sentence (four or more words and more than 16 characters) is balanced over two
+    /// lines so no line holds just one word.
     public static func statementLines(_ text: String) -> [String] {
         let collapsed = text
             .split(whereSeparator: \.isWhitespace)
@@ -60,9 +63,33 @@ public enum Statements {
         if !current.trimmingCharacters(in: .whitespaces).isEmpty {
             lines.append(current)
         }
-        return lines
+        lines = lines
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+        if lines.count == 1, let only = lines.first {
+            lines = balancedSingleSentence(only)
+        }
+        return lines
+    }
+
+    private static func balancedSingleSentence(_ sentence: String) -> [String] {
+        let words = sentence.split(separator: " ").map(String.init)
+        guard words.count >= 4, sentence.count > 16 else { return [sentence] }
+        var bestIndex = 2
+        var bestDifference = Int.max
+        for index in 2...(words.count - 2) {
+            let first = words.prefix(index).joined(separator: " ").count
+            let second = words.suffix(words.count - index).joined(separator: " ").count
+            let difference = abs(first - second)
+            if difference < bestDifference {
+                bestDifference = difference
+                bestIndex = index
+            }
+        }
+        return [
+            words.prefix(bestIndex).joined(separator: " "),
+            words.suffix(words.count - bestIndex).joined(separator: " ")
+        ]
     }
 
     /// The statement with a line break between sentences and no orphan-prone wrap inside one.

@@ -305,7 +305,8 @@ struct ArcGauge: View {
                 .rotationEffect(.degrees(135))
             VStack(spacing: GeneratedTokens.Spacing.xs) {
                 RollingNumber(value: value, format: format, role: .hero, colorRole: colorRole)
-                Text(label, role: .eyebrow, colorRole: colorRole)
+                Text(label, role: .eyebrow, colorRole: colorRole, lineLimit: 1, minimumScaleFactor: 0.5)
+                    .multilineTextAlignment(.center)
             }
             .multilineTextAlignment(.center)
             .environment(\.isOnFieldContent, onField)

@@ -280,16 +280,32 @@ struct ReceiptList: View {
     }
 
     private var header: some View {
-        HStack {
-            if let headerLeading {
-                Text(headerLeading, role: .eyebrow, colorRole: nil)
-                    .foregroundStyle(scheme.paperOnSurface)
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                headerLeadingText
+                Spacer(minLength: GeneratedTokens.Spacing.sm)
+                headerTrailingText
             }
-            Spacer(minLength: GeneratedTokens.Spacing.sm)
-            if let headerTrailing {
-                Text(headerTrailing, role: .eyebrow, colorRole: nil)
-                    .foregroundStyle(scheme.paperVariant)
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                headerLeadingText
+                headerTrailingText
             }
+        }
+    }
+
+    @ViewBuilder
+    private var headerLeadingText: some View {
+        if let headerLeading {
+            Text(headerLeading, role: .eyebrow, colorRole: nil)
+                .foregroundStyle(scheme.paperOnSurface)
+        }
+    }
+
+    @ViewBuilder
+    private var headerTrailingText: some View {
+        if let headerTrailing {
+            Text(headerTrailing, role: .eyebrow, colorRole: nil)
+                .foregroundStyle(scheme.paperVariant)
         }
     }
 

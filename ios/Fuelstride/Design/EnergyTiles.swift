@@ -75,7 +75,7 @@ struct EnergyTile: View {
                     colorRole: nil,
                     monospacedDigits: true,
                     lineLimit: 1,
-                    minimumScaleFactor: 0.4
+                    minimumScaleFactor: 0.25
                 )
                 .foregroundStyle(onContainerColor)
                 .layoutPriority(1)

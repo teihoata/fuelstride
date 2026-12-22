@@ -20,7 +20,9 @@ import Testing
                 == ["Long run tomorrow.", "Carbs tonight."]
         )
         #expect(Statements.statementLines("No workouts yet") == ["No workouts yet"])
-        #expect(Statements.statementLines("Couldn't load your plan") == ["Couldn't load your plan"])
+        #expect(Statements.statementLines("Couldn't load your plan") == ["Couldn't load", "your plan"])
+        #expect(Statements.statementLines("Couldn't reach the shop") == ["Couldn't reach", "the shop"])
+        #expect(Statements.statementLines("Rest day") == ["Rest day"])
         #expect(Statements.statementLines("  One.   Two!  ") == ["One.", "Two!"])
         #expect(Statements.statementLines("") == [])
         #expect(
