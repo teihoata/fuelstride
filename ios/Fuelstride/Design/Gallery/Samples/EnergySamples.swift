@@ -115,6 +115,7 @@ struct EnergyTileSample: View {
                     actionTitle: "Done",
                     energy: .stride
                 ) {}
+                .frame(width: 152)
                 EnergyTile(
                     "Fuel",
                     value: "11,200",
@@ -123,6 +124,7 @@ struct EnergyTileSample: View {
                     actionTitle: "Open",
                     energy: .fuel
                 ) {}
+                .frame(width: 152)
             }
             EnergyTile(
                 "Shop",
@@ -130,8 +132,9 @@ struct EnergyTileSample: View {
                 unit: "left",
                 line: "About $86.40",
                 actionTitle: "Open",
-                energy: .fuel
+                style: .paper
             ) {}
+            .frame(width: 152)
         }
     }
 }

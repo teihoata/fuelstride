@@ -33,10 +33,18 @@ struct Statement: View {
     }
 
     var body: some View {
-        Text(text, role: .statement, colorRole: colorRole, lineLimit: 3, minimumScaleFactor: 0.65)
-            .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
+        let lines = Statements.statementLines(text)
+        let display = lines.joined(separator: "\n")
+        Text(
+            display,
+            role: .statement,
+            colorRole: colorRole,
+            lineLimit: min(max(lines.count, 1), 3),
+            minimumScaleFactor: 0.5
+        )
+        .foregroundStyle(scheme.inkColor(colorRole, onField: isOnField && colorRole == nil))
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -295,16 +303,14 @@ struct ArcGauge: View {
                 .trim(from: 0, to: 0.75 * CGFloat(shown))
                 .stroke(accentColor, style: StrokeStyle(lineWidth: 16, lineCap: .round))
                 .rotationEffect(.degrees(135))
-            HeroNumber(
-                eyebrow: label,
-                value: value,
-                format: format,
-                unit: unit,
-                role: .hero,
-                colorRole: colorRole
-            )
+            VStack(spacing: GeneratedTokens.Spacing.xs) {
+                RollingNumber(value: value, format: format, role: .hero, colorRole: colorRole)
+                Text(label, role: .eyebrow, colorRole: colorRole)
+            }
+            .multilineTextAlignment(.center)
             .environment(\.isOnFieldContent, onField)
-            .padding(.horizontal, 24)
+            .foregroundStyle(scheme.inkColor(colorRole, onField: onField))
+            .padding(.horizontal, 28)
         }
         .frame(width: size, height: size)
         .animation(gaugeAnimation, value: shown)
@@ -337,6 +343,6 @@ struct ArcGauge: View {
         if onField {
             return Color(argb: GeneratedTokens.Fields.stride.onField).opacity(0.28)
         }
-        return scheme.color(.surfaceContainerHighest)
+        return scheme.color(.onSurface).opacity(0.25)
     }
 }

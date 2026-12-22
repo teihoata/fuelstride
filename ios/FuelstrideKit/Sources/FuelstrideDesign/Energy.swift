@@ -60,6 +60,13 @@ public enum Energy: String, CaseIterable, Sendable {
         }
     }
 
+    /// The two field colours behind the person's chat bubble: Dusk runs from mid to vivid, while
+    /// Stride, Fuel and Dawn run from deep to mid. Both stops pass 4.5:1 with `onField` text.
+    public func bubbleColors(isDark: Bool) -> [UInt32] {
+        let colors = fieldColors(isDark: isDark)
+        return self == .dusk ? [colors[1], colors[2]] : [colors[0], colors[1]]
+    }
+
     /// The energy a tab or screen shows when it does not follow the day.
     public var fixedEnergy: Energy {
         self == .dawn ? .stride : self

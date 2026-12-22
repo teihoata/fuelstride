@@ -42,6 +42,34 @@ public enum Statements {
         }
     }
 
+    /// Splits a statement at sentence boundaries, keeping each sentence whole on its own line.
+    public static func statementLines(_ text: String) -> [String] {
+        let collapsed = text
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        guard !collapsed.isEmpty else { return [] }
+        var lines: [String] = []
+        var current = ""
+        for character in collapsed {
+            current.append(character)
+            if character == "." || character == "!" || character == "?" {
+                lines.append(current)
+                current = ""
+            }
+        }
+        if !current.trimmingCharacters(in: .whitespaces).isEmpty {
+            lines.append(current)
+        }
+        return lines
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The statement with a line break between sentences and no orphan-prone wrap inside one.
+    public static func statementText(_ text: String) -> String {
+        statementLines(text).joined(separator: "\n")
+    }
+
     /// The eyebrow above a grocery list's running total.
     public static func itemsLeft(_ count: Int) -> String {
         if count == 0 {

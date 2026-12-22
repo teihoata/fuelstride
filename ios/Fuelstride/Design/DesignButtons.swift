@@ -142,16 +142,16 @@ private struct DesignButtonChrome: View {
 
     private var foreground: Color {
         switch variant {
-        case .filled: scheme.color(.onPrimary)
-        case .tonal: scheme.color(.onSecondaryContainer)
+        case .filled: scheme.color(.onPrimaryContainer)
+        case .tonal: scheme.color(.onSurface)
         case .outlined, .text: scheme.color(.primary)
         }
     }
 
     private var background: Color {
         switch variant {
-        case .filled: scheme.color(.primary)
-        case .tonal: scheme.color(.secondaryContainer)
+        case .filled: scheme.color(.primaryContainer)
+        case .tonal: scheme.color(.surfaceContainerHighest)
         case .outlined, .text: Color.clear
         }
     }

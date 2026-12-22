@@ -68,6 +68,27 @@ import Testing
         }
     }
 
+    @Test func bubbleColoursMeetFourPointFiveForEveryEnergy() {
+        for energy in Energy.allCases {
+            for isDark in [false, true] {
+                let stops = energy.bubbleColors(isDark: isDark)
+                #expect(stops.count == 2)
+                for stop in stops {
+                    let ratio = Contrast.ratio(energy.field.onField, stop)
+                    #expect(ratio >= 4.5, "\(energy) \(isDark) bubble stop: \(ratio)")
+                }
+            }
+        }
+        let dusk = Energy.dusk.fieldColors(isDark: false)
+        let stride = Energy.stride.fieldColors(isDark: false)
+        #expect(Energy.dusk.bubbleColors(isDark: false) == [dusk[1], dusk[2]])
+        #expect(Energy.stride.bubbleColors(isDark: false) == [stride[0], stride[1]])
+        #expect(Energy.fuel.bubbleColors(isDark: false) == [
+            Energy.fuel.fieldColors(isDark: false)[0],
+            Energy.fuel.fieldColors(isDark: false)[1]
+        ])
+    }
+
     @Test func compositeBlendsBetweenTwoOpaqueColours() {
         #expect(Contrast.composite(foreground: 0xFF000000, over: 0xFFFFFFFF, alpha: 0) == 0xFFFF_FFFF)
         #expect(Contrast.composite(foreground: 0xFF000000, over: 0xFFFFFFFF, alpha: 1) == 0xFF00_0000)

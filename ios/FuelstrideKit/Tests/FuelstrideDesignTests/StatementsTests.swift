@@ -12,6 +12,22 @@ import Testing
         }
     }
 
+    @Test func statementsBreakOnlyBetweenSentences() {
+        #expect(Statements.statementLines("Hard day. Eat for it.") == ["Hard day.", "Eat for it."])
+        #expect(Statements.statementLines("Rest. You earned it.") == ["Rest.", "You earned it."])
+        #expect(
+            Statements.statementLines("Long run tomorrow. Carbs tonight.")
+                == ["Long run tomorrow.", "Carbs tonight."]
+        )
+        #expect(Statements.statementLines("No workouts yet") == ["No workouts yet"])
+        #expect(Statements.statementLines("Couldn't load your plan") == ["Couldn't load your plan"])
+        #expect(Statements.statementLines("  One.   Two!  ") == ["One.", "Two!"])
+        #expect(Statements.statementLines("") == [])
+        #expect(
+            Statements.statementText("Easy day. Keep it easy.") == "Easy day.\nKeep it easy."
+        )
+    }
+
     @Test func readinessStatementsAreKindAndNeverGuilt() {
         #expect(Statements.readiness(86) == "Ready to go. Make it count.")
         #expect(Statements.readiness(70) == "Steady. Keep it even.")

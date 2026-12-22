@@ -67,16 +67,16 @@ private struct IconButtonChrome: View {
     private var foreground: Color {
         switch variant {
         case .standard: scheme.color(.onSurface)
-        case .filled: scheme.color(.onPrimary)
-        case .tonal: scheme.color(.onSecondaryContainer)
+        case .filled: scheme.color(.onPrimaryContainer)
+        case .tonal: scheme.color(.onSurface)
         }
     }
 
     private var background: Color {
         switch variant {
         case .standard: Color.clear
-        case .filled: scheme.color(.primary)
-        case .tonal: scheme.color(.secondaryContainer)
+        case .filled: scheme.color(.primaryContainer)
+        case .tonal: scheme.color(.surfaceContainerHighest)
         }
     }
 }
@@ -146,6 +146,7 @@ struct Chip: View {
     private let action: (() -> Void)?
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
 
     init(
         _ title: String,
@@ -184,21 +185,24 @@ struct Chip: View {
             }
             Text(title, role: .labelLarge)
         }
-        .foregroundStyle(isSelected ? scheme.color(.onSecondaryContainer) : scheme.color(.onSurfaceVariant))
+        .foregroundStyle(isSelected ? onContainerColor : scheme.color(.onSurfaceVariant))
         .padding(.horizontal, GeneratedTokens.Spacing.md)
         .padding(.vertical, GeneratedTokens.Spacing.sm)
         .frame(minHeight: 44)
         .background(background, in: ShapeScale.full.roundedRectangle)
-        .overlay {
-            if !isSelected {
-                ShapeScale.full.roundedRectangle.stroke(scheme.color(.outlineVariant), lineWidth: 1)
-            }
-        }
         .contentShape(ShapeScale.full.roundedRectangle)
     }
 
     private var background: Color {
-        isSelected ? scheme.color(.secondaryContainer) : Color.clear
+        isSelected ? containerColor : scheme.color(.surfaceContainerHighest)
+    }
+
+    private var containerColor: Color {
+        scheme.containerColor(energy)
+    }
+
+    private var onContainerColor: Color {
+        scheme.onContainerColor(energy)
     }
 }
 

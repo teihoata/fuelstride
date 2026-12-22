@@ -209,7 +209,7 @@ struct EmptyState: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(GeneratedTokens.Spacing.xl)
+        .padding(.vertical, GeneratedTokens.Spacing.xl)
     }
 }
 
@@ -252,6 +252,6 @@ struct ErrorState: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(GeneratedTokens.Spacing.xl)
+        .padding(.vertical, GeneratedTokens.Spacing.xl)
     }
 }

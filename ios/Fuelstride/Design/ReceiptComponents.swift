@@ -1,22 +1,24 @@
 import FuelstrideDesign
 import SwiftUI
 
-/// A paper shape with rounded perforation notches along its top and bottom edges.
+/// A paper shape with round scalloped perforation notches along its top and bottom edges.
 struct PerforatedPaperShape: Shape {
-    var notchRadius: CGFloat = 4
-    var pitch: CGFloat = 18
+    var notchRadius: CGFloat = 7
+    var pitch: CGFloat = 19
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
         let radius = min(notchRadius, max(rect.width, rect.height) / 4)
-        let step = max(pitch, radius * 4)
+        let step = max(pitch, radius * 2.5)
+        let handle = radius * 4 / 3
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         var cursorX = rect.minX + step / 2
         while cursorX < rect.maxX {
             path.addLine(to: CGPoint(x: max(cursorX - radius, rect.minX), y: rect.minY))
-            path.addQuadCurve(
+            path.addCurve(
                 to: CGPoint(x: min(cursorX + radius, rect.maxX), y: rect.minY),
-                control: CGPoint(x: cursorX, y: rect.minY + radius * 1.4)
+                control1: CGPoint(x: cursorX - radius, y: rect.minY + handle),
+                control2: CGPoint(x: cursorX + radius, y: rect.minY + handle)
             )
             cursorX += step
         }
@@ -25,9 +27,10 @@ struct PerforatedPaperShape: Shape {
         cursorX = rect.maxX - step / 2
         while cursorX > rect.minX {
             path.addLine(to: CGPoint(x: min(cursorX + radius, rect.maxX), y: rect.maxY))
-            path.addQuadCurve(
+            path.addCurve(
                 to: CGPoint(x: max(cursorX - radius, rect.minX), y: rect.maxY),
-                control: CGPoint(x: cursorX, y: rect.maxY - radius * 1.4)
+                control1: CGPoint(x: cursorX + radius, y: rect.maxY - handle),
+                control2: CGPoint(x: cursorX - radius, y: rect.maxY - handle)
             )
             cursorX -= step
         }

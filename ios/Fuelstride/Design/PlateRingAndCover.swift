@@ -43,7 +43,7 @@ struct PlateRing: View {
                 unit: "kJ",
                 role: .heroSmall
             )
-            .padding(.horizontal, size * 0.12)
+            .padding(.horizontal, lineWidth + 2)
         }
         .frame(width: size, height: size)
         .onAppear { revealed = true }
@@ -57,23 +57,30 @@ struct PlateRing: View {
         ))
     }
 
+    private var lineWidth: CGFloat {
+        size * (22.0 / 130.0)
+    }
+
     private var ringSegments: some View {
         let values = [proteinG, carbsG, fatG].map { max($0, 0) }
         let shares = AccessibilitySummary.shares(of: values)
         let sweep = revealed || isFrozen || reduceMotion ? 1.0 : 0.0
-        let segments = Self.segments(shares: shares, sweep: sweep)
+        let width = lineWidth
+        let radius = max((size - width) / 2, 1)
+        let gap = Double((width + 4) / (4 * .pi * radius))
+        let segments = Self.segments(shares: shares, sweep: sweep, gapBase: gap)
         return ZStack {
             ForEach(segments) { segment in
                 Circle()
                     .trim(from: segment.from, to: segment.to)
                     .stroke(
                         scheme.dataColor(segment.macro.color),
-                        style: StrokeStyle(lineWidth: 22, lineCap: .round)
+                        style: StrokeStyle(lineWidth: width, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
             }
         }
-        .padding(11)
+        .padding(width / 2)
         .animation(
             isFrozen ? nil : (reduceMotion ? DesignMotion.crossfade : DesignMotion.spring(.spatialDefault)),
             value: revealed
@@ -87,13 +94,13 @@ struct PlateRing: View {
         var id: String { macro.rawValue }
     }
 
-    private static func segments(shares: [Double], sweep: Double) -> [RingSegment] {
+    private static func segments(shares: [Double], sweep: Double, gapBase: Double) -> [RingSegment] {
         var result: [RingSegment] = []
         var start = 0.0
         for (index, macro) in Macro.allCases.enumerated() {
             let share = shares[index]
             guard share > 0 else { continue }
-            let gap = min(0.012, share * 0.25)
+            let gap = min(gapBase, share * 0.25)
             let from = start + gap
             let to = from + max(share - 2 * gap, 0) * sweep
             if to > from {

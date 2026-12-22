@@ -63,10 +63,10 @@ struct Ticket<Summary: View>: View {
         HStack(spacing: GeneratedTokens.Spacing.sm) {
             SwiftUI.Button(action: onAccept) {
                 Text(acceptTitle, role: .labelLarge, colorRole: nil)
-                    .foregroundStyle(scheme.color(accent.role.onAccent))
+                    .foregroundStyle(scheme.onContainerColor(accent))
                     .padding(.horizontal, 22)
                     .frame(minHeight: 44)
-                    .background(scheme.color(accent.role.accent), in: ShapeScale.full.roundedRectangle)
+                    .background(scheme.containerColor(accent), in: ShapeScale.full.roundedRectangle)
             }
             .buttonStyle(PressedButtonStyle())
             .accessibilityLabel(acceptTitle)
@@ -241,7 +241,7 @@ struct Bubble: View {
     @ViewBuilder
     private var background: some View {
         if isPerson {
-            let field = energy.fieldColors(isDark: scheme.isDark)
+            let field = energy.bubbleColors(isDark: scheme.isDark)
             LinearGradient(
                 colors: [Color(argb: field[0]), Color(argb: field[1])],
                 startPoint: .topLeading,

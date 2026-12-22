@@ -1,8 +1,14 @@
 import FuelstrideDesign
 import SwiftUI
 
+/// The two fills an energy tile can use: its energy's container colour, or paper for the shop.
+enum EnergyTileStyle: String, CaseIterable, Sendable {
+    case energy
+    case paper
+}
+
 /// A square-ish tile filled with an energy's container colour: eyebrow, big value, one line and
-/// one action, used in threes on Today.
+/// one action, used in threes on Today. The shop tile uses the paper style.
 struct EnergyTile: View {
     private let eyebrow: String
     private let value: String
@@ -10,6 +16,7 @@ struct EnergyTile: View {
     private let line: String
     private let actionTitle: String
     private let energy: Energy?
+    private let style: EnergyTileStyle
     private let action: () -> Void
 
     @Environment(\.scheme) private var scheme
@@ -22,6 +29,7 @@ struct EnergyTile: View {
         line: String,
         actionTitle: String,
         energy: Energy? = nil,
+        style: EnergyTileStyle = .energy,
         action: @escaping () -> Void
     ) {
         self.eyebrow = eyebrow
@@ -30,13 +38,13 @@ struct EnergyTile: View {
         self.line = line
         self.actionTitle = actionTitle
         self.energy = energy
+        self.style = style
         self.action = action
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             staticContent
-            Spacer(minLength: GeneratedTokens.Spacing.sm)
             SwiftUI.Button(action: action) {
                 Text(actionTitle, role: .labelLarge, colorRole: nil)
                     .foregroundStyle(containerColor)
@@ -46,9 +54,11 @@ struct EnergyTile: View {
             }
             .buttonStyle(PressedButtonStyle())
             .accessibilityLabel(AccessibilityText.tileAction(eyebrow: eyebrow, action: actionTitle))
+            .padding(.top, GeneratedTokens.Spacing.md)
         }
         .padding(GeneratedTokens.Spacing.lg)
-        .frame(minWidth: 152, maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .frame(minWidth: 152, maxWidth: .infinity, minHeight: 172, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .background(containerColor, in: ShapeScale.lg.roundedRectangle)
         .foregroundStyle(onContainerColor)
         .accessibilityElement(children: .contain)
@@ -89,8 +99,14 @@ struct EnergyTile: View {
     }
 
     private var resolvedEnergy: Energy { energy ?? environmentEnergy }
-    private var containerColor: Color { scheme.containerColor(resolvedEnergy) }
-    private var onContainerColor: Color { scheme.onContainerColor(resolvedEnergy) }
+
+    private var containerColor: Color {
+        style == .paper ? scheme.paperSurface : scheme.containerColor(resolvedEnergy)
+    }
+
+    private var onContainerColor: Color {
+        style == .paper ? scheme.paperOnSurface : scheme.onContainerColor(resolvedEnergy)
+    }
 }
 
 /// One day of the weekly training load skyline.
