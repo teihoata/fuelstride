@@ -137,10 +137,26 @@ and look at them before committing.
 
 The debug build points at `http://10.0.2.2:8787` (the emulator's route to the host). Override it
 with `-Pfuelstride.apiUrl=https://api.example.test` (for example
-`./gradlew assembleDebug -Pfuelstride.apiUrl=https://api.example.test`). The app has no
-`usesCleartextTraffic` or debug network-security override checked in yet, and Android blocks plain
-HTTP by default on API 28+, so sign-in against a local HTTP server needs an HTTPS URL or the
-debug-only cleartext exception that the Android release-readiness task adds.
+`./gradlew assembleDebug -Pfuelstride.apiUrl=https://api.example.test`).
+
+Android blocks plain HTTP by default on API 28+, and the repository does not commit a cleartext
+exception yet. To sign in against the local HTTP server from an emulator or device now, create a
+local, **uncommitted** debug-only manifest override before building:
+
+```sh
+mkdir -p android/app/src/debug
+cat > android/app/src/debug/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
+XML
+./gradlew installDebug
+```
+
+Gradle merges that file only into the debug build; release builds still block HTTP. Do not commit
+it — the Android release-readiness task (A10) will add the proper debug configuration, and
+cleartext must not ship. With a hosted HTTPS API instead, set `-Pfuelstride.apiUrl` and skip the
+override.
 
 ### iOS app
 
