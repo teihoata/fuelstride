@@ -16,6 +16,10 @@ struct FuelHero: View {
                 .accessibilitySortPriority(FuelHeroElement.weekStrip.sortPriority)
             Statement(day.statement)
                 .accessibilitySortPriority(FuelHeroElement.statement.sortPriority)
+            if let startsText = day.startsText {
+                Text(startsText, role: .titleMedium)
+                    .accessibilitySortPriority(FuelHeroElement.statement.sortPriority)
+            }
             targets
                 .accessibilitySortPriority(FuelHeroElement.plate.sortPriority)
         }

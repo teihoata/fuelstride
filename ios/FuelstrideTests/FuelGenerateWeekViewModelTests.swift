@@ -155,7 +155,7 @@ import Testing
         harness.jobs.results = [
             .success(FuelTestData.job(
                 status: .failed,
-                error: APIErrorDetail(code: .validationError, message: "Plan failed checks")
+                error: APIErrorDetail(code: .internalError, message: "Plan failed checks")
             ))
         ]
         let model = makeModel(harness: harness)

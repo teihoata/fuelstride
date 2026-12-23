@@ -213,7 +213,10 @@ final class FuelViewModel {
             targetsUnavailable: targetsUnavailable,
             meals: meals,
             energyUnit: loadedEnergyUnit,
-            tomorrowDayType: tomorrowDayType
+            tomorrowDayType: tomorrowDayType,
+            startsText: plan.weekStart > today
+                ? "This plan starts \(FuelCalendar.displayDate(plan.weekStart))."
+                : nil
         )
     }
 

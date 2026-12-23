@@ -7,8 +7,10 @@ extension TodayViewModel {
         let unit = profileEnergyUnit()
         let mealPlanDay: MealPlanDay?
         let hasMealPlan: Bool
+        var startsOn: String?
         if case .content(let mealPlan, _)? = mealPlanState {
             hasMealPlan = true
+            startsOn = mealPlan.weekStart > today ? mealPlan.weekStart : nil
             mealPlanDay = mealPlan.days.first { $0.date == today }
         } else {
             hasMealPlan = false
@@ -19,7 +21,11 @@ extension TodayViewModel {
         }
         var mealsMessage: String?
         if meals.isEmpty {
-            mealsMessage = hasMealPlan ? "No meals planned for today." : "No meal plan yet."
+            if let startsOn {
+                mealsMessage = "Your meal plan starts \(FuelCalendar.displayDate(startsOn))."
+            } else {
+                mealsMessage = hasMealPlan ? "No meals planned for today." : "No meal plan yet."
+            }
         }
         let targets = target(today).map { item in
             let energy = TrainingFormat.energyText(kilojoules: item.energyKJ, unit: unit)

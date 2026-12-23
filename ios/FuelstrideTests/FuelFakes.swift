@@ -122,6 +122,24 @@ final class FakeFuelGrocery: FuelGroceryServing, @unchecked Sendable {
 final class FakeFuelAccount: FuelAccountServing, @unchecked Sendable {
     var meResult: Loadable<MeResponse> = .content(FuelTestData.meResponse, isStale: false)
     private(set) var meCallCount = 0
+    /// Nil answers with whatever `meResult` holds.
+    var freshResult: APIResult<MeResponse>?
+    var updateResult: APIResult<MeResponse> = .offline
+    private(set) var updateBodies: [UpdateMeBody] = []
+
+    func freshMe() async -> APIResult<MeResponse> {
+        if let freshResult { return freshResult }
+        switch meResult {
+        case .content(let response, false): return .success(response)
+        case .error(.api(let error)): return .failure(error)
+        default: return .offline
+        }
+    }
+
+    func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse> {
+        updateBodies.append(body)
+        return updateResult
+    }
 
     func me() -> AsyncStream<Loadable<MeResponse>> {
         meCallCount += 1

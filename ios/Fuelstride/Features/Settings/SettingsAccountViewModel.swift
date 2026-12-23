@@ -9,6 +9,8 @@ import Observation
 final class SettingsAccountViewModel {
     @ObservationIgnored private let services: any SettingsService
     @ObservationIgnored private let onSignOut: @MainActor () -> Void
+    @ObservationIgnored private let mealPreferences: any MealPreferencesServicing
+    @ObservationIgnored private let confirmations: any MealPreferencesConfirmations
     @ObservationIgnored private var hasLoaded: Bool
     @ObservationIgnored private var loadedResponse: MeResponse?
 
@@ -21,8 +23,12 @@ final class SettingsAccountViewModel {
     init(
         services: any SettingsService,
         onSignOut: @escaping @MainActor () -> Void = {},
-        initialState: SettingsScreenState<SettingsAccountContent>? = nil
+        initialState: SettingsScreenState<SettingsAccountContent>? = nil,
+        mealPreferences: (any MealPreferencesServicing)? = nil,
+        confirmations: any MealPreferencesConfirmations = DefaultsMealPreferencesConfirmations()
     ) {
+        self.mealPreferences = mealPreferences ?? SettingsMealPreferencesService(services: services)
+        self.confirmations = confirmations
         self.services = services
         self.onSignOut = onSignOut
         self.state = initialState ?? .loading
@@ -56,6 +62,11 @@ final class SettingsAccountViewModel {
     func makeProfileEditor() -> SettingsProfileEditorViewModel? {
         guard let loadedResponse else { return nil }
         return SettingsProfileEditorViewModel(response: loadedResponse, services: services)
+    }
+
+    /// The meal preferences editor, the same one "Generate the week" opens.
+    func makeMealPreferencesEditor() -> MealPreferencesViewModel {
+        MealPreferencesViewModel(services: mealPreferences, confirmations: confirmations)
     }
 
     /// Applies a saved profile response to the screen.

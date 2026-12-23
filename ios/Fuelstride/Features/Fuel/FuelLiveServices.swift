@@ -14,7 +14,8 @@ extension FuelServices {
             proposals: CoachRepository(api: api, cache: cache),
             grocery: GroceryRepository(api: api, cache: cache, outbox: outbox),
             account: AccountRepository(api: api, cache: cache),
-            jobs: api
+            jobs: api,
+            confirmations: DefaultsMealPreferencesConfirmations()
         )
     }
 }

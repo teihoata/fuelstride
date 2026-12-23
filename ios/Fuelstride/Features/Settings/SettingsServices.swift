@@ -24,6 +24,15 @@ protocol SettingsService: AiKeyServicing, ConnectionKeyServicing, Sendable {
 
 extension APIClient: SettingsService {}
 
+/// The meal preferences editor over the Settings endpoints.
+struct SettingsMealPreferencesService: MealPreferencesServicing {
+    let services: any SettingsService
+
+    func freshMe() async -> APIResult<MeResponse> { await services.getMe() }
+
+    func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse> { await services.updateMe(body) }
+}
+
 /// Apple Health access and sync for the Connections screen.
 protocol SettingsHealthService: Sendable {
     func status() async -> SettingsHealthInfo

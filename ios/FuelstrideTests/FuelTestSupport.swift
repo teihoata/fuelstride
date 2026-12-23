@@ -240,7 +240,7 @@ enum FuelTestData {
         )
     }
 
-    static func job(status: JobStatus, error: APIErrorDetail? = nil) -> Job {
+    static func job(status: JobStatus, error: APIErrorDetail? = nil, result: JSONValue? = nil) -> Job {
         Job(
             id: jobId,
             kind: "meal_plan_generation",
@@ -249,7 +249,7 @@ enum FuelTestData {
             startedAt: "2026-12-20T03:00:02Z",
             finishedAt: nil,
             error: error,
-            result: nil
+            result: result
         )
     }
 

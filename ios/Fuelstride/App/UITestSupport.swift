@@ -134,6 +134,7 @@ final class UITestGarminStub: @unchecked Sendable {
 final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
     private let today: String
     private let garmin: UITestGarminStub?
+    private let profile = UITestProfileStub()
 
     init(offersGarminKey: Bool = false) {
         garmin = offersGarminKey ? UITestGarminStub() : nil
@@ -199,9 +200,9 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
     private func response(method: String, path: String, body: String) -> (Int, Data) {
         switch (method, path) {
         case ("GET", "/v1/me"):
-            return fixture("get-me.response.json")
+            return profile.response(patch: nil, base: fixture("get-me.response.json"))
         case ("PATCH", "/v1/me"):
-            return fixture("update-me.response.json")
+            return profile.response(patch: body, base: fixture("update-me.response.json"))
         case ("DELETE", "/v1/me"):
             return (204, Data())
         case ("GET", "/v1/me/consent"):

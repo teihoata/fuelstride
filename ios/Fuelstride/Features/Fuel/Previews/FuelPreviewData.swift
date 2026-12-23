@@ -180,11 +180,84 @@ enum FuelPreviewData {
     }
 
     @MainActor
-    static func generateWeek(_ state: FuelGenerateWeekState) -> FuelGenerateWeekViewModel {
+    static func generateWeek(
+        _ state: FuelGenerateWeekState,
+        checkMessage: String? = nil
+    ) -> FuelGenerateWeekViewModel {
         FuelGenerateWeekViewModel(
             services: FuelPreviewServices.services,
             today: today,
-            initialState: state
+            initialState: state,
+            initialCheckMessage: checkMessage
+        )
+    }
+
+    /// What a new account holds before anyone has saved their preferences.
+    static var startingPreferences: FuelWeekPreferences {
+        FuelWeekPreferences(
+            weekStart: preferences.weekStart,
+            pattern: .omnivore,
+            allergens: [],
+            dislikes: [],
+            cookingSkill: .basic,
+            maxWeeknightMinutes: 30,
+            householdSize: 1,
+            isStartingValues: true
+        )
+    }
+
+    static var nextWeekPreferences: FuelWeekPreferences {
+        var next = preferences
+        next.week = .nextWeek
+        return next
+    }
+
+    @MainActor
+    static func mealEditor(
+        startingValues: Bool = false,
+        saveFailure: MealPreferencesFailure? = nil
+    ) -> MealPreferencesViewModel {
+        var response = profileResponse
+        if startingValues {
+            response = MeResponse(user: response.user, profile: startingProfile(response.profile))
+        }
+        return MealPreferencesViewModel(
+            response: response,
+            services: FuelPreviewServices.services.account,
+            confirmations: InMemoryMealPreferencesConfirmations(),
+            saveFailure: saveFailure
+        )
+    }
+
+    @MainActor
+    static func mealEditor(_ loadState: MealPreferencesLoadState) -> MealPreferencesViewModel {
+        MealPreferencesViewModel(
+            loadState: loadState,
+            services: FuelPreviewServices.services.account,
+            confirmations: InMemoryMealPreferencesConfirmations()
+        )
+    }
+
+    private static func startingProfile(_ profile: Profile) -> Profile {
+        Profile(
+            userId: profile.userId,
+            displayName: profile.displayName,
+            birthYear: profile.birthYear,
+            sex: profile.sex,
+            heightCm: profile.heightCm,
+            weightKg: profile.weightKg,
+            timeZone: profile.timeZone,
+            locale: profile.locale,
+            energyUnit: profile.energyUnit,
+            dietary: DietaryPrefs(
+                pattern: .omnivore,
+                allergens: [],
+                dislikes: [],
+                cookingSkill: .basic,
+                maxWeeknightMinutes: 30
+            ),
+            householdSize: 1,
+            weeklyGroceryBudgetCents: profile.weeklyGroceryBudgetCents
         )
     }
 

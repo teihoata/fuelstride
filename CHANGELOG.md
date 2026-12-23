@@ -4,6 +4,12 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+### Added
+
+- iPhone: edit dietary pattern, allergies, dislikes, cooking skill, weeknight time limit and
+  household size, from "Generate the week" and from Settings › Account.
+- iPhone: plan this week or next week.
+
 ### Fixed
 
 - Training load now comes from heart rate, so synced runs no longer count as zero on the load chart,
@@ -15,6 +21,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - A workout with no distance (Garmin sends 0 for strength sessions) has no distance, including
   rows already stored, so the apps show its duration instead of "0 m".
 - Training plan weeks count from 1. Plans and proposals already stored from 0 are served from 1.
+- iPhone: "Generate the week" no longer generates from preferences that couldn't be checked with the
+  server, and reviews the week it just made, not an older waiting one.
 
 ## [0.3.0] - 23/12/2026
 

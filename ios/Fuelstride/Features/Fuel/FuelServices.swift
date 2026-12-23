@@ -24,7 +24,7 @@ protocol FuelGroceryServing: Sendable {
 }
 
 /// The profile's dietary preferences and energy unit.
-protocol FuelAccountServing: Sendable {
+protocol FuelAccountServing: MealPreferencesServicing {
     func me() -> AsyncStream<Loadable<MeResponse>>
 }
 
@@ -46,6 +46,7 @@ struct FuelServices: Sendable {
     let grocery: any FuelGroceryServing
     let account: any FuelAccountServing
     let jobs: any FuelJobProviding
+    var confirmations: any MealPreferencesConfirmations = InMemoryMealPreferencesConfirmations()
 }
 
 /// Called after a change that the Fuel home screen should reload.

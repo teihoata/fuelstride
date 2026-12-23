@@ -72,6 +72,14 @@ private struct PreviewFuelAccount: FuelAccountServing {
     func me() -> AsyncStream<Loadable<MeResponse>> {
         previewStream()
     }
+
+    func freshMe() async -> APIResult<MeResponse> {
+        previewFailure()
+    }
+
+    func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse> {
+        previewFailure()
+    }
 }
 
 private struct PreviewFuelJobs: FuelJobProviding {

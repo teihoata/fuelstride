@@ -23,21 +23,37 @@ private final class FakePreferences: MealPreferencesServicing, @unchecked Sendab
 }
 
 private let defaults = DietaryPrefs(
-    pattern: .omnivore, allergens: [], dislikes: [], cookingSkill: .basic, maxWeeknightMinutes: 30
+    pattern: .omnivore,
+    allergens: [],
+    dislikes: [],
+    cookingSkill: .basic,
+    maxWeeknightMinutes: 30
 )
 
 private let chosen = DietaryPrefs(
-    pattern: .vegetarian, allergens: [.peanuts], dislikes: ["coriander"],
-    cookingSkill: .confident, maxWeeknightMinutes: 45
+    pattern: .vegetarian,
+    allergens: [.peanuts],
+    dislikes: ["coriander"],
+    cookingSkill: .confident,
+    maxWeeknightMinutes: 45
 )
 
 private func response(dietary: DietaryPrefs = chosen, householdSize: Int = 2) -> MeResponse {
     MeResponse(
         user: User(id: "u1", email: "alex.tane@example.test", createdAt: "2026-12-01T08:00:00Z"),
         profile: Profile(
-            userId: "u1", displayName: nil, birthYear: nil, sex: nil, heightCm: nil, weightKg: nil,
-            timeZone: "Pacific/Auckland", locale: "en-NZ", energyUnit: .kJ,
-            dietary: dietary, householdSize: householdSize, weeklyGroceryBudgetCents: nil
+            userId: "u1",
+            displayName: nil,
+            birthYear: nil,
+            sex: nil,
+            heightCm: nil,
+            weightKg: nil,
+            timeZone: "Pacific/Auckland",
+            locale: "en-NZ",
+            energyUnit: .kJ,
+            dietary: dietary,
+            householdSize: householdSize,
+            weeklyGroceryBudgetCents: nil
         )
     )
 }
@@ -86,8 +102,11 @@ private func response(dietary: DietaryPrefs = chosen, householdSize: Int = 2) ->
 
         #expect(service.bodies == [UpdateMeBody(
             dietary: DietaryPrefs(
-                pattern: .vegetarian, allergens: [.gluten, .peanuts, .milk],
-                dislikes: ["coriander", "Olives"], cookingSkill: .confident, maxWeeknightMinutes: 45
+                pattern: .vegetarian,
+                allergens: [.gluten, .peanuts, .milk],
+                dislikes: ["coriander", "Olives"],
+                cookingSkill: .confident,
+                maxWeeknightMinutes: 45
             ),
             householdSize: 4
         )])
@@ -133,9 +152,8 @@ private func response(dietary: DietaryPrefs = chosen, householdSize: Int = 2) ->
 
         #expect(!model.isStartingValues)
         #expect(confirmations.isConfirmed(userId: "u1"))
-        #expect(!needsPreferenceCheck(
-            response(dietary: defaults, householdSize: 1), confirmations: confirmations
-        ))
+        let untouched = response(dietary: defaults, householdSize: 1)
+        #expect(!needsPreferenceCheck(untouched, confirmations: confirmations))
     }
 }
 
