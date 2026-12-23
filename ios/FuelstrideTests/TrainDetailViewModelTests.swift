@@ -51,11 +51,19 @@ import Testing
 
     @Test func apiErrorWhenPlanFails() async {
         let service = FakeTrainService()
-        let error = APIError(code: .notFound, message: "No active plan")
+        let error = APIError(code: .internalError, message: "Broke")
         service.planStream = TestFixtures.stream([.error(.api(error))])
         let model = PlannedWorkoutDetailViewModel(workoutId: "planned-1", service: service)
         await model.loadIfNeeded()
         #expect(model.state == .error(.api(error)))
+    }
+
+    @Test func planThatNoLongerExistsIsEmpty() async {
+        let service = FakeTrainService()
+        service.planStream = TestFixtures.stream([.error(.api(APIError(code: .notFound, message: "No plan")))])
+        let model = PlannedWorkoutDetailViewModel(workoutId: "planned-1", service: service)
+        await model.loadIfNeeded()
+        #expect(model.state == .empty)
     }
 }
 

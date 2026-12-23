@@ -101,10 +101,10 @@ import Testing
 
     @Test func apiErrorWithoutCacheShowsServerError() async {
         let stub = ShopStubService()
-        stub.listSummaryStates = [.error(.api(APIError(code: .notFound, message: "No list"))) ]
+        stub.listSummaryStates = [.error(.api(APIError(code: .internalError, message: "Broke")))]
         let model = ShopListViewModel(service: stub)
         await model.load()
-        #expect(model.state == .error(.server("No list")))
+        #expect(model.state == .error(.server("Broke")))
     }
 
     @Test func estimateAndRetailerErrorsAreExposed() async {
