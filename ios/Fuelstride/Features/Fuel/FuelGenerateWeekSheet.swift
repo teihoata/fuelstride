@@ -108,7 +108,8 @@ struct FuelGenerateWeekSheet: View {
             secondaryTitle: "Edit preferences",
             // A saved copy may be out of date, so it cannot be generated from.
             onAccept: isStale ? nil : { Task { await model.generate() } },
-            onSecondary: openEditor
+            onSecondary: openEditor,
+            outlinesSecondary: true
         ) {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
                 Text(weekNote(preferences), role: .bodyMedium)

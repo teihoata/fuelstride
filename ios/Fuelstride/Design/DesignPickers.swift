@@ -118,11 +118,25 @@ struct Stepper: View {
     @Binding private var value: Int
     private let range: ClosedRange<Int>
     private let step: Int
+    private let valueText: String?
+    private let spokenValue: String?
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isDesignFrozen) private var isFrozen
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(_ label: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) {
+    /// `valueText` shows the value with its unit beside the label, in the live control too, and
+    /// `spokenValue` is what VoiceOver says for it.
+    init(
+        _ label: String,
+        value: Binding<Int>,
+        in range: ClosedRange<Int>,
+        step: Int = 1,
+        valueText: String? = nil,
+        spokenValue: String? = nil
+    ) {
+        self.valueText = valueText
+        self.spokenValue = spokenValue
         self.label = label
         self._value = value
         self.range = range
@@ -132,13 +146,15 @@ struct Stepper: View {
     var body: some View {
         if isFrozen {
             HStack {
-                Text(label, role: .bodyLarge)
+                title
                 Spacer(minLength: GeneratedTokens.Spacing.sm)
                 HStack(spacing: 0) {
                     Icon(.remove, size: 16, colorRole: .onSurface)
                         .frame(width: 44, height: 36)
-                    Text("\(value)", role: .bodyLarge, monospacedDigits: true)
-                        .frame(minWidth: 36)
+                    if valueText == nil {
+                        Text("\(value)", role: .bodyLarge, monospacedDigits: true)
+                            .frame(minWidth: 36)
+                    }
                     Icon(.add, size: 16, colorRole: .onSurface)
                         .frame(width: 44, height: 36)
                 }
@@ -147,16 +163,35 @@ struct Stepper: View {
             .frame(minHeight: 44)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
-            .accessibilityValue("\(value)")
+            .accessibilityValue(spokenValue ?? valueText ?? "\(value)")
         } else {
             SwiftUI.Stepper(value: $value, in: range, step: step) {
-                Text(label, role: .bodyLarge)
+                title
             }
             .tint(scheme.color(.primary))
             .frame(minHeight: 44)
             .accessibilityLabel(label)
-            .accessibilityValue("\(value)")
+            .accessibilityValue(spokenValue ?? valueText ?? "\(value)")
             .fuelstrideSensoryFeedback(.selection, trigger: value)
+        }
+    }
+
+    /// The label, with the value beside it, or under it at the accessibility text sizes.
+    @ViewBuilder
+    private var title: some View {
+        if let valueText {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading))
+                : AnyLayout(HStackLayout(spacing: GeneratedTokens.Spacing.sm))
+            layout {
+                Text(label, role: .bodyLarge)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                }
+                Text(valueText, role: .titleMedium, monospacedDigits: true)
+            }
+        } else {
+            Text(label, role: .bodyLarge)
         }
     }
 }

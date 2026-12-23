@@ -16,6 +16,7 @@ struct Ticket<Summary: View>: View {
     private let note: String?
     private let errorMessage: String?
     private let isBusy: Bool
+    private let outlinesSecondary: Bool
     private let summary: Summary
 
     @Environment(\.scheme) private var scheme
@@ -33,8 +34,10 @@ struct Ticket<Summary: View>: View {
         note: String? = nil,
         errorMessage: String? = nil,
         isBusy: Bool = false,
+        outlinesSecondary: Bool = false,
         @ViewBuilder summary: () -> Summary
     ) {
+        self.outlinesSecondary = outlinesSecondary
         self.status = status
         self.note = note
         self.errorMessage = errorMessage
@@ -132,6 +135,12 @@ struct Ticket<Summary: View>: View {
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)
                     .background(scheme.color(.surfaceContainerHighest), in: ShapeScale.full.roundedRectangle)
+                    .overlay {
+                        if outlinesSecondary {
+                            ShapeScale.full.roundedRectangle
+                                .strokeBorder(scheme.color(.outline), lineWidth: 1.5)
+                        }
+                    }
             }
             .buttonStyle(PressedButtonStyle())
             .accessibilityLabel(secondaryTitle)

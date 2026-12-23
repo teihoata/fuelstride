@@ -153,7 +153,7 @@ struct MealPreferencesSheet: View {
             TextField(
                 "Food to leave out",
                 text: Binding(get: { model.newDislike }, set: { model.newDislike = $0 }),
-                prompt: "Mushrooms"
+                prompt: "For example, mushrooms"
             )
             .onSubmit { model.addDislike() }
             Button("Add dislike", variant: .tonal) {
@@ -178,21 +178,24 @@ struct MealPreferencesSheet: View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
             heading("Time and people")
             Stepper(
-                "Weeknight limit: \(draft.maxWeeknightMinutes) min",
+                "Weeknight limit",
                 value: Binding(
                     get: { draft.maxWeeknightMinutes },
                     set: { model.draft?.maxWeeknightMinutes = $0 }
                 ),
                 in: widened(MealPreferencesViewModel.weeknightRange, to: draft.maxWeeknightMinutes),
-                step: 5
+                step: 5,
+                valueText: "\(draft.maxWeeknightMinutes) min",
+                spokenValue: "\(draft.maxWeeknightMinutes) minutes"
             )
             Stepper(
-                "Household size: \(draft.householdSize)",
+                "Household size",
                 value: Binding(
                     get: { draft.householdSize },
                     set: { model.draft?.householdSize = $0 }
                 ),
-                in: widened(MealPreferencesViewModel.householdRange, to: draft.householdSize)
+                in: widened(MealPreferencesViewModel.householdRange, to: draft.householdSize),
+                valueText: draft.householdSize == 1 ? "1 person" : "\(draft.householdSize) people"
             )
         }
     }
