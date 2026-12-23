@@ -298,10 +298,21 @@ describe('half a year from Garmin and Apple Health', () => {
       mealPlan: plan,
       recipes: [oats],
     });
-    // Seven single servings of a two-serving recipe: 3.5 times 80 g of oats, rounded up to 50 g.
-    expect(list.items.find((item) => /oats/i.test(item.name))?.quantity).toBe(300);
+    // Seven single servings of a two-serving recipe: 3.5 times 80 g of oats.
+    expect(list.items.find((item) => /oats/i.test(item.name))?.quantity).toBe(280);
     // And 3.5 times 200 ml of milk.
     expect(list.items.find((item) => /milk/i.test(item.name))?.quantity).toBe(700);
+
+    // The same week for two: each person still eats one serving, and the list buys both.
+    await world.send('PATCH', '/v1/me', { householdSize: 2 });
+    const forTwo = await world.send<GroceryList>('POST', '/v1/grocery-lists', {
+      title: 'Oats for two',
+      mealPlan: plan,
+      recipes: [oats],
+    });
+    expect(forTwo.items.find((item) => /oats/i.test(item.name))?.quantity).toBe(560);
+    expect(forTwo.items.find((item) => /milk/i.test(item.name))?.quantity).toBe(1400);
+    await world.send('PATCH', '/v1/me', { householdSize: 1 });
 
     // A meal plan proposed before the allergy was recorded must not be accepted as it is.
     await world.send('PATCH', '/v1/me', {
@@ -422,7 +433,7 @@ describe('half a year from Garmin and Apple Health', () => {
       items: { itemId: string; estimate: { cents: number; basis: string } }[];
     }>(`/v1/grocery-lists/${list.id}/estimate`);
     const item = list.items.find((entry) => /oats/i.test(entry.name));
-    // The list's 300 g comes in the 750 g pack on the receipt, which is bought whole.
+    // The list's 280 g comes in the 750 g pack on the receipt, which is bought whole.
     expect(estimate.items.find((entry) => entry.itemId === item?.id)?.estimate).toMatchObject({
       cents: 450,
       basis: 'own_price',

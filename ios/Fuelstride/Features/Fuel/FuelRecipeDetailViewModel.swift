@@ -7,6 +7,8 @@ import Observation
 @Observable
 final class FuelRecipeDetailViewModel {
     static let servingRange = 1...12
+    /// Wider when a household's meal opens with more portions than usual.
+    let servingRange: ClosedRange<Int>
 
     let services: FuelServices
     let recipeId: String
@@ -28,7 +30,10 @@ final class FuelRecipeDetailViewModel {
         self.services = services
         self.recipeId = recipeId
         self.energyUnit = energyUnit
-        self.servings = Self.clampServings(Int(servings.rounded()))
+        let asked = Int(servings.rounded())
+        let range = Self.servingRange.lowerBound...max(Self.servingRange.upperBound, asked)
+        self.servingRange = range
+        self.servings = min(max(asked, range.lowerBound), range.upperBound)
         self.state = initialState ?? .loading
         if initialState != nil {
             hasLoaded = true
@@ -66,10 +71,6 @@ final class FuelRecipeDetailViewModel {
     }
 
     func setServings(_ value: Int) {
-        servings = Self.clampServings(value)
-    }
-
-    private static func clampServings(_ value: Int) -> Int {
-        min(max(value, servingRange.lowerBound), servingRange.upperBound)
+        servings = min(max(value, servingRange.lowerBound), servingRange.upperBound)
     }
 }

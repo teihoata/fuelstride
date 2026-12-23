@@ -144,7 +144,8 @@ describe('estimateItem', () => {
       name: 'prices per 100 ml',
       item: { name: 'Milk', quantity: 250, unit: 'ml' },
       average: average('Milk', 90, '100ml'),
-      expectedCents: 225,
+      // 250 ml is bought as 300: a shop does not pour what a recipe needs.
+      expectedCents: 270,
     },
     {
       name: 'prices each',

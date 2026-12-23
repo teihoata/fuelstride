@@ -100,7 +100,7 @@ const pantry: PantryItem[] = [
 ];
 
 describe('buildGroceryList', () => {
-  it('scales, merges, converts, subtracts the pantry, rounds and sorts by aisle', () => {
+  it('scales, merges, converts, subtracts the pantry, rounds to measures and sorts by aisle', () => {
     expect(buildGroceryList(mealPlan, [recipeA, recipeB], pantry)).toEqual([
       {
         name: 'Banana',
@@ -112,9 +112,9 @@ describe('buildGroceryList', () => {
       },
       {
         name: 'Spinach',
-        quantity: 100,
+        quantity: 90,
         unit: 'g',
-        grams: 100,
+        grams: 90,
         aisle: 'produce',
         fromRecipeIds: [recipeB.id],
       },
@@ -128,33 +128,33 @@ describe('buildGroceryList', () => {
       },
       {
         name: 'Milk',
-        quantity: 800,
+        quantity: 750,
         unit: 'ml',
-        grams: 800,
+        grams: 750,
         aisle: 'dairy_eggs',
         fromRecipeIds: [recipeA.id, recipeB.id],
       },
       {
         name: 'Honey',
-        quantity: 100,
-        unit: 'ml',
-        grams: 140,
+        quantity: 3,
+        unit: 'tbsp',
+        grams: 63,
         aisle: 'pantry',
         fromRecipeIds: [recipeA.id],
       },
       {
         name: 'Olive oil',
-        quantity: 100,
-        unit: 'ml',
-        grams: 90,
+        quantity: 1,
+        unit: 'tbsp',
+        grams: 13.5,
         aisle: 'pantry',
         fromRecipeIds: [recipeB.id],
       },
       {
         name: 'Rolled oats',
-        quantity: 350,
+        quantity: 320,
         unit: 'g',
-        grams: 350,
+        grams: 320,
         aisle: 'pantry',
         fromRecipeIds: [recipeA.id, recipeB.id],
       },
@@ -197,15 +197,15 @@ describe('buildGroceryList', () => {
     expect(buildGroceryList(plan, [recipeC], reducedPantry)).toEqual([
       {
         name: 'Stock',
-        quantity: 200,
+        quantity: 150,
         unit: 'ml',
-        grams: 200,
+        grams: 150,
         aisle: 'pantry',
         fromRecipeIds: [recipeC.id],
       },
       {
         name: 'Water',
-        quantity: 300,
+        quantity: 250,
         unit: 'ml',
         aisle: 'drinks',
         fromRecipeIds: [recipeC.id],

@@ -46,9 +46,14 @@ internal data class MealCard(
     val slot: MealSlot,
     val slotLabel: String,
     val recipeId: String,
+    /** One person's portions: what the card and its kilojoules show. */
     val servings: Double,
-    val recipe: MealRecipe
-)
+    val recipe: MealRecipe,
+    val householdSize: Int = 1
+) {
+    /** The portions to cook for the household, which is what the grocery list buys. */
+    val cookServings: Double get() = servings * householdSize
+}
 
 internal sealed interface GroceryAction {
     data object Idle : GroceryAction
@@ -371,7 +376,7 @@ internal class FuelViewModel(
             },
             selectedDate = date,
             targets = dayTargets,
-            meals = mealsFor(data, date, recipes),
+            meals = mealsFor(data, date, recipes, (profile as? Loadable.Content)?.data?.profile?.householdSize ?: 1),
             energyUnit = energyUnit,
             groceryAction = inputs.action.grocery,
             message = inputs.action.message,
@@ -382,18 +387,23 @@ internal class FuelViewModel(
         return FuelUiState.Content(content, isStale)
     }
 
-    private fun mealsFor(plan: MealPlan, date: String, recipes: Map<String, Loadable<Recipe>>): List<MealCard> =
-        plan.days.firstOrNull { it.date == date }?.meals.orEmpty()
-            .sortedBy { meal -> meal.slot.ordinal }
-            .map { meal ->
-                MealCard(
-                    slot = meal.slot,
-                    slotLabel = mealSlotLabel(meal.slot),
-                    recipeId = meal.recipeId,
-                    servings = meal.servings,
-                    recipe = recipeState(recipes[meal.recipeId])
-                )
-            }
+    private fun mealsFor(
+        plan: MealPlan,
+        date: String,
+        recipes: Map<String, Loadable<Recipe>>,
+        householdSize: Int
+    ): List<MealCard> = plan.days.firstOrNull { it.date == date }?.meals.orEmpty()
+        .sortedBy { meal -> meal.slot.ordinal }
+        .map { meal ->
+            MealCard(
+                slot = meal.slot,
+                slotLabel = mealSlotLabel(meal.slot),
+                recipeId = meal.recipeId,
+                servings = meal.servings,
+                recipe = recipeState(recipes[meal.recipeId]),
+                householdSize = householdSize
+            )
+        }
 
     private fun recipeState(loadable: Loadable<Recipe>?): MealRecipe = when (loadable) {
         null, Loadable.Loading -> MealRecipe.Loading

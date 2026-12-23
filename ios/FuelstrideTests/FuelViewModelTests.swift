@@ -40,6 +40,8 @@ import Testing
         #expect(day.meals.first?.slotTitle == "Breakfast")
         #expect(day.meals.last?.title == "Beans on toast")
         #expect(day.meals.last?.servings == 2)
+        // A household of two cooks twice the portions; the cards stay one person's.
+        #expect(day.meals.map(\.cookServings) == [2, 4])
         #expect(day.energyUnit == .kJ)
         #expect(harness.nutrition.targetsCallCount == 1)
         #expect(harness.nutrition.planCallCount == 1)

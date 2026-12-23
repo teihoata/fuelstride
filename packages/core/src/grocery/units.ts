@@ -16,8 +16,8 @@ export const ML_PER_TBSP = 15;
 export const ML_PER_CUP = 250;
 
 /**
- * Sensible buying increments used to round up a grocery quantity. Mass rounds
- * to 50 g, volume to 100 mL and count to a whole item.
+ * Sensible buying increments: mass rounds to 50 g, volume to 100 mL and count
+ * to a whole item. Used to price loose amounts, not to size the list.
  */
 export const BUYING_INCREMENT: Readonly<Record<CanonicalUnit, number>> = {
   g: 50,
@@ -95,4 +95,37 @@ export function roundUpToBuyingQuantity(quantity: number, unit: CanonicalUnit): 
   const increment = BUYING_INCREMENT[unit];
   const tolerance = 1e-9;
   return Math.ceil(quantity / increment - tolerance) * increment;
+}
+
+/** Below this many millilitres, something a recipe spoons out is listed in spoons. */
+const SPOON_LIMIT_ML = 4 * ML_PER_TBSP;
+
+export interface KitchenQuantity {
+  quantity: number;
+  unit: QuantityUnit;
+}
+
+function roundUpTo(quantity: number, increment: number): number {
+  return Math.ceil(quantity / increment - 1e-9) * increment;
+}
+
+/**
+ * What the recipes need, rounded up to an amount a person can measure: whole items, grams (whole
+ * grams under 10 g, then 5 g), millilitres (5 mL), or half teaspoons and tablespoons for a small
+ * amount that a recipe gives in spoons. This is not what a shop sells; prices work that out.
+ */
+export function roundUpToKitchenQuantity(
+  quantity: number,
+  unit: CanonicalUnit,
+  spooned = false,
+): KitchenQuantity {
+  requireQuantity(quantity);
+  if (unit === 'each') return { quantity: roundUpTo(quantity, 1), unit };
+  if (unit === 'g') return { quantity: roundUpTo(quantity, quantity < 10 ? 1 : 5), unit };
+  if (!spooned || quantity >= SPOON_LIMIT_ML) {
+    return { quantity: roundUpTo(quantity, ML_PER_TSP), unit };
+  }
+  const teaspoons = roundUpTo(quantity / ML_PER_TSP, 0.5);
+  if (teaspoons < ML_PER_TBSP / ML_PER_TSP) return { quantity: teaspoons, unit: 'tsp' };
+  return { quantity: roundUpTo(quantity / ML_PER_TBSP, 0.5), unit: 'tbsp' };
 }

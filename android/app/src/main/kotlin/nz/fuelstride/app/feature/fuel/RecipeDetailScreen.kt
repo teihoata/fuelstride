@@ -218,7 +218,7 @@ private fun ServingsCard(state: RecipeDetailUiState.Content, actions: RecipeDeta
                 value = state.servings,
                 onValueChange = actions.onServingsChange,
                 label = "Servings",
-                valueRange = 1..maxOf(20, recipeServings)
+                valueRange = 1..maxOf(20, recipeServings, state.servings)
             )
         }
     }

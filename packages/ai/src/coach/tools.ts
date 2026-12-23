@@ -353,7 +353,9 @@ const ProposeMealSwapInputSchema = z.strictObject({
   date: LocalDate,
   slot: MealSlotSchema,
   recipeId: Uuid,
-  servings: PositiveNumber.optional(),
+  servings: PositiveNumber.optional().describe(
+    'Portions this one person eats, not the number of people in the household.',
+  ),
 });
 
 const ProposeGroceryChangeInputSchema = z.strictObject({

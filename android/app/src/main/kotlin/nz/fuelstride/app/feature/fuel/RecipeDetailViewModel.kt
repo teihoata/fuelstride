@@ -35,6 +35,7 @@ internal class RecipeDetailViewModel(
     initialServings: Int?,
     private val maxServings: Int = DEFAULT_MAX_SERVINGS
 ) : ViewModel() {
+    private val largestServings = maxOf(maxServings, initialServings ?: 0)
     private val chosenServings = MutableStateFlow(initialServings?.coerceAtLeast(1))
     private val reload = MutableStateFlow(0)
 
@@ -52,7 +53,7 @@ internal class RecipeDetailViewModel(
 
     fun setServings(value: Int) {
         val recipeServings = (state.value as? RecipeDetailUiState.Content)?.recipe?.servings ?: 1
-        chosenServings.value = value.coerceIn(1, maxOf(maxServings, recipeServings))
+        chosenServings.value = value.coerceIn(1, maxOf(largestServings, recipeServings))
     }
 
     fun changeServings(delta: Int) {
@@ -77,7 +78,7 @@ internal class RecipeDetailViewModel(
 
         is Loadable.Content -> {
             val recipe = recipeLoad.data
-            val servings = (chosen ?: recipe.servings).coerceIn(1, maxOf(maxServings, recipe.servings))
+            val servings = (chosen ?: recipe.servings).coerceIn(1, maxOf(largestServings, recipe.servings))
             val unit = (profileLoad as? Loadable.Content)?.data?.profile?.energyUnit ?: EnergyUnit.KJ
             RecipeDetailUiState.Content(
                 recipe = recipe,

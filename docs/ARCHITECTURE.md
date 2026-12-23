@@ -135,6 +135,10 @@ same priority, with overlaps within that source counted once. Naps that do not o
 - `Recipe { id, title, servings, timeMin, ingredients: Ingredient[], steps: string[], perServing: Nutrition, tags: string[], origin: 'ai'|'library'|'user' }`
 - `Ingredient { name, quantity, unit: 'g'|'ml'|'each'|'tsp'|'tbsp'|'cup', grams, category: Aisle, foodId? }`
 - `MealPlan { id, userId, weekStart, status: 'proposed'|'active'|'archived', days: { date, meals: { slot: 'breakfast'|'lunch'|'dinner'|'snack', recipeId, servings }[] }[] }`
+- **Servings.** `Recipe.servings` is the number of portions the recipe as written makes, and
+  `perServing` is one of them. A meal's `servings` is the number of portions **one person** eats,
+  never the number of people fed: energy and protein are `perServing × meal.servings`. Only the
+  grocery list, and a recipe opened from a planned meal, multiply by `Profile.householdSize`.
 - `Proposal { id, userId, kind: 'training_plan'|'meal_plan'|'grocery_list'|'plan_adjustment', payload, summary, status: 'pending'|'accepted'|'rejected', createdBy: 'coach'|'generator' }`.
   **Agents never change a user's active plan directly.** They create proposals; the user accepts.
   Coach payloads (`PlanAdjustmentPayload`, `MealSwapPayload`, `GroceryChangePayload` in
@@ -153,6 +157,14 @@ same priority, with overlaps within that source counted once. Naps that do not o
 - `PantryItem { id, userId, name, quantity, unit, expiresOn? }`
 - `PriceObservation { id, userId?, name, brand?, barcode?, retailer, storeName?, packSize, packUnit, priceCents, unitPriceCents, unitPriceBasis: 'kg'|'100g'|'l'|'100ml'|'each', memberPriceCents?, multiBuy?: { quantity, totalCents }, isSpecial, validFrom?, validTo?, observedAt, origin: 'receipt'|'manual'|'stats_nz'|'feed' }`
 - `PriceEstimate { cents, basis: 'own_price'|'national_average'|'feed'|'none', observedAt?, retailer? }`
+
+**Amounts.** A list built from a meal plan feeds the household:
+`ingredient × meal.servings × householdSize ÷ recipe.servings`, less the pantry, rounded up to what
+a person can measure (whole items; grams; 5 ml; half teaspoons or tablespoons for under 60 ml of
+something a recipe spoons). A volume joins a weight of the same ingredient when its grams are known.
+The list is not sized by packs: an estimate buys whole packs, or at least 50 g, 100 ml or one item
+at a national average. Amounts are fixed when the list is made, so a later change of household size
+leaves it, its ticks and its edits alone.
 
 There is **no scraping**. NZ supermarkets offer no data access and sit behind bot protection
 (`docs/research/nz-grocery-data.md`). Prices come from, in priority order: the user's own price book

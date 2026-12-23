@@ -224,7 +224,7 @@ describe('grocery and prices API', () => {
         },
         {
           name: 'Rolled oats',
-          quantity: 300,
+          quantity: 260,
           unit: 'g',
           aisle: 'pantry',
           checked: false,
@@ -318,6 +318,56 @@ describe('grocery and prices API', () => {
       await expect(
         readJson<{ items: unknown[]; nextCursor: string | null }>(emptyPantry),
       ).resolves.toEqual({ items: [], nextCursor: null });
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it('buys for the household, and leaves a list alone when the household changes', async () => {
+    const harness = await createHarness();
+    try {
+      const user = await signUp(harness);
+      const household = async (householdSize: number) => {
+        const response = await apiRequest(harness.app, '/v1/me', {
+          method: 'PATCH',
+          token: user.accessToken,
+          body: { householdSize },
+        });
+        expect(response.status).toBe(200);
+      };
+      const amounts = (list: GroceryListBody) =>
+        list.items.map((item) => [item.name, item.quantity, item.unit]);
+
+      await household(1);
+      const alone = await createListFromMealPlan(harness, user);
+      await household(2);
+      const two = await createListFromMealPlan(harness, user);
+      await household(5);
+      const five = await createListFromMealPlan(harness, user);
+      const oats = (list: GroceryListBody) =>
+        list.items.find((item) => item.name === 'Rolled oats')?.quantity ?? 0;
+      expect(oats(two)).toBeGreaterThan(oats(alone));
+      expect(oats(five)).toBeGreaterThan(oats(two));
+
+      const [first] = two.items;
+      if (first === undefined) throw new Error('The list is empty');
+      const edited = await apiRequest(
+        harness.app,
+        `/v1/grocery-lists/${two.id}/items/${first.id}`,
+        {
+          method: 'PATCH',
+          token: user.accessToken,
+          body: { version: first.version, checked: true, quantity: 7 },
+        },
+      );
+      expect(edited.status).toBe(200);
+      await household(1);
+      const after = await apiRequest(harness.app, `/v1/grocery-lists/${two.id}`, {
+        token: user.accessToken,
+      });
+      const kept = await readJson<GroceryListBody>(after);
+      expect(kept.items[0]).toMatchObject({ checked: true, quantity: 7 });
+      expect(amounts(kept).slice(1)).toEqual(amounts(two).slice(1));
     } finally {
       await harness.close();
     }

@@ -19,6 +19,7 @@ final class FuelViewModel {
     private var loadedTargets: [NutritionTargets] = []
     private var targetsUnavailable = false
     private var loadedEnergyUnit: EnergyUnit = .kJ
+    private var loadedHouseholdSize = 1
     private var currentStale = false
 
     init(
@@ -143,6 +144,7 @@ final class FuelViewModel {
     private func applyAccount(_ loadable: Loadable<MeResponse>) {
         if case .content(let response, let isStale) = loadable {
             loadedEnergyUnit = response.profile.energyUnit
+            loadedHouseholdSize = response.profile.householdSize
             if isStale {
                 currentStale = true
             }
@@ -253,7 +255,8 @@ final class FuelViewModel {
                 timeMinutes: recipe.timeMin,
                 perServing: recipe.perServing,
                 tags: recipe.tags,
-                ingredients: recipe.ingredients
+                ingredients: recipe.ingredients,
+                householdSize: loadedHouseholdSize
             )
         }
     }

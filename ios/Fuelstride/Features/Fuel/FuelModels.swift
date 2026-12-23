@@ -35,6 +35,11 @@ struct FuelMealCard: Equatable, Sendable, Identifiable {
     let tags: [String]
     /// What the recipe's cover art is generated from.
     var ingredients: [Ingredient]?
+    var householdSize = 1
+
+    /// The portions to cook for the household, which is what the grocery list buys.
+    /// `servings` stays one person's: it is what the card and its kilojoules show.
+    var cookServings: Double { servings * Double(householdSize) }
 
     var slotTitle: String { slot.fuelTitle }
 }

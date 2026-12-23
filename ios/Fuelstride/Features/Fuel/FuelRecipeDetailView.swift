@@ -98,7 +98,7 @@ struct FuelRecipeDetailView: View {
             Stepper(
                 "Servings",
                 value: servingBinding,
-                in: FuelRecipeDetailViewModel.servingRange
+                in: model.servingRange
             )
             Text(
                 "Scaled for \(FuelFormat.servings(Double(model.servings))). "

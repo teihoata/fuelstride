@@ -10,9 +10,13 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
   household size, from "Generate the week" and from Settings › Account.
 - iPhone: plan this week or next week.
 - `npm run demo` starts a local server filled with half a year of an invented runner's data.
+- A grocery list made from a meal plan buys for your household, and a recipe opened from a planned
+  meal starts at the portions to cook. Meal cards and kilojoules stay one person's.
 
 ### Fixed
 
+- Grocery lists show what the recipes need (1 tsp, 2 tbsp, 15 g) instead of rounding everything up
+  to 100 ml or 50 g. Estimates still buy whole packs.
 - Goals, grocery lists, coach conversations and proposals are listed newest first, so the apps no
   longer keep showing the oldest one.
 - Nutrition targets count the training you have recorded, so a day with a run is no longer fed as a

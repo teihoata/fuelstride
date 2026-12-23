@@ -101,6 +101,8 @@ class FuelViewModelTest {
         assertEquals("Snack", content.meals[3].slotLabel)
         assertEquals(MealRecipe.Ready(snackRecipe), content.meals[3].recipe)
         assertEquals(1.0, content.meals[0].servings, 0.0001)
+        // A household of two cooks two portions; the card still shows one person's.
+        assertEquals(2.0, content.meals[0].cookServings, 0.0001)
         assertEquals(11_500.0, content.targets?.energyKJ ?: 0.0, 0.0001)
         assertEquals(EnergyUnit.KJ, content.energyUnit)
         assertEquals(listOf("2026-12-21" to "2026-12-27"), repository.targetsRequests)
