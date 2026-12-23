@@ -1,4 +1,5 @@
 import type { SourceId, Sport, Workout } from '../schemas/health.js';
+import { hasComparableLoad } from './load.js';
 
 /**
  * Cross-source workout deduplication, following docs/ARCHITECTURE.md §3.2.
@@ -155,7 +156,8 @@ function mergeGroup(group: readonly Workout[]): Workout {
     avgCadence: pick('avgCadence'),
     hrZoneSeconds: pick('hrZoneSeconds'),
     rpe: pick('rpe'),
-    load: pick('load'),
+    // WHOOP's strain is not a load (load.ts), so it must not travel onto another source's record.
+    load: group.find(hasComparableLoad)?.load,
     notes: pick('notes'),
   };
 }

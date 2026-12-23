@@ -61,15 +61,28 @@ describe('loadMetricsSeries', () => {
       acute: acute1,
       chronic: chronic1,
       form: chronic1 - acute1,
-      acwr: acute1 / chronic1,
-      rampingTooFast: acute1 / chronic1 > 2,
+      // One day in, both averages hold one day's share, so the corrected ratio is 1.
+      acwr: expect.closeTo(1, 10) as number,
+      rampingTooFast: false,
     });
     const acute2 = acute1 * (1 - alpha7);
     const chronic2 = chronic1 * (1 - alpha42);
     expect(series[1]?.acute).toBeCloseTo(acute2, 10);
     expect(series[1]?.chronic).toBeCloseTo(chronic2, 10);
     expect(series[1]?.form).toBeCloseTo(chronic2 - acute2, 10);
-    expect(series[1]?.acwr).toBeCloseTo(acute2 / chronic2, 10);
+    expect(series[1]?.acwr).toBeCloseTo(
+      acute2 / (1 - Math.exp(-2 / 7)) / (chronic2 / (1 - Math.exp(-2 / 42))),
+      10,
+    );
+  });
+
+  it('does not flag steady training in a short, new history', () => {
+    const days = Array.from({ length: 42 }, (_, index) => ({
+      date: addDays('2026-11-01', index),
+      load: index < 3 ? 0 : 80,
+    }));
+    for (const day of loadMetricsSeries(days)) expect(day.rampingTooFast).toBe(false);
+    expect(loadMetricsSeries(days).at(-1)?.acwr).toBeCloseTo(1, 10);
   });
 
   it('uses 0 ACWR and no ramp flag when load is absent', () => {
@@ -86,9 +99,12 @@ describe('loadMetricsSeries', () => {
   });
 
   it('flags the default 1.3 threshold and accepts a custom threshold', () => {
-    const day = [{ date: '2026-12-19', load: 100 }];
-    expect(loadMetricsSeries(day)[0]?.rampingTooFast).toBe(true);
-    expect(loadMetricsSeries(day, { rampThreshold: 10 })[0]?.rampingTooFast).toBe(false);
+    const days = [10, 10, 10, 10, 10, 10, 10, 200].map((load, index) => ({
+      date: addDays('2026-12-01', index),
+      load,
+    }));
+    expect(loadMetricsSeries(days).at(-1)?.rampingTooFast).toBe(true);
+    expect(loadMetricsSeries(days, { rampThreshold: 10 }).at(-1)?.rampingTooFast).toBe(false);
   });
 
   it.each([0, -0.5, Number.NaN, Number.POSITIVE_INFINITY])(
@@ -127,8 +143,8 @@ describe('dailyLoadSeries', () => {
     ];
     const series = dailyLoadSeries(workouts, { timeZone: 'Pacific/Auckland' });
     expect(series.map((day) => [day.date, day.load])).toEqual([
-      ['2026-12-19', 60],
-      ['2026-12-20', 60],
+      ['2026-12-19', 24],
+      ['2026-12-20', 24],
     ]);
     expect(series[0]?.acute).toBeGreaterThan(0);
     expect(series[0]?.chronic).toBeGreaterThan(0);
@@ -149,7 +165,7 @@ describe('dailyLoadSeries', () => {
     });
     expect(series.map((day) => [day.date, day.load])).toEqual([
       ['2026-12-18', 0],
-      ['2026-12-19', 120],
+      ['2026-12-19', 48],
       ['2026-12-20', 0],
       ['2026-12-21', 0],
     ]);
@@ -180,7 +196,7 @@ describe('dailyLoadSeries', () => {
     });
     const series = dailyLoadSeries([strava, garmin], { timeZone: 'UTC' });
     expect(series).toHaveLength(1);
-    expect(series[0]?.load).toBe(100); // garmin's RPE 5 × 20 min wins
+    expect(series[0]?.load).toBe(40); // garmin's RPE 5 × 20 min × 0.4 wins
   });
 
   it('computes load with HR, power and provided-load inputs', () => {

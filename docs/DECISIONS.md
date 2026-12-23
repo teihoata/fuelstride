@@ -533,3 +533,22 @@ In LiveContainer an app can never get HealthKit permission, so iPhone can also r
   Apple Health is not added again.
 - **Not sent:** heart rate is not used to fill in a workout's average where the export's workout has
   none, matching the HealthKit sync.
+
+## D-45 Training load from heart rate, on one scale (23/12/2026)
+
+No caller passed heart-rate limits to the load calculation and no connector sets a load, so every
+session without an RPE counted as 0. A plan then told a regular runner they had no training history.
+
+- **One context.** Resting heart rate is the 90 day median (default 60). Maximum is the higher of
+  208 - 0.7 x age (Tanaka 2001; age 40 without a birth year) and the recorded workout maxima of the
+  last year, spikes left out. No FTP is stored yet.
+- **One scale (Banister TRIMP).** Session-RPE is multiplied by 0.4. Zone seconds, then an estimate
+  from sport and duration, stand in when heart rate cannot. A source's 0 is ignored, and so is
+  WHOOP's `load`, which is Day Strain (0 to 21).
+- **Ratio of a new history.** Acute and chronic averages both start at 0 and fill at different
+  speeds, so the acute:chronic ratio now corrects each for how full it is. Without this, six weeks of
+  steady training read as ramping too fast and lowered readiness.
+- **Ramp baseline.** A plan's first week builds on the last seven days, or the four-week weekly
+  average when that is higher.
+- **Withheld sources.** The plan is told a source's name when it holds sessions not shared with AI
+  (including Strava, which never can be), so it does not claim there was no training.

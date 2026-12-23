@@ -1,4 +1,4 @@
-import { addDays, LocalDate } from '@fuelstride/core';
+import { addDays, LocalDate, summariseRecentWeeks } from '@fuelstride/core';
 import type {
   DailyLoad,
   DietaryPrefs,
@@ -9,6 +9,7 @@ import type {
   NutritionTargets,
   Profile,
   Readiness,
+  RecentWeek,
   Recipe,
   Sex,
   Sport,
@@ -115,6 +116,10 @@ export interface TrainingPlanInput {
   profile: SafeProfile;
   goal: SafeGoal;
   history: DailyLoad[];
+  /** What was done in each of the last weeks, from sources allowed for AI. */
+  recentWeeks: RecentWeek[];
+  /** Names of sources with sessions the person has not shared with AI. No data from them. */
+  withheldSources: string[];
   readiness: Readiness;
 }
 
@@ -145,6 +150,10 @@ export async function buildTrainingPlanInput(
     from: addDays(startDate, -historyDays),
     to: addDays(startDate, -1),
   });
+  const workouts = await port.listWorkouts({
+    from: addDays(startDate, -historyDays),
+    to: addDays(startDate, -1),
+  });
   return {
     userId: goal.userId,
     goalId: goal.id,
@@ -154,6 +163,13 @@ export async function buildTrainingPlanInput(
     profile: sanitiseProfile(profile),
     goal: sanitiseGoal(goal),
     history: summary.dailyLoads.map((day) => ({ date: day.date, load: day.load })),
+    recentWeeks: summariseRecentWeeks(workouts, {
+      timeZone: profile.timeZone,
+      today: startDate,
+      weeks: Math.floor(historyDays / 7),
+    }),
+    // The port only sees what may be shared, so it has nothing to name.
+    withheldSources: [],
     readiness: summary.readiness,
   };
 }

@@ -195,3 +195,32 @@ describe('generateTrainingPlan', () => {
     expect(result.ok).toBe(true);
   });
 });
+
+describe('training plan input for the model', () => {
+  async function messageFor(planInput: Awaited<ReturnType<typeof input>>) {
+    const client = createFakeAiClient({
+      responses: [{ type: 'output', output: validTrainingDraft }],
+    });
+    await generateTrainingPlan(client, planInput, { now: NOW });
+    const content = client.requests[0]?.messages[0]?.content;
+    return typeof content === 'string' ? content : '';
+  }
+
+  it('sends the weekly summary and names what is not shared', async () => {
+    const text = await messageFor({ ...(await input()), withheldSources: ['Garmin'] });
+    expect(text).toContain('"recentWeeks"');
+    expect(text).toContain('"longestRunKm"');
+    expect(text).toMatch(/"withheldSources": \[\s+"Garmin"/);
+  });
+
+  it('leaves out a history of zeros rather than showing it as rest', async () => {
+    const planInput = await input();
+    const history = planInput.history.map((day) => ({ ...day, load: 0 }));
+    expect(await messageFor({ ...planInput, history })).not.toContain('"history"');
+  });
+
+  it('tells the model not to claim there was no training', () => {
+    expect(TRAINING_PLAN_SYSTEM_PROMPT).toContain('not that the person did no training');
+    expect(TRAINING_PLAN_SYSTEM_PROMPT).toContain('withheldSources');
+  });
+});

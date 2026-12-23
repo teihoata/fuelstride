@@ -5,21 +5,27 @@ import {
   type TrainingPlanInput,
 } from '@fuelstride/ai';
 import {
+  SOURCE_IDS,
   Uuid,
   addDays,
   buildDailySummaries,
   dailyLoadSeries,
+  dedupeWorkouts,
   formatDate,
   localDateInTimeZone,
+  summariseRecentWeeks,
   type Goal,
   type Profile,
   type Readiness,
+  type SourceId,
+  type Workout,
 } from '@fuelstride/core';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { uuidv7 } from '../../crypto.js';
-import { selectForAi } from '../../data/policy.js';
+import { loadContextFor } from '../../data/loadContext.js';
+import { selectForAi, selectForDisplay } from '../../data/policy.js';
 import type { Database } from '../../db/client.js';
 import { consents, goals, profiles, proposals } from '../../db/schema.js';
 import { ApiError } from '../../errors.js';
@@ -36,6 +42,20 @@ export const TRAINING_PLAN_JOB_KIND = 'training_plan_generation';
 
 const PLAN_WEEKS = 4;
 const HISTORY_DAYS = 42;
+
+const SOURCE_NAMES: Record<SourceId, string> = {
+  apple_health: 'Apple Health',
+  health_connect: 'Health Connect',
+  strava: 'Strava',
+  garmin: 'Garmin',
+  oura: 'Oura',
+  whoop: 'WHOOP',
+  polar: 'Polar',
+  withings: 'Withings',
+  google_health: 'Google Health',
+  file_import: 'Imported files',
+  manual: 'Manual entries',
+};
 
 export const TrainingPlanJobPayloadSchema = z.strictObject({
   userId: Uuid,
@@ -66,6 +86,18 @@ async function loadProfile(db: Database, userId: string): Promise<Profile> {
   return toProfile(row);
 }
 
+/** Sources holding sessions the model is not shown: named to it, with nothing else from them. */
+function withheldSources(shown: readonly Workout[], all: readonly Workout[]): string[] {
+  const shownIds = new Set(shown.map((workout) => workout.id));
+  const hidden = all.filter((workout) => !shownIds.has(workout.id));
+  const sessions = dedupeWorkouts(shown).length;
+  return SOURCE_IDS.filter((source) => {
+    const own = hidden.filter((workout) => workout.source === source);
+    // A copy of a session the model already sees is not a hidden session.
+    return dedupeWorkouts([...shown, ...own]).length > sessions;
+  }).map((source) => SOURCE_NAMES[source]);
+}
+
 /**
  * Build the generator input from policy-filtered health data: everything sent to the model comes
  * from `selectForAi`, so unconsented sources and Strava are never included.
@@ -86,7 +118,9 @@ export async function buildPlanInput(
     from: historyFrom,
     to: historyTo,
   });
+  const loadContext = await loadContextFor(db, userId, selectForAi, now);
   const dailyLoads = dailyLoadSeries(data.workouts, {
+    ...loadContext,
     timeZone: profile.timeZone,
     from: historyFrom,
     to: historyTo,
@@ -95,6 +129,14 @@ export async function buildPlanInput(
     workouts: data.workouts,
     samples: data.samples,
     sleep: data.sleepSessions,
+    timeZone: profile.timeZone,
+    from: historyFrom,
+    to: historyTo,
+    loadContext,
+  });
+  // Only the names of withheld sources go any further than this function.
+  const all = await selectForDisplay(db, userId, {
+    now,
     timeZone: profile.timeZone,
     from: historyFrom,
     to: historyTo,
@@ -111,6 +153,12 @@ export async function buildPlanInput(
     profile: sanitiseProfile(profile),
     goal: sanitiseGoal(goal),
     history: dailyLoads.map((day) => ({ date: day.date, load: day.load })),
+    recentWeeks: summariseRecentWeeks(data.workouts, {
+      timeZone: profile.timeZone,
+      today,
+      weeks: HISTORY_DAYS / 7,
+    }),
+    withheldSources: withheldSources(data.workouts, all.workouts),
     readiness,
   };
 }

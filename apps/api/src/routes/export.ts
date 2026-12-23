@@ -2,6 +2,7 @@ import { buildDailySummaries } from '@fuelstride/core';
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 
+import { loadContextFor } from '../data/loadContext.js';
 import { selectForDisplay } from '../data/policy.js';
 import {
   consents,
@@ -100,6 +101,7 @@ export function registerExportRoutes(
       const consentRow = consentRows[0];
       if (consentRow === undefined) throw new Error('Consent is missing for the signed-in user');
 
+      const loadContext = await loadContextFor(db, user.id, selectForDisplay, at);
       const planIds = planRows.map((row) => row.id);
       const planWorkoutRows =
         planIds.length === 0
@@ -176,6 +178,7 @@ export function registerExportRoutes(
             samples: health.samples,
             sleep: health.sleepSessions,
             timeZone: profileRow.timeZone,
+            loadContext,
           }),
           trainingPlans: trainingPlansOut,
           mealPlans: mealPlansOut,

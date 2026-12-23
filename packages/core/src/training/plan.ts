@@ -79,11 +79,23 @@ function isActive(workout: PlannedWorkout): boolean {
   return workout.status !== 'skipped' && workout.status !== 'moved';
 }
 
+/**
+ * The week a plan builds on: the last seven days, or the average week of the
+ * last four when that is higher, so one light week does not hold a plan down.
+ */
+function baseWeeklyLoad(history: readonly DailyLoad[], startDate: string): number | undefined {
+  const lastWeek = trailingWeekLoad(history, startDate);
+  if (lastWeek.days === 0) return undefined;
+  const from = addDays(startDate, -28);
+  const recent = history.filter((day) => day.date >= from && day.date < startDate);
+  const average = (recent.reduce((total, day) => total + day.load, 0) / recent.length) * 7;
+  return Math.max(lastWeek.load, recent.length >= 28 ? average : 0);
+}
+
 function checkRamp(plan: TrainingPlan, history: readonly DailyLoad[]): TrainingPlanViolation[] {
   const violations: TrainingPlanViolation[] = [];
   let previousLoad: number | undefined;
-  const historyWeek = trailingWeekLoad(history, plan.startDate);
-  if (historyWeek.days > 0) previousLoad = historyWeek.load;
+  previousLoad = baseWeeklyLoad(history, plan.startDate);
 
   plan.weeks.forEach((week, position) => {
     if (previousLoad !== undefined && previousLoad > 0) {
@@ -201,10 +213,7 @@ function checkTaper(
     const week = plan.weeks[position];
     if (week && week.plannedLoad > peakLoad) peakLoad = week.plannedLoad;
   }
-  if (eventWeek === 0) {
-    const historyWeek = trailingWeekLoad(history, plan.startDate);
-    if (historyWeek.days > 0) peakLoad = historyWeek.load;
-  }
+  if (eventWeek === 0) peakLoad = baseWeeklyLoad(history, plan.startDate) ?? 0;
   if (peakLoad <= 0) return [];
 
   const eventWeekPlan = plan.weeks[eventWeek];

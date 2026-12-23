@@ -2,6 +2,7 @@ import { DailyQuerySchema, buildDailySummaries } from '@fuelstride/core';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
+import { loadContextFor } from '../data/loadContext.js';
 import { selectForDisplay } from '../data/policy.js';
 import { profileTimeZone } from '../data/store.js';
 import type { AppEnv } from '../http/app-env.js';
@@ -25,7 +26,8 @@ export function registerDailyRoutes(
       const user = sessionUser(c);
       const timeZone = await profileTimeZone(db, user.id);
       // Load the user's full displayable history: days before `from` feed readiness baselines.
-      const data = await selectForDisplay(db, user.id, { now: now(), timeZone });
+      const at = now();
+      const data = await selectForDisplay(db, user.id, { now: at, timeZone });
       const days = buildDailySummaries({
         workouts: data.workouts,
         samples: data.samples,
@@ -33,6 +35,7 @@ export function registerDailyRoutes(
         timeZone,
         from: query.from,
         to: query.to,
+        loadContext: await loadContextFor(db, user.id, selectForDisplay, at),
       });
       return { status: 200, body: { from: query.from, to: query.to, days } };
     }),

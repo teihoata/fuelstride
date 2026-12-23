@@ -49,7 +49,10 @@ function userMessage(input: TrainingPlanInput): AiMessage {
       },
     },
     goal: input.goal,
-    history: input.history,
+    // A column of zeros would read as rest; with nothing to see, say nothing.
+    ...(input.history.some((day) => day.load > 0) ? { history: input.history } : {}),
+    recentWeeks: input.recentWeeks,
+    withheldSources: input.withheldSources,
     readiness: input.readiness,
   };
   return {
