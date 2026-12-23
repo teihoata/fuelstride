@@ -6,6 +6,8 @@ enum FuelScreenError: Equatable, Sendable {
     case offline
     case unavailable
     case api(String)
+    /// No week passed the server's checks: the message says which choices to relax.
+    case noWeekFits(String)
 
     init(_ error: LoadError) {
         switch error {
@@ -29,6 +31,7 @@ enum FuelScreenError: Equatable, Sendable {
         case .offline: "You're offline"
         case .unavailable: "No AI connected yet"
         case .api: "Something went wrong"
+        case .noWeekFits: "No week fits yet"
         }
     }
 
@@ -38,7 +41,7 @@ enum FuelScreenError: Equatable, Sendable {
             "Reconnect to load the latest from Fuelstride."
         case .unavailable:
             "Add your own Gemini or Claude key to use AI features."
-        case .api(let message):
+        case .api(let message), .noWeekFits(let message):
             message
         }
     }

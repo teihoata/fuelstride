@@ -5,6 +5,7 @@ public struct AccountRepository: Sendable {
     let api: APIClient
     let cache: any CacheStore
     let loader: RepositoryLoader
+    let now: @Sendable () -> Date
 
     public init(
         api: APIClient,
@@ -14,6 +15,7 @@ public struct AccountRepository: Sendable {
         self.api = api
         self.cache = cache
         self.loader = RepositoryLoader(cache: cache, now: now)
+        self.now = now
     }
 
     public func me() -> AsyncStream<Loadable<MeResponse>> {
@@ -24,8 +26,21 @@ public struct AccountRepository: Sendable {
         loader.stream(key: "account.consent") { [api] in await api.getConsent() }
     }
 
+    /// The account from the server, never from the cache.
+    public func freshMe() async -> APIResult<MeResponse> {
+        await remember(api.getMe())
+    }
+
     public func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse> {
-        await api.updateMe(body)
+        await remember(api.updateMe(body))
+    }
+
+    /// Caches an answer, so that offline screens show what was last saved.
+    private func remember(_ result: APIResult<MeResponse>) async -> APIResult<MeResponse> {
+        if case .success(let response) = result, let data = try? JSONEncoder().encode(response) {
+            try? await cache.set(CachedEntry(data: data, fetchedAt: now()), forKey: "account.me")
+        }
+        return result
     }
 
     public func updateConsent(_ body: UpdateConsentBody) async -> APIResult<Consent> {
@@ -40,3 +55,5 @@ public struct AccountRepository: Sendable {
         await api.deleteAccount()
     }
 }
+
+extension AccountRepository: MealPreferencesServicing {}

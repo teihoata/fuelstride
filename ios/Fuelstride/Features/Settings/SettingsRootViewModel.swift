@@ -12,6 +12,7 @@ final class SettingsRootViewModel {
     @ObservationIgnored let theme: ThemeSettings
     @ObservationIgnored let mcpEndpoint: String
     @ObservationIgnored let onSignOut: @MainActor () -> Void
+    @ObservationIgnored let mealPreferences: (any MealPreferencesServicing)?
     @ObservationIgnored private var hasLoaded: Bool
 
     private(set) var state: SettingsScreenState<SettingsRootContent>
@@ -22,8 +23,10 @@ final class SettingsRootViewModel {
         theme: ThemeSettings,
         mcpEndpoint: String,
         onSignOut: @escaping @MainActor () -> Void = {},
-        initialState: SettingsScreenState<SettingsRootContent>? = nil
+        initialState: SettingsScreenState<SettingsRootContent>? = nil,
+        mealPreferences: (any MealPreferencesServicing)? = nil
     ) {
+        self.mealPreferences = mealPreferences
         self.services = services
         self.healthService = healthService
         self.theme = theme
@@ -63,7 +66,7 @@ final class SettingsRootViewModel {
     }
 
     func makeAccountModel() -> SettingsAccountViewModel {
-        SettingsAccountViewModel(services: services, onSignOut: onSignOut)
+        SettingsAccountViewModel(services: services, onSignOut: onSignOut, mealPreferences: mealPreferences)
     }
 
     func makeConnectionsModel() -> SettingsConnectionsViewModel {

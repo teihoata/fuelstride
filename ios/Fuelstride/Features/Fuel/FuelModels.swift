@@ -50,6 +50,8 @@ struct FuelDayModel: Equatable, Sendable {
     let energyUnit: EnergyUnit
     /// The next day's type, for the hero's headline.
     var tomorrowDayType: DayType?
+    /// Set when the plan is for a week that has not started.
+    var startsText: String?
 
     var statement: String {
         FuelDayStatement.text(today: targets?.dayType, tomorrow: tomorrowDayType)
@@ -151,8 +153,20 @@ struct FuelWeekPreferences: Equatable, Sendable {
     let cookingSkill: CookingSkill
     let maxWeeknightMinutes: Int
     let householdSize: Int
+    var week: MealWeek = .thisWeek
+    /// How many days of the chosen week are already over.
+    var passedDays = 0
+    /// Nobody has saved these yet: they are what a new account starts with.
+    var isStartingValues = false
 
     var weekTitle: String { "Week of \(FuelCalendar.displayDate(weekStart))" }
+    var passedDaysText: String? {
+        switch passedDays {
+        case 0: nil
+        case 1: "1 day of this week has already passed."
+        default: "\(passedDays) days of this week have already passed."
+        }
+    }
     var patternText: String { FuelCopy.dietaryPattern(pattern) }
     var allergensText: String {
         FuelCopy.listOrNone(allergens.map(FuelCopy.allergen))

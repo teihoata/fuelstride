@@ -180,12 +180,87 @@ enum FuelPreviewData {
     }
 
     @MainActor
-    static func generateWeek(_ state: FuelGenerateWeekState) -> FuelGenerateWeekViewModel {
+    static func generateWeek(
+        _ state: FuelGenerateWeekState,
+        checkMessage: String? = nil
+    ) -> FuelGenerateWeekViewModel {
         FuelGenerateWeekViewModel(
             services: FuelPreviewServices.services,
             today: today,
-            initialState: state
+            initialState: state,
+            initialCheckMessage: checkMessage
         )
+    }
+
+    /// What a new account holds before anyone has saved their preferences.
+    static var startingPreferences: FuelWeekPreferences {
+        FuelWeekPreferences(
+            weekStart: preferences.weekStart,
+            pattern: .omnivore,
+            allergens: [],
+            dislikes: [],
+            cookingSkill: .basic,
+            maxWeeknightMinutes: 30,
+            householdSize: 1,
+            isStartingValues: true
+        )
+    }
+
+    static var nextWeekPreferences: FuelWeekPreferences {
+        FuelWeekPreferences(
+            weekStart: "2026-12-28",
+            pattern: preferences.pattern,
+            allergens: preferences.allergens,
+            dislikes: preferences.dislikes,
+            cookingSkill: preferences.cookingSkill,
+            maxWeeknightMinutes: preferences.maxWeeknightMinutes,
+            householdSize: preferences.householdSize,
+            week: .nextWeek
+        )
+    }
+
+    @MainActor
+    static func mealEditor(
+        startingValues: Bool = false,
+        saveFailure: MealPreferencesFailure? = nil
+    ) -> MealPreferencesViewModel {
+        let response = startingValues ? startingResponse : profileResponse
+        return MealPreferencesViewModel(
+            response: response,
+            services: FuelPreviewServices.services.account,
+            confirmations: InMemoryMealPreferencesConfirmations(),
+            saveFailure: saveFailure
+        )
+    }
+
+    @MainActor
+    static func mealEditor(_ loadState: MealPreferencesLoadState) -> MealPreferencesViewModel {
+        MealPreferencesViewModel(
+            loadState: loadState,
+            services: FuelPreviewServices.services.account,
+            confirmations: InMemoryMealPreferencesConfirmations()
+        )
+    }
+
+    /// The preview profile with the values a new account starts with.
+    private static var startingResponse: MeResponse {
+        let json = FuelPreviewFixtures.profile
+        guard var response = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              var profile = response["profile"] as? [String: Any]
+        else { return profileResponse }
+        profile["dietary"] = [
+            "pattern": "omnivore",
+            "allergens": [String](),
+            "dislikes": [String](),
+            "cookingSkill": "basic",
+            "maxWeeknightMinutes": 30
+        ] as [String: Any]
+        profile["householdSize"] = 1
+        response["profile"] = profile
+        guard let data = try? JSONSerialization.data(withJSONObject: response),
+              let text = String(data: data, encoding: .utf8)
+        else { return profileResponse }
+        return decode(MeResponse.self, from: text)
     }
 
     @MainActor

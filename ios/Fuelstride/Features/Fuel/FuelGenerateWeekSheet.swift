@@ -6,6 +6,7 @@ import SwiftUI
 struct FuelGenerateWeekSheet: View {
     @State private var model: FuelGenerateWeekViewModel
     @State private var isShowingAI = false
+    @State private var editor: EditorItem?
     private let onClose: () -> Void
 
     init(
@@ -53,6 +54,9 @@ struct FuelGenerateWeekSheet: View {
                 ) {
                     Task { await model.retry() }
                 }
+                if case .noWeekFits = error {
+                    Button("Edit preferences", variant: .tonal, fillsWidth: true, action: openEditor)
+                }
             }
         }
         .energy(.fuel)
@@ -61,6 +65,20 @@ struct FuelGenerateWeekSheet: View {
         .sheet(isPresented: $isShowingAI) {
             SettingsAiKeySheet()
         }
+        .sheet(item: $editor) { item in
+            MealPreferencesSheet(
+                model: item.model,
+                onClose: { editor = nil },
+                onSaved: { response in
+                    model.applySaved(response)
+                    editor = nil
+                }
+            )
+        }
+    }
+
+    private func openEditor() {
+        editor = EditorItem(model: model.makeEditor())
     }
 
     private var isStale: Bool {
@@ -70,29 +88,62 @@ struct FuelGenerateWeekSheet: View {
         return false
     }
 
+    @ViewBuilder
     private func preferencesView(_ preferences: FuelWeekPreferences) -> some View {
+        if let message = model.checkMessage {
+            Banner("Check before generating", message: message, kind: .warning)
+        }
+        if preferences.isStartingValues {
+            Banner(AllergyCopy.startingTitle, message: AllergyCopy.startingMessage, kind: .warning)
+        }
+        SegmentedControl(
+            options: MealWeek.allCases,
+            selection: Binding(get: { preferences.week }, set: { model.choose($0) }),
+            accessibilityLabel: "Week to plan"
+        ) { $0.title }
         Ticket(
             eyebrow: "Seven days of meals",
             title: preferences.weekTitle,
             acceptTitle: "Generate the week",
-            secondaryTitle: nil,
-            onAccept: { Task { await model.generate() } },
-            summary: {
-                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                    Text(
-                        "Meals starting \(FuelCalendar.displayDate(preferences.weekStart)), "
-                            + "built from these preferences and your training targets.",
-                        role: .bodyMedium
-                    )
-                    FuelSummaryRow(label: "Dietary pattern", value: preferences.patternText)
-                    FuelSummaryRow(label: "Allergens", value: preferences.allergensText)
-                    FuelSummaryRow(label: "Dislikes", value: preferences.dislikesText)
-                    FuelSummaryRow(label: "Cooking skill", value: preferences.cookingSkillText)
-                    FuelSummaryRow(label: "Weeknight limit", value: preferences.weeknightText)
-                    FuelSummaryRow(label: "Household size", value: preferences.householdText)
-                }
+            secondaryTitle: "Edit preferences",
+            // A saved copy may be out of date, so it cannot be generated from.
+            onAccept: isStale ? nil : { Task { await model.generate() } },
+            onSecondary: openEditor,
+            outlinesSecondary: true
+        ) {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                Text(weekNote(preferences), role: .bodyMedium)
+                FuelSummaryRow(label: "Allergies", value: preferences.allergensText)
+                FuelSummaryRow(label: "Dietary pattern", value: preferences.patternText)
+                FuelSummaryRow(label: "Dislikes", value: preferences.dislikesText)
+                FuelSummaryRow(label: "Cooking skill", value: preferences.cookingSkillText)
+                FuelSummaryRow(label: "Weeknight limit", value: preferences.weeknightText)
+                FuelSummaryRow(label: "Household size", value: preferences.householdText)
+                Text(AllergyCopy.checkLabels, role: .bodySmall)
             }
-        )
+        }
+        if isStale {
+            Text(
+                "These are saved copies. Connect to the internet to check them before generating.",
+                role: .bodyMedium,
+                colorRole: .onSurfaceVariant
+            )
+            Button("Try again", variant: .tonal, fillsWidth: true) {
+                Task { await model.load() }
+            }
+        }
+    }
+
+    private func weekNote(_ preferences: FuelWeekPreferences) -> String {
+        var note = "Meals starting \(FuelCalendar.displayDate(preferences.weekStart)), "
+            + "built from these preferences and your training targets."
+        if let passed = preferences.passedDaysText {
+            note += " " + passed
+        }
+        if preferences.week == .nextWeek {
+            note += " Accepting it replaces your current meal plan."
+        }
+        return note
     }
 
     @ViewBuilder
@@ -117,7 +168,10 @@ struct FuelGenerateWeekSheet: View {
             onAccept: { Task { await model.accept() } },
             onSecondary: { Task { await model.reject() } },
             summary: {
-                Text(review.summary, role: .bodyLarge)
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                    Text(review.summary, role: .bodyLarge)
+                    Text(AllergyCopy.checkLabels, role: .bodySmall)
+                }
             }
         )
         ForEach(review.days) { day in
@@ -217,4 +271,9 @@ struct FuelGenerateWeekSheet: View {
             Task { await model.retry() }
         }
     }
+}
+
+private struct EditorItem: Identifiable {
+    let model: MealPreferencesViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
 }

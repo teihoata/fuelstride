@@ -7,10 +7,16 @@ private struct ProfileEditorSheetItem: Identifiable {
     var id: ObjectIdentifier { ObjectIdentifier(model) }
 }
 
+private struct MealEditorSheetItem: Identifiable {
+    let model: MealPreferencesViewModel
+    var id: ObjectIdentifier { ObjectIdentifier(model) }
+}
+
 /// The Account screen: email, profile, sign out and account deletion.
 struct SettingsAccountScreen: View {
     @State private var model: SettingsAccountViewModel
     @State private var editorSheet: ProfileEditorSheetItem?
+    @State private var mealEditor: MealEditorSheetItem?
 
     init(model: SettingsAccountViewModel) {
         _model = State(initialValue: model)
@@ -52,6 +58,16 @@ struct SettingsAccountScreen: View {
                 }
             )
         }
+        .sheet(item: $mealEditor) { sheet in
+            MealPreferencesSheet(
+                model: sheet.model,
+                onClose: { mealEditor = nil },
+                onSaved: { response in
+                    model.applySavedProfile(response)
+                    mealEditor = nil
+                }
+            )
+        }
         .alert("Delete your account?", isPresented: deleteConfirmation) {
             SwiftUI.Button("Cancel", role: .cancel) {
                 model.cancelDeleteAccount()
@@ -72,6 +88,7 @@ struct SettingsAccountScreen: View {
         Screen {
             detailsCard(content)
             profileCard(content)
+            mealCard
             if let deleteError = model.deleteError {
                 Banner(
                     "Couldn't delete your account",
@@ -105,6 +122,23 @@ struct SettingsAccountScreen: View {
                 SettingsValueRow(label: "Weight", value: content.weightText)
                 Button("Edit profile", variant: .tonal, fillsWidth: true) {
                     openEditor()
+                }
+                .padding(.top, GeneratedTokens.Spacing.sm)
+            }
+        }
+    }
+
+    private var mealCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                Text("Meals", role: .titleMedium)
+                Text(
+                    "Allergies, dietary pattern, dislikes, cooking time and household size.",
+                    role: .bodyMedium,
+                    colorRole: .onSurfaceVariant
+                )
+                Button("Edit meal preferences", variant: .tonal, fillsWidth: true) {
+                    mealEditor = MealEditorSheetItem(model: model.makeMealPreferencesEditor())
                 }
                 .padding(.top, GeneratedTokens.Spacing.sm)
             }

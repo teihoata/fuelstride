@@ -149,7 +149,14 @@ week with its rationale → accept or reject).
 **Fuel.** Day selector; targets (energy, protein, carbohydrate, fat, fibre, fluid, and why today is
 a rest, easy, hard or long day); the day's meals as recipe cards; recipe detail (ingredients
 scaled by servings, steps, nutrition per serving); swap a meal; generate the week (preferences
-summary → progress → review proposal → accept); add the week to a grocery list.
+summary, edited in the meal preferences editor, and this week or next → progress → review proposal →
+accept); add the week to a grocery list.
+
+**Meal preferences.** One editor, opened from generate the week and from Settings › Account: dietary
+pattern, allergies, dislikes, cooking skill, weeknight limit and household size, saved together with
+`PATCH /v1/me`. Untouched starting values are flagged to check, allergies first, and every place that
+shows allergies says to check ingredients and labels. A week is never generated from preferences
+that could not be checked with the server. (iPhone; Android does not have the editor yet.)
 
 **Shop.** Current list grouped by aisle with tick-off that works offline; estimated total with its
 basis and age ("from your prices, 12/12/2026" or "national average estimate"); retailer picker and
@@ -162,7 +169,7 @@ the lines read from it → save).
 AI is off (no consent, or not configured on the server) with how to turn it on; a standing note
 that the coach is not medical advice.
 
-**Settings.** Account (email, edit profile, sign out, delete account with confirmation);
+**Settings.** Account (email, edit profile, meal preferences, sign out, delete account with confirmation);
 Connections (health store status, last sync, sync now; cloud providers connect and disconnect
 through the system browser with the `fuelstride://connections/callback` deep link; file import;
 each source's policy note, for example Strava "shown to you only, never used by AI, kept 7 days");

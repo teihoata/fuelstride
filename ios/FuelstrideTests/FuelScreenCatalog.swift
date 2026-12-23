@@ -16,6 +16,7 @@ enum FuelScreenCatalog {
         registerRecipe()
         registerSwap()
         registerGenerate()
+        registerMealPreferences()
         registerAddWeek()
     }
 
@@ -33,6 +34,10 @@ enum FuelScreenCatalog {
 
     static func generate(_ state: FuelGenerateWeekState) -> some View {
         FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(state))
+    }
+
+    static func mealPreferences(_ model: MealPreferencesViewModel) -> some View {
+        MealPreferencesSheet(model: model, onClose: {}, onSaved: { _ in })
     }
 
     static func addWeek(_ state: FuelAddWeekState) -> some View {
@@ -87,6 +92,39 @@ enum FuelScreenCatalog {
         add("week-offline") { generate(.error(.offline)) }
     }
 
+    private static func registerMealPreferences() {
+        add("week-starting-values") {
+            generate(.preferences(FuelPreviewData.startingPreferences, isStale: false))
+        }
+        add("week-next") { generate(.preferences(FuelPreviewData.nextWeekPreferences, isStale: false)) }
+        add("week-preferences-offline") { generate(.preferences(FuelPreviewData.preferences, isStale: true)) }
+        add("week-check-first") {
+            FuelGenerateWeekSheet(model: FuelPreviewData.generateWeek(
+                .preferences(FuelPreviewData.preferences, isStale: false),
+                checkMessage: "Your preferences have changed. Check them, then generate."
+            ))
+        }
+        add("week-nothing-fits") {
+            generate(.error(.noWeekFits(
+                "The recipe library couldn't make a week that passed every check. "
+                    + "Try fewer dislikes, then generate again. Keep your allergies as they are."
+            )))
+        }
+        add("preferences-content") { mealPreferences(FuelPreviewData.mealEditor()) }
+        add("preferences-starting-values") { mealPreferences(FuelPreviewData.mealEditor(startingValues: true)) }
+        add("preferences-save-offline") {
+            mealPreferences(FuelPreviewData.mealEditor(saveFailure: .offline))
+        }
+        add("preferences-save-failed") {
+            mealPreferences(FuelPreviewData.mealEditor(saveFailure: .api("The service is not available right now.")))
+        }
+        add("preferences-loading") { mealPreferences(FuelPreviewData.mealEditor(.loading)) }
+        add("preferences-offline") { mealPreferences(FuelPreviewData.mealEditor(.failed(.offline))) }
+        add("preferences-error") {
+            mealPreferences(FuelPreviewData.mealEditor(.failed(.api("The service is not available right now."))))
+        }
+    }
+
     private static func registerAddWeek() {
         add("grocery-ready") { addWeek(.ready(FuelPreviewData.weekSummary)) }
         add("grocery-adding") { addWeek(.adding(FuelPreviewData.weekSummary)) }
@@ -108,7 +146,10 @@ enum FuelScreenCatalog {
             ("content", AnyView(FuelScreenCatalog.home(.content(day, isStale: false)))),
             ("recipe", AnyView(FuelScreenCatalog.recipe(.content(FuelPreviewData.recipeDetailModel, isStale: false)))),
             ("swap", AnyView(FuelScreenCatalog.swap(.content(FuelPreviewData.swapContent, isStale: false)))),
-            ("week-review", AnyView(FuelScreenCatalog.generate(.review(FuelPreviewData.review))))
+            ("week-review", AnyView(FuelScreenCatalog.generate(.review(FuelPreviewData.review)))),
+            ("week-starting-values", AnyView(FuelScreenCatalog.generate(
+                .preferences(FuelPreviewData.startingPreferences, isStale: false)
+            )))
         ]
         let height: CGFloat = mode == .largestText ? 3200 : 1800
         for (name, view) in screens {
@@ -116,5 +157,28 @@ enum FuelScreenCatalog {
             #expect(image.size.height == height)
             try harness.write(image, name: "screen-fuel-full-\(name)-\(mode.rawValue)")
         }
+    }
+
+    /// The editor is too long for the renderer above at largest text: its PNG cannot be written.
+    @Test(arguments: PreviewMode.allCases)
+    func rendersTheWholePreferencesEditor(mode: PreviewMode) async throws {
+        let height: CGFloat = mode == .largestText ? 4400 : 1800
+        // The host supplies the mode's colours and text size; the window alone does not.
+        try await ScreenSnapshot.write(
+            FuelPreviewHost(mode) { FuelScreenCatalog.mealPreferences(FuelPreviewData.mealEditor()) },
+            name: "fuel-full-preferences",
+            mode: mode,
+            tallHeight: height
+        )
+        try await ScreenSnapshot.write(
+            FuelPreviewHost(mode) {
+                FuelScreenCatalog.mealPreferences(
+                    FuelPreviewData.mealEditor(startingValues: true, saveFailure: .offline)
+                )
+            },
+            name: "fuel-full-preferences-save-offline",
+            mode: mode,
+            tallHeight: height
+        )
     }
 }

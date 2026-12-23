@@ -15,6 +15,10 @@ final class FuelGenerateWeekViewModel {
     private(set) var state: FuelGenerateWeekState
     private(set) var hasLoaded = false
     private var loadedPreferences: FuelWeekPreferences?
+    private var loadedResponse: MeResponse?
+    private var chosenWeek: MealWeek
+    /// Why the last tap on Generate did not start.
+    private(set) var checkMessage: String?
 
     init(
         services: FuelServices,
@@ -24,14 +28,17 @@ final class FuelGenerateWeekViewModel {
             try? await Task.sleep(for: .seconds(2))
         },
         onChanged: FuelChangeHandler? = nil,
-        initialState: FuelGenerateWeekState? = nil
+        initialState: FuelGenerateWeekState? = nil,
+        initialCheckMessage: String? = nil
     ) {
+        self.checkMessage = initialCheckMessage
         self.services = services
         self.today = today
         self.maxPolls = maxPolls
         self.pollDelay = pollDelay
         self.onChanged = onChanged
         self.state = initialState ?? .loading
+        self.chosenWeek = MealWeek.suggested(today: today)
         if initialState != nil {
             hasLoaded = true
         }
@@ -45,6 +52,7 @@ final class FuelGenerateWeekViewModel {
     func load() async {
         hasLoaded = true
         state = .loading
+        checkMessage = nil
         let loaded = await lastLoadableState(services.account.me())
         switch screenState(from: loaded) {
         case .loading:
@@ -54,16 +62,49 @@ final class FuelGenerateWeekViewModel {
         case .error(let error):
             state = .error(error)
         case .content(let response, let isStale):
-            let preferences = makePreferences(from: response.profile)
-            loadedPreferences = preferences
-            state = .preferences(preferences, isStale: isStale)
+            show(response, isStale: isStale)
         }
     }
 
+    func choose(_ week: MealWeek) {
+        guard case .preferences(_, let isStale) = state, week != chosenWeek,
+              let loadedResponse else { return }
+        chosenWeek = week
+        show(loadedResponse, isStale: isStale)
+    }
+
+    /// An editor for these preferences. It loads its own fresh copy.
+    func makeEditor() -> MealPreferencesViewModel {
+        MealPreferencesViewModel(services: services.account, confirmations: services.confirmations)
+    }
+
+    /// Shows what the editor saved, which also clears an earlier failure to build a week.
+    func applySaved(_ response: MeResponse) {
+        checkMessage = nil
+        show(response, isStale: false)
+    }
+
+    /// Generates only from what the server holds now: never from a cached or changed copy.
     func generate() async {
-        guard case .preferences(let preferences, _) = state else { return }
-        loadedPreferences = preferences
+        guard case .preferences(let preferences, false) = state else { return }
+        checkMessage = nil
         state = .generating(preferences)
+        switch await services.account.freshMe() {
+        case .success(let response):
+            guard makePreferences(from: response) == preferences else {
+                show(response, isStale: false)
+                checkMessage = "Your preferences have changed. Check them, then generate."
+                return
+            }
+        case .offline:
+            state = .preferences(preferences, isStale: true)
+            checkMessage = "You're offline, so your preferences couldn't be checked. Nothing was generated."
+            return
+        case .failure(let error):
+            state = .preferences(preferences, isStale: false)
+            checkMessage = "Your preferences couldn't be checked, so nothing was generated. \(error.message)"
+            return
+        }
         let result = await services.nutrition.generateMealPlan(weekStart: preferences.weekStart)
         switch result {
         case .success(let accepted):
@@ -104,15 +145,26 @@ final class FuelGenerateWeekViewModel {
         await load()
     }
 
-    private func makePreferences(from profile: Profile) -> FuelWeekPreferences {
-        FuelWeekPreferences(
-            weekStart: FuelCalendar.weekStart(for: today),
+    private func show(_ response: MeResponse, isStale: Bool) {
+        let preferences = makePreferences(from: response)
+        loadedResponse = response
+        loadedPreferences = preferences
+        state = .preferences(preferences, isStale: isStale)
+    }
+
+    private func makePreferences(from response: MeResponse) -> FuelWeekPreferences {
+        let profile = response.profile
+        return FuelWeekPreferences(
+            weekStart: chosenWeek.weekStart(today: today),
             pattern: profile.dietary.pattern,
             allergens: profile.dietary.allergens,
             dislikes: profile.dietary.dislikes,
             cookingSkill: profile.dietary.cookingSkill,
             maxWeeknightMinutes: profile.dietary.maxWeeknightMinutes,
-            householdSize: profile.householdSize
+            householdSize: profile.householdSize,
+            week: chosenWeek,
+            passedDays: chosenWeek.passedDays(today: today),
+            isStartingValues: needsPreferenceCheck(response, confirmations: services.confirmations)
         )
     }
 
@@ -124,10 +176,16 @@ final class FuelGenerateWeekViewModel {
             case .success(let job):
                 switch job.status {
                 case .succeeded:
-                    await loadProposal(requestedWeekStart: requestedWeekStart)
+                    await loadProposal(
+                        id: job.result?.proposalId,
+                        requestedWeekStart: requestedWeekStart
+                    )
                     return
                 case .failed:
-                    if let error = job.error {
+                    if job.error?.code == .validationError, let loadedResponse {
+                        let preferences = MealPreferences(profile: loadedResponse.profile)
+                        state = .error(.noWeekFits(MealWeekAdvice.message(for: preferences)))
+                    } else if let error = job.error {
                         state = .error(FuelScreenError(error))
                     } else {
                         state = .error(.api("The meal plan could not be generated."))
@@ -151,48 +209,81 @@ final class FuelGenerateWeekViewModel {
         state = .error(.api("The meal plan is still generating. Try again in a moment."))
     }
 
-    private func loadProposal(requestedWeekStart: String) async {
-        let query = ProposalListQuery(limit: 20, kind: .mealPlan, status: .pending)
-        let loaded = await lastLoadableState(services.proposals.proposals(query: query))
-        switch loaded {
-        case .loading:
-            state = .error(.api("No meal plan proposal was returned."))
-        case .empty:
-            state = .empty
-        case .error(let error):
-            state = .error(FuelScreenError(error))
-        case .content(let page, _):
-            await matchProposal(in: page.items, requestedWeekStart: requestedWeekStart)
+    private func submit(_ decision: FuelProposalDecision, review: FuelWeekReview) async {
+        state = .submitting(decision, review)
+        switch decision {
+        case .accept:
+            let result = await services.proposals.acceptProposal(id: review.proposalId)
+            switch result {
+            case .success(let proposal):
+                let decoded = try? StrictJSONDecoder().decode(MealPlan.self, from: proposal.payload)
+                onChanged?()
+                state = .accepted(decoded ?? review.plan)
+            case .offline:
+                state = .submissionFailed(decision, review, .offline)
+            case .failure(let error):
+                state = .submissionFailed(decision, review, .api(error.message))
+            }
+        case .reject:
+            let result = await services.proposals.rejectProposal(
+                id: review.proposalId,
+                body: RejectProposalBody()
+            )
+            switch result {
+            case .success:
+                onChanged?()
+                state = .rejected
+            case .offline:
+                state = .submissionFailed(decision, review, .offline)
+            case .failure(let error):
+                state = .submissionFailed(decision, review, .api(error.message))
+            }
         }
     }
+}
 
-    private func matchProposal(
-        in proposals: [Proposal],
-        requestedWeekStart: String
-    ) async {
-        guard !proposals.isEmpty else {
-            state = .empty
-            return
-        }
+private extension FuelGenerateWeekViewModel {
+    /// Finds the proposal this job made. An older one for the same week may have been built from
+    /// other preferences, so the week alone is used only when the job does not name its proposal.
+    func loadProposal(id: String?, requestedWeekStart: String) async {
+        var cursor: String?
+        var fallback: (Proposal, MealPlan)?
         var hadUnreadable = false
-        for proposal in proposals {
-            guard let plan = try? StrictJSONDecoder().decode(MealPlan.self, from: proposal.payload) else {
-                hadUnreadable = true
-                continue
-            }
-            if plan.weekStart == requestedWeekStart {
-                await loadReview(proposal: proposal, plan: plan)
+        repeat {
+            let query = ProposalListQuery(cursor: cursor, limit: 100, kind: .mealPlan, status: .pending)
+            switch await lastLoadableState(services.proposals.proposals(query: query)) {
+            case .loading:
+                state = .error(.api("No meal plan proposal was returned."))
                 return
+            case .empty:
+                cursor = nil
+            case .error(let error):
+                state = .error(FuelScreenError(error))
+                return
+            case .content(let page, _):
+                for proposal in page.items where id == nil || proposal.id == id {
+                    guard let plan = try? StrictJSONDecoder().decode(MealPlan.self, from: proposal.payload) else {
+                        hadUnreadable = true
+                        continue
+                    }
+                    // Oldest first, so the last match is the newest.
+                    if plan.weekStart == requestedWeekStart {
+                        fallback = (proposal, plan)
+                    }
+                }
+                cursor = id != nil && fallback != nil ? nil : page.nextCursor
             }
-        }
-        if hadUnreadable {
+        } while cursor != nil
+        if let (proposal, plan) = fallback {
+            await loadReview(proposal: proposal, plan: plan)
+        } else if hadUnreadable {
             state = .error(.api("The meal plan proposal could not be read."))
         } else {
             state = .empty
         }
     }
 
-    private func loadReview(proposal: Proposal, plan: MealPlan) async {
+    func loadReview(proposal: Proposal, plan: MealPlan) async {
         guard !plan.days.isEmpty else {
             state = .empty
             return
@@ -237,7 +328,7 @@ final class FuelGenerateWeekViewModel {
         state = .review(review)
     }
 
-    private func loadRecipes(for plan: MealPlan) async -> [String: Recipe]? {
+    func loadRecipes(for plan: MealPlan) async -> [String: Recipe]? {
         var recipes: [String: Recipe] = [:]
         var seen: Set<String> = []
         for day in plan.days {
@@ -251,36 +342,12 @@ final class FuelGenerateWeekViewModel {
         }
         return recipes
     }
+}
 
-    private func submit(_ decision: FuelProposalDecision, review: FuelWeekReview) async {
-        state = .submitting(decision, review)
-        switch decision {
-        case .accept:
-            let result = await services.proposals.acceptProposal(id: review.proposalId)
-            switch result {
-            case .success(let proposal):
-                let decoded = try? StrictJSONDecoder().decode(MealPlan.self, from: proposal.payload)
-                onChanged?()
-                state = .accepted(decoded ?? review.plan)
-            case .offline:
-                state = .submissionFailed(decision, review, .offline)
-            case .failure(let error):
-                state = .submissionFailed(decision, review, .api(error.message))
-            }
-        case .reject:
-            let result = await services.proposals.rejectProposal(
-                id: review.proposalId,
-                body: RejectProposalBody()
-            )
-            switch result {
-            case .success:
-                onChanged?()
-                state = .rejected
-            case .offline:
-                state = .submissionFailed(decision, review, .offline)
-            case .failure(let error):
-                state = .submissionFailed(decision, review, .api(error.message))
-            }
-        }
+private extension JSONValue {
+    /// The proposal a finished meal-plan job says it made.
+    var proposalId: String? {
+        guard case .object(let fields) = self, case .string(let id)? = fields["proposalId"] else { return nil }
+        return id
     }
 }

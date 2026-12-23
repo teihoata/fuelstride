@@ -25,7 +25,9 @@ struct SettingsRootView: View {
                 healthService: SettingsLiveServices.makeHealthService(),
                 theme: theme,
                 mcpEndpoint: SettingsFormat.mcpEndpoint(baseURL: baseURL),
-                onSignOut: environment.signOut
+                onSignOut: environment.signOut,
+                // Saving through the repository keeps the Fuel tab's cached profile current.
+                mealPreferences: FuelLiveEnvironment.services(baseURL: baseURL).account
             )
         }
     }
