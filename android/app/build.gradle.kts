@@ -24,7 +24,7 @@ val versionFromGit: Pair<String, Int> = runCatching {
     val parts = output.split(" ").filter { it.isNotBlank() }
     check(parts.size == 2) { "version.sh returned: $output" }
     parts[0] to parts[1].toInt()
-}.getOrElse { "0.2.0" to 1 }
+}.getOrElse { "0.3.0" to 1 }
 
 val releaseSigningProperties = Properties().apply {
     providers.environmentVariable("FUELSTRIDE_KEYSTORE_FILE").orNull?.let { setProperty("storeFile", it) }

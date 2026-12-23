@@ -114,6 +114,10 @@ After Release 0.1.0:
 - [x] Google sign-in on Android (browser sheet flow and button, offered when the server has it on)
 - [x] Google sign-in on iPhone (browser sheet flow and button, D-40)
 - [x] Fix connecting apps on iPhone (follow the server's connection redirect)
+- [x] Privacy and terms pages on the server (`/privacy`, `/terms`, D-41)
+- [x] Garmin key on the server (the person's own Personal API key, D-42)
+- [x] Garmin key screen on iPhone (D-43)
+- [x] Import Apple Health export (iPhone, D-44)
 
 ## Screen specifications
 

@@ -614,7 +614,7 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
   openapi: {
     response: {
       openapi: '3.1.0',
-      info: { title: 'Fuelstride API', version: '0.2.0' },
+      info: { title: 'Fuelstride API', version: '0.3.0' },
       paths: {},
     },
   },

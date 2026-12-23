@@ -55,6 +55,9 @@ Copy this into the App Review Notes field when submitting:
 > Connections shows Apple Health status and last sync, and Settings › Privacy and data controls
 > AI consent, export and deletion.
 >
+> Onboarding, Settings › Connections and file import also offer to read the export.zip made by
+> Apple's Health app. It is read on the phone and the file is never uploaded.
+>
 > No account or sample data is preloaded. To review without Apple Health data, skip Connect your
 > data or leave Health access off; the app still walks through onboarding and reaches the main
 > tabs. The Meal plan, grocery list and receipt scanner can be tried with invented data. AI

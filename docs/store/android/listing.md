@@ -71,9 +71,10 @@ email where the server offers it.
 training plan, running, marathon, meal plan, groceries, nz, receipts, health connect, workouts,
 coach, protein
 
-## What's new in 0.2.0
+## What's new in 0.3.0
 
-Sign in with Google. A fix for connecting cloud services.
+Steps, active energy and sleep are no longer added together when two sources report the same day or
+night.
 
 ## Store listing assets
 
