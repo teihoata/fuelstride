@@ -4,12 +4,17 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+## [0.3.0] - 23/12/2026
+
 ### Added
 
 - Server: connect Garmin with your own Garmin Connect Personal API key
   (`PUT /v1/connections/:provider/key`), off unless `GARMIN_PERSONAL_API_ENABLED=true`. The server
   syncs workouts, sleep, steps, energy, resting heart rate, HRV, VO2 max and body composition by
   itself. The Android app has no key screen yet.
+- iPhone: connect Garmin with your own Garmin Connect key, in onboarding and in Settings ›
+  Connections, with replacing the key and disconnecting.
+- Server: privacy and terms pages at `/privacy` and `/terms`.
 - `Connection.connectMethod` says how each source is connected; Android offers no Connect button
   where a key is needed.
 - iPhone: import an Apple Health export (`export.zip`) from onboarding, Settings › Connections or
@@ -24,12 +29,21 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 - Steps, active energy and sleep are no longer added together when two sources report the same day
   or night.
-- iPhone: connect Garmin with your own Garmin Connect key, in onboarding and in Settings ›
-  Connections, with replacing the key and disconnecting.
 - Steps and energy recorded by both an iPhone and an Apple Watch were added together.
 - Sleep recorded by two trackers was added together.
 - iPhone says when Apple Health is not available to this copy of the app, rather than offering to
   try again.
+
+### Known limits at 0.3.0
+
+- Garmin with your own key is off until the server's owner sets `GARMIN_PERSONAL_API_ENABLED=true`,
+  has a key screen on iPhone only, and has not been tried with a real Garmin account. Garmin allows
+  it for personal, non-commercial use only.
+- The Apple Health export import has not been tried with a real export.
+- The iOS files attached to the GitHub release are unsigned. Apple Health's own permission does not
+  work in LiveContainer.
+- Not tried for real: a Google sign-in on a phone, connections to real provider accounts, real
+  Gemini calls and answers from the on-device coach.
 
 ## [0.2.0] - 23/12/2026
 

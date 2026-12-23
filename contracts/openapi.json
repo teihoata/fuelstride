@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Fuelstride API",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Fuelstride server API. Error bodies use the shared ErrorBody shape; list responses use cursor pagination."
   },
   "tags": [

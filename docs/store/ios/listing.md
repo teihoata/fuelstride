@@ -70,7 +70,9 @@ email where the server offers it.
   heart rate variability, sleep, steps, VO2 max, body mass, body fat and active and basal energy.
   It never writes to Apple Health.
 - Cloud connections are optional. Garmin and Google Health may not be available in every region
-  or account while partner approvals are pending.
+  or account while partner approvals are pending. Where the server allows it, you can connect Garmin
+  with a key you create on Garmin Connect.
+- You can also import the export file from Apple's Health app. It is read on your iPhone.
 - Prices are estimates, not offers from a supermarket. Check the shelf price in store.
 
 ## Keywords (100 characters max)
@@ -79,10 +81,10 @@ training plan,running,marathon,meal plan,groceries,nz,receipts,health,workouts,c
 
 (94 characters, comma separated, no spaces.)
 
-## What's new in 0.2.0
+## What's new in 0.3.0
 
-Sign in with Google. A read-only coach that runs on iPhones with Apple Intelligence when no other AI
-is connected. Fixes for connecting cloud services and for Shop.
+Import your Apple Health export, and connect Garmin with your own Garmin Connect key where the
+server offers it. Steps, energy and sleep from two devices are no longer added together.
 
 ## App Review contact and notes
 
