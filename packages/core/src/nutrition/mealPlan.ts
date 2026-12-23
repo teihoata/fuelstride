@@ -541,3 +541,27 @@ export function validateMealPlan(
   }
   return violations;
 }
+
+/** The violations that mean a person must not be served a recipe: what they cannot or will not eat. */
+export function unsuitableMeals(
+  plan: MealPlan,
+  prefs: DietaryPrefs,
+  recipes: ReadonlyMap<string, Recipe> | readonly Recipe[],
+): MealPlanViolation[] {
+  const anyTarget: NutritionTargets = {
+    date: plan.weekStart,
+    dayType: 'rest',
+    energyKJ: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fatG: 0,
+    fibreG: 0,
+    fluidMl: 0,
+  };
+  return validateMealPlan(plan, anyTarget, prefs, recipes).filter(
+    (violation) =>
+      violation.type === 'allergen' ||
+      violation.type === 'excluded_food' ||
+      violation.type === 'dietary_pattern',
+  );
+}

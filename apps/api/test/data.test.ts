@@ -514,7 +514,8 @@ describe('data routes', () => {
       const body = await readJson<InsightsBody>(response);
       expect(body).toEqual({
         generatedAt: '2026-12-21T00:00:00.000Z',
-        averageWeeklyLoad: 75,
+        // Only the whole week: the one in progress is not part of the average.
+        averageWeeklyLoad: 100,
         weeks: [
           { weekStart: '2026-12-14', load: 100 },
           { weekStart: '2026-12-21', load: 50 },

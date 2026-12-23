@@ -119,6 +119,8 @@ export async function buildPlanInput(
     to: historyTo,
   });
   const loadContext = await loadContextFor(db, userId, selectForAi, now);
+  // Readiness is today's, from last night's sleep and everything before it, as the app shows it.
+  const everything = await selectForAi(db, userId, { now, timeZone: profile.timeZone });
   const dailyLoads = dailyLoadSeries(data.workouts, {
     ...loadContext,
     timeZone: profile.timeZone,
@@ -126,12 +128,12 @@ export async function buildPlanInput(
     to: historyTo,
   });
   const summaries = buildDailySummaries({
-    workouts: data.workouts,
-    samples: data.samples,
-    sleep: data.sleepSessions,
+    workouts: everything.workouts,
+    samples: everything.samples,
+    sleep: everything.sleepSessions,
     timeZone: profile.timeZone,
-    from: historyFrom,
-    to: historyTo,
+    from: today,
+    to: today,
     loadContext,
   });
   // Only the names of withheld sources go any further than this function.

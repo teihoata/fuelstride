@@ -340,15 +340,14 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
       ...(sleepS === undefined ? {} : { sleepS }),
       load,
     });
+    // Scoring is the costly part, so it is only done for the days asked for.
+    if ((from !== undefined && date < from) || (to !== undefined && date > to)) continue;
     summary.readiness = readiness({
       date,
       history,
       ...(input.sleepNeedS === undefined ? {} : { sleepNeedS: input.sleepNeedS }),
     });
-
-    const withinFrom = from === undefined || date >= from;
-    const withinTo = to === undefined || date <= to;
-    if (withinFrom && withinTo) summaries.push(summary);
+    summaries.push(summary);
   }
 
   return summaries;

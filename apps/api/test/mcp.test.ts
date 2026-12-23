@@ -379,7 +379,7 @@ describe('MCP server', () => {
       );
 
       const summary = await callJson(client, 'get_training_summary', {});
-      expect(summary.from).toBe('2026-11-24');
+      expect(summary.from).toBe('2026-11-23');
       expect(summary.to).toBe(TODAY);
       const summaryWeeks = summary.weeks as { weekStart: string; load: number }[];
       expect(summaryWeeks.length).toBeGreaterThan(0);

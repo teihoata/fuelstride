@@ -8,6 +8,7 @@ import {
   daysBetween,
   dedupeWorkouts,
   localDateInTimeZone,
+  sessionLoad,
   McpRequestSchema,
   weekdayMondayZero,
   type AccessTokenScope,
@@ -37,6 +38,7 @@ import { enforceRateLimit, type MiddlewareOptions } from '../http/middleware.js'
 import {
   buildNutritionTargets,
   loadActiveGoalOrDefault,
+  loadCompletedTraining,
   loadProfile,
   loadRecipes,
 } from '../jobs/meals/data.js';
@@ -174,6 +176,7 @@ function weeklyTrainingSummary(dailyLoads: readonly DailyLoad[]) {
   }
   return [...weeks.values()].map((week) => ({
     weekStart: week.weekStart,
+    days: week.days,
     load: round(week.load, 1),
     daysTrained: week.daysTrained,
     averageDayLoad: round(week.load / week.days, 1),
@@ -298,7 +301,8 @@ function buildServer(context: ToolContext): McpServer {
           const timeZone = await timeZoneOf();
           const today = localDateInTimeZone(now.toISOString(), timeZone);
           const weeks = input.weeks ?? DEFAULT_TRAINING_SUMMARY_WEEKS;
-          const from = addDays(today, -(weeks * 7 - 1));
+          // That many whole weeks, then the week in progress: only it is short, and `days` says so.
+          const from = addDays(today, -(weekdayMondayZero(today) + weeks * 7));
           const data = await selectForExternalAgents(db, userId, {
             now,
             timeZone,
@@ -339,6 +343,7 @@ function buildServer(context: ToolContext): McpServer {
             to,
           });
           const limit = input.limit ?? DEFAULT_WORKOUT_LIMIT;
+          const loadContext = await loadContextFor(db, userId, selectForExternalAgents, now);
           const workouts = dedupeWorkouts(data.workouts)
             .slice()
             .sort((a, b) => {
@@ -346,7 +351,12 @@ function buildServer(context: ToolContext): McpServer {
               return byStart !== 0 ? byStart : b.id.localeCompare(a.id);
             })
             .slice(0, limit)
-            .map((workout) => compactWorkout(workout, timeZone));
+            .map((workout) =>
+              compactWorkout(
+                { ...workout, load: sessionLoad(workout, loadContext).load },
+                timeZone,
+              ),
+            );
           return textResult({ from, to, count: workouts.length, workouts });
         },
       ),
@@ -411,11 +421,17 @@ function buildServer(context: ToolContext): McpServer {
           if (daysBetween(from, to) > 30) {
             throw new Error('Request at most 31 days of nutrition targets at a time.');
           }
-          await selectForExternalAgents(db, userId, { now, timeZone });
           const profile: Profile = await loadProfile(db, userId);
+          const completed = await loadCompletedTraining(
+            db,
+            userId,
+            selectForExternalAgents,
+            timeZone,
+            { from, to, now },
+          );
           const goal = await loadActiveGoalOrDefault(db, userId);
           const plan = await deps.readActivePlan(userId);
-          const targets = buildNutritionTargets(profile, goal, plan, from, to);
+          const targets = buildNutritionTargets(profile, goal, plan, from, to, completed);
           return textResult({ from, to, targets });
         },
       ),

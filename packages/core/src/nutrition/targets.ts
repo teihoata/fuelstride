@@ -106,12 +106,12 @@ function weightAdjustmentKj(goal: Goal, date: string, weightKg: number): number 
   }
   const day = parseLocalDate(date, 'day.date');
   let desiredRateKgPerWeek: number;
-  if (goal.targetDate !== undefined) {
-    const targetDate = parseLocalDate(goal.targetDate, 'goal.targetDate');
-    const daysUntilTarget = targetDate.epochDay - day.epochDay;
-    if (daysUntilTarget <= 0) {
-      throw new RangeError('goal.targetDate must be after day.date for a weight change');
-    }
+  const daysUntilTarget =
+    goal.targetDate === undefined
+      ? undefined
+      : parseLocalDate(goal.targetDate, 'goal.targetDate').epochDay - day.epochDay;
+  // A date that has arrived or passed sets no pace: the change carries on at the default rate.
+  if (daysUntilTarget !== undefined && daysUntilTarget > 0) {
     desiredRateKgPerWeek = Math.abs(deltaKg) / (daysUntilTarget / 7);
   } else {
     desiredRateKgPerWeek =

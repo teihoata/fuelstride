@@ -931,7 +931,10 @@ describe('API journey test', () => {
       .filter((event) => event.type === 'proposal')
       .map((event) => ProposalSchema.parse(event.proposal));
     expect(proposalsFromEvents).toHaveLength(3);
-    const [coachProposal, mealSwapProposal, groceryChangeProposal] = proposalsFromEvents;
+    // The tools run side by side, so the order they finish in means nothing.
+    const [coachProposal, mealSwapProposal, groceryChangeProposal] = (
+      ['plan_adjustment', 'meal_plan', 'grocery_list'] as const
+    ).map((kind) => proposalsFromEvents.find((proposal) => proposal.kind === kind));
     if (
       coachProposal === undefined ||
       mealSwapProposal === undefined ||

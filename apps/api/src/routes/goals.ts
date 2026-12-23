@@ -5,7 +5,7 @@ import {
   GoalUpdateBodySchema,
   Uuid,
 } from '@fuelstride/core';
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
@@ -62,12 +62,13 @@ export function registerGoalRoutes(
       const filters = [eq(goals.userId, user.id)];
       if (query.kind !== undefined) filters.push(eq(goals.kind, query.kind));
       if (query.status !== undefined) filters.push(eq(goals.status, query.status));
-      if (query.cursor !== undefined) filters.push(gt(goals.id, query.cursor));
+      if (query.cursor !== undefined) filters.push(lt(goals.id, query.cursor));
       const rows = await db
         .select()
         .from(goals)
         .where(and(...filters))
-        .orderBy(asc(goals.id))
+        // Newest first: the apps show the first of the first page.
+        .orderBy(desc(goals.id))
         .limit(limit + 1);
       const hasMore = rows.length > limit;
       const items = rows.slice(0, limit).map(toGoal);

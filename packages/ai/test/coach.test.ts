@@ -428,7 +428,8 @@ describe('coach tools against CoachDataPort', () => {
         },
       },
     );
-    expect(requestedRange).toEqual({ from: '2026-12-08', to: TODAY });
+    expect(requestedRange).toEqual({ from: '2026-12-07', to: TODAY });
+    // The summary names the range of the data the port returned.
     expect(result).toEqual({
       from: '2026-12-08',
       to: TODAY,
@@ -436,6 +437,7 @@ describe('coach tools against CoachDataPort', () => {
       weeks: [
         {
           weekStart: '2026-12-14',
+          days: 3,
           load: 120,
           daysTrained: 2,
           averageDayLoad: 40,
@@ -443,6 +445,7 @@ describe('coach tools against CoachDataPort', () => {
         },
         {
           weekStart: '2026-12-21',
+          days: 1,
           load: 60,
           daysTrained: 1,
           averageDayLoad: 60,
@@ -1149,7 +1152,7 @@ describe('coach default queries and edge cases', () => {
         },
       },
     );
-    expect(trainingRange).toEqual({ from: '2026-11-24', to: TODAY });
+    expect(trainingRange).toEqual({ from: '2026-11-23', to: TODAY });
     expect(summary.result).toMatchObject({ from: '2026-12-08', to: TODAY });
 
     const recovery = await runSingleTool(

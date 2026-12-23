@@ -39,6 +39,8 @@ export interface EstimateItemInput {
   name: string;
   quantity: number;
   unit: QuantityUnit;
+  /** What the quantity weighs, for something counted but sold by weight. */
+  grams?: number;
 }
 
 export interface EstimatedItem {
@@ -327,6 +329,24 @@ function estimateFromAverages(
  * known, and observation or publication time.
  */
 export function estimateItem(
+  item: EstimateItemInput,
+  observations: readonly PriceObservation[],
+  averages: readonly NationalAveragePrice[],
+  options: EstimateOptions = {},
+): PriceEstimate {
+  const counted = estimateAsAsked(item, observations, averages, options);
+  if (counted.basis !== 'none' || item.unit !== 'each' || item.grams === undefined) return counted;
+  if (item.grams <= 0) return counted;
+  // Bananas and kumara are listed by the number but priced by the kilogram.
+  return estimateAsAsked(
+    { ...item, quantity: item.grams, unit: 'g' },
+    observations,
+    averages,
+    options,
+  );
+}
+
+function estimateAsAsked(
   item: EstimateItemInput,
   observations: readonly PriceObservation[],
   averages: readonly NationalAveragePrice[],

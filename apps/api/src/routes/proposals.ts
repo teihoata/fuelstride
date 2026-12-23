@@ -8,13 +8,16 @@ import {
   RejectProposalBodySchema,
   TrainingPlanSchema,
   numberPlanWeeksFromOne,
+  unsuitableMeals,
+  type MealPlan,
   Uuid,
 } from '@fuelstride/core';
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, desc, eq, lt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
 import { uuidv7 } from '../crypto.js';
+import type { Database } from '../db/client.js';
 import {
   goals,
   groceryItems,
@@ -31,8 +34,10 @@ import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
 import { sessionUser } from '../http/session.js';
+import { loadProfile, loadRecipes } from '../jobs/meals/data.js';
+import { matchRecordedWorkouts } from '../jobs/plans/matching.js';
 import { insertTrainingPlan } from '../jobs/plans/store.js';
-import { toProposal } from './mappers.js';
+import { toMealPlan, toProposal } from './mappers.js';
 
 export type ProposalListQuery = z.infer<typeof ProposalListQuerySchema>;
 export type ProposalParams = z.infer<typeof ProposalParamsSchema>;
@@ -48,6 +53,19 @@ function invalidCursor(message: string): ApiError {
   return new ApiError('validation_error', 'Invalid request', [
     { source: 'query', path: 'cursor', code: 'invalid_value', message },
   ]);
+}
+
+/** Preferences can change between a proposal and its acceptance, so they are checked here too. */
+async function assertSuitableMeals(db: Database, userId: string, plan: MealPlan): Promise<void> {
+  const profile = await loadProfile(db, userId);
+  const problems = unsuitableMeals(plan, profile.dietary, await loadRecipes(db));
+  if (problems.length > 0) {
+    throw new ApiError(
+      'validation_error',
+      'These meals no longer fit your allergies, dislikes or dietary pattern.',
+      problems,
+    );
+  }
 }
 
 export function registerProposalRoutes(
@@ -69,12 +87,13 @@ export function registerProposalRoutes(
       const filters = [eq(proposals.userId, user.id)];
       if (query.kind !== undefined) filters.push(eq(proposals.kind, query.kind));
       if (query.status !== undefined) filters.push(eq(proposals.status, query.status));
-      if (query.cursor !== undefined) filters.push(gt(proposals.id, query.cursor));
+      if (query.cursor !== undefined) filters.push(lt(proposals.id, query.cursor));
       const rows = await db
         .select()
         .from(proposals)
         .where(and(...filters))
-        .orderBy(asc(proposals.id))
+        // Newest first: the apps show the first of the first page.
+        .orderBy(desc(proposals.id))
         .limit(limit + 1);
       const hasMore = rows.length > limit;
       const items = rows.slice(0, limit).map(toProposal);
@@ -143,6 +162,8 @@ export function registerProposalRoutes(
             'active',
             at,
           );
+          // What was already recorded from the start date on, such as this morning's run.
+          await matchRecordedWorkouts(tx, user.id, plan.startDate, at);
         } else if (proposal.kind === 'meal_plan') {
           if (hasKey(proposal.payload, 'mealPlanId')) {
             const parsed = MealSwapPayloadSchema.safeParse(proposal.payload);
@@ -179,6 +200,15 @@ export function registerProposalRoutes(
             if (recipeRows[0] === undefined) {
               throw new ApiError('conflict', 'The recipe for this meal swap no longer exists.');
             }
+            await assertSuitableMeals(tx, user.id, {
+              ...toMealPlan(plan),
+              days: [
+                {
+                  date: swap.date,
+                  meals: [{ slot: swap.slot, recipeId: swap.recipeId, servings: 1 }],
+                },
+              ],
+            });
             const days = plan.days.map((entry) =>
               entry.date === swap.date
                 ? {
@@ -219,6 +249,7 @@ export function registerProposalRoutes(
             if (plan.userId !== user.id) {
               throw new ApiError('conflict', 'The proposed meal plan belongs to another user.');
             }
+            await assertSuitableMeals(tx, user.id, plan);
             await tx
               .update(mealPlans)
               .set({ status: 'archived', updatedAt: at })

@@ -54,6 +54,7 @@ export interface ReadinessInput {
 export const READINESS_MIN_DAYS = 7;
 export const READINESS_BASELINE_DAYS = 28;
 export const DEFAULT_SLEEP_NEED_S = 28_800;
+const LOAD_HISTORY_DAYS = 365;
 
 const WEIGHTS = {
   hrv: 36,
@@ -141,7 +142,9 @@ export function readiness(input: ReadinessInput): Readiness {
   }
 
   // Recent load: acute/chronic ratio from a dense daily load series.
-  const earliest = dataDates[0];
+  // Older load than a year no longer moves either average, and years of it are slow to walk.
+  const yearAgo = addDays(input.date, -LOAD_HISTORY_DAYS);
+  const earliest = dataDates.filter((date) => date >= yearAgo).sort()[0];
   let loadSubScore = 0.5;
   if (earliest !== undefined) {
     const dates = eachLocalDate(earliest, input.date);

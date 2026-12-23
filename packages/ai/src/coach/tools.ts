@@ -11,6 +11,7 @@ import {
   NonEmptyString,
   PlanAdjustmentPayloadSchema,
   PositiveNumber,
+  unsuitableMeals,
   ProposalSchema,
   Uuid,
   weekdayMondayZero,
@@ -156,6 +157,7 @@ function weeklyTrainingSummary(summary: Awaited<ReturnType<CoachDataPort['getTra
     readiness: summary.readiness,
     weeks: [...weeks.values()].map((week) => ({
       weekStart: week.weekStart,
+      days: week.days,
       load: round(week.load, 1),
       daysTrained: week.daysTrained,
       averageDayLoad: round(week.load / week.days, 1),
@@ -415,7 +417,8 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
       async run(raw) {
         const input = GetTrainingSummaryInputSchema.parse(raw);
         const weeks = input.weeks ?? 4;
-        const from = addDays(context.today, -(weeks * 7 - 1));
+        // That many whole weeks, then the week in progress: only it is short, and `days` says so.
+        const from = addDays(weekStartOf(context.today), -weeks * 7);
         const summary = await context.port.getTrainingSummary({ from, to: context.today });
         return { content: compact(weeklyTrainingSummary(summary)) };
       },
@@ -618,6 +621,19 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
         const recipe = recipes.find((candidate) => candidate.id === input.recipeId);
         if (recipe === undefined) {
           throw new Error(`Recipe ${input.recipeId} is not in the recipe library.`);
+        }
+        const { profile } = await context.port.getProfileAndGoal();
+        const swapped: MealPlan = {
+          ...plan,
+          days: [
+            { date: input.date, meals: [{ slot: input.slot, recipeId: recipe.id, servings: 1 }] },
+          ],
+        };
+        const problems = profile === null ? [] : unsuitableMeals(swapped, profile.dietary, recipes);
+        if (problems.length > 0) {
+          throw new Error(
+            `${recipe.title} does not fit their allergies, dislikes or dietary pattern: ${JSON.stringify(problems)}`,
+          );
         }
         const payload = MealSwapPayloadSchema.parse({
           mealPlanId: plan.id,

@@ -1,7 +1,20 @@
-import type { Goal, NutritionTargets, Profile, Recipe, TrainingPlan } from '@fuelstride/core';
-import { eachLocalDate, nutritionTargets } from '@fuelstride/core';
+import type {
+  Goal,
+  NutritionTargets,
+  Profile,
+  Recipe,
+  TrainingPlan,
+  Workout,
+} from '@fuelstride/core';
+import {
+  dedupeWorkouts,
+  eachLocalDate,
+  localDateInTimeZone,
+  nutritionTargets,
+} from '@fuelstride/core';
 import { and, asc, desc, eq } from 'drizzle-orm';
 
+import type { selectForDisplay } from '../../data/policy.js';
 import type { Database } from '../../db/client.js';
 import { goals, profiles, recipes } from '../../db/schema.js';
 import { toGoal, toProfile, toRecipe } from '../../routes/mappers.js';
@@ -50,9 +63,38 @@ export async function loadRecipes(db: Database): Promise<Recipe[]> {
   return rows.map(toRecipe);
 }
 
+/** The training already recorded, which counts towards the targets of its day. */
+export interface CompletedTraining {
+  /** Today in the person's time zone. */
+  today: string;
+  byDate: ReadonlyMap<string, Workout[]>;
+}
+
 /**
- * Nutrition targets for each local date in `[from, to]` using the core engine and the planned
- * workouts of the user's active training plan.
+ * The person's recorded workouts from `from` to `to`, read with the caller's policy selector so
+ * that figures for AI or external agents never come from a withheld source.
+ */
+export async function loadCompletedTraining(
+  db: Database,
+  userId: string,
+  select: typeof selectForDisplay,
+  timeZone: string,
+  range: { from: string; to: string; now: Date },
+): Promise<CompletedTraining> {
+  const { from, to, now } = range;
+  const byDate = new Map<string, Workout[]>();
+  const data = await select(db, userId, { now, timeZone, from, to });
+  for (const workout of dedupeWorkouts(data.workouts)) {
+    const date = localDateInTimeZone(workout.startTime, timeZone);
+    byDate.set(date, [...(byDate.get(date) ?? []), workout]);
+  }
+  return { today: localDateInTimeZone(now.toISOString(), timeZone), byDate };
+}
+
+/**
+ * Nutrition targets for each local date in `[from, to]` using the core engine, the planned
+ * workouts of the user's active training plan and the workouts recorded. On a past day with
+ * recorded training, a planned session that was not done does not count.
  */
 export function buildNutritionTargets(
   profile: Profile,
@@ -60,6 +102,7 @@ export function buildNutritionTargets(
   plan: TrainingPlan | null,
   from: string,
   to: string,
+  completed: CompletedTraining,
 ): NutritionTargets[] {
   const plannedByDate = new Map<string, TrainingPlan['weeks'][number]['days']>();
   if (plan !== null) {
@@ -72,10 +115,11 @@ export function buildNutritionTargets(
     }
   }
   return eachLocalDate(from, to).map((date) => {
-    const plannedWorkouts = plannedByDate.get(date);
-    return nutritionTargets(profile, goal, {
-      date,
-      ...(plannedWorkouts === undefined ? {} : { plannedWorkouts }),
-    });
+    const completedWorkouts = completed.byDate.get(date) ?? [];
+    const missed = date < completed.today && completedWorkouts.length > 0;
+    const plannedWorkouts = (plannedByDate.get(date) ?? []).filter(
+      (workout) => !missed || workout.status === 'done',
+    );
+    return nutritionTargets(profile, goal, { date, plannedWorkouts, completedWorkouts });
   });
 }
