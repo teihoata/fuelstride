@@ -217,10 +217,7 @@ enum FuelPreviewData {
         startingValues: Bool = false,
         saveFailure: MealPreferencesFailure? = nil
     ) -> MealPreferencesViewModel {
-        var response = profileResponse
-        if startingValues {
-            response = MeResponse(user: response.user, profile: startingProfile(response.profile))
-        }
+        let response = startingValues ? startingResponse : profileResponse
         return MealPreferencesViewModel(
             response: response,
             services: FuelPreviewServices.services.account,
@@ -238,27 +235,25 @@ enum FuelPreviewData {
         )
     }
 
-    private static func startingProfile(_ profile: Profile) -> Profile {
-        Profile(
-            userId: profile.userId,
-            displayName: profile.displayName,
-            birthYear: profile.birthYear,
-            sex: profile.sex,
-            heightCm: profile.heightCm,
-            weightKg: profile.weightKg,
-            timeZone: profile.timeZone,
-            locale: profile.locale,
-            energyUnit: profile.energyUnit,
-            dietary: DietaryPrefs(
-                pattern: .omnivore,
-                allergens: [],
-                dislikes: [],
-                cookingSkill: .basic,
-                maxWeeknightMinutes: 30
-            ),
-            householdSize: 1,
-            weeklyGroceryBudgetCents: profile.weeklyGroceryBudgetCents
-        )
+    /// The preview profile with the values a new account starts with.
+    private static var startingResponse: MeResponse {
+        let json = FuelPreviewFixtures.profile
+        guard var response = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              var profile = response["profile"] as? [String: Any]
+        else { return profileResponse }
+        profile["dietary"] = [
+            "pattern": "omnivore",
+            "allergens": [String](),
+            "dislikes": [String](),
+            "cookingSkill": "basic",
+            "maxWeeknightMinutes": 30
+        ] as [String: Any]
+        profile["householdSize"] = 1
+        response["profile"] = profile
+        guard let data = try? JSONSerialization.data(withJSONObject: response),
+              let text = String(data: data, encoding: .utf8)
+        else { return profileResponse }
+        return decode(MeResponse.self, from: text)
     }
 
     @MainActor
