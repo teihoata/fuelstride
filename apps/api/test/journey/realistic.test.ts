@@ -316,6 +316,119 @@ describe('half a year from Garmin and Apple Health', () => {
     await world.send('POST', `/v1/proposals/${stale.id}/accept`, undefined, 400);
   });
 
+  it('adjusts a session, replaces the plan and keeps one active', async () => {
+    const before = await world.get<TrainingPlan>('/v1/plans/active');
+    const session = before.weeks[1]?.days[0];
+    const moved = addDays(session?.date ?? TODAY, 1);
+    await world.send('PATCH', `/v1/plans/${before.id}/workouts/${session?.id ?? ''}`, {
+      date: moved,
+    });
+    const adjusted = await world.get<TrainingPlan>('/v1/plans/active');
+    expect(adjusted.weeks[1]?.days.find((day) => day.id === session?.id)?.date).toBe(moved);
+
+    const port = createCoachDataPort(world.harness.db, world.user.userId, world.clock.now);
+    const replacement = await port.createProposal({
+      kind: 'training_plan',
+      summary: 'A new plan',
+      payload: {
+        ...adjusted,
+        id: '01936c8e-1c2a-7000-8000-0000000000bb',
+        status: 'proposed',
+        weeks: adjusted.weeks.map((week) => ({
+          ...week,
+          days: week.days.map((day, index) => ({
+            ...day,
+            id: `01936c8e-1c2a-7000-8001-${String(week.index * 100 + index).padStart(12, '0')}`,
+            status: 'planned' as const,
+          })),
+        })),
+      },
+    });
+    await world.send('POST', `/v1/proposals/${replacement.id}/accept`);
+    const active = await world.get<TrainingPlan>('/v1/plans/active');
+    expect(active.id).toBe('01936c8e-1c2a-7000-8000-0000000000bb');
+    const old = await world.get<TrainingPlan>(`/v1/plans/${before.id}`);
+    expect(old.status).not.toBe('active');
+  });
+
+  it('will not let an allergen be swapped in by hand', async () => {
+    const { items: recipes } = await world.get<Page<Recipe>>('/v1/recipes?limit=100');
+    const safe = recipes.filter(
+      (recipe) => !recipe.tags.some((tag) => tag.startsWith('contains:')),
+    );
+    const peanut = recipes.find((recipe) => recipe.tags.includes('contains:peanuts'));
+    const [first, second] = safe;
+    const port = createCoachDataPort(world.harness.db, world.user.userId, world.clock.now);
+    const week = await port.createProposal({
+      kind: 'meal_plan',
+      summary: 'A safe week',
+      payload: {
+        id: '01936c8e-1c2a-7000-8000-0000000000cc',
+        userId: world.user.userId,
+        weekStart: TODAY,
+        status: 'active',
+        days: [{ date: TODAY, meals: [{ slot: 'snack', recipeId: first?.id ?? '', servings: 1 }] }],
+      },
+    });
+    await world.send('POST', `/v1/proposals/${week.id}/accept`);
+    const path = '/v1/meal-plans/01936c8e-1c2a-7000-8000-0000000000cc/meals';
+    const swap = (recipeId: string | undefined, expected?: number) =>
+      world.send<MealPlan>('PATCH', path, { date: TODAY, slot: 'snack', recipeId }, expected);
+    await swap(peanut?.id, 400);
+    const swapped = await swap(second?.id);
+    expect(swapped.days[0]?.meals[0]?.recipeId).toBe(second?.id);
+  });
+
+  it('prices the list from a scanned receipt', async () => {
+    const { items: recipes } = await world.get<Page<Recipe>>('/v1/recipes?limit=100');
+    const oats = recipes.find((recipe) => recipe.title === 'Overnight oats with berries');
+    const days = eachLocalDate(TODAY, addDays(TODAY, 6)).map((date) => ({
+      date,
+      meals: [{ slot: 'breakfast', recipeId: oats?.id, servings: 1 }],
+    }));
+    const list = await world.send<GroceryList>('POST', '/v1/grocery-lists', {
+      title: 'Oats again',
+      mealPlan: {
+        id: '01936c8e-1c2a-7000-8000-0000000000dd',
+        userId: world.user.userId,
+        weekStart: TODAY,
+        status: 'active',
+        days,
+      },
+      recipes: [oats],
+    });
+    const queued = await world.send<{ jobId: string }>('POST', '/v1/receipts', {
+      imageBase64: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64'),
+      mediaType: 'image/png',
+      retailer: 'new_world',
+    });
+    const line = {
+      name: 'Rolled oats',
+      packSize: 750,
+      packUnit: 'g' as const,
+      priceCents: 450,
+      isSpecial: false,
+    };
+    world.ai.push({ type: 'output', output: { retailer: 'new_world', lines: [line] } });
+    await world.runJobs();
+    const job = await world.get<{ result: { lines: object[] } }>(`/v1/jobs/${queued.jobId}`);
+    const read = job.result.lines[0] as Record<string, unknown>;
+    // The server sets these itself when the person confirms the line.
+    const confirmed = Object.fromEntries(
+      Object.entries(read).filter(([key]) => !['id', 'userId', 'origin'].includes(key)),
+    );
+    await world.send('POST', '/v1/prices', confirmed);
+    const estimate = await world.get<{
+      items: { itemId: string; estimate: { cents: number; basis: string } }[];
+    }>(`/v1/grocery-lists/${list.id}/estimate`);
+    const item = list.items.find((entry) => /oats/i.test(entry.name));
+    // The list's 300 g comes in the 750 g pack on the receipt, which is bought whole.
+    expect(estimate.items.find((entry) => entry.itemId === item?.id)?.estimate).toMatchObject({
+      cents: 450,
+      basis: 'own_price',
+    });
+  });
+
   async function dietary(current: World) {
     const me = await current.get<{ profile: { dietary: object } }>('/v1/me');
     return me.profile.dietary;

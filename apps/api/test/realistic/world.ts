@@ -10,6 +10,7 @@ import { createMealJobHandlers } from '../../src/jobs/meals/index.js';
 import { seedRecipeLibrary } from '../../src/jobs/meals/seed.js';
 import { createPlanJobHandlers } from '../../src/jobs/plans/index.js';
 import { JobRunner } from '../../src/jobs/runner.js';
+import { createReceiptJobHandler, RECEIPT_JOB_KIND } from '../../src/routes/receipts.js';
 import { createSyncJobHandlers } from '../../src/jobs/sync/index.js';
 import { enqueueDueSyncs } from '../../src/jobs/sync/schedule.js';
 import {
@@ -107,6 +108,10 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
         ...createSyncJobHandlers(harness.deps),
         ...createPlanJobHandlers(harness.deps),
         ...createMealJobHandlers(harness.deps),
+        [
+          RECEIPT_JOB_KIND,
+          createReceiptJobHandler(harness.db, (userId) => harness.deps.ai.clientForUser(userId)),
+        ],
       ]),
       now: clock.now,
     });

@@ -124,6 +124,17 @@ try {
       await world.get(`/v1/nutrition/targets?from=${TODAY}&to=${addDays(TODAY, 6)}`),
     );
   }
+  if (scenarios.has('proposal')) {
+    await job(world, '/v1/plans/generate', { goalId: created.id });
+    const plan = await latest(world, 'training_plan');
+    await world.send('POST', `/v1/proposals/${plan?.id ?? ''}/accept`);
+    const thread = await world.send<{ id: string }>('POST', '/v1/coach/threads', {});
+    await ask(
+      world,
+      thread.id,
+      'I am short of time tomorrow. Cut tomorrow’s session to 30 minutes.',
+    );
+  }
   if (scenarios.has('coach')) {
     const thread = await world.send<{ id: string }>('POST', '/v1/coach/threads', {});
     await ask(world, thread.id, 'How has my running been going over the last month?');
