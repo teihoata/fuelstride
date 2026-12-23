@@ -398,7 +398,9 @@ toolkit. Shared structure:
   with an idempotency key. It runs when the app comes to the foreground and from the platform's
   background scheduler. Deletions in the health store are propagated.
 - **Offline**: reads come from the local cache with a stale marker; writes (ticking a grocery item,
-  completing a workout) apply optimistically and queue in the outbox.
+  completing a workout) apply optimistically and queue in the outbox. A `not_found` answer removes
+  the cached entry. Any other failed refresh keeps it and says it could not be refreshed; "offline"
+  is said only when the device has no connection.
 - **No business rules in the apps.** Training load, readiness, nutrition targets and price
   estimates are computed by the server. The apps format and display. Until the training insights
   route carries fitness and fatigue series, the iOS Train screen draws them from the
