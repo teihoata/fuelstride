@@ -31,7 +31,7 @@ const PRICES = [
 async function fillContent(world: World, today: string): Promise<void> {
   await world.harness.db.insert(nationalAveragePrices).values(
     PRICES.map(([name, unitPriceCents, unitPriceBasis]) => ({
-      id: uuidv7(world.clock.now()),
+      id: uuidv7(world.clock.now().getTime()),
       name,
       unitPriceCents,
       unitPriceBasis,
@@ -89,7 +89,7 @@ async function fillContent(world: World, today: string): Promise<void> {
   };
   const slots = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
   const meals = {
-    id: uuidv7(world.clock.now()),
+    id: uuidv7(world.clock.now().getTime()),
     userId: world.user.userId,
     weekStart: today,
     status: 'active' as const,
