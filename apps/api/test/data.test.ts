@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { eq } from 'drizzle-orm';
 
-import { profiles } from '../src/db/schema.js';
+import { profiles, workouts } from '../src/db/schema.js';
 import {
   apiRequest,
   createHarness,
@@ -129,7 +129,7 @@ describe('data routes', () => {
       expect(ridePage.items.map((item) => item.id)).toEqual([ride.id]);
     });
 
-    it('cursor paginates in start-time order without duplicates', async () => {
+    it('cursor paginates newest first without duplicates', async () => {
       const items = Array.from({ length: 5 }, (_, index) =>
         makeWorkout(user.userId, {
           n: index + 1,
@@ -152,7 +152,81 @@ describe('data routes', () => {
         cursor = body.nextCursor;
         if (cursor === null) break;
       }
-      expect(seen).toEqual(items.map((item) => item.id));
+      expect(seen).toEqual(items.map((item) => item.id).reverse());
+    });
+
+    it('pages newest first through more than 50 workouts, with equal start times', async () => {
+      // Three sports share each start time, so none of them merge and ties cross page boundaries.
+      const sports = ['run', 'ride', 'swim'] as const;
+      const first = Date.parse('2026-01-05T06:00:00Z');
+      const items = Array.from({ length: 120 }, (_, index) => {
+        const start = first + Math.floor(index / 3) * 7 * 86_400_000;
+        return makeWorkout(user.userId, {
+          n: index + 1,
+          sport: sports[index % 3],
+          startTime: new Date(start).toISOString(),
+          endTime: new Date(start + 2_700_000).toISOString(),
+        });
+      });
+      await ingestOk(harness, user.accessToken, { workouts: items });
+      // Newer start times first; ids descending where the start time is the same.
+      const expected = items.map((item) => item.id).reverse();
+
+      for (const limit of [undefined, 7]) {
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        do {
+          const params = new URLSearchParams();
+          if (limit !== undefined) params.set('limit', String(limit));
+          if (cursor !== null) params.set('cursor', cursor);
+          const response = await apiRequest(harness.app, `/v1/workouts?${params.toString()}`, {
+            token: user.accessToken,
+          });
+          expect(response.status).toBe(200);
+          const body: PageBody<WorkoutBody> = await readJson<PageBody<WorkoutBody>>(response);
+          seen.push(...body.items.map((item) => item.id));
+          cursor = body.nextCursor;
+        } while (cursor !== null && seen.length <= items.length);
+        expect(seen).toEqual(expected);
+      }
+    });
+
+    it('leaves out a zero distance, sent now or stored before', async () => {
+      const strength = makeWorkout(user.userId, {
+        n: 1,
+        source: 'garmin',
+        sourceRecordId: 'garmin-strength',
+        sport: 'strength',
+        distanceM: 0,
+      });
+      await ingestOk(harness, user.accessToken, { workouts: [strength] });
+      const [row] = await harness.db.select().from(workouts);
+      expect(row?.distanceM).toBeNull();
+
+      // A row written before zero was dropped on the way in.
+      await harness.db.update(workouts).set({ distanceM: 0 });
+      for (const path of ['/v1/workouts', `/v1/workouts/${strength.id}`]) {
+        const response = await apiRequest(harness.app, path, { token: user.accessToken });
+        expect(response.status).toBe(200);
+        expect(JSON.stringify(await response.json())).not.toContain('distanceM');
+      }
+    });
+
+    it('takes a real distance from a duplicate over a stored zero', async () => {
+      const watch = makeWorkout(user.userId, { n: 1, source: 'garmin', sourceRecordId: 'g-1' });
+      const file = makeWorkout(user.userId, {
+        n: 2,
+        source: 'file_import',
+        sourceRecordId: 'f-1',
+        distanceM: 5000,
+      });
+      await ingestOk(harness, user.accessToken, { workouts: [watch, file] });
+      await harness.db.update(workouts).set({ distanceM: 0 }).where(eq(workouts.id, watch.id));
+
+      const response = await apiRequest(harness.app, '/v1/workouts', { token: user.accessToken });
+      const page = await readJson<PageBody<WorkoutBody>>(response);
+      expect(page.items).toHaveLength(1);
+      expect(page.items[0]).toMatchObject({ id: watch.id, distanceM: 5000 });
     });
 
     it('filters by local date range in the user time zone', async () => {
@@ -193,7 +267,7 @@ describe('data routes', () => {
         token: user.accessToken,
       });
       const utcPage = await readJson<PageBody<WorkoutBody>>(utcDay20);
-      expect(utcPage.items.map((item) => item.id)).toEqual([beforeMidnight.id, afterMidnight.id]);
+      expect(utcPage.items.map((item) => item.id)).toEqual([afterMidnight.id, beforeMidnight.id]);
     });
 
     it('returns 400 for an invalid cursor or query', async () => {

@@ -508,7 +508,12 @@ export const ROUTES: readonly RouteDefinition[] = [
     path: '/v1/workouts',
     auth: 'session',
     request: { query: WorkoutListQuerySchema },
-    response: { status: 200, description: 'A page of workouts', schema: WorkoutListResponseSchema },
+    response: {
+      status: 200,
+      description:
+        'A page of workouts, newest start time first (equal start times by id, descending); nextCursor continues with older ones',
+      schema: WorkoutListResponseSchema,
+    },
     errors: READ_ERRORS,
   },
   {

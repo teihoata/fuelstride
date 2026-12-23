@@ -182,6 +182,10 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | AI settings | `GET/PUT/DELETE /v1/settings/ai` |
 | System | `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json`, `GET /v1/jobs/:id` |
 
+- **Workout list**: `GET /v1/workouts` is newest start time first (equal start times by id,
+  descending) and `nextCursor` continues with older workouts. A workout with no measured distance
+  has no `distanceM`; a distance of 0 is never served.
+- **Plan weeks** count from 1 (`PlanWeek.index`).
 - **Auth**: Google sign-in, or a passwordless email one-time code; a server switches each on by
   configuration and `GET /v1/auth/methods` says which. Access token is a 15-minute JWT (HS256); the refresh
   token is opaque, rotated on every use, stored hashed, and reuse revokes the whole family.

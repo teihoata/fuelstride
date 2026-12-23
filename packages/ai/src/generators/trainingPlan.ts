@@ -97,7 +97,7 @@ function buildPlan(
     status: 'proposed',
     startDate: input.startDate,
     weeks: draft.weeks.map((week, index) => ({
-      index,
+      index: index + 1,
       focus: week.focus,
       plannedLoad: week.plannedLoad,
       days: week.days.map((day): PlannedWorkout => ({

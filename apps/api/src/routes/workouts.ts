@@ -81,15 +81,13 @@ export function registerWorkoutRoutes(
           (query.source === undefined || workout.source === query.source) &&
           (query.sport === undefined || workout.sport === query.sport),
       );
-      const deduped = dedupeWorkouts(filtered);
+      // Newest first, so the first page is the recent history and the cursor moves to older ones.
+      const deduped = dedupeWorkouts(filtered).sort((a, b) => compareWorkout(b, a));
       const cursor = query.cursor === undefined ? undefined : decodeWorkoutCursor(query.cursor);
       const afterCursor =
         cursor === undefined
           ? deduped
-          : deduped.filter(
-              (workout) =>
-                compareWorkout({ startTime: workout.startTime, id: workout.id }, cursor) > 0,
-            );
+          : deduped.filter((workout) => compareWorkout(workout, cursor) < 0);
       const limit = query.limit ?? DEFAULT_WORKOUT_PAGE_SIZE;
       const items = afterCursor.slice(0, limit);
       const last = items[items.length - 1];
