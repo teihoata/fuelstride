@@ -51,6 +51,18 @@ export interface ProviderFetchResult {
   sleepSessions: SleepSession[];
   /** Opaque cursor for the next `fetchSince` call; `null` when there is none. */
   nextCursor: string | null;
+  /** True when another `fetchSince` call is due soon (history is still being read). */
+  hasMore?: boolean;
+  /**
+   * The provider listed every workout it has in this window: any other stored workout of this
+   * source that starts inside it was deleted at the provider.
+   */
+  workoutWindow?: { from: string; to: string; keepSourceRecordIds: string[] };
+}
+
+export interface FetchContext {
+  /** The person's time zone, for providers that report calendar days. */
+  timeZone: string;
 }
 
 export type HeaderBag = Headers | Readonly<Record<string, string | undefined>>;
@@ -93,7 +105,16 @@ export interface ProviderAdapter {
   exchangeCode(params: ExchangeCodeParams): Promise<OAuthTokens>;
   refreshTokens(tokens: ProviderTokens): Promise<ProviderTokens>;
   revoke(tokens: ProviderTokens): Promise<void>;
-  fetchSince(tokens: ProviderTokens, cursor: string | null): Promise<ProviderFetchResult>;
+  fetchSince(
+    tokens: ProviderTokens,
+    cursor: string | null,
+    context?: FetchContext,
+  ): Promise<ProviderFetchResult>;
+  /**
+   * Present on providers the person connects with their own key instead of signing in: checks the
+   * key with the provider and returns what to store.
+   */
+  connectWithKey?(apiKey: string): Promise<OAuthTokens>;
   verifyWebhook?(request: WebhookRequest): boolean;
   parseWebhook?(request: WebhookRequest): WebhookEvent;
 }
