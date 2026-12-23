@@ -2,7 +2,7 @@ import Foundation
 import FuelstrideKit
 
 /// Every endpoint the Settings screens use.
-protocol SettingsService: AiKeyServicing, Sendable {
+protocol SettingsService: AiKeyServicing, ConnectionKeyServicing, Sendable {
     func getMe() async -> APIResult<MeResponse>
     func updateMe(_ body: UpdateMeBody) async -> APIResult<MeResponse>
     func getConsent() async -> APIResult<Consent>
@@ -10,9 +10,7 @@ protocol SettingsService: AiKeyServicing, Sendable {
     func exportAccount() async -> APIResult<AccountExportResponse>
     func deleteAccount() async -> APIResult<EmptyResponse>
 
-    func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse>
     func startConnection(provider: SourceId) async -> APIResult<ConnectionStartResponse>
-    func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse>
     func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse>
 
     func listAccessTokens(query: PaginationQuery) async -> APIResult<AccessTokenListResponse>

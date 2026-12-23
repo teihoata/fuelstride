@@ -87,25 +87,41 @@ public final class ConnectSourcesViewModel {
         let result = await connections.listConnections(query: PaginationQuery())
         switch result {
         case .success(let page):
-            let available = page.items.filter { $0.available && CloudProviderCatalog.isCloud($0.provider) }
-            let sorted = available.sorted { left, right in
-                let leftIndex = CloudProviderCatalog.providers.firstIndex(of: left.provider) ?? Int.max
-                let rightIndex = CloudProviderCatalog.providers.firstIndex(of: right.provider) ?? Int.max
-                if leftIndex != rightIndex {
-                    return leftIndex < rightIndex
-                }
-                return left.provider.rawValue < right.provider.rawValue
-            }
-            connectionsState = sorted.isEmpty ? .empty : .loaded(sorted)
-            let connected = sorted.filter { $0.status == .connected }.map(\.provider)
-            persist { progress in
-                progress.availableProviders = sorted.map(\.provider)
-                progress.connectedProviders = connected
-            }
+            show(page.items)
         case .failure(let apiError):
             connectionsState = .error(.api(apiError.code))
         case .offline:
             connectionsState = .offline
+        }
+    }
+
+    /// The Garmin key screen for a provider that connects with a personal key.
+    public func keyModel(for connection: Connection) -> GarminKeyViewModel {
+        GarminKeyViewModel(service: connections, connection: connection)
+    }
+
+    /// Reads the list again after the key screen closes, keeping the rows on screen.
+    public func refreshConnections() async {
+        if case .success(let page) = await connections.listConnections(query: PaginationQuery()) {
+            show(page.items)
+        }
+    }
+
+    private func show(_ items: [Connection]) {
+        let available = items.filter { $0.available && CloudProviderCatalog.isCloud($0.provider) }
+        let sorted = available.sorted { left, right in
+            let leftIndex = CloudProviderCatalog.providers.firstIndex(of: left.provider) ?? Int.max
+            let rightIndex = CloudProviderCatalog.providers.firstIndex(of: right.provider) ?? Int.max
+            if leftIndex != rightIndex {
+                return leftIndex < rightIndex
+            }
+            return left.provider.rawValue < right.provider.rawValue
+        }
+        connectionsState = sorted.isEmpty ? .empty : .loaded(sorted)
+        let connected = sorted.filter { $0.status == .connected }.map(\.provider)
+        persist { progress in
+            progress.availableProviders = sorted.map(\.provider)
+            progress.connectedProviders = connected
         }
     }
 

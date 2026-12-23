@@ -13,6 +13,7 @@ struct ConnectSourcesStepView: View {
 
     @Environment(\.openURL) private var openURL
     @State private var isShowingFileImporter = false
+    @State private var keyModel: GarminKeyViewModel?
 
     var body: some View {
         OnboardingStepScaffold(
@@ -34,6 +35,11 @@ struct ConnectSourcesStepView: View {
             }
         }
         .task { await model.loadConnectionsIfNeeded() }
+        .sheet(item: $keyModel) {
+            Task { @MainActor in await model.refreshConnections() }
+        } content: { keyModel in
+            GarminKeySheet(model: keyModel)
+        }
         .fileImporter(
             isPresented: $isShowingFileImporter,
             allowedContentTypes: [.data]
@@ -165,7 +171,8 @@ struct ConnectSourcesStepView: View {
     }
 
     private func connectionRow(_ connection: Connection) -> some View {
-        Card {
+        let usesKey = connection.provider == .garmin && connection.connectMethod == .apiKey
+        return Card {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
                 HStack(spacing: GeneratedTokens.Spacing.sm) {
                     Text(OnboardingLabels.sourceName(connection.provider), role: .titleSmall)
@@ -175,21 +182,33 @@ struct ConnectSourcesStepView: View {
                     }
                 }
                 Text(
-                    CloudProviderCatalog.policyNote(connection.provider),
+                    usesKey ? GarminKeyCopy.cardNote : CloudProviderCatalog.policyNote(connection.provider),
                     role: .bodySmall,
                     colorRole: .onSurfaceVariant
                 )
+                if let attribution = connection.attribution, usesKey {
+                    Text(attribution, role: .bodySmall, colorRole: .onSurfaceVariant)
+                }
+                if connection.status == .needsReauth && usesKey {
+                    Text(GarminKeyCopy.expiredMessage, role: .bodySmall, colorRole: .error)
+                }
                 if connection.status == .connected {
                     Text("Connected", role: .labelLarge, colorRole: .primary)
                 } else if connection.status == .error {
                     Text("Needs attention. Try connecting again.", role: .bodySmall, colorRole: .error)
                 }
                 Button(
-                    connection.status == .connected ? "Reconnect" : "Connect",
+                    usesKey
+                        ? GarminKeyCopy.cardActionTitle(connection.status)
+                        : connection.status == .connected ? "Reconnect" : "Connect",
                     variant: .outlined,
                     fillsWidth: true
                 ) {
-                    connect(connection.provider)
+                    if usesKey {
+                        keyModel = model.keyModel(for: connection)
+                    } else {
+                        connect(connection.provider)
+                    }
                 }
                 .disabled(model.isConnecting != nil)
                 if model.isConnecting == connection.provider {

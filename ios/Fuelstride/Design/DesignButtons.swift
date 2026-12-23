@@ -133,7 +133,8 @@ private struct DesignButtonChrome: View {
                 }
             }
             .contentShape(shape.roundedRectangle)
-            .opacity(isEnabled ? 1 : 0.38)
+            // A filled button has its own disabled colours; the others just fade.
+            .opacity(isEnabled || variant == .filled ? 1 : 0.38)
             .modifier(PressSquashModifier(isPressed: configuration.isPressed && isEnabled))
     }
 
@@ -142,7 +143,10 @@ private struct DesignButtonChrome: View {
     }
 
     private var foreground: Color {
-        switch variant {
+        if variant == .filled && !isEnabled {
+            return scheme.color(.onSurface).opacity(DisabledFill.labelOpacity)
+        }
+        return switch variant {
         case .filled: scheme.onContainerColor(energy)
         case .tonal: scheme.color(.onSurface)
         case .outlined, .text: scheme.accentColor(energy)
@@ -150,7 +154,10 @@ private struct DesignButtonChrome: View {
     }
 
     private var background: Color {
-        switch variant {
+        if variant == .filled && !isEnabled {
+            return scheme.color(.onSurface).opacity(DisabledFill.fillOpacity)
+        }
+        return switch variant {
         case .filled: scheme.containerColor(energy)
         case .tonal: scheme.color(.surfaceContainerHighest)
         case .outlined, .text: Color.clear

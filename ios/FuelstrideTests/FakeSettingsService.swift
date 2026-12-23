@@ -76,6 +76,10 @@ final class FakeSettingsService: SettingsService, @unchecked Sendable {
         return startConnectionResult
     }
 
+    func setConnectionKey(provider: SourceId, _ body: ConnectionKeyBody) async -> APIResult<Connection> {
+        .offline
+    }
+
     func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse> {
         deletedProviders.append(provider)
         return deleteConnectionResult

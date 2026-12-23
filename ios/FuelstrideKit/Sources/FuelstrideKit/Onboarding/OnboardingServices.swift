@@ -32,8 +32,7 @@ public protocol OnboardingGoalService: Sendable {
 }
 
 /// The provider connection and file import endpoints onboarding uses.
-public protocol OnboardingConnectionsService: Sendable {
-    func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse>
+public protocol OnboardingConnectionsService: ConnectionKeyServicing {
     func startConnection(provider: SourceId) async -> APIResult<ConnectionStartResponse>
     func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse>
 }

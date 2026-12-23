@@ -12,9 +12,14 @@ enum ScreenSnapshot {
     static let width: CGFloat = 390
 
     @discardableResult
-    static func write<Content: View>(_ view: Content, name: String, mode: PreviewMode) async throws -> UIImage {
+    static func write<Content: View>(
+        _ view: Content,
+        name: String,
+        mode: PreviewMode,
+        tallHeight: CGFloat? = nil
+    ) async throws -> UIImage {
         // Largest text is taller than a phone, so the whole page can be reviewed in one image.
-        let height: CGFloat = mode == .largestText ? 1800 : 844
+        let height: CGFloat = tallHeight ?? (mode == .largestText ? 1800 : 844)
         let frame = CGRect(x: 0, y: 0, width: width, height: height)
         let controller = UIHostingController(rootView: view.designFrozen())
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
@@ -31,10 +36,18 @@ enum ScreenSnapshot {
         controller.view.layoutIfNeeded()
 
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
+        // A very tall window at double scale comes back black.
+        format.scale = tallHeight == nil ? 2 : 1
         format.opaque = true
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        let renderer = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
+        var image = renderer.image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        // A window much taller than the screen can come back flat; its layers still draw.
+        if tallHeight != nil, !hasVisibleContent(image) {
+            image = renderer.image { context in
+                window.layer.render(in: context.cgContext)
+            }
         }
         let data = try #require(image.pngData())
         try data.write(to: try directory().appendingPathComponent("screen-\(name)-\(mode.rawValue).png"))

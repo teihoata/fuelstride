@@ -286,6 +286,14 @@ actor StubConnectionsService: OnboardingConnectionsService {
         return startResult
     }
 
+    func setConnectionKey(provider: SourceId, _ body: ConnectionKeyBody) async -> APIResult<Connection> {
+        .failure(stubAPIError())
+    }
+
+    func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse> {
+        .failure(stubAPIError())
+    }
+
     func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse> {
         await sleepIfNeeded()
         importBodies.append(body)

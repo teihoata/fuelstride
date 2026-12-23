@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 struct SettingsConnectionsScreen: View {
     @State private var model: SettingsConnectionsViewModel
     @State private var isShowingFileImporter = false
+    @State private var keyModel: GarminKeyViewModel?
     private let authenticator: any WebAuthenticating
 
     init(
@@ -35,6 +36,11 @@ struct SettingsConnectionsScreen: View {
         }
         .navigationTitle("Connections")
         .task { await model.loadIfNeeded() }
+        .sheet(item: $keyModel) {
+            Task { await model.refreshAfterKeyScreen() }
+        } content: { keyModel in
+            GarminKeySheet(model: keyModel)
+        }
         .fileImporter(
             isPresented: $isShowingFileImporter,
             allowedContentTypes: [.data]
@@ -69,10 +75,12 @@ struct SettingsConnectionsScreen: View {
     private var healthCard: some View {
         Card {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
-                    Icon(.heart, size: 20, colorRole: .primary)
-                    Text("Apple Health", role: .titleMedium)
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                StatusHeading {
+                    HStack(spacing: GeneratedTokens.Spacing.sm) {
+                        Icon(.heart, size: 20, colorRole: .primary)
+                        Text("Apple Health", role: .titleMedium)
+                    }
+                } status: {
                     Text(model.health.statusTitle, role: .labelLarge, colorRole: statusRole)
                 }
                 Text(model.health.statusMessage, role: .bodyMedium, colorRole: .onSurfaceVariant)
@@ -144,9 +152,9 @@ struct SettingsConnectionsScreen: View {
     private func connectionCard(_ connection: Connection) -> some View {
         Card {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
+                StatusHeading {
                     Text(SettingsLabels.sourceName(connection.provider), role: .titleSmall)
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                } status: {
                     Text(
                         connectionStatusText(connection),
                         role: .labelLarge,
@@ -154,7 +162,7 @@ struct SettingsConnectionsScreen: View {
                     )
                     .accessibilityLabel(statusAccessibility(connection))
                 }
-                Text(SettingsLabels.policyNote(connection.provider), role: .bodySmall, colorRole: .onSurfaceVariant)
+                Text(policyNote(connection), role: .bodySmall, colorRole: .onSurfaceVariant)
                 if let attribution = connection.attribution {
                     Text(attribution, role: .bodySmall, colorRole: .onSurfaceVariant)
                 }
@@ -166,7 +174,7 @@ struct SettingsConnectionsScreen: View {
                     Text("Needs attention. Try connecting again.", role: .bodySmall, colorRole: .error)
                 }
                 if connection.status == .needsReauth {
-                    Text("Needs reconnecting. Connect again to keep syncing.", role: .bodySmall, colorRole: .error)
+                    Text(reauthMessage(connection), role: .bodySmall, colorRole: .error)
                 }
                 connectionAction(connection)
                 if model.isConnecting == connection.provider {
@@ -177,6 +185,18 @@ struct SettingsConnectionsScreen: View {
                 }
             }
         }
+    }
+
+    private func policyNote(_ connection: Connection) -> String {
+        SettingsConnectionsViewModel.usesPersonalKey(connection)
+            ? GarminKeyCopy.cardNote
+            : SettingsLabels.policyNote(connection.provider)
+    }
+
+    private func reauthMessage(_ connection: Connection) -> String {
+        SettingsConnectionsViewModel.usesPersonalKey(connection)
+            ? GarminKeyCopy.expiredMessage
+            : "Needs reconnecting. Connect again to keep syncing."
     }
 
     private func connectionStatusText(_ connection: Connection) -> String {
@@ -203,7 +223,16 @@ struct SettingsConnectionsScreen: View {
 
     @ViewBuilder
     private func connectionAction(_ connection: Connection) -> some View {
-        if connection.status == .connected {
+        if SettingsConnectionsViewModel.usesPersonalKey(connection) {
+            Button(
+                GarminKeyCopy.cardActionTitle(connection.status),
+                variant: connection.status == .connected ? .tonal : .filled,
+                fillsWidth: true
+            ) {
+                keyModel = model.makeKeyModel(for: connection)
+            }
+            .disabled(isBusy)
+        } else if connection.status == .connected {
             Button("Disconnect", variant: .outlined, fillsWidth: true) {
                 Task { await model.disconnect(provider: connection.provider) }
             }
@@ -285,6 +314,30 @@ struct SettingsConnectionsScreen: View {
             Task { await model.importFile(filename: filename, data: data) }
         case .failure:
             model.fileReadFailed()
+        }
+    }
+}
+
+/// A card's title with its status beside it, or under it at accessibility text sizes so that
+/// neither word is broken in two.
+private struct StatusHeading<Title: View, Status: View>: View {
+    @ViewBuilder let title: Title
+    @ViewBuilder let status: Status
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                title
+                status
+            }
+        } else {
+            HStack(spacing: GeneratedTokens.Spacing.sm) {
+                title
+                Spacer(minLength: GeneratedTokens.Spacing.sm)
+                status
+            }
         }
     }
 }
