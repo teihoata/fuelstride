@@ -90,7 +90,8 @@ struct HealthImportContent: View {
     let actions: HealthImportActions
 
     var body: some View {
-        Sheet("Apple Health export", onClose: phase.isWorking ? nil : actions.close) {
+        // Closing is off while working; the button keeps its place so the header doesn't jump.
+        Sheet("Apple Health export", onClose: actions.close, isCloseHidden: phase.isWorking) {
             switch phase {
             case .instructions:
                 instructions
@@ -142,8 +143,9 @@ struct HealthImportContent: View {
             step(1, "In the Health app, tap your picture at the top.")
             step(2, "Tap Export All Health Data, and save export.zip to Files.")
             step(3, "Come back here and choose that file.")
-            note("The file is read on this iPhone and is never uploaded. Only workouts, sleep and body "
-                + "measurements from it are sent to your account.")
+            note("The file is read on this iPhone and is never uploaded. Only workouts, sleep, steps, "
+                + "active and resting energy, heart rate, resting heart rate, HRV, VO2 max, weight and "
+                + "body fat from it are sent to your account.")
             Button("Choose export.zip", variant: .filled, fillsWidth: true, action: actions.chooseFile)
         }
     }
@@ -153,13 +155,7 @@ struct HealthImportContent: View {
             Statement("How far back?")
             body("Steps, energy and heart rate are added as hourly figures.")
             ForEach(HealthExportPeriod.allCases, id: \.self) { option in
-                Button(
-                    variant: option == period ? .filled : .outlined,
-                    fillsWidth: true,
-                    action: { period = option },
-                    label: { SwiftUI.Text(option.title) }
-                )
-                .accessibilityAddTraits(option == period ? .isSelected : [])
+                periodOption(option)
             }
             if period == .everything {
                 note("Several years can take 10 minutes or more.")
@@ -167,6 +163,26 @@ struct HealthImportContent: View {
             Button("Start import", variant: .filled, fillsWidth: true, action: actions.start)
                 .padding(.top, GeneratedTokens.Spacing.md)
         }
+    }
+
+    /// A choice, not an action: only "Start import" is filled.
+    private func periodOption(_ option: HealthExportPeriod) -> some View {
+        let isChosen = option == period
+        return Button(
+            variant: isChosen ? .tonal : .outlined,
+            fillsWidth: true,
+            action: { period = option },
+            label: {
+                HStack(spacing: GeneratedTokens.Spacing.sm) {
+                    if isChosen {
+                        Icon(.check, size: 16)
+                            .accessibilityHidden(true)
+                    }
+                    SwiftUI.Text(option.title)
+                }
+            }
+        )
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     private func working(_ title: String, share: Double, detail: String) -> some View {
@@ -218,7 +234,7 @@ struct HealthImportContent: View {
 
     private func nothingFoundMessage(_ period: HealthExportPeriod) -> String {
         period == .everything
-            ? "That export has no workouts, sleep or body measurements in it."
+            ? "That export has nothing in it that Fuelstride reads."
             : "That export has nothing from the \(period.title.lowercased()). Choose a longer period."
     }
 
