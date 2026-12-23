@@ -303,7 +303,9 @@ struct SettingsConnectionsScreen: View {
             }
         }
     }
+}
 
+extension SettingsConnectionsScreen {
     private func handleFileImport(_ result: Result<URL, Error>) {
         switch result {
         case .success(let url):
