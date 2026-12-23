@@ -2,6 +2,11 @@ import Foundation
 import FuelstrideKit
 
 extension SettingsConnectionsViewModel {
+    /// Whether this connection is set up with a personal key rather than a browser sign-in.
+    static func usesPersonalKey(_ connection: Connection) -> Bool {
+        connection.provider == .garmin && connection.connectMethod == .apiKey && connection.available
+    }
+
     static func visible(_ connections: [Connection]) -> [Connection] {
         connections.filter { connection in
             CloudProviderCatalog.isCloud(connection.provider)

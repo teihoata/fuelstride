@@ -490,3 +490,11 @@ document and Apache-2.0 Python client; no real account has been used.
   deleted in Garmin are not removed here. A new key from a different Garmin account cannot be
   detected.
 - Two sources are never added together for steps, active energy or sleep (ARCHITECTURE §3).
+
+## D-43 The iPhone Garmin key screen (23/12/2026)
+
+Garmin's key page opens in the in-app Safari sheet, as the AI key pages do, so the key screen stays
+underneath while the person signs in and copies the key. The screen is a sheet over Connections or
+onboarding and is the one place to connect, replace and disconnect a Garmin key, so disconnecting
+can first say that the data synced from Garmin is deleted. The typed or pasted key is cleared
+before the request is sent: after a failure the person pastes it again.

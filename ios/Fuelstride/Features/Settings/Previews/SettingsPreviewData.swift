@@ -238,6 +238,7 @@ struct SettingsPreviewService: SettingsService {
     func deleteAccount() async -> APIResult<EmptyResponse> { .offline }
     func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse> { .offline }
     func startConnection(provider: SourceId) async -> APIResult<ConnectionStartResponse> { .offline }
+    func setConnectionKey(provider: SourceId, _ body: ConnectionKeyBody) async -> APIResult<Connection> { .offline }
     func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse> { .offline }
     func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse> { .offline }
     func listAccessTokens(query: PaginationQuery) async -> APIResult<AccessTokenListResponse> { .offline }

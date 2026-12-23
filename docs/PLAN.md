@@ -981,3 +981,16 @@ notes, including a plain list of what still needs the owner (from `docs/OWNER_CH
 
 Done when: `main` is green on all three workflows at the tagged commit and the release is
 published.
+
+### I11 · Garmin key screen on iPhone
+After: T19, I10
+Scope: `ios/`
+
+Where the server offers Garmin with a personal key (`connectMethod: "api_key"`), Connect in
+onboarding and Settings › Connections opens a key screen instead of the browser sign-in: steps and a
+link to Garmin's key page, a masked field with paste, and the states for checking, a key not
+accepted, Garmin unreachable, offline, connected (first sync, then last synced), an expired key,
+replacing and disconnecting. The key goes only to the server and is never stored on the phone.
+
+Done when: the view model is tested in the Kit, the key flow has a UI test, and every state is
+rendered in dark, light and largest text.

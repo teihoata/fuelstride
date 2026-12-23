@@ -14,6 +14,8 @@ enum UITestSupport {
     static let forceReduceMotion: Bool = environment["FUELSTRIDE_UI_TEST_REDUCE_MOTION"] == "1"
     static let forceReduceTransparency: Bool = environment["FUELSTRIDE_UI_TEST_REDUCE_TRANSPARENCY"] == "1"
     static let forceLargestText: Bool = environment["FUELSTRIDE_UI_TEST_LARGEST_TEXT"] == "1"
+    /// Offers Garmin with a personal key in the connection list.
+    static let offersGarminKey: Bool = environment["FUELSTRIDE_UI_TEST_GARMIN"] == "1"
     static let showsGallery: Bool = environment["FUELSTRIDE_UI_TEST_GALLERY"] == "1"
 
     static let tokenStore = InMemoryTokenStore(
@@ -21,7 +23,7 @@ enum UITestSupport {
             ? AuthTokens(accessToken: "ui-access-token", refreshToken: "ui-refresh-token")
             : nil
     )
-    static let transport = UITestStubTransport()
+    static let transport = UITestStubTransport(offersGarminKey: offersGarminKey)
 
     static func prepare(defaults: UserDefaults = .standard) {
         guard isActive else { return }
@@ -88,12 +90,53 @@ struct UITestSettingsHealthService: SettingsHealthService {
     }
 }
 
+/// Garmin with a personal key: a key containing "wrong" is turned away, any other connects and
+/// has synced by the next time the list is read.
+final class UITestGarminStub: @unchecked Sendable {
+    private let lock = NSLock()
+    private var status = "disconnected"
+    private var isSynced = false
+
+    func response(method: String, path: String, body: String) -> (Int, Data)? {
+        lock.lock()
+        defer { lock.unlock() }
+        switch (method, path) {
+        case ("GET", "/v1/connections"):
+            let answer = Data(#"{"items":[\#(connection)],"nextCursor":null}"#.utf8)
+            isSynced = status == "connected"
+            return (200, answer)
+        case ("PUT", "/v1/connections/garmin/key"):
+            if body.contains("wrong") {
+                let error = #"{"error":{"code":"validation_error","message":"Garmin rejected the key."}}"#
+                return (400, Data(error.utf8))
+            }
+            status = "connected"
+            isSynced = false
+            return (200, Data(connection.utf8))
+        case ("DELETE", "/v1/connections/garmin"):
+            status = "disconnected"
+            isSynced = false
+            return (204, Data())
+        default:
+            return nil
+        }
+    }
+
+    private var connection: String {
+        let synced = isSynced ? #","lastSyncedAt":"2026-12-22T01:00:00Z""# : ""
+        return #"{"provider":"garmin","status":"\#(status)","available":true,"attribution":"Garmin","#
+            + #""policyNote":null,"connectMethod":"api_key"\#(synced)}"#
+    }
+}
+
 /// Answers every API call from the generated contract fixtures, with dates moved to today
 /// so the Today, Train and Fuel screens show content whichever day the tests run.
 final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
     private let today: String
+    private let garmin: UITestGarminStub?
 
-    init() {
+    init(offersGarminKey: Bool = false) {
+        garmin = offersGarminKey ? UITestGarminStub() : nil
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(identifier: "Pacific/Auckland")
@@ -108,7 +151,8 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
         }
         let method = request.httpMethod ?? "GET"
         let body = request.httpBody.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-        let (status, data) = response(method: method, path: url.path, body: body)
+        let (status, data) = garmin?.response(method: method, path: url.path, body: body)
+            ?? response(method: method, path: url.path, body: body)
         guard let response = HTTPURLResponse(
             url: url,
             statusCode: status,

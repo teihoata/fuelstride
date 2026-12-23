@@ -12,9 +12,14 @@ enum ScreenSnapshot {
     static let width: CGFloat = 390
 
     @discardableResult
-    static func write<Content: View>(_ view: Content, name: String, mode: PreviewMode) async throws -> UIImage {
+    static func write<Content: View>(
+        _ view: Content,
+        name: String,
+        mode: PreviewMode,
+        tallHeight: CGFloat? = nil
+    ) async throws -> UIImage {
         // Largest text is taller than a phone, so the whole page can be reviewed in one image.
-        let height: CGFloat = mode == .largestText ? 1800 : 844
+        let height: CGFloat = tallHeight ?? (mode == .largestText ? 1800 : 844)
         let frame = CGRect(x: 0, y: 0, width: width, height: height)
         let controller = UIHostingController(rootView: view.designFrozen())
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

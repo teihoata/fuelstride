@@ -9,7 +9,7 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - Server: connect Garmin with your own Garmin Connect Personal API key
   (`PUT /v1/connections/:provider/key`), off unless `GARMIN_PERSONAL_API_ENABLED=true`. The server
   syncs workouts, sleep, steps, energy, resting heart rate, HRV, VO2 max and body composition by
-  itself. The apps have no key screen yet.
+  itself. The Android app has no key screen yet.
 - `Connection.connectMethod` says how each source is connected; Android offers no Connect button
   where a key is needed.
 
@@ -17,6 +17,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 - Steps, active energy and sleep are no longer added together when two sources report the same day
   or night.
+- iPhone: connect Garmin with your own Garmin Connect key, in onboarding and in Settings ›
+  Connections, with replacing the key and disconnecting.
 
 ## [0.2.0] - 23/12/2026
 

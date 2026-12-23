@@ -15,6 +15,16 @@ private func previewConnection(
     return try? JSONDecoder().decode(Connection.self, from: Data(json.utf8))
 }
 
+/// Garmin offering a personal key.
+func garminKeyPreviewConnection(_ status: ConnectionStatus, lastSyncedAt: String? = nil) -> Connection? {
+    let synced = lastSyncedAt.map { ",\"lastSyncedAt\":\"\($0)\"" } ?? ""
+    let json = """
+    {"provider":"garmin","status":"\(status.rawValue)","available":true,
+    "attribution":"Garmin","policyNote":null,"connectMethod":"api_key"\(synced)}
+    """
+    return try? JSONDecoder().decode(Connection.self, from: Data(json.utf8))
+}
+
 /// What a preview service's request fails with: no connection, or a server error.
 private func previewFailure<Value>(isOffline: Bool) -> APIResult<Value> {
     isOffline ? .offline : .failure(APIError(code: .internalError, message: "Preview"))
@@ -126,6 +136,8 @@ struct OnboardingPreviewConnectionsService: OnboardingConnectionsService {
     /// What the list of services answers with, so every state of the step can be rendered.
     enum Answer: String, CaseIterable, Sendable {
         case content
+        /// Garmin with a personal key: one connected and waiting to be set up again.
+        case garminKey
         case loading
         case empty
         case offline
@@ -138,6 +150,9 @@ struct OnboardingPreviewConnectionsService: OnboardingConnectionsService {
         switch answer {
         case .content:
             break
+        case .garminKey:
+            let items = [garminKeyPreviewConnection(.needsReauth)].compactMap { $0 }
+            return .success(ConnectionListResponse(items: items, nextCursor: nil))
         case .loading:
             try? await Task.sleep(for: .seconds(600))
             return .offline
@@ -160,6 +175,14 @@ struct OnboardingPreviewConnectionsService: OnboardingConnectionsService {
     }
 
     func importFile(_ body: ImportFileBody) async -> APIResult<JobAcceptedResponse> {
+        .failure(APIError(code: .internalError, message: "Preview"))
+    }
+
+    func setConnectionKey(provider: SourceId, _ body: ConnectionKeyBody) async -> APIResult<Connection> {
+        .failure(APIError(code: .internalError, message: "Preview"))
+    }
+
+    func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse> {
         .failure(APIError(code: .internalError, message: "Preview"))
     }
 }

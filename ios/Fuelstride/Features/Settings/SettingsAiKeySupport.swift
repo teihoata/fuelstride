@@ -13,21 +13,33 @@ struct AiKeyBrowserURL: Identifiable {
 struct AiKeyHeroCard: View {
     let status: AiKeyStatus
 
+    var body: some View {
+        KeyHeroCard(eyebrow: "AI KEY", title: status.title, detail: status.detail, energy: .dusk)
+    }
+}
+
+/// The state card shared by the key screens.
+struct KeyHeroCard: View {
+    let eyebrow: String
+    let title: String
+    let detail: String
+    let energy: Energy
+
     @Environment(\.scheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                Text("AI KEY", role: .eyebrow, colorRole: nil)
-                Statement(status.title)
+                Text(eyebrow, role: .eyebrow, colorRole: nil)
+                Statement(title)
             }
             .onFieldContent()
             .padding(GeneratedTokens.Spacing.cardPadding)
             .frame(maxWidth: .infinity, minHeight: 152, alignment: .bottomLeading)
             .background {
-                EnergyField(.dusk, showsScrim: true)
+                EnergyField(energy, showsScrim: true)
             }
-            Text(status.detail, role: .bodyMedium, colorRole: .onSurfaceVariant)
+            Text(detail, role: .bodyMedium, colorRole: .onSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(GeneratedTokens.Spacing.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,7 +47,7 @@ struct AiKeyHeroCard: View {
         }
         .clipShape(heroCardShape)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(status.title). \(status.detail)")
+        .accessibilityLabel("\(title). \(detail)")
         .accessibilityAddTraits(.isHeader)
     }
 }
@@ -44,12 +56,14 @@ struct AiKeyStepBadge: View {
     let number: Int
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.energy) private var energy
 
     var body: some View {
         ZStack {
             ScallopShape()
-                .fill(scheme.containerColor(.dusk))
-            Text("\(number)", role: .titleMedium, colorRole: .onSecondaryContainer)
+                .fill(scheme.containerColor(energy))
+            Text("\(number)", role: .titleMedium, colorRole: nil)
+                .foregroundStyle(scheme.onContainerColor(energy))
         }
         .frame(width: 44, height: 44)
         .accessibilityElement(children: .ignore)
@@ -149,6 +163,8 @@ struct AiKeyPasteButton: View {
 struct AiKeySecureField: View {
     @Binding var text: String
     let isDisabled: Bool
+    var label = AiKeyCopy.keyFieldLabel
+    var prompt = AiKeyCopy.keyFieldPrompt
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isDesignFrozen) private var isFrozen
@@ -156,7 +172,7 @@ struct AiKeySecureField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-            Text(AiKeyCopy.keyFieldLabel, role: .labelLarge, colorRole: .onSurfaceVariant)
+            Text(label, role: .labelLarge, colorRole: .onSurfaceVariant)
             HStack(spacing: GeneratedTokens.Spacing.sm) {
                 Icon(.ai, size: 18, colorRole: .onSurfaceVariant)
                 if isFrozen {
@@ -165,7 +181,7 @@ struct AiKeySecureField: View {
                     SecureField(
                         "",
                         text: $text,
-                        prompt: SwiftUI.Text(AiKeyCopy.keyFieldPrompt)
+                        prompt: SwiftUI.Text(prompt)
                     )
                     .textFieldStyle(.plain)
                     .textInputAutocapitalization(.never)
@@ -174,7 +190,7 @@ struct AiKeySecureField: View {
                     .foregroundStyle(scheme.color(.onSurface))
                     .tint(scheme.color(.primary))
                     .privacySensitive()
-                    .accessibilityLabel(AiKeyCopy.keyFieldLabel)
+                    .accessibilityLabel(label)
                     .accessibilityValue(fieldAccessibilityValue)
                     .disabled(isDisabled)
                 }
@@ -187,12 +203,12 @@ struct AiKeySecureField: View {
     }
 
     private var frozenText: some View {
-        SwiftUI.Text(text.isEmpty ? AiKeyCopy.keyFieldPrompt : String(repeating: "•", count: 12))
+        SwiftUI.Text(text.isEmpty ? prompt : String(repeating: "•", count: 12))
             .font(fieldFont)
             .foregroundStyle(scheme.color(text.isEmpty ? .onSurfaceVariant : .onSurface))
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(AiKeyCopy.keyFieldLabel)
+            .accessibilityLabel(label)
             .accessibilityValue(fieldAccessibilityValue)
     }
 

@@ -162,6 +162,18 @@ final class SettingsConnectionsViewModel {
         }
     }
 
+    /// The Garmin key screen for a connection that uses a personal key.
+    func makeKeyModel(for connection: Connection) -> GarminKeyViewModel {
+        actionError = nil
+        notice = nil
+        return GarminKeyViewModel(service: services, connection: connection)
+    }
+
+    /// Reads the list again after the key screen closes. The screen has already reported errors.
+    func refreshAfterKeyScreen() async {
+        _ = await reloadConnections()
+    }
+
     // MARK: - Apple Health
 
     func requestHealthAccess() async {
