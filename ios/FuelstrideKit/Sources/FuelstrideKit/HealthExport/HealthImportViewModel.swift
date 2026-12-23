@@ -169,8 +169,11 @@ public final class HealthImportViewModel {
     }
 
     public func cancel() {
-        let sent = upload?.sentBatches ?? 0
-        let total = upload?.totalBatches ?? 0
+        // The screen has the live count: `upload` is only updated when a run ends.
+        let (sent, total) = switch phase {
+        case .sending(let sent, let total), .stopped(_, let sent, let total): (sent, total)
+        default: (0, 0)
+        }
         discard()
         phase = .cancelled(sent: sent, total: total)
     }

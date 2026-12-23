@@ -171,6 +171,26 @@ private func rateLimited() -> APIResult<IngestBatchResponse> {
         #expect(await server.requests == 0)
     }
 
+    @Test func cancellingWhileSendingSaysWhatWasAlreadyAdded() async throws {
+        let server = FakeIngest()
+        let gate = AsyncStream<Void>.makeStream()
+        // The pause between batches never ends, so the cancel lands with one batch sent.
+        let importer = HealthImportViewModel(
+            userID: { .success("user-1") },
+            send: { body, _ in await server.send(body) },
+            sleep: { _ in
+                gate.continuation.yield()
+                try await Task.sleep(nanoseconds: 60_000_000_000)
+            },
+            now: { Date(timeIntervalSince1970: 1_797_900_000) }
+        )
+        importer.choose(try Fixture.export(weights(700)))
+        importer.start()
+        for await _ in gate.stream { break }
+        importer.cancel()
+        #expect(importer.phase == .cancelled(sent: 1, total: 2))
+    }
+
     @Test func onlyTheSystemsCopiesAreDeleted() {
         let temporary = URL(fileURLWithPath: "/app/tmp")
         let home = URL(fileURLWithPath: "/app")
