@@ -263,7 +263,7 @@ private extension FuelGenerateWeekViewModel {
         repeat {
             let query = ProposalListQuery(cursor: cursor, limit: 100, kind: .mealPlan, status: .pending)
             switch await lastLoadableState(services.proposals.proposals(query: query)) {
-            case .loading:
+            case .loading, .refreshFailed:
                 state = .error(.api("No meal plan proposal was returned."))
                 return
             case .empty:
