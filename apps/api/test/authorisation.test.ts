@@ -167,6 +167,10 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
   // Connections
   'list-connections': { path: () => '/v1/connections' },
   'start-connection': { path: () => '/v1/connections/oura/start' },
+  'set-connection-key': {
+    path: () => '/v1/connections/garmin/key',
+    body: () => ({ apiKey: 'audit-invented-garmin-key' }),
+  },
   'connection-callback': {
     path: () => '/v1/connections/oura/callback?state=not-a-state&code=not-a-code',
     anonymous: { status: 400, code: 'validation_error' },

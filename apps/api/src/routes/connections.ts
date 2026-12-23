@@ -3,15 +3,19 @@ import {
   generateState,
   generateWhoopState,
   isConnectorError,
+  type OAuthTokens,
+  type ProviderAdapter,
   type ProviderId,
 } from '@fuelstride/connectors';
 import {
   ConnectionCallbackQuerySchema,
+  ConnectionKeyBodySchema,
   ConnectionListQuerySchema,
   ProviderParamsSchema,
   SOURCE_IDS,
   SourceIdSchema,
   policyFor,
+  type ConnectMethod,
   type ConnectionStatus,
   type ErrorCode,
   type SourceId,
@@ -33,7 +37,12 @@ import {
 import { sessionUser } from '../http/session.js';
 import { enqueueJob } from '../jobs/runner.js';
 import { SYNC_CONNECTION_JOB } from '../jobs/sync/index.js';
-import { policyNoteFor, providerIdFor } from '../jobs/sync/providers.js';
+import {
+  policyNoteFor,
+  providerIdFor,
+  type ProviderAdapterRegistry,
+} from '../jobs/sync/providers.js';
+import { enqueueDueSyncs } from '../jobs/sync/schedule.js';
 import {
   consumeOAuthState,
   createOAuthState,
@@ -47,6 +56,7 @@ import {
 export type ProviderParams = z.infer<typeof ProviderParamsSchema>;
 export type ConnectionListQuery = z.infer<typeof ConnectionListQuerySchema>;
 export type ConnectionCallbackQuery = z.infer<typeof ConnectionCallbackQuerySchema>;
+export type ConnectionKeyBody = z.infer<typeof ConnectionKeyBodySchema>;
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -84,13 +94,25 @@ function requireProviderId(source: SourceId): ProviderId {
   return provider;
 }
 
-function toConnection(source: SourceId, row: ConnectionRow | undefined, available: boolean) {
+function toConnection(
+  source: SourceId,
+  row: ConnectionRow | undefined,
+  adapters: ProviderAdapterRegistry,
+) {
+  const provider = providerIdFor(source);
+  const adapter = provider === null ? null : adapters.get(provider);
+  const available = provider === null || adapter !== null;
+  let connectMethod: ConnectMethod = 'none';
+  if (provider !== null) {
+    connectMethod = adapter?.connectWithKey === undefined ? 'oauth' : 'api_key';
+  }
   const policy = policyFor(source);
   const status: ConnectionStatus = row?.status ?? 'disconnected';
   const connection: {
     provider: SourceId;
     status: ConnectionStatus;
     available: boolean;
+    connectMethod: ConnectMethod;
     attribution: string | null;
     policyNote: string | null;
     connectedAt?: string;
@@ -99,8 +121,9 @@ function toConnection(source: SourceId, row: ConnectionRow | undefined, availabl
     provider: source,
     status,
     available,
+    connectMethod,
     attribution: policy.attribution,
-    policyNote: policyNoteFor(source),
+    policyNote: policyNoteFor(source, adapter),
   };
   if (row !== undefined) {
     connection.connectedAt = row.connectedAt.toISOString();
@@ -151,11 +174,9 @@ export function registerConnectionRoutes(
         query.cursor === undefined
           ? 0
           : SOURCE_IDS.findIndex((source) => source === query.cursor) + 1;
-      const all = SOURCE_IDS.slice(startIndex).map((source) => {
-        const provider = providerIdFor(source);
-        const available = provider === null ? true : adapters.has(provider);
-        return toConnection(source, byProvider.get(source), available);
-      });
+      const all = SOURCE_IDS.slice(startIndex).map((source) =>
+        toConnection(source, byProvider.get(source), adapters),
+      );
       const items = all.slice(0, limit);
       const last = items[items.length - 1];
       const nextCursor = all.length > limit && last !== undefined ? last.provider : null;
@@ -170,10 +191,12 @@ export function registerConnectionRoutes(
       const user = sessionUser(c);
       const provider = requireProviderId(params.provider);
       const adapter = adapters.get(provider);
-      if (adapter === null) {
+      if (adapter === null || adapter.connectWithKey !== undefined) {
         throw new ApiError(
           'feature_unavailable',
-          'This provider is not configured on this server.',
+          adapter === null
+            ? 'This provider is not configured on this server.'
+            : 'This provider connects with your own key, not by signing in.',
         );
       }
       const state = provider === 'whoop' ? generateWhoopState() : generateState();
@@ -224,7 +247,7 @@ export function registerConnectionRoutes(
       );
     }
     const adapter = adapters.get(provider);
-    if (adapter === null) {
+    if (adapter === null || adapter.connectWithKey !== undefined) {
       return failCallback(
         c,
         provider,
@@ -284,7 +307,7 @@ export function registerConnectionRoutes(
       if (browser) {
         return c.redirect(callbackRedirectUrl(provider, 'connected'), 302);
       }
-      const body = toConnection(provider, row, true);
+      const body = toConnection(provider, row, adapters);
       const checked = checkResponse(route, { status: 200, body });
       return c.json(checked.body as object, checked.status as 200);
     } catch (error) {
@@ -304,6 +327,61 @@ export function registerConnectionRoutes(
       throw error;
     }
   });
+
+  app.put(
+    '/v1/connections/:provider/key',
+    guard,
+    defineRoute<ProviderParams, undefined, ConnectionKeyBody>(
+      'set-connection-key',
+      async ({ c, params, body }) => {
+        const user = sessionUser(c);
+        const provider = providerIdFor(params.provider);
+        const adapter: ProviderAdapter | null = provider === null ? null : adapters.get(provider);
+        if (provider === null || adapter?.connectWithKey === undefined) {
+          throw new ApiError(
+            'feature_unavailable',
+            'This source cannot be connected with a key on this server.',
+          );
+        }
+        let tokens: OAuthTokens;
+        try {
+          tokens = await adapter.connectWithKey(body.apiKey);
+        } catch (error) {
+          if (!isConnectorError(error)) throw error;
+          logger.warn({ provider, connectorCode: error.code }, 'provider key check failed');
+          if (error.code === 'auth_expired') {
+            throw new ApiError(
+              'validation_error',
+              `${adapter.displayName} did not accept that key. Check it has not expired, or make a new one.`,
+              [
+                {
+                  source: 'body',
+                  path: 'apiKey',
+                  code: 'invalid_value',
+                  message: 'Key not accepted',
+                },
+              ],
+            );
+          }
+          throw new ApiError(
+            'upstream_error',
+            `${adapter.displayName} could not check the key just now. Try again later.`,
+          );
+        }
+        const at = now();
+        const row = await saveConnection(db, {
+          userId: user.id,
+          provider,
+          tokens,
+          key,
+          now: at,
+          keepCursor: true,
+        });
+        await enqueueDueSyncs(db, [provider], at);
+        return { status: 200, body: toConnection(provider, row, adapters) };
+      },
+    ),
+  );
 
   app.delete(
     '/v1/connections/:provider',
