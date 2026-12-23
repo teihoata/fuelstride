@@ -956,7 +956,7 @@ complete.
 After: I03, I04, I09
 Scope: `ios/`, the sleep rule in `packages/core/src/training/summaries.ts`, `docs/`
 
-- Read `export.zip` on the phone (D-42) and send it through `/v1/ingest/batch`; offer it in
+- Read `export.zip` on the phone (D-43) and send it through `/v1/ingest/batch`; offer it in
   onboarding, Settings › Connections and the file import, and when HealthKit refuses the app.
 - Count steps and energy from two devices once, on both the import and the HealthKit paths.
 
