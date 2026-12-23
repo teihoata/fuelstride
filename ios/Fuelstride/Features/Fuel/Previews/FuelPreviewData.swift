@@ -207,9 +207,16 @@ enum FuelPreviewData {
     }
 
     static var nextWeekPreferences: FuelWeekPreferences {
-        var next = preferences
-        next.week = .nextWeek
-        return next
+        FuelWeekPreferences(
+            weekStart: "2026-12-28",
+            pattern: preferences.pattern,
+            allergens: preferences.allergens,
+            dislikes: preferences.dislikes,
+            cookingSkill: preferences.cookingSkill,
+            maxWeeknightMinutes: preferences.maxWeeknightMinutes,
+            householdSize: preferences.householdSize,
+            week: .nextWeek
+        )
     }
 
     @MainActor

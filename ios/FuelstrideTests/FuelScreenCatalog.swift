@@ -163,16 +163,19 @@ enum FuelScreenCatalog {
     @Test(arguments: PreviewMode.allCases)
     func rendersTheWholePreferencesEditor(mode: PreviewMode) async throws {
         let height: CGFloat = mode == .largestText ? 4400 : 1800
+        // The host supplies the mode's colours and text size; the window alone does not.
         try await ScreenSnapshot.write(
-            FuelScreenCatalog.mealPreferences(FuelPreviewData.mealEditor()),
+            FuelPreviewHost(mode) { FuelScreenCatalog.mealPreferences(FuelPreviewData.mealEditor()) },
             name: "fuel-full-preferences",
             mode: mode,
             tallHeight: height
         )
         try await ScreenSnapshot.write(
-            FuelScreenCatalog.mealPreferences(
-                FuelPreviewData.mealEditor(startingValues: true, saveFailure: .offline)
-            ),
+            FuelPreviewHost(mode) {
+                FuelScreenCatalog.mealPreferences(
+                    FuelPreviewData.mealEditor(startingValues: true, saveFailure: .offline)
+                )
+            },
             name: "fuel-full-preferences-save-offline",
             mode: mode,
             tallHeight: height
