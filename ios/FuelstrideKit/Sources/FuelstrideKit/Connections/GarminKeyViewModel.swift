@@ -32,6 +32,8 @@ public final class GarminKeyViewModel: Identifiable {
     public var keyDraft: String
 
     @ObservationIgnored private let service: any ConnectionKeyServicing
+    /// Counts reads and changes, so that an answer overtaken by a later one is dropped.
+    @ObservationIgnored private var generation = 0
 
     public init(
         service: any ConnectionKeyServicing,
@@ -90,6 +92,7 @@ public final class GarminKeyViewModel: Identifiable {
         keyDraft = ""
         failure = nil
         message = nil
+        generation += 1
         isChecking = true
         defer { isChecking = false }
         switch await service.setConnectionKey(provider: .garmin, ConnectionKeyBody(apiKey: key)) {
@@ -109,9 +112,11 @@ public final class GarminKeyViewModel: Identifiable {
     /// Reads the connection again, so an expired key or a finished sync shows.
     public func refresh() async {
         guard !isBusy else { return }
+        generation += 1
+        let asked = generation
         let result = await service.listConnections(query: PaginationQuery())
-        // A key saved or removed while this was in flight is newer than the answer.
-        guard !isBusy else { return }
+        // A key saved or removed, or a later read, while this was in flight is newer than the answer.
+        guard asked == generation else { return }
         switch result {
         case .success(let page):
             if let connection = page.items.first(where: { $0.provider == .garmin }) {
@@ -177,6 +182,7 @@ public final class GarminKeyViewModel: Identifiable {
         guard !isBusy else { return false }
         failure = nil
         message = nil
+        generation += 1
         isDisconnecting = true
         defer { isDisconnecting = false }
         switch await service.deleteConnection(provider: .garmin) {

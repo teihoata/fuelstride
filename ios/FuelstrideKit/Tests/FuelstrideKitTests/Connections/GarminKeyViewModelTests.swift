@@ -36,6 +36,38 @@ private actor StubKeyService: ConnectionKeyServicing {
     }
 }
 
+/// Holds the list answer back until the test lets it go.
+private actor HeldListService: ConnectionKeyServicing {
+    private let listResult: APIResult<ConnectionListResponse>
+    private let keyResult: APIResult<Connection>
+    private var held: CheckedContinuation<Void, Never>?
+
+    init(listResult: APIResult<ConnectionListResponse>, keyResult: APIResult<Connection>) {
+        self.listResult = listResult
+        self.keyResult = keyResult
+    }
+
+    var isHolding: Bool { held != nil }
+
+    func release() {
+        held?.resume()
+        held = nil
+    }
+
+    func listConnections(query: PaginationQuery) async -> APIResult<ConnectionListResponse> {
+        await withCheckedContinuation { held = $0 }
+        return listResult
+    }
+
+    func setConnectionKey(provider: SourceId, _ body: ConnectionKeyBody) async -> APIResult<Connection> {
+        keyResult
+    }
+
+    func deleteConnection(provider: SourceId) async -> APIResult<EmptyResponse> {
+        .success(EmptyResponse())
+    }
+}
+
 private func garmin(_ status: String, synced: String? = nil) throws -> Connection {
     let syncedField = synced.map { #","lastSyncedAt":"\#($0)""# } ?? ""
     let json = #"{"provider":"garmin","status":"\#(status)","available":true,"attribution":"Garmin","#
@@ -181,6 +213,26 @@ private let syncedAt = "2026-12-22T01:00:00Z"
 
         #expect(model.status == .needsReauth)
         #expect(model.showsKeyForm)
+    }
+
+    @Test func anOlderReadDoesNotUndoASavedKey() async throws {
+        let service = HeldListService(
+            listResult: .success(try page(try garmin("needs_reauth"))),
+            keyResult: .success(try garmin("connected", synced: syncedAt))
+        )
+        let model = GarminKeyViewModel(service: service, connection: try garmin("needs_reauth"))
+        let read = Task { await model.refresh() }
+        while await !service.isHolding {
+            await Task.yield()
+        }
+
+        model.keyDraft = "example-key"
+        await model.connect()
+        await service.release()
+        await read.value
+
+        #expect(model.status == .connected)
+        #expect(model.lastSyncedAt == syncedAt)
     }
 
     @Test func disconnectsAfterConfirming() async throws {
