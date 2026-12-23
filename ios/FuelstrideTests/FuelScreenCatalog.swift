@@ -149,18 +149,33 @@ enum FuelScreenCatalog {
             ("week-review", AnyView(FuelScreenCatalog.generate(.review(FuelPreviewData.review)))),
             ("week-starting-values", AnyView(FuelScreenCatalog.generate(
                 .preferences(FuelPreviewData.startingPreferences, isStale: false)
-            ))),
-            ("preferences", AnyView(FuelScreenCatalog.mealPreferences(FuelPreviewData.mealEditor()))),
-            ("preferences-save-offline", AnyView(FuelScreenCatalog.mealPreferences(
-                FuelPreviewData.mealEditor(startingValues: true, saveFailure: .offline)
             )))
         ]
-        // The preferences editor is the longest: twelve allergens in one column at largest text.
-        let height: CGFloat = mode == .largestText ? 4400 : 1800
+        let height: CGFloat = mode == .largestText ? 3200 : 1800
         for (name, view) in screens {
             let image = try #require(harness.render(view, mode: mode, phoneSized: true, height: height))
             #expect(image.size.height == height)
             try harness.write(image, name: "screen-fuel-full-\(name)-\(mode.rawValue)")
         }
+    }
+
+    /// The editor is too long for the renderer above at largest text: its PNG cannot be written.
+    @Test(arguments: PreviewMode.allCases)
+    func rendersTheWholePreferencesEditor(mode: PreviewMode) async throws {
+        let height: CGFloat = mode == .largestText ? 4400 : 1800
+        try await ScreenSnapshot.write(
+            FuelScreenCatalog.mealPreferences(FuelPreviewData.mealEditor()),
+            name: "fuel-full-preferences",
+            mode: mode,
+            tallHeight: height
+        )
+        try await ScreenSnapshot.write(
+            FuelScreenCatalog.mealPreferences(
+                FuelPreviewData.mealEditor(startingValues: true, saveFailure: .offline)
+            ),
+            name: "fuel-full-preferences-save-offline",
+            mode: mode,
+            tallHeight: height
+        )
     }
 }
