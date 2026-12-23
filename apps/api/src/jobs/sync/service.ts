@@ -125,7 +125,8 @@ export function refreshConnectionTokensWithLock(
           return updated[0] ?? row;
         });
         if (updatedRow === null) return { kind: 'missing' };
-        return { kind: 'needs_reauth', row: updatedRow };
+        if (updatedRow.status === 'needs_reauth') return { kind: 'needs_reauth', row: updatedRow };
+        return { kind: 'ready', row: updatedRow, tokens: loadConnectionTokens(updatedRow, key) };
       }
       throw error;
     }
@@ -141,6 +142,10 @@ export function refreshConnectionTokensWithLock(
       const row = rows[0];
       if (row === undefined) return { kind: 'missing' };
       if (row.status === 'needs_reauth') return { kind: 'needs_reauth', row };
+      // Never write over a key or grant that was saved while this one was being renewed.
+      if (row.encryptedTokens !== plan.row.encryptedTokens) {
+        return { kind: 'ready', row, tokens: loadConnectionTokens(row, key) };
+      }
       const encrypted = encryptTokens(stored, key, tokensAad(row.userId, row.provider));
       const updated = await tx
         .update(connections)
@@ -231,8 +236,9 @@ async function fetchWithRefresh(
     return { kind: 'ok', row: retry.row, result };
   } catch (error) {
     if (isConnectorError(error) && error.code === 'auth_expired') {
-      await markConnectionNeedsReauth(db, connectionId, now);
-      return { kind: 'needs_reauth' };
+      const marked = await markConnectionNeedsReauth(db, retry.row, now);
+      // Replaced while it was being refused: the new one gets its own sync.
+      return marked === null ? { kind: 'missing' } : { kind: 'needs_reauth' };
     }
     throw error;
   }

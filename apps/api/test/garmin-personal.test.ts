@@ -28,6 +28,8 @@ interface Garmin {
   paths: string[];
   /** Status for the key exchange. */
   exchange: number;
+  /** Runs once, while the next key exchange is waiting for its answer. */
+  duringExchange?: () => Promise<unknown>;
   /** Status for every data request. */
   data: number;
   activities: unknown[];
@@ -57,7 +59,9 @@ function fakeGarmin(clock: MutableClock): Garmin {
         if (garmin.exchange !== 200) return refused(garmin.exchange);
         const exp = Math.floor(clock.now().getTime() / 1000) + 86_400;
         const claims = Buffer.from(JSON.stringify({ exp })).toString('base64url');
-        return Promise.resolve(new Response(`header.${claims}.signature`));
+        const during = garmin.duringExchange;
+        delete garmin.duringExchange;
+        return Promise.resolve(during?.()).then(() => new Response(`header.${claims}.signature`));
       }
       if (garmin.data !== 200) return refused(garmin.data);
       if (url.pathname.includes('activitylist')) {
@@ -238,6 +242,22 @@ describe('Garmin personal key', () => {
     clock.advance(24 * HOUR);
     await sync();
     expect(garmin.paths.filter((path) => path.endsWith('/token'))).toHaveLength(1);
+    expect((await row())?.status).toBe('connected');
+  });
+
+  it('keeps a new key saved while the old one was being renewed', async () => {
+    await putKey(KEY);
+    await runJobs();
+    clock.advance(24 * HOUR);
+    user = await signUp(harness);
+    let saved: string | undefined;
+    garmin.duringExchange = async () => {
+      expect((await putKey(SECOND_KEY)).status).toBe(200);
+      saved = (await row())?.encryptedTokens;
+    };
+    await sync();
+    expect(saved).toBeDefined();
+    expect((await row())?.encryptedTokens).toBe(saved);
     expect((await row())?.status).toBe('connected');
   });
 

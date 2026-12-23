@@ -206,13 +206,15 @@ export async function updateConnectionAfterSync(
 
 export async function markConnectionNeedsReauth(
   db: Database,
-  id: string,
+  refused: Pick<ConnectionRow, 'id' | 'encryptedTokens'>,
   now: Date,
 ): Promise<ConnectionRow | null> {
   const rows = await db
     .update(connections)
     .set({ status: 'needs_reauth', updatedAt: now })
-    .where(eq(connections.id, id))
+    .where(
+      and(eq(connections.id, refused.id), eq(connections.encryptedTokens, refused.encryptedTokens)),
+    )
     .returning();
   return rows[0] ?? null;
 }
