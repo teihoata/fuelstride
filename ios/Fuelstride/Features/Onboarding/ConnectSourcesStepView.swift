@@ -14,6 +14,7 @@ struct ConnectSourcesStepView: View {
     @Environment(\.openURL) private var openURL
     @State private var isShowingFileImporter = false
     @State private var keyModel: GarminKeyViewModel?
+    @State private var healthImport: HealthImportRequest?
 
     var body: some View {
         OnboardingStepScaffold(
@@ -28,6 +29,7 @@ struct ConnectSourcesStepView: View {
             appleHealthSection
             cloudProvidersSection
             fileImportSection
+            HealthImportCard { healthImport = HealthImportRequest() }
             Button("Continue", variant: .filled, fillsWidth: true) {
                 if model.continueToConsent() {
                     onContinue()
@@ -46,6 +48,7 @@ struct ConnectSourcesStepView: View {
         ) { result in
             handleFileImport(result)
         }
+        .healthImportSheet($healthImport)
     }
 
     private var appleHealthSection: some View {
@@ -62,11 +65,22 @@ struct ConnectSourcesStepView: View {
                     role: .bodyMedium,
                     colorRole: .onSurfaceVariant
                 )
-                healthControl
+                if model.healthError != .healthNotAllowedForApp {
+                    healthControl
+                }
                 if model.isRequestingHealth {
                     OnboardingLoadingRow(message: "Asking Apple Health")
                 }
-                if let error = model.healthError {
+                if model.healthError == .healthNotAllowedForApp {
+                    Banner(
+                        "Apple Health isn't available",
+                        message: OnboardingError.healthNotAllowedForApp.message,
+                        kind: .info,
+                        actionTitle: "Import an export"
+                    ) {
+                        healthImport = HealthImportRequest()
+                    }
+                } else if let error = model.healthError {
                     Banner(
                         "Couldn't ask Apple Health",
                         message: error.message,
@@ -258,6 +272,11 @@ struct ConnectSourcesStepView: View {
     private func handleFileImport(_ result: Result<URL, Error>) {
         switch result {
         case .success(let url):
+            // A zip is an Apple Health export: it is read on the phone, never uploaded.
+            if url.pathExtension.lowercased() == "zip" {
+                healthImport = HealthImportRequest(file: url)
+                return
+            }
             let accessing = url.startAccessingSecurityScopedResource()
             defer {
                 if accessing {

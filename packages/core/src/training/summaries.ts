@@ -23,12 +23,17 @@ import { readiness, type ReadinessDay } from './readiness.js';
  *   store it writes to) report the same movement; resting heart rate, HRV and
  *   weight are averaged (weight uses the latest reading of the day). `hrv_rmssd_ms` is preferred
  *   over `hrv_sdnn_ms` when both exist on a day.
+ * - The iPhone sends Apple Health steps and energy as one total an hour (`sourceRecordId`
+ *   `hour-…`). Where an hour has one, the raw samples an earlier version sent for that hour are
+ *   already in it and are not added.
  * - Sleep sessions are assigned to the local day on which they end, because
  *   last night's sleep belongs to the morning. Duration is the sum of light,
  *   deep and REM stages when stages exist (awake time excluded), otherwise the
  *   session's elapsed time. Sessions that overlap in time are one night seen
  *   by several sources: only the highest-priority source (as for workouts) is
- *   counted for it.
+ *   counted for it. Where that source itself recorded the time twice (two
+ *   trackers, or an export import and a health store), one session counts: one
+ *   with stages over one without, then the longer.
  * - Readiness is computed for every day from the history up to and including
  *   that day; days before seven days of data exist return `insufficient_data`.
  * - The output is dense (rest days have load 0) and sorted by date. Records
@@ -135,6 +140,35 @@ interface TimedSleep {
   startMs: number;
   endMs: number;
   durationS: number;
+  hasStages: boolean;
+}
+
+/** Drops raw Apple Health samples for any hour that also has that metric's hourly total. */
+function withoutSupersededSamples(samples: readonly MetricSample[]): MetricSample[] {
+  const key = (sample: MetricSample) =>
+    `${sample.type}|${String(Math.floor(Date.parse(sample.startTime) / 3_600_000))}`;
+  const isHourly = (sample: MetricSample) => sample.sourceRecordId.startsWith('hour-');
+  const totalled = new Set(
+    samples.filter((sample) => sample.source === 'apple_health' && isHourly(sample)).map(key),
+  );
+  return samples.filter(
+    (sample) => sample.source !== 'apple_health' || isHourly(sample) || !totalled.has(key(sample)),
+  );
+}
+
+/** One session for each stretch of sleep, however many times one source recorded it. */
+function withoutOverlaps(sessions: readonly TimedSleep[]): TimedSleep[] {
+  const ranked = [...sessions].sort(
+    (a, b) => Number(b.hasStages) - Number(a.hasStages) || b.durationS - a.durationS,
+  );
+  const kept: TimedSleep[] = [];
+  for (const candidate of ranked) {
+    const overlaps = kept.some(
+      (other) => candidate.startMs < other.endMs && other.startMs < candidate.endMs,
+    );
+    if (!overlaps) kept.push(candidate);
+  }
+  return kept;
 }
 
 /** Groups sessions that overlap in time, then keeps one source's sessions from each group. */
@@ -154,7 +188,7 @@ function onePerNight(sessions: readonly TimedSleep[]): TimedSleep[] {
       ([a, aTotal], [b, bTotal]) =>
         SOURCE_PRIORITY[a] - SOURCE_PRIORITY[b] || bTotal - aTotal || a.localeCompare(b),
     );
-    return group.filter((session) => session.source === best?.[0]);
+    return withoutOverlaps(group.filter((session) => session.source === best?.[0]));
   });
 }
 
@@ -172,7 +206,7 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
   }
 
   const workouts = dedupeWorkouts(input.workouts);
-  const samples = uniqueRecords(input.samples);
+  const samples = withoutSupersededSamples(uniqueRecords(input.samples));
   const sleepSessions = uniqueRecords(input.sleep);
 
   const sampleDays = new Map<string, SampleDay>();
@@ -226,6 +260,7 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
       startMs,
       endMs,
       durationS: sleepDurationS(session, startMs, endMs),
+      hasStages: session.stagesS !== undefined,
     };
   });
   for (const session of onePerNight(timedSleep)) {

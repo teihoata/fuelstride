@@ -53,7 +53,13 @@ struct SettingsLiveHealthService: SettingsHealthService {
     }
 
     func requestAuthorization() async -> HealthAuthorizationState {
-        _ = try? await source.requestAuthorization()
+        do {
+            try await source.requestReadAuthorization()
+        } catch HealthSourceError.notAllowedForApp {
+            return .notAllowedForApp
+        } catch {
+            // Any other failure leaves the state as it was, so the person can try again.
+        }
         return await source.authorizationState()
     }
 

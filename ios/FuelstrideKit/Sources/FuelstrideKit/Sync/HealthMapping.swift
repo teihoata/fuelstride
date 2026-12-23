@@ -338,10 +338,7 @@ public enum HealthMapper {
     }
 
     static func isoDateTime(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        return formatter.string(from: date)
+        date.formatted(Date.ISO8601FormatStyle())
     }
 
     private static func positive(_ value: Double?) -> Double? {

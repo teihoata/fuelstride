@@ -116,12 +116,15 @@ All schemas live in `packages/core/src/schemas/` as Zod schemas with inferred ty
 Dedupe rule: `(userId, source, sourceRecordId)` is unique. The same workout from two sources is
 merged for display and analytics by `packages/core/src/training/dedupe.ts`: same sport family, start
 times within 120 s and durations within 10%. Priority when fields conflict: device-native cloud
-source, then file import, then health store, then Strava.
+source, then file import, then health store, then Strava. Daily summaries also count sleep sessions
+that overlap in time once. The iPhone sends Apple Health steps and energy as hourly totals with one
+source's count for any moment, so two devices are not added together; it can read them from
+HealthKit or from a Health app export (D-44).
 
 The same day or night can also arrive from two sources (Garmin Connect writes to Apple Health, for
 one), so daily values are never added across sources: steps and active energy for a day are the
 largest single source's total, and overlapping sleep sessions come from one source, chosen by the
-same priority. Naps that do not overlap are kept.
+same priority, with overlaps within that source counted once. Naps that do not overlap are kept.
 
 ### 3.3 Plans
 

@@ -159,6 +159,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
     @Test func rendersEveryRegisteredScreenInEveryMode() throws {
         TodayScreens.register()
         FuelScreenCatalog.register()
+        HealthImportScreens.register()
         for entry in ScreenGallery.entries {
             for mode in PreviewMode.allCases {
                 let name = "screen-\(entry.name)-\(mode.rawValue)"

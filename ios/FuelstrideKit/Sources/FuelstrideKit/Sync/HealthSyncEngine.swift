@@ -145,7 +145,10 @@ private extension HealthSyncEngine {
             await add(id: "health-workout-\(workout.id)", body: IngestBatchBody(workouts: [workout]))
         }
         for sample in mapped.samples {
-            await add(id: "health-sample-\(sample.id)", body: IngestBatchBody(samples: [sample]))
+            // An hourly total keeps its id while its value changes, so the value is part of the
+            // item's id: a new total is queued, and is sent under a new idempotency key.
+            let value = StableHash.hex(sample.value.bitPattern)
+            await add(id: "health-sample-\(sample.id)-\(value)", body: IngestBatchBody(samples: [sample]))
         }
         for session in mapped.sleep {
             await add(id: "health-sleep-\(session.id)", body: IngestBatchBody(sleep: [session]))
@@ -313,7 +316,10 @@ private extension HealthSyncEngine {
         let items = await healthOutboxItems()
         return items.count
     }
+}
 
+extension HealthSyncEngine {
+    /// Whether a failure is worth trying again.
     static func isTransient(_ code: APIErrorCode) -> Bool {
         switch code {
         case .unauthorized,

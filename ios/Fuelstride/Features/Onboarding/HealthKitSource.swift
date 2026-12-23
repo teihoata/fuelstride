@@ -11,10 +11,19 @@ final class HealthKitSource: HealthSource, @unchecked Sendable {
             return .unavailable
         }
         // HealthKit reports only that the request completed, not whether read access was granted.
-        try await store.requestAuthorization(
-            toShare: Set<HKSampleType>(),
-            read: Self.readTypes
-        )
+        do {
+            try await store.requestAuthorization(
+                toShare: Set<HKSampleType>(),
+                read: Self.readTypes
+            )
+        } catch {
+            let error = error as NSError
+            throw HealthSourceError.fromHealthKit(
+                domain: error.domain,
+                code: error.code,
+                description: error.localizedDescription
+            )
+        }
         return .requested
     }
 

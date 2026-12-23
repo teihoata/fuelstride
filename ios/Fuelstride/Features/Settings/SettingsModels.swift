@@ -173,7 +173,7 @@ struct SettingsHealthInfo: Equatable, Sendable {
         case .authorized: "Connected"
         case .notDetermined: "Not connected"
         case .denied: "Not connected"
-        case .unavailable: "Not available"
+        case .unavailable, .notAllowedForApp: "Not available"
         }
     }
 
@@ -187,6 +187,9 @@ struct SettingsHealthInfo: Equatable, Sendable {
             "Access is off. You can turn it on in the Health app or in iOS Settings."
         case .unavailable:
             "This device doesn't provide Apple Health data."
+        case .notAllowedForApp:
+            "Apple Health is not available to this copy of the app. Import an export from the Health "
+                + "app below instead."
         }
     }
 

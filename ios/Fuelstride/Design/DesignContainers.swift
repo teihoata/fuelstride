@@ -180,14 +180,22 @@ extension ListRow where Trailing == EmptyView {
 struct Sheet<Content: View>: View {
     private let title: String
     private let onClose: (() -> Void)?
+    private let isCloseHidden: Bool
     private let content: Content
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isDesignFrozen) private var isFrozen
 
-    init(_ title: String, onClose: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+    /// `isCloseHidden` takes the close button away for a while without changing the header's size.
+    init(
+        _ title: String,
+        onClose: (() -> Void)? = nil,
+        isCloseHidden: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.onClose = onClose
+        self.isCloseHidden = isCloseHidden
         self.content = content()
     }
 
@@ -200,6 +208,9 @@ struct Sheet<Content: View>: View {
                     Spacer(minLength: GeneratedTokens.Spacing.sm)
                     if let onClose {
                         IconButton(.close, accessibilityLabel: "Close", action: onClose)
+                            .opacity(isCloseHidden ? 0 : 1)
+                            .disabled(isCloseHidden)
+                            .accessibilityHidden(isCloseHidden)
                     }
                 }
                 .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
