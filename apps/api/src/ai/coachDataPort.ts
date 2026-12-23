@@ -9,6 +9,7 @@ import {
   buildDailySummaries,
   dailyLoadSeries,
   dedupeWorkouts,
+  sessionLoad,
   type Goal,
   type GroceryList,
   type MealPlan,
@@ -39,6 +40,7 @@ import {
   buildNutritionTargets,
   loadActiveGoal,
   loadActiveGoalOrDefault,
+  loadCompletedTraining,
   loadProfile,
   loadRecipes,
 } from '../jobs/meals/data.js';
@@ -72,12 +74,8 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
   async function getTrainingSummary(range: CoachDataRange): Promise<CoachTrainingSummary> {
     const at = now();
     const timeZone = await profileTimeZone(db, userId);
-    const data = await selectForAi(db, userId, {
-      now: at,
-      timeZone,
-      from: range.from,
-      to: range.to,
-    });
+    // All history: readiness on any day is judged against the weeks before it.
+    const data = await selectForAi(db, userId, { now: at, timeZone });
     const loadContext = await loadContextFor(db, userId, selectForAi, at);
     const dailyLoads = dailyLoadSeries(data.workouts, {
       ...loadContext,
@@ -111,17 +109,14 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     const sorted = dedupeWorkouts(data.workouts).sort(
       (a, b) => b.startTime.localeCompare(a.startTime) || b.id.localeCompare(a.id),
     );
-    return query.limit === undefined ? sorted : sorted.slice(0, query.limit);
+    const listed = query.limit === undefined ? sorted : sorted.slice(0, query.limit);
+    const loadContext = await loadContextFor(db, userId, selectForAi, now());
+    return listed.map((workout) => ({ ...workout, load: sessionLoad(workout, loadContext).load }));
   }
 
   async function getRecoveryTrend(range: CoachDataRange) {
     const timeZone = await profileTimeZone(db, userId);
-    const data = await selectForAi(db, userId, {
-      now: now(),
-      timeZone,
-      from: range.from,
-      to: range.to,
-    });
+    const data = await selectForAi(db, userId, { now: now(), timeZone });
     return buildDailySummaries({
       workouts: data.workouts,
       samples: data.samples,
@@ -141,7 +136,11 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     const profile = await loadProfile(db, userId);
     const goal = await loadActiveGoalOrDefault(db, userId);
     const plan = await loadActiveTrainingPlan(db, userId);
-    return buildNutritionTargets(profile, goal, plan, range.from, range.to);
+    const completed = await loadCompletedTraining(db, userId, selectForAi, profile.timeZone, {
+      ...range,
+      now: now(),
+    });
+    return buildNutritionTargets(profile, goal, plan, range.from, range.to, completed);
   }
 
   async function getMealPlan(): Promise<MealPlan | null> {

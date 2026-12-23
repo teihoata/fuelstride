@@ -621,7 +621,7 @@ describe('coach message stream', () => {
       to: string;
       weeks: { weekStart: string; load: number; daysTrained: number }[];
     };
-    expect(summary.from).toBe('2026-12-08');
+    expect(summary.from).toBe('2026-12-07');
     expect(summary.to).toBe('2026-12-21');
     const currentWeek = summary.weeks.find((week) => week.weekStart === '2026-12-21');
     expect(currentWeek?.load).toBeGreaterThan(0);

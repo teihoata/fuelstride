@@ -4,7 +4,7 @@ import {
   PaginationQuerySchema,
   Uuid,
 } from '@fuelstride/core';
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, desc, eq, lt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
@@ -47,12 +47,13 @@ export function registerCoachThreadRoutes(
       }
       const limit = query.limit ?? DEFAULT_PAGE_SIZE;
       const filters = [eq(coachThreads.userId, user.id)];
-      if (query.cursor !== undefined) filters.push(gt(coachThreads.id, query.cursor));
+      if (query.cursor !== undefined) filters.push(lt(coachThreads.id, query.cursor));
       const rows = await db
         .select()
         .from(coachThreads)
         .where(and(...filters))
-        .orderBy(asc(coachThreads.id))
+        // Newest first: the apps show the first of the first page.
+        .orderBy(desc(coachThreads.id))
         .limit(limit + 1);
       const hasMore = rows.length > limit;
       const items = rows.slice(0, limit).map(toCoachThread);

@@ -152,7 +152,7 @@ describe('goals routes', () => {
   });
 
   describe('GET /v1/goals', () => {
-    it('lists goals in order with cursor pagination', async () => {
+    it('lists goals newest first with cursor pagination', async () => {
       const first = await createGoal(harness, user.accessToken, { title: 'Goal one' });
       harness.clock.advance(1000);
       const second = await createGoal(harness, user.accessToken, {
@@ -171,7 +171,7 @@ describe('goals routes', () => {
       });
       expect(pageOne.status).toBe(200);
       const pageOneBody = await readJson<GoalPage>(pageOne);
-      expect(pageOneBody.items.map((item) => item.id)).toEqual([first.id, second.id]);
+      expect(pageOneBody.items.map((item) => item.id)).toEqual([third.id, second.id]);
       expect(pageOneBody.nextCursor).toBe(second.id);
 
       const pageTwo = await apiRequest(
@@ -180,7 +180,7 @@ describe('goals routes', () => {
         { token: user.accessToken },
       );
       const pageTwoBody = await readJson<GoalPage>(pageTwo);
-      expect(pageTwoBody.items.map((item) => item.id)).toEqual([third.id]);
+      expect(pageTwoBody.items.map((item) => item.id)).toEqual([first.id]);
       expect(pageTwoBody.nextCursor).toBeNull();
 
       const filtered = await apiRequest(harness.app, '/v1/goals?kind=weight&status=active', {

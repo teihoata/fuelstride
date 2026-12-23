@@ -1,7 +1,7 @@
 import { serve, type ServerType } from '@hono/node-server';
 import type { Logger } from 'pino';
 
-import { createAppRuntime } from './app.js';
+import { createAppRuntime, type AppOptions } from './app.js';
 import { loadConfig, type Config } from './config.js';
 import { createDataJobHandlers, scheduleDailyPurge } from './data/jobs.js';
 import { createPostgresDatabase, type PostgresDatabaseHandle } from './db/client.js';
@@ -21,6 +21,8 @@ export interface StartServerOptions {
   logger?: Logger;
   database?: PostgresDatabaseHandle;
   handlers?: JobHandlers;
+  /** Test hook: stand-ins for the providers' adapters. */
+  adapters?: AppOptions['adapters'];
   /** Test hook: 0 picks a free port. Defaults to config.port. */
   port?: number;
   hostname?: string;
@@ -57,7 +59,12 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
     throw error;
   }
 
-  const runtime = createAppRuntime({ config, logger, db: database.db });
+  const runtime = createAppRuntime({
+    config,
+    logger,
+    db: database.db,
+    ...(options.adapters === undefined ? {} : { adapters: options.adapters }),
+  });
   const app = runtime.app;
   const handlers: JobHandlers = new Map<string, JobHandler>([
     ...createMealJobHandlers(runtime.deps),

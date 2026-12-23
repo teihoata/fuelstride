@@ -12,7 +12,7 @@ import {
   estimateList,
   type EstimatedItem,
 } from '@fuelstride/core';
-import { and, asc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
@@ -101,12 +101,13 @@ export function registerGroceryRoutes(
       }
       const limit = query.limit ?? DEFAULT_PAGE_SIZE;
       const filters = [eq(groceryLists.userId, user.id)];
-      if (query.cursor !== undefined) filters.push(gt(groceryLists.id, query.cursor));
+      if (query.cursor !== undefined) filters.push(lt(groceryLists.id, query.cursor));
       const rows = await db
         .select()
         .from(groceryLists)
         .where(and(...filters))
-        .orderBy(asc(groceryLists.id))
+        // Newest first: the apps show the first of the first page.
+        .orderBy(desc(groceryLists.id))
         .limit(limit + 1);
       const hasMore = rows.length > limit;
       const pageRows = rows.slice(0, limit);
@@ -313,6 +314,7 @@ export function registerGroceryRoutes(
           name: item.name,
           quantity: item.quantity,
           unit: item.unit,
+          ...(item.grams === null ? {} : { grams: item.grams }),
         }));
         const result = estimateList(
           estimateItems,

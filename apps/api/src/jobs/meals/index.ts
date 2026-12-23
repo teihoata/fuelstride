@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { uuidv7 } from '../../crypto.js';
+import { selectForAi } from '../../data/policy.js';
 import { consents, proposals } from '../../db/schema.js';
 import { ApiError } from '../../errors.js';
 import type { AppDeps } from '../../http/deps.js';
@@ -21,6 +22,7 @@ import {
 import {
   buildNutritionTargets,
   loadActiveGoalOrDefault,
+  loadCompletedTraining,
   loadProfile,
   loadRecipes,
 } from './data.js';
@@ -66,9 +68,20 @@ export function createMealPlanJobHandler(deps: AppDeps): JobHandler {
     const goal = await loadActiveGoalOrDefault(db, payload.userId);
     const plan = await readActivePlan(payload.userId);
     const weekEnd = addDays(payload.weekStart, 6);
+    const completed = await loadCompletedTraining(
+      db,
+      payload.userId,
+      selectForAi,
+      profile.timeZone,
+      {
+        from: payload.weekStart,
+        to: weekEnd,
+        now: context.now,
+      },
+    );
     let targets: NutritionTargets[];
     try {
-      targets = buildNutritionTargets(profile, goal, plan, payload.weekStart, weekEnd);
+      targets = buildNutritionTargets(profile, goal, plan, payload.weekStart, weekEnd, completed);
     } catch (error) {
       if (error instanceof RangeError) {
         throw new ApiError('validation_error', error.message);

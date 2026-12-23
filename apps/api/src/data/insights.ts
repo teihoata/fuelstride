@@ -2,6 +2,7 @@ import {
   addDays,
   buildDailySummaries,
   dailyLoadSeries,
+  localDateInTimeZone,
   weekdayMondayZero,
   type DailySummary,
   type LoadDay,
@@ -18,7 +19,7 @@ export interface TrainingInsights {
   weeks: TrainingInsightWeek[];
   /** Dense daily load with acute (fatigue), chronic (fitness), form and ACWR. */
   loadSeries: LoadDay[];
-  /** Daily summaries including readiness for each day with data. */
+  /** Today's summary, with readiness. */
   dailySummaries: DailySummary[];
   /** Latest chronic (42-day EWMA) load: fitness. */
   fitness: number;
@@ -56,13 +57,23 @@ export function computeTrainingInsights(
   now: Date,
   loadContext: SessionLoadContext,
 ): TrainingInsights {
-  const loadSeries = dailyLoadSeries(data.workouts, { ...loadContext, timeZone });
+  const today = localDateInTimeZone(now.toISOString(), timeZone);
+  // The series runs to today, so weeks without training since the last session still show.
+  const recorded = dailyLoadSeries(data.workouts, { ...loadContext, timeZone });
+  const first = recorded[0]?.date;
+  const last = recorded.at(-1)?.date;
+  const loadSeries =
+    first === undefined || last === undefined || last >= today
+      ? recorded
+      : dailyLoadSeries(data.workouts, { ...loadContext, timeZone, from: first, to: today });
   const dailySummaries = buildDailySummaries({
     workouts: data.workouts,
     samples: data.samples,
     sleep: data.sleepSessions,
     timeZone,
     loadContext,
+    from: today,
+    to: today,
   });
 
   const weeklyLoad = new Map<string, number>();
@@ -73,8 +84,14 @@ export function computeTrainingInsights(
   const weeks: TrainingInsightWeek[] = [...weeklyLoad.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([weekStart, load]) => ({ weekStart, load }));
-  const totalLoad = weeks.reduce((sum, week) => sum + week.load, 0);
-  const averageWeeklyLoad = weeks.length === 0 ? 0 : totalLoad / weeks.length;
+  // The week in progress, and a first week the data starts part way through, would drag the
+  // average down. With no whole week yet, the part weeks are all there is.
+  const whole = weeks.filter(
+    (week) => first !== undefined && week.weekStart >= first && addDays(week.weekStart, 6) < today,
+  );
+  const averaged = whole.length === 0 ? weeks : whole;
+  const totalLoad = averaged.reduce((sum, week) => sum + week.load, 0);
+  const averageWeeklyLoad = averaged.length === 0 ? 0 : totalLoad / averaged.length;
 
   return {
     generatedAt: now.toISOString(),

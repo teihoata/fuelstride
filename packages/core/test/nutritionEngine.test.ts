@@ -537,14 +537,15 @@ describe('nutrition targets', () => {
     ).toBe(12709);
   });
 
-  it('rejects a target date that is not after the day and non-positive targets', () => {
-    expect(() =>
-      nutritionTargets(
-        profile(),
-        goal({ kind: 'weight', targetValue: 76, targetDate: DATE }),
-        baseRunDay,
-      ),
-    ).toThrow(/after day.date/);
+  it('carries on at the default rate once the target date has arrived', () => {
+    const atDate = goal({ kind: 'weight', targetValue: 76, targetDate: DATE });
+    const undated = goal({ kind: 'weight', targetValue: 76 });
+    expect(nutritionTargets(profile(), atDate, baseRunDay)).toEqual(
+      nutritionTargets(profile(), undated, baseRunDay),
+    );
+  });
+
+  it('rejects non-positive targets', () => {
     expect(() =>
       nutritionTargets(profile(), goal({ kind: 'weight', targetValue: 0 }), baseRunDay),
     ).toThrow(/greater than zero/);

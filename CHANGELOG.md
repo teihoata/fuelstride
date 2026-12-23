@@ -9,9 +9,26 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - iPhone: edit dietary pattern, allergies, dislikes, cooking skill, weeknight time limit and
   household size, from "Generate the week" and from Settings › Account.
 - iPhone: plan this week or next week.
+- `npm run demo` starts a local server filled with half a year of an invented runner's data.
 
 ### Fixed
 
+- Goals, grocery lists, coach conversations and proposals are listed newest first, so the apps no
+  longer keep showing the oldest one.
+- Nutrition targets count the training you have recorded, so a day with a run is no longer fed as a
+  rest day when there is no plan.
+- A weight goal whose target date has passed no longer stops nutrition targets, meal plans and the
+  coach.
+- A meal swap or meal plan that contains an allergen, a disliked food or breaks your dietary pattern
+  can no longer be proposed or accepted.
+- The coach and MCP show the same training load and readiness as the app, and compare whole weeks.
+- A new training plan is built from today's readiness, not yesterday's.
+- Average weekly load leaves out part weeks, and the load chart runs up to this week.
+- Accepting a plan marks the sessions you had already recorded, and one session from two sources
+  completes only one planned workout.
+- Grocery estimates price counted items, such as bananas, by weight when that is the only price.
+- The coach writes dates as dd/mm/yyyy and in plain text, which is what the apps show.
+- A Gemini key that is not accepted now says to check the key.
 - Training load now comes from heart rate, so synced runs no longer count as zero on the load chart,
   in readiness, in plans, for the coach and over MCP. Sessions without heart rate get an estimate.
 - A new plan no longer says you have no training history when your workouts are in a source not

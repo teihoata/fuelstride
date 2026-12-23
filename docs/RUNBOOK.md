@@ -375,6 +375,32 @@ PGDATA_PATH=<tmp>/pgdata API_HOST_PORT=3187 API_IMAGE=ghcr.io/<owner>/fuelstride
   docker compose -p fuelstride --env-file <tmp>/.env -f <tmp>/src/docker-compose.nas.yml up -d
 ```
 
+## A local server with realistic data
+
+For trying the apps without real accounts. From the repo root, after `npm ci`:
+
+```
+npm run demo
+```
+
+It serves `http://127.0.0.1:8787` from an in-memory database holding about 180 days of an invented
+runner, synced through the Garmin adapter (against a stand-in, never Garmin) and the Apple Health
+ingest route, with a goal, an accepted plan, a week of meals, a grocery list and a few invented
+prices. Nothing is kept when it stops.
+
+- Sign in as `mere.parata@example.test`. No email is sent: the six-digit code is in the server log.
+- `PORT` and `HOST` change where it listens. It listens on this machine only; set `HOST=0.0.0.0`
+  only on a network you trust, because anyone who can reach it and read its log can sign in.
+- AI features are off. Set `GEMINI_API_KEY` in the environment to use the real Gemini API.
+
+To judge real AI answers for the same person (plan, meals, coach; `beginner` for someone with no
+history), after `npm run build`, with `GEMINI_API_KEY` set. It costs money, so it is not part of the
+tests; `MAX_AI_CALLS` (default 20) caps the calls and a quota error ends the run.
+
+```
+cd apps/api && npx tsx test/realistic/ai-run.ts plan meals coach
+```
+
 ## Migrations
 
 Migrations are SQL files committed under `apps/api/drizzle` and baked into the image. They are
