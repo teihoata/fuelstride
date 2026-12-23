@@ -70,6 +70,18 @@ import Testing
         #expect(model.refreshFailure == nil)
     }
 
+    @Test func listsThatNoLongerExistShowEmptyState() async {
+        let stub = ShopStubService()
+        stub.listSummaryStates = [
+            .content(ShopPreviewData.lists, isStale: true),
+            .error(.api(APIError(code: .notFound, message: "No lists")))
+        ]
+        let model = ShopListViewModel(service: stub)
+        await model.load()
+        #expect(model.state == .empty)
+        #expect(model.listID == nil)
+    }
+
     @Test func emptyListsShowEmptyState() async {
         let stub = ShopStubService()
         stub.listSummaryStates = [.empty]

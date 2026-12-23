@@ -1,4 +1,5 @@
 import FuelstrideDesign
+import FuelstrideKit
 import SwiftUI
 
 /// Shared preview helpers for the Shop screens.

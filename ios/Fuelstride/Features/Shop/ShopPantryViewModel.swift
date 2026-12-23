@@ -42,7 +42,9 @@ final class ShopPantryViewModel {
             case .empty:
                 state = .empty
             case .error(let error):
-                if !state.hasContent {
+                if error.isNotFound {
+                    state = .empty
+                } else if !state.hasContent {
                     state = .error(shopLoadError(error))
                 }
             }
