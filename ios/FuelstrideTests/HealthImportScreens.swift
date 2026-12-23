@@ -1,6 +1,7 @@
 import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
+import Testing
 @testable import Fuelstride
 
 /// The Apple Health export import in each of its states, for the design review images.
@@ -30,18 +31,6 @@ enum HealthImportScreens {
         sheet("nothing-found", .nothingFound(.last90Days))
         sheet("wrong-file", .wrongFile(HealthExportError.notAHealthExport.message))
         sheet("cancelled", .cancelled(sent: 31, total: 78))
-        ScreenGallery.registerScreen("connections-health-not-allowed", fullHeight: true) {
-            NavigationStack {
-                SettingsConnectionsScreen(
-                    model: SettingsConnectionsViewModel(
-                        services: SettingsPreviewService(),
-                        healthService: SettingsPreviewHealthService(),
-                        initialState: .empty,
-                        initialHealth: SettingsHealthInfo(authorization: .notAllowedForApp, lastSyncAt: nil)
-                    )
-                )
-            }
-        }
     }
 
     private static func sheet(_ name: String, _ phase: HealthImportPhase, period: HealthExportPeriod = .lastYear) {
@@ -49,5 +38,26 @@ enum HealthImportScreens {
             HealthImportContent(phase: phase, period: .constant(period), actions: HealthImportActions())
                 .energy(.stride)
         }
+    }
+}
+
+/// Connections when HealthKit refuses the app. It has a navigation stack, which only a hosted
+/// snapshot can draw.
+@MainActor
+@Suite(.serialized) struct HealthNotAllowedRenderTests {
+    @Test(arguments: PreviewMode.allCases)
+    func rendersConnections(mode: PreviewMode) async throws {
+        let view = SettingsPreviewHost(mode) {
+            SettingsConnectionsScreen(
+                model: SettingsConnectionsViewModel(
+                    services: SettingsPreviewService(),
+                    healthService: SettingsPreviewHealthService(),
+                    initialState: .empty,
+                    initialHealth: SettingsHealthInfo(authorization: .notAllowedForApp, lastSyncAt: nil)
+                )
+            )
+        }
+        let image = try await ScreenSnapshot.write(view, name: "settings-connections-health-not-allowed", mode: mode)
+        #expect(ScreenSnapshot.hasVisibleContent(image), "Expected Connections to render")
     }
 }

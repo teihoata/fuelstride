@@ -127,7 +127,7 @@ actor HealthKitSyncSource: HealthSyncSource {
     ) async throws {
         for query in Self.quantityQueries() {
             let kind = query.kind
-            if HealthHourly.isCumulative(kind) {
+            if HealthHourly.isHourly(kind) {
                 let change = try await fetchHourlyChanges(type: query.type, kind: kind, anchor: anchors[query.key])
                 batch.metrics += change.records
                 batch.deletions += change.deletions

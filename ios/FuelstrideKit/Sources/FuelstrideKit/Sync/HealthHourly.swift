@@ -1,13 +1,13 @@
 import Foundation
 
-/// Steps and energy (and, for an export import, heart rate) are sent as one value an hour.
+/// Steps, energy and heart rate are sent as one value an hour: totals, and for heart rate the
+/// average.
 ///
 /// The record id depends only on the metric and the hour, so an export import and the HealthKit
 /// sync write the same row and the second one replaces the first instead of adding to it.
 public enum HealthHourly {
-    /// Metrics that add up over time, so overlapping samples from two devices must not all count.
-    public static func isCumulative(_ kind: HealthMetricKind) -> Bool {
-        kind == .steps || kind == .activeEnergyKcal || kind == .restingEnergyKcal
+    public static func isHourly(_ kind: HealthMetricKind) -> Bool {
+        kind == .steps || kind == .activeEnergyKcal || kind == .restingEnergyKcal || kind == .heartRate
     }
 
     /// The hours to total again after a change: those the new samples touch, and, because a

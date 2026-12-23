@@ -37,3 +37,30 @@ describe('overlapping sleep sessions', () => {
     expect(sleptSeconds([main, nap])).toEqual([8 * 3600]);
   });
 });
+
+describe('hourly Apple Health totals', () => {
+  it('replace the raw samples of their hour and leave other hours alone', () => {
+    const steps = (sourceRecordId: string, start: string, value: number) => ({
+      id: sourceRecordId,
+      userId: 'user-1',
+      source: 'apple_health' as const,
+      sourceRecordId,
+      type: 'steps' as const,
+      value,
+      startTime: start,
+      endTime: start,
+    });
+    const days = buildDailySummaries({
+      workouts: [],
+      sleep: [],
+      timeZone: 'UTC',
+      samples: [
+        steps('raw-watch', '2026-12-01T08:10:00Z', 400),
+        steps('raw-phone', '2026-12-01T08:10:00Z', 500),
+        steps('hour-steps-1', '2026-12-01T08:00:00Z', 500),
+        steps('raw-later', '2026-12-01T09:10:00Z', 100),
+      ],
+    });
+    expect(days.map((day) => day.steps)).toEqual([600]);
+  });
+});

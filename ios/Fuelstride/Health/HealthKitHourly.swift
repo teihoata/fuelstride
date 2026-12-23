@@ -15,8 +15,9 @@ private struct AddedSpan: Sendable {
 
 extension HealthKitSyncSource {
     /// Steps and energy are sent as Apple Health's own hourly totals, which count an iPhone and a
-    /// Watch that recorded the same walk once. Raw samples would be added together by the server.
-    /// The anchored query only says which hours changed.
+    /// Watch that recorded the same walk once; raw samples would be added together by the server.
+    /// Heart rate is sent as each hour's average, as an export import sends it. The anchored query
+    /// only says which hours changed.
     func fetchHourlyChanges(
         type: HKQuantityType,
         kind: HealthMetricKind,
@@ -57,11 +58,12 @@ extension HealthKitSyncSource {
         let start = Date(timeIntervalSince1970: Double(from))
         let end = Date(timeIntervalSince1970: Double(to))
         let unit = HealthKitExtractor.unit(for: kind)
+        let isAverage = kind == .heartRate
         return try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsCollectionQuery(
                 quantityType: type,
                 quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end, options: []),
-                options: .cumulativeSum,
+                options: isAverage ? .discreteAverage : .cumulativeSum,
                 anchorDate: Date(timeIntervalSince1970: 0),
                 intervalComponents: DateComponents(hour: 1)
             )
@@ -74,8 +76,8 @@ extension HealthKitSyncSource {
                 }
                 var totals: [Int: Double] = [:]
                 collection.enumerateStatistics(from: start, to: end) { statistics, _ in
-                    if let sum = statistics.sumQuantity() {
-                        totals[Int(statistics.startDate.timeIntervalSince1970)] = sum.doubleValue(for: unit)
+                    if let value = isAverage ? statistics.averageQuantity() : statistics.sumQuantity() {
+                        totals[Int(statistics.startDate.timeIntervalSince1970)] = value.doubleValue(for: unit)
                     }
                 }
                 continuation.resume(returning: totals)

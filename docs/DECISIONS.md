@@ -519,8 +519,10 @@ In LiveContainer an app can never get HealthKit permission, so iPhone can also r
   an hourly figure's id from its metric and hour. Importing again replaces rows.
 - **One count of a walk.** For each ten minutes the source with the most steps or energy wins. The
   HealthKit sync had the same fault (it sent every device's raw samples and the server adds them), so
-  it now sends Health's merged hourly totals under the same ids, which also means an import and a
-  later HealthKit sync replace each other's hours. Raw samples already synced stay as they were.
+  it now sends Health's merged hourly totals, and hourly heart rate averages, under the same ids, so
+  an import and a later HealthKit sync replace each other's hours. Raw samples already synced stay
+  stored; the daily summaries leave them out of any hour that has an hourly total. Hours never sent
+  again keep the old, possibly doubled, raw figures.
 - **Sleep.** Both paths build a night per source and day with the same id. A night comes from one
   source (ARCHITECTURE §3), and the server also counts overlapping sessions within that source once.
 - **What can still be counted twice:** nothing that is summed. A resting heart rate, HRV, VO2 max,

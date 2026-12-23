@@ -23,6 +23,9 @@ import { readiness, type ReadinessDay } from './readiness.js';
  *   store it writes to) report the same movement; resting heart rate, HRV and
  *   weight are averaged (weight uses the latest reading of the day). `hrv_rmssd_ms` is preferred
  *   over `hrv_sdnn_ms` when both exist on a day.
+ * - The iPhone sends Apple Health steps and energy as one total an hour (`sourceRecordId`
+ *   `hour-…`). Where an hour has one, the raw samples an earlier version sent for that hour are
+ *   already in it and are not added.
  * - Sleep sessions are assigned to the local day on which they end, because
  *   last night's sleep belongs to the morning. Duration is the sum of light,
  *   deep and REM stages when stages exist (awake time excluded), otherwise the
@@ -140,6 +143,19 @@ interface TimedSleep {
   hasStages: boolean;
 }
 
+/** Drops raw Apple Health samples for any hour that also has that metric's hourly total. */
+function withoutSupersededSamples(samples: readonly MetricSample[]): MetricSample[] {
+  const key = (sample: MetricSample) =>
+    `${sample.type}|${String(Math.floor(Date.parse(sample.startTime) / 3_600_000))}`;
+  const isHourly = (sample: MetricSample) => sample.sourceRecordId.startsWith('hour-');
+  const totalled = new Set(
+    samples.filter((sample) => sample.source === 'apple_health' && isHourly(sample)).map(key),
+  );
+  return samples.filter(
+    (sample) => sample.source !== 'apple_health' || isHourly(sample) || !totalled.has(key(sample)),
+  );
+}
+
 /** One session for each stretch of sleep, however many times one source recorded it. */
 function withoutOverlaps(sessions: readonly TimedSleep[]): TimedSleep[] {
   const ranked = [...sessions].sort(
@@ -190,7 +206,7 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
   }
 
   const workouts = dedupeWorkouts(input.workouts);
-  const samples = uniqueRecords(input.samples);
+  const samples = withoutSupersededSamples(uniqueRecords(input.samples));
   const sleepSessions = uniqueRecords(input.sleep);
 
   const sampleDays = new Map<string, SampleDay>();

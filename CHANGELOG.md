@@ -18,7 +18,7 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Changed
 
-- iPhone syncs steps and energy from Apple Health as Health's own hourly totals.
+- iPhone syncs steps, energy and heart rate from Apple Health as Health's own hourly figures.
 
 ### Fixed
 
