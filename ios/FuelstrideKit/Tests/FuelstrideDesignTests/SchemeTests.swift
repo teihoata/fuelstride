@@ -168,3 +168,20 @@ import Testing
         #expect(abs(Contrast.ratio(0xFF00C48C, 0xFF00C48C) - 1) < 0.00001)
     }
 }
+
+@Suite struct DisabledFillTests {
+    @Test(arguments: GeneratedTokens.Seed.allCases, [false, true])
+    func theLabelStaysReadableAndLooksDisabled(seed: GeneratedTokens.Seed, isDark: Bool) {
+        let scheme = Scheme(seed: seed, isDark: isDark)
+        let ink = scheme[.onSurface]
+        let behind: [ColorRole] = [.surface, .surfaceContainerLow, .surfaceContainer, .surfaceContainerHighest]
+        for role in behind {
+            let fill = Contrast.composite(foreground: ink, over: scheme[role], alpha: DisabledFill.fillOpacity)
+            let label = Contrast.composite(foreground: ink, over: fill, alpha: DisabledFill.labelOpacity)
+            let ratio = Contrast.ratio(label, fill)
+            #expect(ratio >= 3, "\(seed) \(isDark) on \(role): \(ratio)")
+            // Well short of an enabled button's label, so the two are not mistaken for each other.
+            #expect(ratio < Contrast.ratio(ink, fill) * 0.6, "\(seed) \(isDark) on \(role): \(ratio)")
+        }
+    }
+}

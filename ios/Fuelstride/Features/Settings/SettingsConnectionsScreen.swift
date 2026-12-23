@@ -75,10 +75,12 @@ struct SettingsConnectionsScreen: View {
     private var healthCard: some View {
         Card {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
-                    Icon(.heart, size: 20, colorRole: .primary)
-                    Text("Apple Health", role: .titleMedium)
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                StatusHeading {
+                    HStack(spacing: GeneratedTokens.Spacing.sm) {
+                        Icon(.heart, size: 20, colorRole: .primary)
+                        Text("Apple Health", role: .titleMedium)
+                    }
+                } status: {
                     Text(model.health.statusTitle, role: .labelLarge, colorRole: statusRole)
                 }
                 Text(model.health.statusMessage, role: .bodyMedium, colorRole: .onSurfaceVariant)
@@ -150,9 +152,9 @@ struct SettingsConnectionsScreen: View {
     private func connectionCard(_ connection: Connection) -> some View {
         Card {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
-                HStack(spacing: GeneratedTokens.Spacing.sm) {
+                StatusHeading {
                     Text(SettingsLabels.sourceName(connection.provider), role: .titleSmall)
-                    Spacer(minLength: GeneratedTokens.Spacing.sm)
+                } status: {
                     Text(
                         connectionStatusText(connection),
                         role: .labelLarge,
@@ -312,6 +314,30 @@ struct SettingsConnectionsScreen: View {
             Task { await model.importFile(filename: filename, data: data) }
         case .failure:
             model.fileReadFailed()
+        }
+    }
+}
+
+/// A card's title with its status beside it, or under it at accessibility text sizes so that
+/// neither word is broken in two.
+private struct StatusHeading<Title: View, Status: View>: View {
+    @ViewBuilder let title: Title
+    @ViewBuilder let status: Status
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                title
+                status
+            }
+        } else {
+            HStack(spacing: GeneratedTokens.Spacing.sm) {
+                title
+                Spacer(minLength: GeneratedTokens.Spacing.sm)
+                status
+            }
         }
     }
 }
