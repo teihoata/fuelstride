@@ -18,8 +18,8 @@ advertising or third-party advertising.
 
 | App Privacy data type | Collected? | Linked | Tracking | Purposes | Why |
 | --- | --- | --- | --- | --- | --- |
-| Health | Yes | Yes | No | App Functionality | Body measurements and profile details (birth year, sex, height, weight) and health values synced from Apple Health or connected sources to build readiness, targets and plans |
-| Fitness | Yes | Yes | No | App Functionality | Workouts, steps, active energy and training history synced from Apple Health or connected sources |
+| Health | Yes | Yes | No | App Functionality | Body measurements and profile details (birth year, sex, height, weight) and health values synced from Apple Health, a Health app export the person chooses, or connected sources to build readiness, targets and plans |
+| Fitness | Yes | Yes | No | App Functionality | Workouts, steps, active energy and training history synced from Apple Health, a Health app export the person chooses, or connected sources |
 | Email Address | Yes | Yes | No | App Functionality | Sign-in (Google or a one-time code) and account identity |
 | Name | Yes | Yes | No | App Functionality | Optional display name in the profile |
 | User ID | Yes | Yes | No | App Functionality | Account identifier that ties records to the signed-in person, and the Google account identifier for Google sign-in |

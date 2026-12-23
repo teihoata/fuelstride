@@ -119,15 +119,20 @@ struct XMLTagScanner {
             state = .tag(quote: byte)
         } else if byte == UInt8(ascii: ">") {
             state = .text
-            let isClosing = buffer.first == UInt8(ascii: "/")
-            let isSelfClosing = buffer.last == UInt8(ascii: "/") && !isClosing
-            if isClosing { buffer.removeFirst() }
-            if isSelfClosing { buffer.removeLast() }
-            try onTag(Tag(body: buffer, isClosing: isClosing, isSelfClosing: isSelfClosing))
+            try emit(onTag)
             return
         }
         guard buffer.count < Self.maxTagBytes else { throw HealthExportError.damaged }
         buffer.append(byte)
+    }
+
+    /// Reports the tag in the buffer, without its closing or empty-tag slash.
+    private mutating func emit(_ onTag: (Tag) throws -> Void) throws {
+        let isClosing = buffer.first == UInt8(ascii: "/")
+        let isSelfClosing = buffer.last == UInt8(ascii: "/") && !isClosing
+        if isClosing { buffer.removeFirst() }
+        if isSelfClosing { buffer.removeLast() }
+        try onTag(Tag(body: buffer, isClosing: isClosing, isSelfClosing: isSelfClosing))
     }
 
     /// Skips the `DOCTYPE` and its internal subset: a `>` ends it only outside brackets, quotes
@@ -137,34 +142,29 @@ struct XMLTagScanner {
         var quote = quote
         var comment = comment
         if comment {
-            buffer.append(byte)
-            if buffer.suffix(3) == ArraySlice("-->".utf8) {
-                comment = false
-                buffer.removeAll(keepingCapacity: true)
-            } else if buffer.count > 3 {
-                buffer.removeFirst(buffer.count - 3)
-            }
+            // Only the last three bytes matter: the comment ends `-->`.
+            remember(byte, keeping: 3)
+            comment = !buffer.elementsEqual("-->".utf8)
         } else if quote != 0 {
             if byte == quote { quote = 0 }
         } else {
-            buffer.append(byte)
-            if buffer.suffix(4) == ArraySlice("<!--".utf8) {
-                comment = true
-                buffer.removeAll(keepingCapacity: true)
-            } else {
-                if buffer.count > 4 { buffer.removeFirst(buffer.count - 4) }
-                switch byte {
-                case UInt8(ascii: "\""), UInt8(ascii: "'"): quote = byte
-                case UInt8(ascii: "["): depth += 1
-                case UInt8(ascii: "]"): depth -= 1
-                case UInt8(ascii: ">") where depth <= 0:
-                    state = .text
-                    return
-                default: break
-                }
+            remember(byte, keeping: 4)
+            comment = buffer.elementsEqual("<!--".utf8)
+            if comment { buffer.removeAll(keepingCapacity: true) }
+            if byte == UInt8(ascii: "\"") || byte == UInt8(ascii: "'") { quote = byte }
+            if byte == UInt8(ascii: "[") { depth += 1 }
+            if byte == UInt8(ascii: "]") { depth -= 1 }
+            if byte == UInt8(ascii: ">"), depth <= 0 {
+                state = .text
+                return
             }
         }
         state = .doctype(depth: depth, quote: quote, comment: comment)
+    }
+
+    private mutating func remember(_ byte: UInt8, keeping count: Int) {
+        buffer.append(byte)
+        if buffer.count > count { buffer.removeFirst(buffer.count - count) }
     }
 }
 

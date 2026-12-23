@@ -12,6 +12,13 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
   itself. The Android app has no key screen yet.
 - `Connection.connectMethod` says how each source is connected; Android offers no Connect button
   where a key is needed.
+- iPhone: import an Apple Health export (`export.zip`) from onboarding, Settings › Connections or
+  the file import. It is read on the phone and works where Apple Health permission can't be asked,
+  such as in LiveContainer. Android is not affected.
+
+### Changed
+
+- iPhone syncs steps and energy from Apple Health as Health's own hourly totals.
 
 ### Fixed
 
@@ -19,6 +26,10 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
   or night.
 - iPhone: connect Garmin with your own Garmin Connect key, in onboarding and in Settings ›
   Connections, with replacing the key and disconnecting.
+- Steps and energy recorded by both an iPhone and an Apple Watch were added together.
+- Sleep recorded by two trackers was added together.
+- iPhone says when Apple Health is not available to this copy of the app, rather than offering to
+  try again.
 
 ## [0.2.0] - 23/12/2026
 

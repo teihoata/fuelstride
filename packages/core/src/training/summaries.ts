@@ -28,7 +28,9 @@ import { readiness, type ReadinessDay } from './readiness.js';
  *   deep and REM stages when stages exist (awake time excluded), otherwise the
  *   session's elapsed time. Sessions that overlap in time are one night seen
  *   by several sources: only the highest-priority source (as for workouts) is
- *   counted for it.
+ *   counted for it. Where that source itself recorded the time twice (two
+ *   trackers, or an export import and a health store), one session counts: one
+ *   with stages over one without, then the longer.
  * - Readiness is computed for every day from the history up to and including
  *   that day; days before seven days of data exist return `insufficient_data`.
  * - The output is dense (rest days have load 0) and sorted by date. Records
@@ -135,6 +137,22 @@ interface TimedSleep {
   startMs: number;
   endMs: number;
   durationS: number;
+  hasStages: boolean;
+}
+
+/** One session for each stretch of sleep, however many times one source recorded it. */
+function withoutOverlaps(sessions: readonly TimedSleep[]): TimedSleep[] {
+  const ranked = [...sessions].sort(
+    (a, b) => Number(b.hasStages) - Number(a.hasStages) || b.durationS - a.durationS,
+  );
+  const kept: TimedSleep[] = [];
+  for (const candidate of ranked) {
+    const overlaps = kept.some(
+      (other) => candidate.startMs < other.endMs && other.startMs < candidate.endMs,
+    );
+    if (!overlaps) kept.push(candidate);
+  }
+  return kept;
 }
 
 /** Groups sessions that overlap in time, then keeps one source's sessions from each group. */
@@ -154,7 +172,7 @@ function onePerNight(sessions: readonly TimedSleep[]): TimedSleep[] {
       ([a, aTotal], [b, bTotal]) =>
         SOURCE_PRIORITY[a] - SOURCE_PRIORITY[b] || bTotal - aTotal || a.localeCompare(b),
     );
-    return group.filter((session) => session.source === best?.[0]);
+    return withoutOverlaps(group.filter((session) => session.source === best?.[0]));
   });
 }
 
@@ -226,6 +244,7 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
       startMs,
       endMs,
       durationS: sleepDurationS(session, startMs, endMs),
+      hasStages: session.stagesS !== undefined,
     };
   });
   for (const session of onePerNight(timedSleep)) {

@@ -952,6 +952,17 @@ Scope: `ios/` project and resources, `docs/store/ios`
 Done when: the workflow builds the archive and runs the UI tests green, and the store folder is
 complete.
 
+### I11 · iOS Apple Health export import
+After: I03, I04, I09
+Scope: `ios/`, the sleep rule in `packages/core/src/training/summaries.ts`, `docs/`
+
+- Read `export.zip` on the phone (D-42) and send it through `/v1/ingest/batch`; offer it in
+  onboarding, Settings › Connections and the file import, and when HealthKit refuses the app.
+- Count steps and energy from two devices once, on both the import and the HealthKit paths.
+
+Done when: the Kit tests cover the reader and importer, a 500 MB export reads in flat memory, the
+design review is approved and the full iOS job is green.
+
 ### R01 · Docs and privacy pack
 After: T25, T26
 Scope: `README.md`, `docs/`, `CONTRIBUTING.md`

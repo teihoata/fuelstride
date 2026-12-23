@@ -498,3 +498,36 @@ underneath while the person signs in and copies the key. The screen is a sheet o
 onboarding and is the one place to connect, replace and disconnect a Garmin key, so disconnecting
 can first say that the data synced from Garmin is deleted. The typed or pasted key is cleared
 before the request is sent: after a failure the person pastes it again.
+
+## D-44 Apple Health export import (23/12/2026)
+
+In LiveContainer an app can never get HealthKit permission, so iPhone can also read the
+`export.zip` from Apple's Health app. Android is not affected.
+
+- **On the phone, through the ingest route.** The Kit reads the zip and `export.xml` as streams and
+  sends ordinary records through `/v1/ingest/batch` as `apple_health`. No route or source was added.
+- **Own readers.** The system's zlib inflates (no third-party package; zlib licence; a
+  `systemLibrary` target that builds on Linux and in the app) with a small zip directory reader,
+  which Foundation lacks. The XML reader is our own too: some iOS releases wrote a `DOCTYPE` that is
+  not valid XML, which Foundation's `XMLParser` rejects, so the `DOCTYPE` is skipped unread. The
+  data file is found by its root element, because its name is translated.
+- **Amount.** The person chooses 90 days, 12 months (the default) or everything. Steps, active and
+  resting energy and heart rate go as one figure an hour; the server reads no raw heart rate. A
+  test year of 700 heart rate samples a day comes to 38,000 records in 78 requests, sent under 90 a
+  minute (the server allows 120).
+- **No duplicates.** An export has no UUIDs, so ids come from a record's kind, times and source, and
+  an hourly figure's id from its metric and hour. Importing again replaces rows.
+- **One count of a walk.** For each ten minutes the source with the most steps or energy wins. The
+  HealthKit sync had the same fault (it sent every device's raw samples and the server adds them), so
+  it now sends Health's merged hourly totals under the same ids, which also means an import and a
+  later HealthKit sync replace each other's hours. Raw samples already synced stay as they were.
+- **Sleep.** Both paths build a night per source and day with the same id. A night comes from one
+  source (ARCHITECTURE §3), and the server also counts overlapping sessions within that source once.
+- **What can still be counted twice:** nothing that is summed. A resting heart rate, HRV, VO2 max,
+  weight or body fat reading imported and later synced by HealthKit is stored twice; daily figures
+  average it or take the latest. A workout is stored by each path and merged for display by the
+  existing rule (same sport, start within 120 s, duration within 10%). With Garmin also connected
+  (D-42), steps, active energy and a night's sleep come from one source, so what Garmin wrote into
+  Apple Health is not added again.
+- **Not sent:** heart rate is not used to fill in a workout's average where the export's workout has
+  none, matching the HealthKit sync.
