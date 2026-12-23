@@ -137,14 +137,21 @@ struct RefreshNotice: View {
     let onRetry: () -> Void
 
     @Environment(\.scheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // At accessibility sizes the button goes under the words, which then keep the full width.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: GeneratedTokens.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: GeneratedTokens.Spacing.md))
         GlassSurface(shape: .md) {
-            HStack(spacing: GeneratedTokens.Spacing.md) {
-                Icon(NoticeKind.warning.symbol, accessibilityLabel: NoticeKind.warning.label, size: 18)
-                Text(RefreshCopy.message(for: failure), role: .bodyMedium)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: GeneratedTokens.Spacing.sm)
+            layout {
+                HStack(spacing: GeneratedTokens.Spacing.md) {
+                    Icon(NoticeKind.warning.symbol, accessibilityLabel: NoticeKind.warning.label, size: 18)
+                    Text(RefreshCopy.message(for: failure), role: .bodyMedium)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
                 SwiftUI.Button(action: onRetry) {
                     Text(RefreshCopy.retry, role: .labelLarge)
                         .fixedSize()
