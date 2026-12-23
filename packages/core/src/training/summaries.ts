@@ -1,8 +1,14 @@
-import type { DailySummary, MetricSample, SleepSession, Workout } from '../schemas/health.js';
+import type {
+  DailySummary,
+  MetricSample,
+  SleepSession,
+  SourceId,
+  Workout,
+} from '../schemas/health.js';
 import { LocalDate } from '../schemas/primitives.js';
 import { dailyLoadSeries } from './analytics.js';
 import { assertTimeZone, eachLocalDate, localDateInTimeZone } from './dates.js';
-import { dedupeWorkouts } from './dedupe.js';
+import { dedupeWorkouts, SOURCE_PRIORITY } from './dedupe.js';
 import type { SessionLoadContext } from './load.js';
 import { readiness, type ReadinessDay } from './readiness.js';
 
@@ -12,13 +18,17 @@ import { readiness, type ReadinessDay } from './readiness.js';
  * - Workouts are deduplicated across sources and assigned to the local day of
  *   their start time; daily load is the sum of their session loads.
  * - Metric samples are assigned to the local day of their start time. Steps and
- *   active energy are summed; resting heart rate, HRV and weight are averaged
- *   (weight uses the latest reading of the day). `hrv_rmssd_ms` is preferred
+ *   active energy are summed per source and the day takes the largest source
+ *   total, because two sources (a watch's cloud account and a phone health
+ *   store it writes to) report the same movement; resting heart rate, HRV and
+ *   weight are averaged (weight uses the latest reading of the day). `hrv_rmssd_ms` is preferred
  *   over `hrv_sdnn_ms` when both exist on a day.
  * - Sleep sessions are assigned to the local day on which they end, because
  *   last night's sleep belongs to the morning. Duration is the sum of light,
  *   deep and REM stages when stages exist (awake time excluded), otherwise the
- *   session's elapsed time.
+ *   session's elapsed time. Sessions that overlap in time are one night seen
+ *   by several sources: only the highest-priority source (as for workouts) is
+ *   counted for it.
  * - Readiness is computed for every day from the history up to and including
  *   that day; days before seven days of data exist return `insufficient_data`.
  * - The output is dense (rest days have load 0) and sorted by date. Records
@@ -45,10 +55,8 @@ interface RecordKey {
 }
 
 interface SampleDay {
-  steps: number;
-  hasSteps: boolean;
-  activeEnergyKJ: number;
-  hasActiveEnergy: boolean;
+  steps: Map<SourceId, number>;
+  activeEnergyKJ: Map<SourceId, number>;
   restingHr: number[];
   hrvRmssd: number[];
   hrvSdnn: number[];
@@ -57,10 +65,8 @@ interface SampleDay {
 
 function emptySampleDay(): SampleDay {
   return {
-    steps: 0,
-    hasSteps: false,
-    activeEnergyKJ: 0,
-    hasActiveEnergy: false,
+    steps: new Map(),
+    activeEnergyKJ: new Map(),
     restingHr: [],
     hrvRmssd: [],
     hrvSdnn: [],
@@ -115,6 +121,43 @@ function sleepDurationS(session: SleepSession, startMs: number, endMs: number): 
   return (endMs - startMs) / 1000;
 }
 
+function addForSource(totals: Map<SourceId, number>, source: SourceId, value: number): void {
+  totals.set(source, (totals.get(source) ?? 0) + value);
+}
+
+function largestTotal(totals: Map<SourceId, number> | undefined): number | undefined {
+  if (totals === undefined || totals.size === 0) return undefined;
+  return Math.max(...totals.values());
+}
+
+interface TimedSleep {
+  source: SourceId;
+  startMs: number;
+  endMs: number;
+  durationS: number;
+}
+
+/** Groups sessions that overlap in time, then keeps one source's sessions from each group. */
+function onePerNight(sessions: readonly TimedSleep[]): TimedSleep[] {
+  const groups: TimedSleep[][] = [];
+  let groupEndMs = Number.NEGATIVE_INFINITY;
+  for (const session of [...sessions].sort((a, b) => a.startMs - b.startMs)) {
+    const group = groups[groups.length - 1];
+    if (group !== undefined && session.startMs < groupEndMs) group.push(session);
+    else groups.push([session]);
+    groupEndMs = Math.max(groupEndMs, session.endMs);
+  }
+  return groups.flatMap((group) => {
+    const totals = new Map<SourceId, number>();
+    for (const session of group) addForSource(totals, session.source, session.durationS);
+    const [best] = [...totals].sort(
+      ([a, aTotal], [b, bTotal]) =>
+        SOURCE_PRIORITY[a] - SOURCE_PRIORITY[b] || bTotal - aTotal || a.localeCompare(b),
+    );
+    return group.filter((session) => session.source === best?.[0]);
+  });
+}
+
 /**
  * Build one `DailySummary` per local day from workouts, metric samples and
  * sleep. Returns an empty list when there is no data and no date range.
@@ -142,14 +185,12 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
     switch (sample.type) {
       case 'steps':
         if (Number.isFinite(sample.value) && sample.value >= 0) {
-          day.steps += sample.value;
-          day.hasSteps = true;
+          addForSource(day.steps, sample.source, sample.value);
         }
         break;
       case 'active_energy_kj':
         if (Number.isFinite(sample.value) && sample.value >= 0) {
-          day.activeEnergyKJ += sample.value;
-          day.hasActiveEnergy = true;
+          addForSource(day.activeEnergyKJ, sample.source, sample.value);
         }
         break;
       case 'resting_hr':
@@ -177,12 +218,20 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
   }
 
   const sleepByDate = new Map<string, number>();
-  for (const session of sleepSessions) {
+  const timedSleep = sleepSessions.map((session): TimedSleep => {
     const startMs = parseSleepInstant(session.startTime, 'startTime');
     const endMs = parseSleepInstant(session.endTime, 'endTime');
-    const date = localDateInTimeZone(session.endTime, timeZone);
+    return {
+      source: session.source,
+      startMs,
+      endMs,
+      durationS: sleepDurationS(session, startMs, endMs),
+    };
+  });
+  for (const session of onePerNight(timedSleep)) {
+    const date = localDateInTimeZone(new Date(session.endMs).toISOString(), timeZone);
     dataDates.push(date);
-    sleepByDate.set(date, (sleepByDate.get(date) ?? 0) + sleepDurationS(session, startMs, endMs));
+    sleepByDate.set(date, (sleepByDate.get(date) ?? 0) + session.durationS);
   }
 
   for (const workout of workouts) {
@@ -217,10 +266,10 @@ export function buildDailySummaries(input: BuildDailySummariesInput): DailySumma
     const load = loadByDate.get(date) ?? 0;
     const summary: DailySummary = { date, load };
 
-    if (samplesForDay?.hasSteps) summary.steps = Math.round(samplesForDay.steps);
-    if (samplesForDay?.hasActiveEnergy) {
-      summary.activeEnergyKJ = samplesForDay.activeEnergyKJ;
-    }
+    const steps = largestTotal(samplesForDay?.steps);
+    if (steps !== undefined) summary.steps = Math.round(steps);
+    const activeEnergyKJ = largestTotal(samplesForDay?.activeEnergyKJ);
+    if (activeEnergyKJ !== undefined) summary.activeEnergyKJ = activeEnergyKJ;
     const restingHr = samplesForDay ? mean(samplesForDay.restingHr) : undefined;
     if (restingHr !== undefined) summary.restingHr = restingHr;
 

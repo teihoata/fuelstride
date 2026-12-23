@@ -455,3 +455,49 @@ describe('buildDailySummaries', () => {
     ).toThrow(RangeError);
   });
 });
+
+describe('buildDailySummaries with two sources reporting the same day', () => {
+  const day = { startTime: '2026-12-19T11:00:00Z', endTime: '2026-12-20T11:00:00Z' };
+  const sample = (n: number, source: 'garmin' | 'apple_health', type: MetricType, value: number) =>
+    makeSample({ id: uuid(n), source, sourceRecordId: `r-${String(n)}`, type, value, ...day });
+  const night = (
+    n: number,
+    source: 'garmin' | 'apple_health',
+    startTime: string,
+    endTime: string,
+  ) => makeSleep({ id: uuid(n), source, sourceRecordId: `s-${String(n)}`, startTime, endTime });
+  const build = (input: Partial<Parameters<typeof buildDailySummaries>[0]>) =>
+    buildDailySummaries({
+      workouts: [],
+      samples: [],
+      sleep: [],
+      timeZone: 'Pacific/Auckland',
+      ...input,
+    });
+
+  it('takes the fullest source for steps and energy instead of adding them', () => {
+    const [summary] = build({
+      samples: [
+        sample(1, 'garmin', 'steps', 9000),
+        sample(2, 'apple_health', 'steps', 4000),
+        sample(3, 'apple_health', 'steps', 6000),
+        sample(4, 'garmin', 'active_energy_kj', 2000),
+        sample(5, 'apple_health', 'active_energy_kj', 1500),
+      ],
+    });
+    expect(summary).toMatchObject({ steps: 10_000, activeEnergyKJ: 2000 });
+  });
+
+  it('counts a night seen twice once, from the higher-priority source, and keeps naps', () => {
+    const [summary] = build({
+      sleep: [
+        night(1, 'garmin', '2026-12-19T10:00:00Z', '2026-12-19T18:00:00Z'),
+        // The same night copied into the phone's health store, in two pieces.
+        night(2, 'apple_health', '2026-12-19T10:00:00Z', '2026-12-19T14:00:00Z'),
+        night(3, 'apple_health', '2026-12-19T14:00:00Z', '2026-12-19T18:30:00Z'),
+        night(4, 'apple_health', '2026-12-20T01:00:00Z', '2026-12-20T01:30:00Z'),
+      ],
+    });
+    expect(summary).toMatchObject({ date: '2026-12-20', sleepS: 8 * 3600 + 1800 });
+  });
+});

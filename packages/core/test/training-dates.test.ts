@@ -6,6 +6,7 @@ import {
   daysBetween,
   eachLocalDate,
   localDateInTimeZone,
+  startOfLocalDateInTimeZone,
   weekdayMondayZero,
 } from '../src/training/index.js';
 
@@ -76,5 +77,23 @@ describe('calendar date helpers', () => {
     ]);
     expect(eachLocalDate('2026-12-21', '2026-12-21')).toEqual(['2026-12-21']);
     expect(eachLocalDate('2026-12-22', '2026-12-21')).toEqual([]);
+  });
+});
+
+describe('startOfLocalDateInTimeZone', () => {
+  it('finds local midnight in Auckland on both sides of daylight saving', () => {
+    const start = (date: string) => startOfLocalDateInTimeZone(date, 'Pacific/Auckland');
+    expect(start('2026-06-15')).toBe('2026-06-14T12:00:00.000Z');
+    expect(start('2026-09-27')).toBe('2026-09-26T12:00:00.000Z');
+    expect(start('2026-09-28')).toBe('2026-09-27T11:00:00.000Z');
+    expect(start('2026-04-05')).toBe('2026-04-04T11:00:00.000Z');
+    expect(start('2026-04-06')).toBe('2026-04-05T12:00:00.000Z');
+  });
+
+  it('works west of Greenwich and at UTC', () => {
+    expect(startOfLocalDateInTimeZone('2026-12-23', 'America/New_York')).toBe(
+      '2026-12-23T05:00:00.000Z',
+    );
+    expect(startOfLocalDateInTimeZone('2026-12-23', 'UTC')).toBe('2026-12-23T00:00:00.000Z');
   });
 });
