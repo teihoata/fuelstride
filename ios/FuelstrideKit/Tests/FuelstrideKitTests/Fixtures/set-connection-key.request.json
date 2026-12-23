@@ -1,0 +1,8 @@
+{
+  "params": {
+    "provider": "garmin"
+  },
+  "body": {
+    "apiKey": "garmin-personal-key-example"
+  }
+}

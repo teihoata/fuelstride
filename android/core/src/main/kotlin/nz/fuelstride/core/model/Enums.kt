@@ -570,6 +570,18 @@ public enum class ProposalCreator {
 }
 
 @Serializable
+public enum class ConnectMethod {
+    @SerialName("oauth")
+    OAUTH,
+
+    @SerialName("api_key")
+    API_KEY,
+
+    @SerialName("none")
+    NONE
+}
+
+@Serializable
 public enum class ConnectionStatus {
     @SerialName("connected")
     CONNECTED,

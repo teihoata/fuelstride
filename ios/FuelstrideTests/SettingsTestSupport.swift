@@ -75,6 +75,7 @@ enum SettingsFixtures {
           "provider": "\(provider.rawValue)",
           "status": "\(status.rawValue)",
           "available": \(available),
+          "connectMethod": "oauth",
           "attribution": \(attributionJSON),
           "policyNote": null\(synced)
         }

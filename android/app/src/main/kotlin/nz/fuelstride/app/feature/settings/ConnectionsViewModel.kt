@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nz.fuelstride.core.health.HealthConnectAvailability
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.ConnectionStatus
@@ -42,7 +43,8 @@ internal data class ProviderItemUi(
     val statusLabel: String,
     val lastSyncedLabel: String?,
     val attribution: String?,
-    val policyNote: String
+    val policyNote: String,
+    val takesKey: Boolean = false
 )
 
 internal sealed interface FileImportState {
@@ -431,6 +433,7 @@ internal class ConnectionsViewModel(
             null
         },
         attribution = connection.attribution,
-        policyNote = settingsSourcePolicyNote(connection.provider)
+        policyNote = settingsSourcePolicyNote(connection.provider),
+        takesKey = connection.connectMethod == ConnectMethod.API_KEY
     )
 }

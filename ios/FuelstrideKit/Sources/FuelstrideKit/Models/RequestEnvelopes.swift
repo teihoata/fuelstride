@@ -291,6 +291,7 @@ public typealias CompleteGoogleSignInRequest = RouteRequest<Empty, Empty, Comple
 public typealias RequestOtpRequest = RouteRequest<Empty, Empty, RequestOtpBody>
 public typealias ScanReceiptRequest = RouteRequest<Empty, Empty, ReceiptScanBody>
 public typealias SendCoachMessageRequest = RouteRequest<IdParams, Empty, SendCoachMessageBody>
+public typealias SetConnectionKeyRequest = RouteRequest<ProviderParams, Empty, ConnectionKeyBody>
 public typealias StartConnectionRequest = RouteRequest<ProviderParams, Empty, Empty>
 public typealias StartGoogleSignInRequest = RouteRequest<Empty, Empty, StartGoogleSignInBody>
 public typealias UpdateAiSettingsRequest = RouteRequest<Empty, Empty, UpdateAiSettingsBody>

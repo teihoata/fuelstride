@@ -174,6 +174,7 @@ enum SettingsPreviewData {
           "provider": "oura",
           "status": "connected",
           "available": true,
+          "connectMethod": "oauth",
           "attribution": null,
           "policyNote": null,
           "connectedAt": "2026-12-01T09:00:00Z",
@@ -183,6 +184,7 @@ enum SettingsPreviewData {
           "provider": "strava",
           "status": "connected",
           "available": true,
+          "connectMethod": "oauth",
           "attribution": "Strava",
           "policyNote": null,
           "connectedAt": "2026-12-02T09:00:00Z",
@@ -192,6 +194,7 @@ enum SettingsPreviewData {
           "provider": "garmin",
           "status": "disconnected",
           "available": true,
+          "connectMethod": "oauth",
           "attribution": "Garmin",
           "policyNote": null
         }

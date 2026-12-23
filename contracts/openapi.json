@@ -1652,6 +1652,135 @@
         ]
       }
     },
+    "/v1/connections/{provider}/key": {
+      "put": {
+        "operationId": "set-connection-key",
+        "tags": [
+          "Connections"
+        ],
+        "summary": "Key checked with the provider and saved",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Key checked with the provider and saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: validation_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error: payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error: upstream_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error: feature_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apple_health",
+                "health_connect",
+                "strava",
+                "garmin",
+                "oura",
+                "whoop",
+                "polar",
+                "withings",
+                "google_health",
+                "file_import",
+                "manual"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionKeyBody"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/connections/{provider}/start": {
       "post": {
         "operationId": "start-connection",
@@ -6588,6 +6717,14 @@
           "available": {
             "type": "boolean"
           },
+          "connectMethod": {
+            "type": "string",
+            "enum": [
+              "oauth",
+              "api_key",
+              "none"
+            ]
+          },
           "attribution": {
             "anyOf": [
               {
@@ -6625,8 +6762,23 @@
           "provider",
           "status",
           "available",
+          "connectMethod",
           "attribution",
           "policyNote"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectionKeyBody": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "apiKey"
         ],
         "additionalProperties": false
       },

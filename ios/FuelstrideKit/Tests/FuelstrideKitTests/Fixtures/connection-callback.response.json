@@ -2,6 +2,7 @@
   "provider": "oura",
   "status": "connected",
   "available": true,
+  "connectMethod": "oauth",
   "attribution": null,
   "policyNote": "Not sent to AI unless you allow it.",
   "connectedAt": "2026-12-01T09:00:00Z",

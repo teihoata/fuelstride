@@ -29,6 +29,7 @@ const connectionExample = {
   provider: 'oura',
   status: 'connected',
   available: true,
+  connectMethod: 'oauth',
   attribution: null,
   policyNote: 'Not sent to AI unless you allow it.',
   connectedAt: '2026-12-01T09:00:00Z',
@@ -326,6 +327,19 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
       query: { code: 'authorization-code-example', state: 'example-state' },
     },
     response: connectionExample,
+  },
+  'set-connection-key': {
+    request: { params: { provider: 'garmin' }, body: { apiKey: 'garmin-personal-key-example' } },
+    response: {
+      provider: 'garmin',
+      status: 'connected',
+      available: true,
+      connectMethod: 'api_key',
+      attribution: 'Garmin',
+      policyNote:
+        'Read with your own Garmin key, for your personal use. Not sent to AI unless you allow it, and never shared with outside agents.',
+      connectedAt: '2026-12-21T05:00:00Z',
+    },
   },
   'delete-connection': {
     request: { params: { provider: 'oura' } },

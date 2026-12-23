@@ -126,6 +126,9 @@ private let routeCases: [RouteCase] = [
     RouteCase(name: "connection-callback", method: "GET", path: "/v1/connections/:provider/callback") { client in
         await client.connectionCallback(provider: .oura, code: "code", state: "state").value != nil
     },
+    RouteCase(name: "set-connection-key", method: "PUT", path: "/v1/connections/:provider/key") { client in
+        await client.setConnectionKey(provider: .garmin, ConnectionKeyBody(apiKey: "example-key")).value != nil
+    },
     RouteCase(name: "delete-connection", method: "DELETE", path: "/v1/connections/:provider") { client in
         await client.deleteConnection(provider: .oura).value != nil
     },
@@ -323,7 +326,7 @@ private let routeCases: [RouteCase] = [
                 "Route \(routeCase.name): \(actualPath) does not match \(routeCase.path)"
             )
         }
-        #expect(routeCases.count == 69)
+        #expect(routeCases.count == 70)
     }
 
     private static func matchFixture(

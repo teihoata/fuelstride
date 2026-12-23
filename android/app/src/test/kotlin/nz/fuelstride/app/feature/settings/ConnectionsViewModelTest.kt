@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import nz.fuelstride.core.health.HealthConnectAvailability
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.ConnectionStartResponse
 import nz.fuelstride.core.model.ConnectionStatus
@@ -91,6 +92,26 @@ class ConnectionsViewModelTest {
         val empty = emptyViewModel.content()
         assertTrue(empty.providers.isEmpty())
         assertTrue(empty.isStale)
+    }
+
+    @Test
+    fun providerThatTakesAKeyIsMarkedSoItGetsNoConnectButton() = runTest(mainRule.dispatcher) {
+        val gateway = FakeSettingsGateway()
+        gateway.connectionsFlow.value = Loadable.Loading
+        val viewModel = viewModel(gateway)
+
+        gateway.loadConnections(
+            sampleConnection(
+                SourceId.GARMIN,
+                status = ConnectionStatus.DISCONNECTED,
+                connectMethod = ConnectMethod.API_KEY
+            ),
+            sampleConnection(SourceId.OURA, status = ConnectionStatus.DISCONNECTED)
+        )
+        advanceUntilIdle()
+
+        val providers = viewModel.content().providers
+        assertEquals(listOf("Oura" to false, "Garmin" to true), providers.map { it.label to it.takesKey })
     }
 
     @Test

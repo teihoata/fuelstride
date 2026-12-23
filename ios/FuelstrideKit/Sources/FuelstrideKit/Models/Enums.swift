@@ -247,6 +247,12 @@ public enum ReadyStatus: String, Codable, CaseIterable, Sendable {
     case unavailable
 }
 
+public enum ConnectMethod: String, Codable, CaseIterable, Sendable {
+    case oauth
+    case apiKey = "api_key"
+    case none
+}
+
 public enum ConnectionStatus: String, Codable, CaseIterable, Sendable {
     case connected
     case disconnected

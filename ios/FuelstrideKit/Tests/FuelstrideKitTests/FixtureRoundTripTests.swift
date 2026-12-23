@@ -218,6 +218,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "ScanReceiptRequest": ScanReceiptRequest.self,
         "SendCoachMessageRequest": SendCoachMessageRequest.self,
         "SignInMethodsResponse": SignInMethodsResponse.self,
+        "SetConnectionKeyRequest": SetConnectionKeyRequest.self,
         "StartConnectionRequest": StartConnectionRequest.self,
         "StartGoogleSignInRequest": StartGoogleSignInRequest.self,
         "StartGoogleSignInResponse": StartGoogleSignInResponse.self,

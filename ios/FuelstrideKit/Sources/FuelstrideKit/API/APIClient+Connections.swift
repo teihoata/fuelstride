@@ -11,6 +11,10 @@ extension APIClient {
         await perform(.post, path: "/v1/connections/\(provider.rawValue)/start")
     }
 
+    public func setConnectionKey(provider: SourceId, _ body: ConnectionKeyBody) async -> APIResult<Connection> {
+        await perform(.put, path: "/v1/connections/\(provider.rawValue)/key", bodyData: encodeBody(body))
+    }
+
     public func connectionCallback(
         provider: SourceId,
         code: String? = nil,

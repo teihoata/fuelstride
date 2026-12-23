@@ -19,7 +19,9 @@ export interface AiConsent {
  *
  * Strava API data is display only: never used by AI, never served to external
  * agents, and purged after 7 days. Garmin and Strava ship behind operator
- * opt-in (Garmin needs programme approval; Strava needs an approved app).
+ * opt-in (Garmin needs either programme approval, or the server owner's switch
+ * for personal keys, which Garmin allows for personal, non-commercial use only;
+ * Strava needs an approved app).
  * Google Health ships behind operator opt-in until restricted-scope review
  * passes.
  */

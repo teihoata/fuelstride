@@ -114,6 +114,7 @@ enum TestTrainFixtures {
               "provider": "oura",
               "status": "connected",
               "available": true,
+              "connectMethod": "oauth",
               "attribution": null,
               "policyNote": null,
               "connectedAt": "2026-12-01T09:00:00Z",

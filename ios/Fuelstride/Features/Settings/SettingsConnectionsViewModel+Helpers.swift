@@ -25,6 +25,7 @@ extension SettingsConnectionsViewModel {
             "provider": .string(connection.provider.rawValue),
             "status": .string(ConnectionStatus.disconnected.rawValue),
             "available": .bool(connection.available),
+            "connectMethod": .string(connection.connectMethod.rawValue),
             "attribution": connection.attribution.map(JSONValue.string) ?? .null,
             "policyNote": connection.policyNote.map(JSONValue.string) ?? .null
         ]

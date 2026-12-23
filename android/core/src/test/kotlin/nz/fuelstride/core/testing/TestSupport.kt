@@ -95,6 +95,7 @@ import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageRequest
+import nz.fuelstride.core.model.SetConnectionKeyRequest
 import nz.fuelstride.core.model.SignInMethodsResponse
 import nz.fuelstride.core.model.StartConnectionRequest
 import nz.fuelstride.core.model.StartGoogleSignInRequest
@@ -238,6 +239,7 @@ object ContractSerializers {
         "ScanReceiptRequest" to ScanReceiptRequest.serializer(),
         "SendCoachMessageRequest" to SendCoachMessageRequest.serializer(),
         "SignInMethodsResponse" to SignInMethodsResponse.serializer(),
+        "SetConnectionKeyRequest" to SetConnectionKeyRequest.serializer(),
         "StartConnectionRequest" to StartConnectionRequest.serializer(),
         "StartGoogleSignInRequest" to StartGoogleSignInRequest.serializer(),
         "StartGoogleSignInResponse" to StartGoogleSignInResponse.serializer(),

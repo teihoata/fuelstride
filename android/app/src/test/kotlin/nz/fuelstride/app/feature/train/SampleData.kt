@@ -2,6 +2,7 @@ package nz.fuelstride.app.feature.train
 
 import kotlinx.serialization.json.encodeToJsonElement
 import nz.fuelstride.core.model.Aisle
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.ConnectionStatus
@@ -294,6 +295,7 @@ internal object SampleData {
                 provider = SourceId.OURA,
                 status = ConnectionStatus.CONNECTED,
                 available = true,
+                connectMethod = ConnectMethod.OAUTH,
                 attribution = null,
                 policyNote = null,
                 connectedAt = "2026-12-01T09:00:00Z",
