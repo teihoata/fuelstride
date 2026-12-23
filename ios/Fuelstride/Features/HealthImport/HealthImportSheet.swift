@@ -224,7 +224,8 @@ struct HealthImportContent: View {
 
     private func count(_ value: Int, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-            Text(value.formatted(), role: .heroSmall)
+            // A number never breaks across lines; at large text sizes it shrinks to fit instead.
+            Text(value.formatted(), role: .heroSmall, lineLimit: 1, minimumScaleFactor: 0.4)
             Text(title, role: .eyebrow, colorRole: .onSurfaceVariant)
         }
         .accessibilityElement(children: .combine)
