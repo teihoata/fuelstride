@@ -93,7 +93,7 @@ export async function upsertWorkouts(
         endTime: new Date(workout.endTime),
         durationS: workout.durationS,
         movingS: workout.movingS ?? null,
-        distanceM: workout.distanceM ?? null,
+        distanceM: workout.distanceM === 0 ? null : (workout.distanceM ?? null),
         elevationGainM: workout.elevationGainM ?? null,
         energyKJ: workout.energyKJ ?? null,
         avgHr: workout.avgHr ?? null,

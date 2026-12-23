@@ -10,6 +10,11 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
   in readiness, in plans, for the coach and over MCP. Sessions without heart rate get an estimate.
 - A new plan no longer says you have no training history when your workouts are in a source not
   shared with AI; it says which source was not used.
+- `GET /v1/workouts` returns the newest workouts first and its cursor continues to older ones, so
+  someone with more than 50 workouts sees their recent history and weekly volume, not their oldest.
+- A workout with no distance (Garmin sends 0 for strength sessions) has no distance, including
+  rows already stored, so the apps show its duration instead of "0 m".
+- Training plan weeks count from 1. Plans and proposals already stored from 0 are served from 1.
 
 ## [0.3.0] - 23/12/2026
 

@@ -839,6 +839,47 @@ describe('GET /v1/proposals, reject and accept validation', () => {
     expect(noAuth.status).toBe(401);
   });
 
+  it('serves and accepts a plan stored with weeks numbered from 0 as numbered from 1', async () => {
+    const now = harness.clock.now();
+    const goalId = await createGoal(harness, user);
+    const stored = TrainingPlanSchema.parse({
+      id: uuidv7(now.getTime()),
+      userId: user.userId,
+      goalId,
+      status: 'proposed',
+      startDate: START_DATE,
+      weeks: [
+        { index: 0, focus: 'Base', plannedLoad: 80, days: [] },
+        { index: 1, focus: 'Build', plannedLoad: 90, days: [] },
+      ],
+      rationale: 'Two weeks to start.',
+      generatedBy: { model: 'test-model', at: now.toISOString() },
+    });
+    const proposalId = await insertProposal('training_plan', stored);
+    const numbers = (plan: unknown) =>
+      TrainingPlanSchema.parse(plan).weeks.map((week) => week.index);
+
+    const listed = await apiRequest(harness.app, '/v1/proposals', { token: user.accessToken });
+    const list = await readJson<{ items: { payload: unknown }[] }>(listed);
+    expect(numbers(list.items[0]?.payload)).toEqual([1, 2]);
+
+    const accepted = await apiRequest(harness.app, `/v1/proposals/${proposalId}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(accepted.status).toBe(200);
+    expect(numbers(ProposalSchema.parse(await readJson(accepted)).payload)).toEqual([1, 2]);
+    const [row] = await harness.db.select().from(trainingPlans);
+    expect(row?.weeks.map((week) => week.index)).toEqual([1, 2]);
+
+    // A plan accepted before the change still has 0-based weeks in its row.
+    await harness.db.update(trainingPlans).set({
+      weeks: stored.weeks.map(({ index, focus, plannedLoad }) => ({ index, focus, plannedLoad })),
+    });
+    const active = await apiRequest(harness.app, '/v1/plans/active', { token: user.accessToken });
+    expect(numbers(await readJson(active))).toEqual([1, 2]);
+  }, 60_000);
+
   it('accepts only pending, valid, owned training plans and rejects invalid payloads', async () => {
     const now = harness.clock.now();
     const goalId = await createGoal(harness, user);

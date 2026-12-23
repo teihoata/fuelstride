@@ -1,19 +1,21 @@
-import type {
-  Consent,
-  DietaryPrefs,
-  Goal,
-  GroceryItem,
-  GroceryList,
-  Job,
-  MealPlan,
-  PantryItem,
-  PlannedWorkout,
-  PriceObservation,
-  Profile,
-  Proposal,
-  Recipe,
-  TrainingPlan,
-  User,
+import {
+  TrainingPlanSchema,
+  numberPlanWeeksFromOne,
+  type Consent,
+  type DietaryPrefs,
+  type Goal,
+  type GroceryItem,
+  type GroceryList,
+  type Job,
+  type MealPlan,
+  type PantryItem,
+  type PlannedWorkout,
+  type PriceObservation,
+  type Profile,
+  type Proposal,
+  type Recipe,
+  type TrainingPlan,
+  type User,
 } from '@fuelstride/core';
 
 import type {
@@ -158,7 +160,7 @@ export function toTrainingPlan(
     goalId: row.goalId,
     status: row.status,
     startDate: row.startDate,
-    weeks: row.weeks.map((week, position) => ({
+    weeks: numberPlanWeeksFromOne(row.weeks).map((week, position) => ({
       index: week.index,
       focus: week.focus,
       plannedLoad: week.plannedLoad,
@@ -179,12 +181,21 @@ export function toMealPlan(row: MealPlanRow): MealPlan {
   };
 }
 
+/** A stored plan proposal may number its weeks from 0; it is served numbered from 1. */
+function proposalPayload(row: ProposalRow): Proposal['payload'] {
+  const payload = row.payload as Proposal['payload'];
+  if (row.kind !== 'training_plan') return payload;
+  const plan = TrainingPlanSchema.safeParse(payload);
+  if (!plan.success) return payload;
+  return { ...plan.data, weeks: numberPlanWeeksFromOne(plan.data.weeks) };
+}
+
 export function toProposal(row: ProposalRow): Proposal {
   return {
     id: row.id,
     userId: row.userId,
     kind: row.kind,
-    payload: row.payload as Proposal['payload'],
+    payload: proposalPayload(row),
     summary: row.summary,
     status: row.status,
     createdBy: row.createdBy,

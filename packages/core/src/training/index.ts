@@ -8,3 +8,4 @@ export * from './dedupe.js';
 export * from './summaries.js';
 export * from './readiness.js';
 export * from './plan.js';
+export * from './weekNumbers.js';

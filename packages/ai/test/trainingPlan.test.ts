@@ -44,7 +44,7 @@ describe('generateTrainingPlan', () => {
       rationale: validTrainingDraft.rationale,
       generatedBy: { model: 'claude-opus-5-5', at: NOW.toISOString() },
     });
-    expect(plan.weeks[0]!.index).toBe(0);
+    expect(plan.weeks.map((week) => week.index)).toEqual([1]);
     expect(plan.weeks[0]!.days[0]!.status).toBe('planned');
     expect(client.requests).toHaveLength(1);
     const request = client.requests[0]!;

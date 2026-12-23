@@ -7,6 +7,7 @@ import {
   ProposalParamsSchema,
   RejectProposalBodySchema,
   TrainingPlanSchema,
+  numberPlanWeeksFromOne,
   Uuid,
 } from '@fuelstride/core';
 import { and, asc, eq, gt } from 'drizzle-orm';
@@ -136,7 +137,12 @@ export function registerProposalRoutes(
             .update(trainingPlans)
             .set({ status: 'archived', updatedAt: at })
             .where(and(eq(trainingPlans.userId, user.id), eq(trainingPlans.status, 'active')));
-          await insertTrainingPlan(tx, plan, 'active', at);
+          await insertTrainingPlan(
+            tx,
+            { ...plan, weeks: numberPlanWeeksFromOne(plan.weeks) },
+            'active',
+            at,
+          );
         } else if (proposal.kind === 'meal_plan') {
           if (hasKey(proposal.payload, 'mealPlanId')) {
             const parsed = MealSwapPayloadSchema.safeParse(proposal.payload);

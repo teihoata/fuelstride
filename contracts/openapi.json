@@ -5804,7 +5804,7 @@
         "tags": [
           "Data"
         ],
-        "summary": "A page of workouts",
+        "summary": "A page of workouts, newest start time first (equal start times by id, descending); nextCursor continues with older ones",
         "security": [
           {
             "sessionAuth": []
@@ -5812,7 +5812,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A page of workouts",
+            "description": "A page of workouts, newest start time first (equal start times by id, descending); nextCursor continues with older ones",
             "content": {
               "application/json": {
                 "schema": {

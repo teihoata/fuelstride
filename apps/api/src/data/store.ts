@@ -37,7 +37,8 @@ export function toWorkout(row: WorkoutRow): Workout {
   if (row.originApp !== null) workout.originApp = row.originApp;
   if (row.originDevice !== null) workout.originDevice = row.originDevice;
   if (row.movingS !== null) workout.movingS = row.movingS;
-  if (row.distanceM !== null) workout.distanceM = row.distanceM;
+  // Zero means the source measured no distance (a strength session), so there is none to show.
+  if (row.distanceM !== null && row.distanceM > 0) workout.distanceM = row.distanceM;
   if (row.elevationGainM !== null) workout.elevationGainM = row.elevationGainM;
   if (row.energyKJ !== null) workout.energyKJ = row.energyKJ;
   if (row.avgHr !== null) workout.avgHr = row.avgHr;
