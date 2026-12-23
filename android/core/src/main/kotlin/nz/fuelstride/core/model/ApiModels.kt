@@ -242,11 +242,18 @@ public data class Connection(
     public val provider: SourceId,
     public val status: ConnectionStatus,
     public val available: Boolean,
+    public val connectMethod: ConnectMethod,
     public val attribution: String?,
     public val policyNote: String?,
     public val connectedAt: String? = null,
     public val lastSyncedAt: String? = null
 )
+
+@Serializable
+public data class ConnectionKeyBody(public val apiKey: String) {
+    /** Never print the key. */
+    override fun toString(): String = "ConnectionKeyBody(apiKey=redacted)"
+}
 
 @Serializable
 public data class ConnectionListResponse(public val items: List<Connection>, public val nextCursor: String?)
@@ -618,6 +625,9 @@ public data class GetDailyRequest(public val query: DailyQuery)
 
 @Serializable
 public data class ListConnectionsRequest(public val query: PaginationQuery)
+
+@Serializable
+public data class SetConnectionKeyRequest(public val params: ProviderParams, public val body: ConnectionKeyBody)
 
 @Serializable
 public data class StartConnectionRequest(public val params: ProviderParams)

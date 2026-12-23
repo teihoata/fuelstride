@@ -61,6 +61,11 @@ const EnvSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
   CORS_ALLOWED_ORIGINS: z.string().default(''),
+  // Empty counts as off, so a blank line in .env or a compose default does not stop the server.
+  GARMIN_PERSONAL_API_ENABLED: z
+    .enum(['true', 'false', ''])
+    .default('false')
+    .transform((value) => value === 'true'),
   PUBLIC_URL: z.string().default(''),
   LEGAL_OPERATOR_NAME: z.string().trim().default(''),
   LEGAL_CONTACT_EMAIL: z
@@ -197,6 +202,8 @@ export interface Config {
   googleSignIn: GoogleSignInConfig | null;
   allowedEmails: AllowedEmails;
   providers: Record<ProviderName, ProviderCredentials | null>;
+  /** People may connect Garmin with their own key: for personal, non-commercial use only. */
+  garminPersonalApi: boolean;
   corsAllowedOrigins: string[];
   bodyLimitBytes: number;
   rateLimits: RateLimits;
@@ -269,6 +276,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       providers[provider] = { clientId, clientSecret };
     } else {
       providers[provider] = null;
+      if (provider === 'garmin' && data.GARMIN_PERSONAL_API_ENABLED) continue;
       warnings.push(
         `${PROVIDER_LABELS[provider]} is disabled: ${prefix}_CLIENT_ID and ${prefix}_CLIENT_SECRET are not set.`,
       );
@@ -315,6 +323,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     googleSignIn: google.googleSignIn,
     allowedEmails,
     providers,
+    garminPersonalApi: data.GARMIN_PERSONAL_API_ENABLED,
     corsAllowedOrigins: parseOrigins(data.CORS_ALLOWED_ORIGINS),
     bodyLimitBytes: data.BODY_LIMIT_BYTES,
     rateLimits: {

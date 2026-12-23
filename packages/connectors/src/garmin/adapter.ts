@@ -28,6 +28,7 @@ import {
   GARMIN_USER_ID_ENDPOINT,
   GARMIN_USER_REGISTRATION_ENDPOINT,
 } from './endpoints.js';
+import { PERSONAL_KEY_SCOPE } from './personal/scope.js';
 import { GARMIN_ATTRIBUTION, mapGarminPayload, type GarminRecordSet } from './mapping.js';
 import {
   GarminActivitySchema,
@@ -416,7 +417,12 @@ export function createGarminAdapter(config: GarminAdapterConfig): GarminAdapter 
     },
 
     async refreshTokens(tokens: ProviderTokens): Promise<ProviderTokens> {
-      if (tokens.refreshToken === undefined || tokens.refreshToken.length === 0) {
+      // A personal key is stored where a refresh token would be; never send it to these endpoints.
+      if (
+        tokens.scope === PERSONAL_KEY_SCOPE ||
+        tokens.refreshToken === undefined ||
+        tokens.refreshToken.length === 0
+      ) {
         throw new ConnectorError('auth_expired', 'Garmin connection has no refresh token', {
           provider: 'garmin',
         });
@@ -451,6 +457,11 @@ export function createGarminAdapter(config: GarminAdapterConfig): GarminAdapter 
     },
 
     async fetchSince(tokens: ProviderTokens, cursor: string | null): Promise<GarminFetchResult> {
+      if (tokens.scope === PERSONAL_KEY_SCOPE) {
+        throw new ConnectorError('auth_expired', 'This Garmin connection uses a personal key', {
+          provider: 'garmin',
+        });
+      }
       const userId = parseProviderPayload(Uuid, tokens.userId, 'tokens.userId', 'garmin');
       const end = now();
       let start: Date;

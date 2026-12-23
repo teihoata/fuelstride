@@ -1,0 +1,9 @@
+{
+  "provider": "garmin",
+  "status": "connected",
+  "available": true,
+  "connectMethod": "api_key",
+  "attribution": "Garmin",
+  "policyNote": "Read with your own Garmin key, for your personal use. Not sent to AI unless you allow it, and never shared with outside agents.",
+  "connectedAt": "2026-12-21T05:00:00Z"
+}

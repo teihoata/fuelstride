@@ -53,7 +53,7 @@ We collect only what the features you use need.
 | Groceries and prices | Grocery lists and items (including tick-offs); pantry items; price observations (item, brand, barcode, retailer, store, pack size, prices, member price, multi-buy, special flag, validity dates, observation time and origin); receipt lines you choose to save | You; receipt lines read from a photo you upload |
 | Receipt photos | Image, media type, retailer or store hint if supplied, and upload time, held only while the reading job runs | You |
 | Coach conversations | Messages in your server coach thread, including hidden tool-call and tool-result turns kept so the conversation can continue; a daily count of messages sent. On an iPhone that supports Apple Intelligence, on-device coach messages and the short local data summary sent to the on-device model are kept only on your phone and are never sent to our server. | You and the coach |
-| Connections | Provider account identifier, connection status, sync cursor and timestamps; OAuth tokens encrypted with AES-256-GCM; OAuth state hashed and the PKCE verifier encrypted | The provider and the connection flow |
+| Connections | Provider account identifier, connection status, sync cursor and timestamps; OAuth tokens, and your own Garmin key and its access token if you connect Garmin that way, encrypted with AES-256-GCM; OAuth state hashed and the PKCE verifier encrypted | The provider and the connection flow |
 | AI keys (optional) | If you add your own AI provider key: the provider (`anthropic` or `gemini`), the key encrypted with AES-256-GCM, the last four characters kept as a hint, and the time it changed | You |
 | Agent access | Personal access token name, scopes, creation and last-used times and a SHA-256 hash of the secret (the secret itself is shown once and never stored) | You |
 | Technical | Request logs (request id, method, path, status and duration); short-lived rate-limit counters in server memory keyed by IP address or user id | Your requests |
@@ -167,8 +167,14 @@ through `/mcp`.
 | Apple Health, Health Connect, file import, manual | Only with your per-source consent | Yes, with consent | Until you delete it | Primary path. Apple Health and Health Connect are read on your phone with the system permission prompt, then synced to your Fuelstride account. |
 | Oura, WHOOP, Polar, Withings | Only with your per-source consent | Yes, with consent | Until you delete it | Off until the operator sets up the connection with the provider. |
 | Google Health | Only with your per-source consent | Yes, with consent | Until you delete it | Off unless the operator turns it on. |
-| Garmin | Only with your per-source consent | **No** | Until you delete it | Off unless the operator turns it on. Shown with Garmin attribution. |
+| Garmin | Only with your per-source consent | **No** | Until you delete it | Off unless the operator turns it on. Shown with Garmin attribution. You may connect with a key you create in Garmin Connect, for your own personal use. |
 | Strava | **Forbidden** | **No** | **7 days maximum** | Display only. Off unless the operator turns it on. Hidden after 7 days, then deleted. |
+
+If you connect Garmin with your own key, the server sends the key only to Garmin, to get a
+short-lived access token, and then reads your activities, daily steps and energy, sleep, resting
+heart rate, HRV, VO2 max, weight and body composition: about the last 180 days at first, then every
+few hours. Connecting does not turn AI processing on. The key is never shown again, exported or
+logged, and you can also delete it in Garmin Connect.
 
 When you disconnect a cloud provider in **Settings › Connections**, the server asks the provider to
 revoke the token (where the provider supports it), deletes the stored tokens and connection, and
@@ -198,8 +204,8 @@ Data you read from a provider is also governed by that provider's own privacy po
   last 15 minutes; refresh tokens last 30 days and rotate on every use (these are the defaults; the
   operator can change them). Expired or revoked token rows are kept until the account is deleted, but no
   longer work.
-- **Provider tokens and personal AI keys:** kept encrypted until you disconnect the provider or
-  delete your account (or replace or remove a personal AI key).
+- **Provider tokens, Garmin keys and personal AI keys:** kept encrypted until you disconnect the
+  provider or delete your account (or replace or remove a personal AI key).
 - **Server logs:** request logs record the request id, method, path, status and duration, with no
   bodies, email addresses, tokens, AI keys or health data. As the server is set up, each container
   keeps at most 5 log files of 10 MB and overwrites the oldest.

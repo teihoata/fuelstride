@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nz.fuelstride.core.model.SetConnectionKeyRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -104,6 +105,7 @@ class ModelContractTest {
         "RetailerListResponse" to RetailerListResponse.serializer(),
         "ScanReceiptRequest" to ScanReceiptRequest.serializer(),
         "SendCoachMessageRequest" to SendCoachMessageRequest.serializer(),
+        "SetConnectionKeyRequest" to SetConnectionKeyRequest.serializer(),
         "StartConnectionRequest" to StartConnectionRequest.serializer(),
         "TrainingInsightsResponse" to TrainingInsightsResponse.serializer(),
         "TrainingPlan" to TrainingPlan.serializer(),

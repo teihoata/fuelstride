@@ -45,6 +45,8 @@ services:
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Personal Garmin keys, for the owner's own non-commercial use. Off unless set to true.
+      GARMIN_PERSONAL_API_ENABLED: ${GARMIN_PERSONAL_API_ENABLED:-false}
     ports:
       - '${API_PORT:-8787}:8787'
     logging:

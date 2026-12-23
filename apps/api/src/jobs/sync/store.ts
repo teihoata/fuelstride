@@ -28,6 +28,8 @@ export interface SaveConnectionInput {
   tokens: OAuthTokens;
   key: Buffer;
   now: Date;
+  /** Keep the sync position on reconnect, so a replaced key does not read all history again. */
+  keepCursor?: boolean;
 }
 
 export interface CreateOAuthStateInput {
@@ -70,7 +72,9 @@ export async function saveConnection(
         providerUserId: tokens.providerUserId ?? null,
         tokenKeyId: encrypted.keyId,
         encryptedTokens: encrypted.encrypted,
-        cursor: null,
+        ...(input.keepCursor === true ? {} : { cursor: null }),
+        nextSyncAt: null,
+        syncFailures: 0,
         connectedAt: now,
         updatedAt: now,
       },
@@ -202,13 +206,15 @@ export async function updateConnectionAfterSync(
 
 export async function markConnectionNeedsReauth(
   db: Database,
-  id: string,
+  refused: Pick<ConnectionRow, 'id' | 'encryptedTokens'>,
   now: Date,
 ): Promise<ConnectionRow | null> {
   const rows = await db
     .update(connections)
     .set({ status: 'needs_reauth', updatedAt: now })
-    .where(eq(connections.id, id))
+    .where(
+      and(eq(connections.id, refused.id), eq(connections.encryptedTokens, refused.encryptedTokens)),
+    )
     .returning();
   return rows[0] ?? null;
 }
@@ -220,6 +226,12 @@ export async function deleteConnectionAndData(
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const executor = tx as unknown as Database;
+    // Taken first, so a sync that is saving records finishes before they are deleted.
+    await executor
+      .select({ id: connections.id })
+      .from(connections)
+      .where(and(eq(connections.userId, userId), eq(connections.provider, provider)))
+      .for('update');
     await executor
       .delete(workouts)
       .where(and(eq(workouts.userId, userId), eq(workouts.source, provider)));

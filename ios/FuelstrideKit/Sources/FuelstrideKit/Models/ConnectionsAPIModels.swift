@@ -4,13 +4,14 @@ public struct Connection: Codable, Equatable, Sendable {
     public let provider: SourceId
     public let status: ConnectionStatus
     public let available: Bool
+    public let connectMethod: ConnectMethod
     public let attribution: String?
     public let policyNote: String?
     public let connectedAt: String?
     public let lastSyncedAt: String?
 
     enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
-        case provider, status, available, attribution, policyNote, connectedAt, lastSyncedAt
+        case provider, status, available, connectMethod, attribution, policyNote, connectedAt, lastSyncedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -18,6 +19,7 @@ public struct Connection: Codable, Equatable, Sendable {
         provider = try container.decode(SourceId.self, forKey: .provider)
         status = try container.decode(ConnectionStatus.self, forKey: .status)
         available = try container.decode(Bool.self, forKey: .available)
+        connectMethod = try container.decode(ConnectMethod.self, forKey: .connectMethod)
         if try container.decodeNil(forKey: .attribution) {
             attribution = nil
         } else {
@@ -37,6 +39,7 @@ public struct Connection: Codable, Equatable, Sendable {
         try container.encode(provider, forKey: .provider)
         try container.encode(status, forKey: .status)
         try container.encode(available, forKey: .available)
+        try container.encode(connectMethod, forKey: .connectMethod)
         if let attribution {
             try container.encode(attribution, forKey: .attribution)
         } else {
@@ -49,6 +52,21 @@ public struct Connection: Codable, Equatable, Sendable {
         }
         try container.encodeIfPresent(connectedAt, forKey: .connectedAt)
         try container.encodeIfPresent(lastSyncedAt, forKey: .lastSyncedAt)
+    }
+}
+
+public struct ConnectionKeyBody: Codable, Equatable, Sendable, CustomStringConvertible {
+    public let apiKey: String
+
+    public init(apiKey: String) {
+        self.apiKey = apiKey
+    }
+
+    /// Never print the key.
+    public var description: String { "ConnectionKeyBody(apiKey: redacted)" }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case apiKey
     }
 }
 

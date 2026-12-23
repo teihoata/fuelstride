@@ -470,3 +470,23 @@ its own) renders the Markdown, because the documents use tables and nested lists
 parsing by hand. The API now depends on `@fuelstride/design` for the pages' colours. Notes for the
 owner live in `docs/OWNER_CHECKLIST.md`, not in the published text. The apps still link to their
 old privacy addresses; pointing them here is a later task.
+
+## D-42 Garmin with the person's own key (23/12/2026)
+
+Garmin's Personal API lets a person read their own data with a key and no approval, so it sits
+beside the business adapter behind `GARMIN_PERSONAL_API_ENABLED`, off by default because Garmin
+allows it only for personal, non-commercial use. It was built from Garmin's published OpenAPI
+document and Apache-2.0 Python client; no real account has been used.
+
+- The key and access token are stored as a connection's refresh and access tokens, so encryption,
+  disconnect and deletion are the existing ones.
+- The server has to pull: 180 days at first, then every 3 hours (ARCHITECTURE §5.1). Garmin
+  publishes no rate limits, so requests are few and spaced.
+- Overnight HRV is stored as `hrv_rmssd_ms`. Garmin's schema does not name the measure; third-party
+  descriptions say RMSSD.
+- Weight, bone and muscle mass above 500 are read as grams, because the schema does not state
+  every unit.
+- Stress and heart rate series are not synced (no type, or not used). Sleep and weight entries
+  deleted in Garmin are not removed here. A new key from a different Garmin account cannot be
+  detected.
+- Two sources are never added together for steps, active energy or sleep (ARCHITECTURE §3).

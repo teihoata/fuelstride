@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flow
 import nz.fuelstride.core.model.AiKeySource
 import nz.fuelstride.core.model.AiProvider
 import nz.fuelstride.core.model.AiSettingsResponse
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionStartResponse
 import nz.fuelstride.core.model.ConnectionStatus
@@ -240,11 +241,13 @@ fun connection(
     provider: SourceId,
     available: Boolean = true,
     status: ConnectionStatus = ConnectionStatus.CONNECTED,
-    attribution: String? = null
+    attribution: String? = null,
+    connectMethod: ConnectMethod = ConnectMethod.OAUTH
 ): Connection = Connection(
     provider = provider,
     status = status,
     available = available,
+    connectMethod = connectMethod,
     attribution = attribution,
     policyNote = null,
     connectedAt = if (status == ConnectionStatus.CONNECTED) "2026-12-01T09:00:00Z" else null,

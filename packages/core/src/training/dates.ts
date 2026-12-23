@@ -64,6 +64,43 @@ export function localDateInTimeZone(instant: string, timeZone: string): string {
   return `${year.padStart(4, '0')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
+/**
+ * The instant (ISO 8601, UTC) at which the calendar day `date` starts in `timeZone`, including
+ * across daylight-saving changes.
+ */
+export function startOfLocalDateInTimeZone(date: string, timeZone: string): string {
+  const wallClockMs = parseLocalDateUtc(date);
+  const formatter = new Intl.DateTimeFormat('en-NZ', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const offsetMs = (instantMs: number): number => {
+    const values: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
+    for (const part of formatter.formatToParts(new Date(instantMs))) {
+      values[part.type] = Number(part.value);
+    }
+    return (
+      Date.UTC(
+        values.year ?? 0,
+        (values.month ?? 1) - 1,
+        values.day ?? 1,
+        values.hour ?? 0,
+        values.minute ?? 0,
+        values.second ?? 0,
+      ) - instantMs
+    );
+  };
+  // The second pass corrects the offset when a daylight-saving change falls between the guesses.
+  const guess = wallClockMs - offsetMs(wallClockMs);
+  return new Date(wallClockMs - offsetMs(guess)).toISOString();
+}
+
 /** Whole calendar days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((parseLocalDateUtc(to) - parseLocalDateUtc(from)) / MS_PER_DAY);

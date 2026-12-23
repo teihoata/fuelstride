@@ -192,6 +192,8 @@ private fun ProviderCard(
                 enabled = !busy,
                 role = Role.Error
             )
+        } else if (provider.takesKey) {
+            SettingsNote("Connects with your own ${provider.label} key, which this app can't take yet.")
         } else {
             Button(
                 text = if (starting) "Opening…" else "Connect",

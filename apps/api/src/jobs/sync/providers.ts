@@ -1,6 +1,8 @@
 import {
+  createGarminPersonalAdapter,
   createRegisteredAdapter,
   GARMIN_METADATA,
+  GARMIN_PERSONAL_POLICY_NOTE,
   PROVIDER_IDS,
   STRAVA_POLICY_NOTE,
   type ProviderAdapter,
@@ -27,9 +29,13 @@ export function providerIdFor(source: SourceId): ProviderId | null {
 }
 
 /** The human policy note shown beside a source in Settings, when it has one. */
-export function policyNoteFor(source: SourceId): string | null {
+export function policyNoteFor(source: SourceId, adapter: ProviderAdapter | null): string | null {
   if (source === 'strava') return STRAVA_POLICY_NOTE;
-  if (source === 'garmin') return GARMIN_METADATA.policyNote;
+  if (source === 'garmin') {
+    return adapter?.connectWithKey === undefined
+      ? GARMIN_METADATA.policyNote
+      : GARMIN_PERSONAL_POLICY_NOTE;
+  }
   if (policyFor(source).aiUse === 'forbidden') return 'Shown to you only, never used by AI.';
   if (policyFor(source).availability === 'operator_opt_in') {
     return 'Available once the operator turns it on. Not sent to AI unless you allow it.';
@@ -55,6 +61,11 @@ function nonEmpty(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
+}
+
+/** The configured providers that connect with a person's own key, which the server syncs itself. */
+export function keyProviders(registry: ProviderAdapterRegistry): ProviderId[] {
+  return PROVIDER_IDS.filter((provider) => registry.get(provider)?.connectWithKey !== undefined);
 }
 
 /**
@@ -83,5 +94,7 @@ export function createDefaultProviderAdapterRegistry(
       ...(verifyToken === undefined ? {} : { verifyToken }),
     });
   }
+  // The personal key route replaces the business programme's when the owner switches it on.
+  if (config.garminPersonalApi) adapters.garmin = createGarminPersonalAdapter();
   return createProviderAdapterRegistry(adapters);
 }

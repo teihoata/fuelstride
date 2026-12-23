@@ -70,6 +70,7 @@ import nz.fuelstride.core.model.RejectProposalRequest
 import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageRequest
+import nz.fuelstride.core.model.SetConnectionKeyRequest
 import nz.fuelstride.core.model.StartConnectionRequest
 import nz.fuelstride.core.model.StartGoogleSignInRequest
 import nz.fuelstride.core.model.UpdateAiSettingsRequest
@@ -648,6 +649,8 @@ class ApiClientTest {
         "start-connection" -> api.startConnection(decodeRequest<StartConnectionRequest>(requestText))
 
         "connection-callback" -> api.connectionCallback(decodeRequest<ConnectionCallbackRequest>(requestText))
+
+        "set-connection-key" -> api.setConnectionKey(decodeRequest<SetConnectionKeyRequest>(requestText))
 
         "delete-connection" -> api.deleteConnection(decodeRequest<DeleteConnectionRequest>(requestText))
 

@@ -67,6 +67,7 @@ interface ConnectionBody {
   provider: SourceId;
   status: string;
   available: boolean;
+  connectMethod: string;
   attribution: string | null;
   policyNote: string | null;
   connectedAt?: string;
@@ -314,6 +315,7 @@ describe('provider connections API', () => {
       provider: 'oura',
       status: 'disconnected',
       available: true,
+      connectMethod: 'oauth',
       attribution: null,
       policyNote: 'Not sent to AI unless you allow it.',
     });
@@ -1306,11 +1308,11 @@ describe('connection token encryption and provider registry', () => {
     expect(isProviderId('apple_health')).toBe(false);
     expect(providerIdFor('oura')).toBe('oura');
     expect(providerIdFor('manual')).toBeNull();
-    expect(policyNoteFor('strava')).toBe(STRAVA_POLICY_NOTE);
-    expect(policyNoteFor('garmin')).toContain('Garmin');
-    expect(policyNoteFor('oura')).toBe('Not sent to AI unless you allow it.');
-    expect(policyNoteFor('google_health')).toContain('operator');
-    expect(policyNoteFor('apple_health')).toBe('Not sent to AI unless you allow it.');
-    expect(policyNoteFor('manual')).toBe('Not sent to AI unless you allow it.');
+    expect(policyNoteFor('strava', null)).toBe(STRAVA_POLICY_NOTE);
+    expect(policyNoteFor('garmin', null)).toContain('Garmin');
+    expect(policyNoteFor('oura', null)).toBe('Not sent to AI unless you allow it.');
+    expect(policyNoteFor('google_health', null)).toContain('operator');
+    expect(policyNoteFor('apple_health', null)).toBe('Not sent to AI unless you allow it.');
+    expect(policyNoteFor('manual', null)).toBe('Not sent to AI unless you allow it.');
   });
 });

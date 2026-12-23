@@ -52,6 +52,8 @@ services:
       # Who /privacy and /terms say to contact. Both are optional.
       LEGAL_OPERATOR_NAME: ${LEGAL_OPERATOR_NAME:-}
       LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
+      # Personal Garmin keys, for the owner's own non-commercial use. Off unless set to true.
+      GARMIN_PERSONAL_API_ENABLED: ${GARMIN_PERSONAL_API_ENABLED:-false}
     ports:
       - '${API_HOST_PORT:-3187}:8787'
     healthcheck:

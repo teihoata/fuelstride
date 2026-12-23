@@ -225,6 +225,7 @@ function createHarnessConfigStub(): Config {
     legal: { operatorName: null, contactEmail: null },
     googleSignIn: null,
     allowedEmails: null,
+    garminPersonalApi: false,
     providers: {
       oura: null,
       whoop: null,

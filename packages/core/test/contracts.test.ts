@@ -67,6 +67,7 @@ const architectureRoutes = [
   'POST /v1/connections/:provider/start',
   'GET /v1/connections/:provider/callback',
   'DELETE /v1/connections/:provider',
+  'PUT /v1/connections/:provider/key',
   'POST /v1/webhooks/:provider',
   'POST /v1/plans/generate',
   'GET /v1/plans/active',

@@ -4,6 +4,7 @@ package nz.fuelstride.app.feature.onboarding
 
 import java.util.Base64
 import kotlinx.coroutines.CompletableDeferred
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.ConnectionStatus
 import nz.fuelstride.core.model.ImportFormat
 import nz.fuelstride.core.model.SourceId
@@ -78,6 +79,27 @@ class ConnectSourcesViewModelTest {
 
         assertNull(viewModel.state.value.connectionsError)
         assertEquals(listOf("Oura"), viewModel.state.value.providers.map { it.label })
+    }
+
+    @Test
+    fun keyProvidersAreOfferedOnlyOnceTheyAreConnected() {
+        gateway.connectionsHandler = {
+            ApiResult.Success(
+                listOf(
+                    connection(
+                        SourceId.GARMIN,
+                        status = ConnectionStatus.DISCONNECTED,
+                        connectMethod = ConnectMethod.API_KEY
+                    ),
+                    connection(SourceId.OURA, status = ConnectionStatus.DISCONNECTED),
+                    connection(SourceId.POLAR, connectMethod = ConnectMethod.API_KEY)
+                )
+            )
+        }
+
+        val viewModel = viewModel()
+
+        assertEquals(listOf("Oura", "Polar"), viewModel.state.value.providers.map { it.label })
     }
 
     @Test

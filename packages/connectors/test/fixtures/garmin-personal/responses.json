@@ -1,0 +1,94 @@
+{
+  "activities": [
+    {
+      "activityId": 900001,
+      "activityName": "Invented harbour run",
+      "startTimeLocal": "2026-12-22 07:00:00",
+      "startTimeGMT": "2026-12-21 18:00:00",
+      "activityType": { "typeId": 1, "typeKey": "running", "parentTypeId": 17 },
+      "distance": 10000.5,
+      "duration": 3000.4,
+      "elapsedDuration": 3100.2,
+      "movingDuration": 2990.1,
+      "elevationGain": 85,
+      "calories": 700,
+      "bmrCalories": 60,
+      "averageHR": 150,
+      "maxHR": 172,
+      "avgPower": 260,
+      "normPower": 270,
+      "averageRunningCadenceInStepsPerMinute": 172,
+      "hrTimeInZone_1": 100,
+      "hrTimeInZone_2": 400,
+      "hrTimeInZone_3": 1500,
+      "hrTimeInZone_4": 900,
+      "hrTimeInZone_5": null
+    },
+    { "activityId": 900002, "activityName": null, "startTimeGMT": null, "duration": null }
+  ],
+  "daily": {
+    "data": [
+      {
+        "calendarDate": "2026-12-22",
+        "includesWellnessData": true,
+        "movement": { "steps": { "value": 12345, "goal": 10000 } },
+        "calories": { "burnedActive": 500, "burnedResting": 1700 },
+        "heartRate": { "restingValue": 48 },
+        "respiration": { "avgValue": 14 },
+        "pulseOx": { "avgValue": 96 },
+        "bodyBattery": { "latestValue": 62 }
+      },
+      {
+        "calendarDate": "2026-12-21",
+        "includesWellnessData": false,
+        "movement": { "steps": { "value": 0 } }
+      },
+      { "calendarDate": "2026-12-20", "movement": null, "heartRate": { "restingValue": -1 } }
+    ]
+  },
+  "sleep": [
+    {
+      "calendarDate": "2026-12-22",
+      "sleepStartTimestampGMT": 1797935400000,
+      "sleepEndTimestampGMT": "2026-12-22T17:30:00.0",
+      "deepSleepSeconds": 5400,
+      "lightSleepSeconds": 14400,
+      "remSleepSeconds": 6000,
+      "awakeSleepSeconds": 900,
+      "sleepScores": { "overall": { "value": 81, "qualifierKey": "GOOD" } },
+      "dailyNapDTOS": [
+        {
+          "napStartTimestampGMT": "2026-12-22T01:00:00",
+          "napEndTimestampGMT": "2026-12-22T01:30:00"
+        }
+      ]
+    },
+    { "calendarDate": "2026-12-21", "sleepStartTimestampGMT": null }
+  ],
+  "hrv": {
+    "hrvSummaries": [{ "calendarDate": "2026-12-22", "lastNightAvg": 58, "weeklyAvg": 55 }]
+  },
+  "maxMet": [
+    {
+      "generic": { "calendarDate": "2026-12-20", "vo2MaxPreciseValue": 52.4, "vo2MaxValue": 52 },
+      "cycling": null
+    }
+  ],
+  "weight": {
+    "dailyWeightSummaries": [
+      {
+        "summaryDate": "2026-12-22",
+        "allWeightMetrics": [
+          {
+            "calendarDate": "2026-12-22",
+            "timestampGMT": 1797876000000,
+            "weight": 72500,
+            "bodyFat": 15.5,
+            "boneMass": 3200,
+            "muscleMass": 34000
+          }
+        ]
+      }
+    ]
+  }
+}

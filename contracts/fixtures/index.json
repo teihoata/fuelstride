@@ -762,6 +762,22 @@
       "schema": "CoachStreamEvents"
     },
     {
+      "file": "set-connection-key.request.json",
+      "route": "set-connection-key",
+      "method": "PUT",
+      "path": "/v1/connections/:provider/key",
+      "kind": "request",
+      "schema": "SetConnectionKeyRequest"
+    },
+    {
+      "file": "set-connection-key.response.json",
+      "route": "set-connection-key",
+      "method": "PUT",
+      "path": "/v1/connections/:provider/key",
+      "kind": "response",
+      "schema": "Connection"
+    },
+    {
       "file": "start-connection.request.json",
       "route": "start-connection",
       "method": "POST",

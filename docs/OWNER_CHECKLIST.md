@@ -138,7 +138,22 @@ warning.
       until upgraded/reviewed. Strava data stays display-only, never AI or external agents, and is
       purged after 7 days; do not change those policies.
 
-## 6. Garmin Connect Developer Program
+## 6. Garmin
+
+### Personal key (no approval)
+
+Garmin's [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/)
+lets a person read their own data with a key they create.
+
+- [ ] Confirm the server is only used for personal, non-commercial purposes (Garmin's condition).
+- [ ] Set `GARMIN_PERSONAL_API_ENABLED=true` in the server's `.env` (on the NAS:
+      `/volume1/docker/fuelstride/.env`) and recreate the API container.
+- [ ] Each person creates a key at <https://connect.garmin.com/app/settings/personalApiToken>,
+      enters it in the app, and renews it before it expires. Never send a key to anyone else.
+- [ ] After the first real sync, compare a few days with Garmin Connect (sleep stages, weight,
+      HRV, energy): it was built from Garmin's published schema, without a real account.
+
+### Connect Developer Program (business)
 
 - [ ] Read the programme overview and Garmin API brand guidelines:
       <https://developer.garmin.com/gc-developer-program/overview/> and

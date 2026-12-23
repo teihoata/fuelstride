@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionStatus
 import nz.fuelstride.core.model.ImportFormat
@@ -237,6 +238,8 @@ class ConnectSourcesViewModel(
                     connectionsLoading = false,
                     providers = result.data
                         .filter { it.available && it.provider in CloudSources }
+                        // Onboarding only offers what its Connect button can finish.
+                        .filter { it.connectMethod == ConnectMethod.OAUTH || it.status == ConnectionStatus.CONNECTED }
                         .map { it.toItem() }
                 )
 

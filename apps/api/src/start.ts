@@ -11,6 +11,8 @@ import { createMealJobHandlers } from './jobs/meals/index.js';
 import { createPlanJobHandlers } from './jobs/plans/index.js';
 import { seedRecipeLibrary } from './jobs/meals/seed.js';
 import { createSyncJobHandlers } from './jobs/sync/index.js';
+import { keyProviders } from './jobs/sync/providers.js';
+import { scheduleConnectionSyncs } from './jobs/sync/schedule.js';
 import { createLogger } from './logger.js';
 import { createReceiptJobHandler, RECEIPT_JOB_KIND } from './routes/receipts.js';
 
@@ -76,6 +78,11 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
     backoffBaseMs: options.backoffBaseMs,
   });
   const stopDailyPurge = scheduleDailyPurge({ db: database.db, logger });
+  const stopConnectionSyncs = scheduleConnectionSyncs({
+    db: database.db,
+    logger,
+    providers: keyProviders(runtime.deps.adapters),
+  });
 
   const port = options.port ?? config.port;
   const hostname = options.hostname ?? config.host;
@@ -102,6 +109,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
       });
       await runner.stop();
       stopDailyPurge();
+      stopConnectionSyncs();
       await database.close();
       logger.info('Fuelstride API stopped');
     })();

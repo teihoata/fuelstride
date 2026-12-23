@@ -57,6 +57,7 @@ import nz.fuelstride.core.model.CompleteGoogleSignInBody
 import nz.fuelstride.core.model.CompleteGoogleSignInRequest
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionCallbackRequest
+import nz.fuelstride.core.model.ConnectionKeyBody
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.ConnectionStartResponse
 import nz.fuelstride.core.model.Consent
@@ -155,6 +156,7 @@ import nz.fuelstride.core.model.RetailerListResponse
 import nz.fuelstride.core.model.ScanReceiptRequest
 import nz.fuelstride.core.model.SendCoachMessageBody
 import nz.fuelstride.core.model.SendCoachMessageRequest
+import nz.fuelstride.core.model.SetConnectionKeyRequest
 import nz.fuelstride.core.model.SignInMethodsResponse
 import nz.fuelstride.core.model.SourceId
 import nz.fuelstride.core.model.Sport
@@ -421,6 +423,14 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         path = path("v1", "connections", request.params.provider.wire(), "start"),
         auth = AuthMode.SESSION,
         serializer = ConnectionStartResponse.serializer()
+    )
+
+    public suspend fun setConnectionKey(request: SetConnectionKeyRequest): ApiResult<Connection> = send(
+        method = HttpMethod.Put,
+        path = path("v1", "connections", request.params.provider.wire(), "key"),
+        body = encode(ConnectionKeyBody.serializer(), request.body),
+        auth = AuthMode.SESSION,
+        serializer = Connection.serializer()
     )
 
     public suspend fun connectionCallback(request: ConnectionCallbackRequest): ApiResult<Connection> {

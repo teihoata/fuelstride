@@ -5,11 +5,11 @@ import {
   type ProviderFetchResult,
   type ProviderTokens,
 } from '@fuelstride/connectors';
-import { eq } from 'drizzle-orm';
+import { and, eq, gte, lt, notInArray } from 'drizzle-orm';
 
 import { ingestBatch, type IngestBatchCounts } from '../../data/ingest.js';
 import type { Database } from '../../db/client.js';
-import { connections, type ConnectionRow } from '../../db/schema.js';
+import { connections, profiles, workouts, type ConnectionRow } from '../../db/schema.js';
 import { ApiError } from '../../errors.js';
 import {
   getConnectionById,
@@ -115,6 +115,8 @@ export function refreshConnectionTokensWithLock(
           const row = rows[0];
           if (row === undefined) return null;
           if (row.status === 'needs_reauth') return row;
+          // A new key or grant saved while this one was being refused stays connected.
+          if (row.encryptedTokens !== plan.row.encryptedTokens) return row;
           const updated = await tx
             .update(connections)
             .set({ status: 'needs_reauth', updatedAt: now })
@@ -123,7 +125,8 @@ export function refreshConnectionTokensWithLock(
           return updated[0] ?? row;
         });
         if (updatedRow === null) return { kind: 'missing' };
-        return { kind: 'needs_reauth', row: updatedRow };
+        if (updatedRow.status === 'needs_reauth') return { kind: 'needs_reauth', row: updatedRow };
+        return { kind: 'ready', row: updatedRow, tokens: loadConnectionTokens(updatedRow, key) };
       }
       throw error;
     }
@@ -139,6 +142,10 @@ export function refreshConnectionTokensWithLock(
       const row = rows[0];
       if (row === undefined) return { kind: 'missing' };
       if (row.status === 'needs_reauth') return { kind: 'needs_reauth', row };
+      // Never write over a key or grant that was saved while this one was being renewed.
+      if (row.encryptedTokens !== plan.row.encryptedTokens) {
+        return { kind: 'ready', row, tokens: loadConnectionTokens(row, key) };
+      }
       const encrypted = encryptTokens(stored, key, tokensAad(row.userId, row.provider));
       const updated = await tx
         .update(connections)
@@ -165,7 +172,7 @@ export interface SyncConnectionInput {
 export type SyncConnectionResult =
   | { status: 'skipped' }
   | { status: 'needs_reauth' }
-  | ({ status: 'synced'; nextCursor: string | null } & IngestBatchCounts);
+  | ({ status: 'synced'; nextCursor: string | null; hasMore: boolean } & IngestBatchCounts);
 
 function toSyncApiError(error: unknown): never {
   if (isConnectorError(error)) {
@@ -173,6 +180,9 @@ function toSyncApiError(error: unknown): never {
       throw new ApiError(
         'rate_limited',
         'The provider rate limit was reached; the sync will retry with backoff.',
+        error.retryAfterSeconds === undefined
+          ? undefined
+          : { retryAfterSeconds: error.retryAfterSeconds },
       );
     }
     if (error.code === 'provider_down' || error.code === 'invalid_response') {
@@ -200,8 +210,13 @@ async function fetchWithRefresh(
   | { kind: 'ok'; row: ConnectionRow; result: ProviderFetchResult }
 > {
   const providerTokens: ProviderTokens = { ...tokens, userId: row.userId };
+  const [profile] = await db
+    .select({ timeZone: profiles.timeZone })
+    .from(profiles)
+    .where(eq(profiles.userId, row.userId));
+  const context = { timeZone: profile?.timeZone ?? 'Pacific/Auckland' };
   try {
-    const result = await adapter.fetchSince(providerTokens, row.cursor);
+    const result = await adapter.fetchSince(providerTokens, row.cursor, context);
     return { kind: 'ok', row, result };
   } catch (error) {
     if (!isConnectorError(error) || error.code !== 'auth_expired') throw error;
@@ -216,15 +231,65 @@ async function fetchWithRefresh(
     const result = await adapter.fetchSince(
       { ...retry.tokens, userId: retry.row.userId },
       retry.row.cursor,
+      context,
     );
     return { kind: 'ok', row: retry.row, result };
   } catch (error) {
     if (isConnectorError(error) && error.code === 'auth_expired') {
-      await markConnectionNeedsReauth(db, connectionId, now);
-      return { kind: 'needs_reauth' };
+      const marked = await markConnectionNeedsReauth(db, retry.row, now);
+      // Replaced while it was being refused: the new one gets its own sync.
+      return marked === null ? { kind: 'missing' } : { kind: 'needs_reauth' };
     }
     throw error;
   }
+}
+
+/**
+ * Saves what was fetched, and removes workouts the provider no longer lists. Holds the connection
+ * row, so records are never written back for a connection that is being removed.
+ */
+async function saveFetched(
+  db: Database,
+  row: ConnectionRow,
+  result: ProviderFetchResult,
+  now: Date,
+): Promise<IngestBatchCounts | null> {
+  return db.transaction(async (tx) => {
+    const executor = tx as unknown as Database;
+    const [current] = await executor
+      .select({ id: connections.id })
+      .from(connections)
+      .where(eq(connections.id, row.id))
+      .for('update');
+    if (current === undefined) return null;
+    const counts = await ingestBatch(executor, {
+      userId: row.userId,
+      body: {
+        workouts: result.workouts,
+        samples: result.samples,
+        sleep: result.sleepSessions,
+      },
+      now,
+    });
+    const window = result.workoutWindow;
+    if (window !== undefined) {
+      await executor
+        .delete(workouts)
+        .where(
+          and(
+            eq(workouts.userId, row.userId),
+            eq(workouts.source, row.provider),
+            gte(workouts.startTime, new Date(window.from)),
+            lt(workouts.startTime, new Date(window.to)),
+            window.keepSourceRecordIds.length === 0
+              ? undefined
+              : notInArray(workouts.sourceRecordId, window.keepSourceRecordIds),
+          ),
+        );
+    }
+    await updateConnectionAfterSync(executor, row.id, result.nextCursor, now);
+    return counts;
+  });
 }
 
 /**
@@ -258,17 +323,14 @@ export async function syncConnection(
     if (fetched.kind === 'missing') return { status: 'skipped' };
     if (fetched.kind === 'needs_reauth') return { status: 'needs_reauth' };
 
-    const counts = await ingestBatch(db, {
-      userId: fetched.row.userId,
-      body: {
-        workouts: fetched.result.workouts,
-        samples: fetched.result.samples,
-        sleep: fetched.result.sleepSessions,
-      },
-      now,
-    });
-    await updateConnectionAfterSync(db, connectionId, fetched.result.nextCursor, now);
-    return { status: 'synced', nextCursor: fetched.result.nextCursor, ...counts };
+    const counts = await saveFetched(db, fetched.row, fetched.result, now);
+    if (counts === null) return { status: 'skipped' };
+    return {
+      status: 'synced',
+      nextCursor: fetched.result.nextCursor,
+      hasMore: fetched.result.hasMore === true,
+      ...counts,
+    };
   } catch (error) {
     toSyncApiError(error);
   }

@@ -93,6 +93,7 @@ import {
 import {
   ConnectionListResponseSchema,
   ConnectionSchema,
+  ConnectionKeyBodySchema,
   ConnectionStartResponseSchema,
   WebhookBodySchema,
 } from './connections.js';
@@ -206,6 +207,7 @@ export const API_SCHEMAS = {
   TrainingInsightsResponse: TrainingInsightsResponseSchema,
 
   Connection: ConnectionSchema,
+  ConnectionKeyBody: ConnectionKeyBodySchema,
   ConnectionListResponse: ConnectionListResponseSchema,
   ConnectionStartResponse: ConnectionStartResponseSchema,
   WebhookBody: WebhookBodySchema,

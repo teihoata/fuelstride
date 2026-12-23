@@ -681,6 +681,10 @@ export const connections = pgTable(
     cursor: text('cursor'),
     connectedAt: timestamp('connected_at', { withTimezone: true, mode: 'date' }).notNull(),
     lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'date' }),
+    /** When the server next syncs this connection itself (personal key providers only). */
+    nextSyncAt: timestamp('next_sync_at', { withTimezone: true, mode: 'date' }),
+    /** Scheduled syncs that have failed in a row, for backoff. */
+    syncFailures: integer('sync_failures').notNull().default(0),
     ...timestampColumns,
   },
   (table) => [

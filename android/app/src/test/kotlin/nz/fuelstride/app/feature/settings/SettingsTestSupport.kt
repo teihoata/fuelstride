@@ -21,6 +21,7 @@ import nz.fuelstride.core.model.AiKeySource
 import nz.fuelstride.core.model.AiProvider
 import nz.fuelstride.core.model.AiSettingsResponse
 import nz.fuelstride.core.model.Allergen
+import nz.fuelstride.core.model.ConnectMethod
 import nz.fuelstride.core.model.Connection
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.ConnectionStartResponse
@@ -132,11 +133,13 @@ internal fun sampleConnection(
     status: ConnectionStatus = ConnectionStatus.CONNECTED,
     available: Boolean = true,
     attribution: String? = null,
+    connectMethod: ConnectMethod = ConnectMethod.OAUTH,
     lastSyncedAt: String? = "2026-12-21T05:00:00Z"
 ): Connection = Connection(
     provider = provider,
     status = status,
     available = available,
+    connectMethod = connectMethod,
     attribution = attribution,
     policyNote = null,
     connectedAt = if (status == ConnectionStatus.CONNECTED) "2026-12-01T09:00:00Z" else null,
