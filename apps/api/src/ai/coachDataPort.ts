@@ -23,6 +23,7 @@ import {
 import { and, asc, desc, eq } from 'drizzle-orm';
 
 import { uuidv7 } from '../crypto.js';
+import { loadContextFor } from '../data/loadContext.js';
 import { selectForAi } from '../data/policy.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
@@ -77,7 +78,9 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
       from: range.from,
       to: range.to,
     });
+    const loadContext = await loadContextFor(db, userId, selectForAi, at);
     const dailyLoads = dailyLoadSeries(data.workouts, {
+      ...loadContext,
       timeZone,
       from: range.from,
       to: range.to,
@@ -89,6 +92,7 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
       timeZone,
       from: range.from,
       to: range.to,
+      loadContext,
     });
     const readiness = summaries[summaries.length - 1]?.readiness ?? {
       status: 'insufficient_data' as const,
@@ -125,6 +129,7 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
       timeZone,
       from: range.from,
       to: range.to,
+      loadContext: await loadContextFor(db, userId, selectForAi, now()),
     });
   }
 

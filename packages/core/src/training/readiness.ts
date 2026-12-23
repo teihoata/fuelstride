@@ -1,6 +1,11 @@
 import type { Readiness, ReadinessDriver } from '../schemas/health.js';
 import { LocalDate } from '../schemas/primitives.js';
-import { ACUTE_LOAD_DAYS, CHRONIC_LOAD_DAYS, exponentiallyWeightedLoad } from './analytics.js';
+import {
+  ACUTE_LOAD_DAYS,
+  CHRONIC_LOAD_DAYS,
+  acuteChronicRatio,
+  exponentiallyWeightedLoad,
+} from './analytics.js';
 import { addDays, eachLocalDate } from './dates.js';
 
 /**
@@ -145,7 +150,9 @@ export function readiness(input: ReadinessInput): Readiness {
     const chronicSeries = exponentiallyWeightedLoad(loads, CHRONIC_LOAD_DAYS);
     const acute = acuteSeries[acuteSeries.length - 1] ?? 0;
     const chronic = chronicSeries[chronicSeries.length - 1] ?? 0;
-    loadSubScore = chronic > 0 ? clamp01(0.5 + (1 - acute / chronic) * 1.25) : 1;
+    const firstLoad = loads.findIndex((load) => load > 0);
+    const acwr = acuteChronicRatio(acute, chronic, loads.length - firstLoad);
+    loadSubScore = chronic > 0 ? clamp01(0.5 + (1 - acwr) * 1.25) : 1;
   }
 
   const contributions: Record<ReadinessDriver['key'], number> = {

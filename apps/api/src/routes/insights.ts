@@ -1,6 +1,7 @@
 import type { Hono, MiddlewareHandler } from 'hono';
 
 import { computeTrainingInsights } from '../data/insights.js';
+import { loadContextFor } from '../data/loadContext.js';
 import { selectForDisplay } from '../data/policy.js';
 import { profileTimeZone } from '../data/store.js';
 import type { AppEnv } from '../http/app-env.js';
@@ -23,7 +24,12 @@ export function registerInsightRoutes(
       const at = now();
       const timeZone = await profileTimeZone(db, user.id);
       const data = await selectForDisplay(db, user.id, { now: at, timeZone });
-      const insights = computeTrainingInsights(data, timeZone, at);
+      const insights = computeTrainingInsights(
+        data,
+        timeZone,
+        at,
+        await loadContextFor(db, user.id, selectForDisplay, at),
+      );
       return {
         status: 200,
         body: {

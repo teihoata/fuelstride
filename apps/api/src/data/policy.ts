@@ -5,6 +5,7 @@ import {
   localDateInTimeZone,
   policyFor,
   type AiConsent,
+  type MetricType,
   type SourceId,
 } from '@fuelstride/core';
 import { eq } from 'drizzle-orm';
@@ -28,6 +29,8 @@ export interface PolicySelectOptions {
   to?: string;
   /** User's IANA time zone for local-date range filtering. */
   timeZone?: string;
+  /** When set, only samples of these types are read. */
+  sampleTypes?: readonly MetricType[];
 }
 
 const DAY_MS = 86_400_000;
@@ -105,6 +108,7 @@ function selectDataset(
   const bounds = rangeBounds(options);
   return loadHealthData(db, userId, {
     sources,
+    ...(options.sampleTypes === undefined ? {} : { sampleTypes: options.sampleTypes }),
     ...(bounds === undefined ? {} : { start: bounds.start, end: bounds.end }),
   });
 }

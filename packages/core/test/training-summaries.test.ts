@@ -68,11 +68,11 @@ describe('buildDailySummaries', () => {
     });
 
     expect(summaries.map((day) => day.date)).toEqual(['2026-12-19', '2026-12-20']);
-    expect(summaries[0]).toMatchObject({ date: '2026-12-19', load: 120, steps: 4000 });
+    expect(summaries[0]).toMatchObject({ date: '2026-12-19', load: 48, steps: 4000 });
     expect(summaries[0]?.sleepS).toBeUndefined();
     expect(summaries[1]).toMatchObject({
       date: '2026-12-20',
-      load: 60,
+      load: 24,
       steps: 5000,
       sleepS: 32_400,
     });
@@ -277,7 +277,7 @@ describe('buildDailySummaries', () => {
       sex: 'male',
     });
     expect(summaries).toHaveLength(1);
-    expect(summaries[0]?.load).toBeCloseTo(180 + expectedHr, 10);
+    expect(summaries[0]?.load).toBeCloseTo(72 + expectedHr, 10);
   });
 
   it('computes readiness per day and uses days before from as history', () => {

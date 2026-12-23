@@ -4,6 +4,13 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+### Fixed
+
+- Training load now comes from heart rate, so synced runs no longer count as zero on the load chart,
+  in readiness, in plans, for the coach and over MCP. Sessions without heart rate get an estimate.
+- A new plan no longer says you have no training history when your workouts are in a source not
+  shared with AI; it says which source was not used.
+
 ## [0.3.0] - 23/12/2026
 
 ### Added

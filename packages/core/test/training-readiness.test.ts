@@ -93,12 +93,12 @@ describe('readiness', () => {
     const good = readiness({ date: TARGET, history: goodHistory });
     expect(good).toEqual({
       status: 'ok',
-      score: 84,
+      score: 92,
       drivers: [
         { key: 'hrv', contribution: 36 },
         { key: 'resting_hr', contribution: 24 },
         { key: 'sleep', contribution: 24 },
-        { key: 'load', contribution: 0 },
+        { key: 'load', contribution: 8 },
       ],
     });
 
@@ -150,7 +150,7 @@ describe('readiness', () => {
       hrv: 18,
       resting_hr: 12,
       sleep: 12,
-      load: 0,
+      load: 8,
     });
   });
 

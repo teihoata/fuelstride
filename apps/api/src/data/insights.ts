@@ -6,6 +6,7 @@ import {
   type DailySummary,
   type LoadDay,
   type Readiness,
+  type SessionLoadContext,
   type TrainingInsightWeek,
 } from '@fuelstride/core';
 
@@ -53,13 +54,15 @@ export function computeTrainingInsights(
   data: HealthDataSet,
   timeZone: string,
   now: Date,
+  loadContext: SessionLoadContext,
 ): TrainingInsights {
-  const loadSeries = dailyLoadSeries(data.workouts, { timeZone });
+  const loadSeries = dailyLoadSeries(data.workouts, { ...loadContext, timeZone });
   const dailySummaries = buildDailySummaries({
     workouts: data.workouts,
     samples: data.samples,
     sleep: data.sleepSessions,
     timeZone,
+    loadContext,
   });
 
   const weeklyLoad = new Map<string, number>();

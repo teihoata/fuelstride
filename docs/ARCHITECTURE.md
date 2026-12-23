@@ -238,6 +238,15 @@ Every query used to build AI context or MCP responses goes through
 `selectForAi(userId)` / `selectForExternalAgents(userId)` in `apps/api/src/data/policy.ts`, which
 filter by policy and consent. Tests must prove a Strava-sourced record never appears in either.
 
+Training load is worked out on request from the same filtered records as everything else around it.
+`loadContextFor` (`apps/api/src/data/loadContext.ts`) is the one place a person's heart-rate limits
+come from, and it takes the caller's selector: the app's screens use `selectForDisplay`, the plan
+and coach `selectForAi`, and `/mcp` `selectForExternalAgents`. So the figures agree wherever the
+allowed records are the same, and a withheld source never shapes them. The formulas and fallbacks
+are documented in `packages/core/src/training/load.ts` and `loadContext.ts` (D-45). The training
+plan's input also carries a weekly summary (count, minutes, distance, longest run) and the names,
+and nothing else, of sources holding sessions that are not shared with AI.
+
 ### 5.1 Connect methods and the Garmin personal key
 
 `Connection.connectMethod` says how a source is connected: `oauth` (browser flow), `api_key` (the

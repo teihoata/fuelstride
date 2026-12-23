@@ -139,18 +139,18 @@ describe('sessionLoad', () => {
       workout: { avgHr: 150, avgPowerW: 250, rpe: 6 },
       context: {},
       method: 'rpe',
-      expected: 270,
+      expected: 108,
     },
     {
       name: 'RPE is the fallback when heart rate and power are missing',
       workout: { rpe: 7 },
       context,
       method: 'rpe',
-      expected: 315,
+      expected: 126,
     },
     {
-      name: 'no inputs gives zero load',
-      workout: {},
+      name: 'no duration gives zero load',
+      workout: { durationS: 0 },
       context,
       method: 'none',
       expected: 0,
@@ -174,8 +174,43 @@ describe('sessionLoad', () => {
   });
 
   it('uses the default empty context when omitted', () => {
-    expect(sessionLoad(makeWorkout({ rpe: 5 }))).toEqual({ load: 225, method: 'rpe' });
+    expect(sessionLoad(makeWorkout({ rpe: 5 }))).toEqual({ load: 90, method: 'rpe' });
     expect(sessionLoad(makeWorkout({ load: 12 }))).toEqual({ load: 12, method: 'provided' });
+  });
+
+  it('never counts a real session as nothing', () => {
+    const run = { durationS: 3600, sport: 'run' as const };
+    const estimated = sessionLoad(makeWorkout(run), context);
+    expect(estimated.method).toBe('estimate');
+    expect(estimated.load).toBeCloseTo(60 * 0.6 * 0.64 * Math.exp(1.92 * 0.6), 10);
+    // A bad average at or below resting, and a source's own 0, both fall through.
+    expect(sessionLoad(makeWorkout({ ...run, avgHr: 45 }), context)).toEqual(estimated);
+    expect(sessionLoad(makeWorkout({ ...run, load: 0 }), context)).toEqual(estimated);
+  });
+
+  it('weighs zone seconds like TRIMP at each zone midpoint', () => {
+    const zoned = makeWorkout({ durationS: 3600, hrZoneSeconds: [0, 0, 0, 3600, 0] });
+    const result = sessionLoad(zoned);
+    expect(result.method).toBe('zones');
+    expect(result.load).toBeCloseTo(60 * 0.85 * 0.64 * Math.exp(1.92 * 0.85), 10);
+    const sparse = makeWorkout({ durationS: 3600, hrZoneSeconds: [0, 0, 0, 60, 0] });
+    expect(sessionLoad(sparse).method).toBe('estimate');
+  });
+
+  it('keeps one hour of each method on a comparable scale', () => {
+    const hour = { durationS: 3600 };
+    const loads = [
+      sessionLoad(makeWorkout({ ...hour, avgHr: 160 }), context).load,
+      sessionLoad(makeWorkout({ ...hour, rpe: 7 }), context).load,
+      sessionLoad(makeWorkout({ ...hour, hrZoneSeconds: [0, 0, 3600, 0, 0] }), context).load,
+      sessionLoad(makeWorkout(hour), context).load,
+    ];
+    expect(Math.max(...loads) / Math.min(...loads)).toBeLessThan(2.5);
+  });
+
+  it("ignores WHOOP's strain, which is not a load", () => {
+    const whoop = makeWorkout({ source: 'whoop', load: 15, avgHr: 150 });
+    expect(sessionLoad(whoop, context).method).toBe('trimp');
   });
 
   it('rejects invalid loads and heart-rate bounds', () => {

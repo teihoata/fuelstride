@@ -1,4 +1,4 @@
-import type { MetricSample, SleepSession, SourceId, Workout } from '@fuelstride/core';
+import type { MetricSample, MetricType, SleepSession, SourceId, Workout } from '@fuelstride/core';
 import { and, asc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
 
 import type { Database } from '../db/client.js';
@@ -104,6 +104,8 @@ export function utcBoundsForLocalDates(from: string, to: string): UtcRange {
 export interface HealthDataQuery {
   /** When set, only these sources are queried. */
   sources?: readonly SourceId[];
+  /** When set, only samples of these types are read. */
+  sampleTypes?: readonly MetricType[];
   /** Inclusive UTC lower bound for record start/end times. */
   start?: Date;
   /** Exclusive UTC upper bound for record start/end times. */
@@ -129,6 +131,9 @@ export async function loadHealthData(
     workoutFilters.push(inArray(workouts.source, allowedSources));
     sampleFilters.push(inArray(metricSamples.source, allowedSources));
     sleepFilters.push(inArray(sleepSessions.source, allowedSources));
+  }
+  if (query.sampleTypes !== undefined) {
+    sampleFilters.push(inArray(metricSamples.type, query.sampleTypes));
   }
   if (query.start !== undefined) {
     workoutFilters.push(gte(workouts.startTime, query.start));

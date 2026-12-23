@@ -25,6 +25,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 
+import { loadContextFor } from '../data/loadContext.js';
 import { selectForExternalAgents } from '../data/policy.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
@@ -304,7 +305,13 @@ function buildServer(context: ToolContext): McpServer {
             from,
             to: today,
           });
-          const loads = dailyLoadSeries(data.workouts, { timeZone, from, to: today });
+          const loadContext = await loadContextFor(db, userId, selectForExternalAgents, now);
+          const loads = dailyLoadSeries(data.workouts, {
+            ...loadContext,
+            timeZone,
+            from,
+            to: today,
+          });
           return textResult({ from, to: today, weeks: weeklyTrainingSummary(loads) });
         },
       ),
@@ -364,6 +371,7 @@ function buildServer(context: ToolContext): McpServer {
             timeZone,
             from,
             to: today,
+            loadContext: await loadContextFor(db, userId, selectForExternalAgents, now),
           });
           return textResult({ from, to: today, weeks: weeklyRecoveryTrend(summaries) });
         },

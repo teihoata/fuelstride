@@ -22,7 +22,11 @@ import { sessionLoad, type SessionLoadContext } from './load.js';
  *   acwr    = acute / chronic
  *
  * The acute-to-chronic ratio uses Gabbett's (2016) "sweet spot" upper bound of
- * 1.3: an ACWR above 1.3 sets `rampingTooFast`. When chronic is 0, `acwr` is
+ * 1.3: an ACWR above 1.3 sets `rampingTooFast`. Both averages start at 0, and
+ * the 42-day one fills far more slowly, so the ratio of the raw values would
+ * flag any steady new history. The ratio divides each average by the share of
+ * it that has filled, `1 - exp(-n / N)`, where `n` counts days since the first
+ * day with load. When chronic is 0, `acwr` is
  * reported as 0 and `rampingTooFast` is true only if acute load is above 0.
  */
 
@@ -78,6 +82,16 @@ export function exponentiallyWeightedLoad(
 }
 
 /**
+ * ACWR from the two averages `days` days after the first load, each corrected
+ * for starting at 0. 0 when there is no chronic load.
+ */
+export function acuteChronicRatio(acute: number, chronic: number, days: number): number {
+  if (chronic <= 0) return 0;
+  const filled = (timeConstant: number) => 1 - Math.exp(-days / timeConstant);
+  return acute / filled(ACUTE_LOAD_DAYS) / (chronic / filled(CHRONIC_LOAD_DAYS));
+}
+
+/**
  * Add acute, chronic, form, ACWR and the ramp flag to a contiguous daily load
  * series (one entry per calendar day, oldest first).
  */
@@ -98,10 +112,11 @@ export function loadMetricsSeries(
     CHRONIC_LOAD_DAYS,
   );
 
+  const firstLoad = dailyLoads.findIndex((day) => day.load > 0);
   return dailyLoads.map((day, index) => {
     const acute = acuteSeries[index] ?? 0;
     const chronic = chronicSeries[index] ?? 0;
-    const acwr = chronic > 0 ? acute / chronic : 0;
+    const acwr = acuteChronicRatio(acute, chronic, index - firstLoad + 1);
     const rampingTooFast = chronic > 0 ? acwr > threshold : acute > 0;
     return {
       date: day.date,
