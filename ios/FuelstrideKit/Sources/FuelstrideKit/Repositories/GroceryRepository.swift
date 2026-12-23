@@ -17,7 +17,7 @@ public struct GroceryRepository: Sendable {
         self.api = api
         self.cache = cache
         self.outbox = outbox
-        self.loader = RepositoryLoader(cache: cache, now: now)
+        self.loader = RepositoryLoader(cache: cache, now: now, hasConnection: api.hasConnection)
     }
 
     public func lists(

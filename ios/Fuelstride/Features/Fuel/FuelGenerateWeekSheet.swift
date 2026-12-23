@@ -60,7 +60,9 @@ struct FuelGenerateWeekSheet: View {
             }
         }
         .energy(.fuel)
-        .fuelStaleToast(isStale)
+        .fuelRefreshNotice(model.refreshFailure) {
+            Task { await model.retry() }
+        }
         .task { await model.loadIfNeeded() }
         .sheet(isPresented: $isShowingAI) {
             SettingsAiKeySheet()
@@ -124,7 +126,7 @@ struct FuelGenerateWeekSheet: View {
         }
         if isStale {
             Text(
-                "These are saved copies. Connect to the internet to check them before generating.",
+                "These are saved copies. They must be checked before you can generate.",
                 role: .bodyMedium,
                 colorRole: .onSurfaceVariant
             )

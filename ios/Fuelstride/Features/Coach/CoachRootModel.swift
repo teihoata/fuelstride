@@ -55,7 +55,7 @@ final class CoachRootModel {
             } else {
                 phase = .error(errorState(for: error))
             }
-        case .loading:
+        case .loading, .refreshFailed:
             phase = .error(.message("The coach could not check your AI setting. Try again."))
         }
     }
@@ -112,6 +112,7 @@ final class CoachRootModel {
     ) async -> Loadable<Value> {
         var last: Loadable<Value> = .loading
         for await state in stream {
+            if case .refreshFailed = state { continue }
             last = state
         }
         return last

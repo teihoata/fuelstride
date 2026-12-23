@@ -1,4 +1,5 @@
 import FuelstrideDesign
+import FuelstrideKit
 import SwiftUI
 
 /// A Shop notice shown as a dismissible toast above the content.
@@ -23,12 +24,17 @@ struct ShopNoticeView: View {
 struct ShopToastStack: View {
     let notice: ShopNotice?
     let status: String?
+    var failure: LoadError?
+    var onRetry: () -> Void = {}
     let onDismiss: () -> Void
 
     var body: some View {
         VStack(spacing: GeneratedTokens.Spacing.sm) {
-            if let notice = Self.visibleNotice(notice, status: status) {
+            if let notice = Self.visibleNotice(notice, status: status, failure: failure) {
                 ShopNoticeView(notice: notice, onDismiss: onDismiss)
+            }
+            if let failure {
+                RefreshNotice(failure: failure, onRetry: onRetry)
             }
             if let status {
                 Toast(status, kind: .warning)
@@ -37,8 +43,12 @@ struct ShopToastStack: View {
     }
 
     /// The notice to show beside the status: none when the status already says the same thing.
-    static func visibleNotice(_ notice: ShopNotice?, status: String?) -> ShopNotice? {
-        if status != nil, notice?.repeatsStatus == true {
+    static func visibleNotice(
+        _ notice: ShopNotice?,
+        status: String?,
+        failure: LoadError? = nil
+    ) -> ShopNotice? {
+        if status != nil || failure != nil, notice?.repeatsStatus == true {
             return nil
         }
         return notice
@@ -49,12 +59,20 @@ struct ShopToastStack: View {
 private struct ShopToastsModifier: ViewModifier {
     let notice: ShopNotice?
     let status: String?
+    let failure: LoadError?
+    let onRetry: () -> Void
     let onDismiss: () -> Void
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if notice != nil || status != nil {
-                ShopToastStack(notice: notice, status: status, onDismiss: onDismiss)
+            if notice != nil || status != nil || failure != nil {
+                ShopToastStack(
+                    notice: notice,
+                    status: status,
+                    failure: failure,
+                    onRetry: onRetry,
+                    onDismiss: onDismiss
+                )
                 .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
                 .padding(.bottom, GeneratedTokens.Spacing.sm)
             }
@@ -63,8 +81,20 @@ private struct ShopToastsModifier: ViewModifier {
 }
 
 extension View {
-    func shopToasts(notice: ShopNotice?, status: String? = nil, onDismiss: @escaping () -> Void) -> some View {
-        modifier(ShopToastsModifier(notice: notice, status: status, onDismiss: onDismiss))
+    func shopToasts(
+        notice: ShopNotice?,
+        status: String? = nil,
+        failure: LoadError? = nil,
+        onRetry: @escaping () -> Void = {},
+        onDismiss: @escaping () -> Void
+    ) -> some View {
+        modifier(ShopToastsModifier(
+            notice: notice,
+            status: status,
+            failure: failure,
+            onRetry: onRetry,
+            onDismiss: onDismiss
+        ))
     }
 }
 

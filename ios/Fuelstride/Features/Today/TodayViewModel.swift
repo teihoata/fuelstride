@@ -31,6 +31,12 @@ final class TodayViewModel {
     var connectionsState: Loadable<ConnectionListResponse>?
     var recipes: [String: Recipe] = [:]
     var statusOverrides: [String: PlannedWorkoutStatus] = [:]
+    var refreshes = RefreshTracker()
+
+    /// Why some of what is on screen is saved data that could not be refreshed.
+    var refreshFailure: LoadError? {
+        refreshes.failure
+    }
 
     init(
         service: any TodayServicing,
@@ -43,7 +49,11 @@ final class TodayViewModel {
         self.state = .loading
     }
 
+    /// Stale preview content stands for a phone that is offline.
     init(previewState: TodayScreenState) {
+        if case .content(_, true) = previewState {
+            refreshes = RefreshTracker(failure: .offline)
+        }
         self.service = nil
         self.shop = nil
         self.now = { Date(timeIntervalSince1970: 1_797_719_600) }
@@ -76,6 +86,7 @@ final class TodayViewModel {
         shopList = nil
         shopTotalCents = nil
         earlierHrv = []
+        refreshes = RefreshTracker()
         activeStreams = 8
         let today = TrainingFormat.todayLocalDate(now: now())
         await withTaskGroup(of: Void.self) { group in
@@ -123,18 +134,20 @@ final class TodayViewModel {
     func refreshShop() async {
         guard let shop else { return }
         for await update in shop.lists() {
+            if refreshes.record("shopList", update) { continue }
             switch update {
             case .content(let data, _):
                 shopList = data.lists.first
             case .empty:
                 shopList = nil
-            case .loading, .error:
+            case .loading, .error, .refreshFailed:
                 continue
             }
             recomputeState()
         }
         guard let list = shopList else { return }
         for await update in shop.estimate(listId: list.id) {
+            refreshes.record("shopEstimate", update)
             if case .content(let estimate, _) = update {
                 shopTotalCents = estimate.totalCents
                 recomputeState()
@@ -187,6 +200,7 @@ extension TodayViewModel {
     /// Like the shop, the baseline never holds back or fails the screen.
     private func consumeHrvBaseline(_ stream: AsyncStream<Loadable<DailyResponse>>, today: String) async {
         for await update in stream {
+            if refreshes.record("hrv", update) { continue }
             guard case .content(let daily, _) = update else { continue }
             earlierHrv = daily.days.filter { $0.date < today }.compactMap(\.hrvMs)
             recomputeState()
@@ -196,6 +210,7 @@ extension TodayViewModel {
     private func consumeDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("daily", update) { continue }
             dailyState = update
             recomputeState()
         }
@@ -205,6 +220,7 @@ extension TodayViewModel {
     private func consumePlan(_ stream: AsyncStream<Loadable<TrainingPlan>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("plan", update) { continue }
             planState = update
             recomputeState()
         }
@@ -214,6 +230,7 @@ extension TodayViewModel {
     private func consumeWorkouts(_ stream: AsyncStream<Loadable<WorkoutListResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("workouts", update) { continue }
             workoutsState = update
             recomputeState()
         }
@@ -223,6 +240,7 @@ extension TodayViewModel {
     private func consumeProposals(_ stream: AsyncStream<Loadable<ProposalListResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("proposals", update) { continue }
             proposalsState = update
             recomputeState()
         }
@@ -232,6 +250,7 @@ extension TodayViewModel {
     private func consumeTargets(_ stream: AsyncStream<Loadable<NutritionTargetsResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("targets", update) { continue }
             targetsState = update
             recomputeState()
         }
@@ -241,6 +260,7 @@ extension TodayViewModel {
     private func consumeMealPlan(_ stream: AsyncStream<Loadable<MealPlan>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("mealPlan", update) { continue }
             mealPlanState = update
             recomputeState()
         }
@@ -250,6 +270,7 @@ extension TodayViewModel {
     private func consumeProfile(_ stream: AsyncStream<Loadable<MeResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("profile", update) { continue }
             profileState = update
             recomputeState()
         }
@@ -259,6 +280,7 @@ extension TodayViewModel {
     private func consumeConnections(_ stream: AsyncStream<Loadable<ConnectionListResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("connections", update) { continue }
             connectionsState = update
             recomputeState()
         }
@@ -286,6 +308,7 @@ extension TodayViewModel {
     }
 
     private func applyRecipe(id: String, update: Loadable<Recipe>) {
+        refreshes.record("recipe.\(id)", update)
         if case .content(let recipe, _) = update {
             recipes[id] = recipe
             recomputeState()

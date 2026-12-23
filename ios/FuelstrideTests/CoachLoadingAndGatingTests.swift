@@ -161,14 +161,14 @@ import Testing
         #expect(model.messages.first?.text == "Fresh reply")
     }
 
-    @Test func staleCachedConversationIsMarkedOffline() async throws {
+    @Test func savedConversationThatCannotRefreshSaysSo() async throws {
         let service = FakeCoachService()
         let thread = try makeThread()
         let detail = try makeThreadDetail(messages: [
             TestMessage(id: "m1", role: .assistant, content: "Saved reply")
         ])
         service.consentStates = [.content(try makeConsent(), isStale: false)]
-        service.threadStates = [.content(try makeThreadPage([thread]), isStale: true)]
+        service.threadStates = [.content(try makeThreadPage([thread]), isStale: true), .refreshFailed(.offline)]
         service.selectedThreadStates = [.content(detail, isStale: true)]
         service.proposalStates = [.error(.offline)]
         let model = makeModel(service: service)
@@ -177,6 +177,7 @@ import Testing
 
         #expect(model.screen == .content)
         #expect(model.isStale)
+        #expect(model.refreshFailure == .offline)
         #expect(model.messages.first?.text == "Saved reply")
     }
 

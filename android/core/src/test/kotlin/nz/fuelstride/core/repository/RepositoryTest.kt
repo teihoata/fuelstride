@@ -225,6 +225,38 @@ class RepositoryTest {
     }
 
     @Test
+    fun notFoundRemovesTheSavedValue() = runTest {
+        cases.forEach { case ->
+            cache.clear()
+            outbox.clear()
+            val fixtureText = ContractFixtures.text(case.responseFixture)
+            var gone = false
+            val engine = MockEngine {
+                if (gone) {
+                    respond(
+                        """{"error":{"code":"not_found","message":"Gone"}}""",
+                        HttpStatusCode.NotFound,
+                        JsonHeaders
+                    )
+                } else {
+                    respond(fixtureText, HttpStatusCode.OK, JsonHeaders)
+                }
+            }
+            val client = HttpClient(engine) { expectSuccess = false }
+            try {
+                val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+                case.flow(api, cache, outbox).toList()
+                gone = true
+                assertEquals(case.name, Loadable.Empty, case.flow(api, cache, outbox).toList().last())
+                val after = case.flow(api, cache, outbox).toList()
+                assertEquals("${case.name} saved value should be gone", listOf(Loadable.Loading, Loadable.Empty), after)
+            } finally {
+                client.close()
+            }
+        }
+    }
+
+    @Test
     fun everyRepositoryErrorWithCacheKeepsStaleContent() = runTest {
         cases.forEach { case ->
             cache.clear()
@@ -256,7 +288,8 @@ class RepositoryTest {
                 stale as Loadable.Content<*>
                 assertTrue("${case.name} cached content should be stale", stale.isStale)
                 assertEquals(firstFresh.data, stale.data)
-                assertEquals("${case.name} should not emit an error over cache", 2, errorEmissions.size)
+                assertTrue("${case.name} should say the refresh failed", stale.refreshFailed)
+                assertEquals("${case.name} should not emit an error over cache", 3, errorEmissions.size)
             } finally {
                 client.close()
             }

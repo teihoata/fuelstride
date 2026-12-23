@@ -20,6 +20,7 @@ final class TrainViewModel {
     var proposalsState: Loadable<ProposalListResponse>?
     var dailyState: Loadable<DailyResponse>?
     var statusOverrides: [String: PlannedWorkoutStatus] = [:]
+    var refreshes = RefreshTracker()
     var updatingWorkoutId: String?
     var actionError: String?
     var actionNotice: String?
@@ -33,7 +34,16 @@ final class TrainViewModel {
         self.selectedDate = TrainingFormat.todayLocalDate(now: now())
     }
 
+    /// Why some of what is on screen is saved data that could not be refreshed.
+    var refreshFailure: LoadError? {
+        refreshes.failure
+    }
+
+    /// Stale preview content stands for a phone that is offline.
     init(previewState: TrainScreenState) {
+        if case .content(_, true) = previewState {
+            refreshes = RefreshTracker(failure: .offline)
+        }
         self.service = nil
         self.now = { Date(timeIntervalSince1970: 1_797_719_600) }
         self.state = previewState

@@ -47,12 +47,12 @@ final class PlannedWorkoutDetailViewModel {
 
     private func apply(_ update: Loadable<TrainingPlan>) {
         switch update {
-        case .loading:
+        case .loading, .refreshFailed:
             break
         case .empty:
             state = .empty
         case .error(let error):
-            state = .error(error)
+            state = error.isNotFound ? .empty : .error(error)
         case .content(let plan, _):
             let all = plan.weeks.flatMap(\.days)
             guard let planned = all.first(where: { $0.id == workoutId }) else {

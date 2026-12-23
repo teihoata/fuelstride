@@ -14,7 +14,12 @@ public sealed interface Loadable<out T> {
 
     public data object Empty : Loadable<Nothing>
 
-    public data class Content<T>(public val data: T, public val isStale: Boolean) : Loadable<T>
+    /** [refreshFailed] marks saved data that a finished fetch could not replace. */
+    public data class Content<T>(
+        public val data: T,
+        public val isStale: Boolean,
+        public val refreshFailed: Boolean = false
+    ) : Loadable<T>
 
     public data class Error(
         public val kind: LoadErrorKind,

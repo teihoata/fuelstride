@@ -42,6 +42,7 @@ enum ShopMapping {
         case .content(let value, let isStale): .content(transform(value), isStale: isStale)
         case .empty: .empty
         case .error(let error): .error(error)
+        case .refreshFailed(let error): .refreshFailed(error)
         }
     }
 

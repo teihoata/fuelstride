@@ -20,6 +20,8 @@ final class FuelSwapMealViewModel {
     private(set) var servings: Int
     private(set) var selectedRecipeId: String?
     private(set) var hasLoaded = false
+    /// Why what is on screen is saved data that could not be refreshed.
+    private(set) var refreshFailure: LoadError?
     var searchText = ""
 
     init(
@@ -48,6 +50,9 @@ final class FuelSwapMealViewModel {
         self.searchText = initialSearchText
         if initialState != nil {
             hasLoaded = true
+            if case .content(_, true)? = initialState {
+                refreshFailure = .offline
+            }
         }
     }
 
@@ -107,9 +112,10 @@ final class FuelSwapMealViewModel {
     private func fetchRecipes() async {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let query = RecipeListQuery(limit: 30, search: trimmed.isEmpty ? nil : trimmed)
-        let loaded = await lastLoadableState(services.nutrition.recipes(query: query))
+        let (loaded, failure) = await settledState(services.nutrition.recipes(query: query))
+        refreshFailure = failure
         switch loaded {
-        case .loading:
+        case .loading, .refreshFailed:
             state = .loading
         case .empty:
             state = .empty

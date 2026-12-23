@@ -42,18 +42,13 @@ struct FuelSwapMealView: View {
                 swapContent
             }
         }
-        .fuelStaleToast(isStale)
+        .fuelRefreshNotice(model.refreshFailure) {
+            Task { await model.load() }
+        }
         .energy(.fuel)
         .navigationTitle("Swap meal")
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.loadIfNeeded() }
-    }
-
-    private var isStale: Bool {
-        if case .content(_, true) = model.state {
-            return true
-        }
-        return false
     }
 
     @ViewBuilder

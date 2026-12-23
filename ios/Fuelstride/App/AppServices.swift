@@ -24,7 +24,12 @@ enum AppServices {
             )
         }
         #endif
-        return APIClient(baseURL: baseURL, tokenStore: KeychainTokenStore())
+        return APIClient(
+            baseURL: baseURL,
+            tokenStore: KeychainTokenStore(),
+            hasConnection: { DeviceNetwork.shared.hasConnection },
+            onFailure: { DeviceNetwork.shared.log($0) }
+        )
     }
 
     static func healthSource() -> any HealthSource {

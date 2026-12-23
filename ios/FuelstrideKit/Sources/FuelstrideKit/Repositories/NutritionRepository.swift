@@ -13,7 +13,7 @@ public struct NutritionRepository: Sendable {
     ) {
         self.api = api
         self.cache = cache
-        self.loader = RepositoryLoader(cache: cache, now: now)
+        self.loader = RepositoryLoader(cache: cache, now: now, hasConnection: api.hasConnection)
     }
 
     public func targets(from: String, to: String) -> AsyncStream<Loadable<NutritionTargetsResponse>> {

@@ -144,7 +144,7 @@ class TrainScreenshotTest {
     @Config(qualifiers = "w411dp-h1600dp-xxhdpi")
     fun contentOffline() = capture("content-offline-light") {
         TrainScreen(
-            state = TrainUiState.Content(sampleContent(), isStale = true),
+            state = TrainUiState.Content(sampleContent(), isStale = true, refreshFailed = true),
             actions = TrainActions()
         )
     }
@@ -289,7 +289,10 @@ class TrainScreenshotTest {
 
     @Test
     fun offlineDark() = capture("content-offline-dark", dark = true) {
-        TrainScreen(state = TrainUiState.Content(sampleContent(), isStale = true), actions = TrainActions())
+        TrainScreen(
+            state = TrainUiState.Content(sampleContent(), isStale = true, refreshFailed = true),
+            actions = TrainActions()
+        )
     }
 
     @Test

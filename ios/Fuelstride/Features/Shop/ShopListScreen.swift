@@ -40,6 +40,11 @@ struct ShopListScreen: View {
                     Task { await model.refresh() }
                 }
             case .empty:
+                if let failure = model.refreshFailure {
+                    RefreshNotice(failure: failure) {
+                        Task { await model.refresh() }
+                    }
+                }
                 EmptyState(
                     title: "No grocery list yet",
                     message: "Add a meal plan's week to a grocery list from the Fuel tab and it will show up here.",

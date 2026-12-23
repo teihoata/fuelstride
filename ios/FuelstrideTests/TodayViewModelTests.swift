@@ -106,7 +106,44 @@ import Testing
         #expect(content.syncText == "Last synced 21/12/2026 at 6:00 pm")
     }
 
-    @Test func staleCacheStillShowsContentWithOfflineMarker() async throws {
+    @Test func refreshingSavedDataClaimsNoFailure() async throws {
+        let service = FakeTodayService()
+        try loadFullData(into: service, isStale: true)
+        let model = await loadedModel(service)
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func failedRefreshKeepsSavedPlanAndSaysWhyUntilItLoads() async throws {
+        let service = FakeTodayService()
+        try loadFullData(into: service)
+        let plan = try TestFixtures.plan()
+        let failure = LoadError.api(APIError(code: .internalError, message: "Broke"))
+        service.planStream = TestFixtures.stream([.content(plan, isStale: true), .refreshFailed(failure)])
+        let model = await loadedModel(service)
+        guard case .content(let content, _) = model.state else {
+            Issue.record("Expected content")
+            return
+        }
+        #expect(content.workout?.plannedWorkoutId != nil)
+        #expect(model.refreshFailure == failure)
+        try loadFullData(into: service)
+        await model.reload()
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func planThatNoLongerExistsGoes() async throws {
+        let service = FakeTodayService()
+        let plan = try TestFixtures.plan()
+        service.planStream = TestFixtures.stream([
+            .content(plan, isStale: true),
+            .error(.api(APIError(code: .notFound, message: "No plan")))
+        ])
+        let model = await loadedModel(service)
+        #expect(model.state == .empty)
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func staleCacheStillShowsContent() async throws {
         let service = FakeTodayService()
         try loadFullData(into: service, isStale: true)
         let model = await loadedModel(service)

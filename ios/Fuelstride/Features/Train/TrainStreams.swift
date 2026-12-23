@@ -11,6 +11,7 @@ extension TrainViewModel {
         proposalsState = nil
         dailyState = nil
         statusOverrides = [:]
+        refreshes = RefreshTracker()
         updatingWorkoutId = nil
         actionError = nil
         actionNotice = nil
@@ -43,6 +44,7 @@ extension TrainViewModel {
     private func consumePlan(_ stream: AsyncStream<Loadable<TrainingPlan>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("plan", update) { continue }
             planState = update
             recomputeState()
         }
@@ -52,6 +54,7 @@ extension TrainViewModel {
     private func consumeWorkouts(_ stream: AsyncStream<Loadable<WorkoutListResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("workouts", update) { continue }
             workoutsState = update
             recomputeState()
         }
@@ -61,6 +64,7 @@ extension TrainViewModel {
     private func consumeInsights(_ stream: AsyncStream<Loadable<TrainingInsightsResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("insights", update) { continue }
             insightsState = update
             recomputeState()
         }
@@ -70,6 +74,7 @@ extension TrainViewModel {
     private func consumeProposals(_ stream: AsyncStream<Loadable<ProposalListResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("proposals", update) { continue }
             proposalsState = update
             recomputeState()
         }
@@ -79,6 +84,7 @@ extension TrainViewModel {
     private func consumeDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
+            if refreshes.record("daily", update) { continue }
             dailyState = update
             recomputeState()
         }

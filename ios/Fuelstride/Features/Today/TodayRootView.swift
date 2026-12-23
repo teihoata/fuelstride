@@ -56,7 +56,7 @@ struct TodayScreen: View {
         .background(scheme.color(.surface).ignoresSafeArea())
         .foregroundStyle(scheme.color(.onSurface))
         .energy(energy)
-        .overlay(alignment: .bottom) { offlineToast }
+        .overlay(alignment: .bottom) { refreshNotice }
         .navigationTitle("Today")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -177,9 +177,9 @@ struct TodayScreen: View {
     }
 
     @ViewBuilder
-    private var offlineToast: some View {
-        if case .content(_, let isStale) = model.state, isStale {
-            Toast("Offline, showing saved data", kind: .warning)
+    private var refreshNotice: some View {
+        if let failure = model.refreshFailure, model.state != .loading {
+            RefreshNotice(failure: failure, onRetry: reload)
                 .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
                 .padding(.bottom, GeneratedTokens.Spacing.sm)
         }

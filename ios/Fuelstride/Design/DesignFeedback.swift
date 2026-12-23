@@ -1,4 +1,5 @@
 import FuelstrideDesign
+import FuelstrideKit
 import SwiftUI
 
 /// The semantic kinds a banner or toast can carry.
@@ -121,6 +122,36 @@ struct Toast: View {
                 if let onDismiss {
                     IconButton(.close, accessibilityLabel: "Dismiss", action: onDismiss)
                 }
+            }
+            .padding(.horizontal, GeneratedTokens.Spacing.cardPadding)
+            .padding(.vertical, GeneratedTokens.Spacing.xs)
+            .foregroundStyle(scheme.color(.onSurface))
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Saved data is on screen and could not be refreshed: says why, with a way to try again.
+struct RefreshNotice: View {
+    let failure: LoadError
+    let onRetry: () -> Void
+
+    @Environment(\.scheme) private var scheme
+
+    var body: some View {
+        GlassSurface(shape: .md) {
+            HStack(spacing: GeneratedTokens.Spacing.md) {
+                Icon(NoticeKind.warning.symbol, accessibilityLabel: NoticeKind.warning.label, size: 18)
+                Text(RefreshCopy.message(for: failure), role: .bodyMedium)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: GeneratedTokens.Spacing.sm)
+                SwiftUI.Button(action: onRetry) {
+                    Text(RefreshCopy.retry, role: .labelLarge)
+                        .fixedSize()
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressedButtonStyle())
             }
             .padding(.horizontal, GeneratedTokens.Spacing.cardPadding)
             .padding(.vertical, GeneratedTokens.Spacing.xs)

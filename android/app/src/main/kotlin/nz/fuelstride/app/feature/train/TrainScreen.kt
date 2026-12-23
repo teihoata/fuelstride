@@ -311,8 +311,13 @@ private fun TrainContentScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (state.isStale) {
-                Toast(message = "You're offline. Showing saved data.", symbol = FuelstrideSymbols.CloudOff)
+            if (state.refreshFailed) {
+                Toast(
+                    message = "Couldn't refresh. Showing saved data.",
+                    symbol = FuelstrideSymbols.CloudOff,
+                    actionLabel = "Try again",
+                    onAction = actions.onRetry
+                )
             }
             content.notice?.let { notice ->
                 Toast(message = notice, actionLabel = "Dismiss", onAction = actions.onDismissNotice)

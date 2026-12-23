@@ -2,19 +2,12 @@ import FuelstrideDesign
 import FuelstrideKit
 import SwiftUI
 
-/// A glass toast saying a screen is showing saved data.
-struct FuelStaleToast: View {
-    var body: some View {
-        Toast("Offline or out of date. Showing the last saved version.", kind: .warning)
-    }
-}
-
 extension View {
-    /// Floats the saved-data toast over the bottom of a screen without pushing its content.
-    func fuelStaleToast(_ isStale: Bool) -> some View {
+    /// Floats the saved-data notice over the bottom of a screen without pushing its content.
+    func fuelRefreshNotice(_ failure: LoadError?, onRetry: @escaping () -> Void) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
-            if isStale {
-                FuelStaleToast()
+            if let failure {
+                RefreshNotice(failure: failure, onRetry: onRetry)
                     .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
                     .padding(.bottom, GeneratedTokens.Spacing.sm)
             }

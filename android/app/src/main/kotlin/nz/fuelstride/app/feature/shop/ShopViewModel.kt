@@ -34,6 +34,7 @@ data class ShopListData(
     val list: GroceryList,
     val estimate: GroceryListEstimateResponse?,
     val isStale: Boolean,
+    val refreshFailed: Boolean = false,
     val retailers: List<Retailer>,
     val pendingSyncCount: Int,
     val pendingItemIds: Set<String>,
@@ -60,6 +61,7 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
     private var latestList: GroceryList? = null
     private var latestEstimate: GroceryListEstimateResponse? = null
     private var latestStale: Boolean = false
+    private var latestRefreshFailed = false
     private var localOffline: Boolean = false
     private var pendingEntries: List<OutboxEntry> = emptyList()
     private var availableRetailers: List<Retailer> = emptyList()
@@ -108,6 +110,7 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
                             latestList = list
                             latestEstimate = null
                             latestStale = loadable.isStale
+                            latestRefreshFailed = loadable.refreshFailed
                             startDetail(list.id)
                             render()
                         }
@@ -126,7 +129,11 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
                         when (loadable) {
                             Loadable.Loading -> Unit
 
-                            Loadable.Empty -> Unit
+                            // The list no longer exists.
+                            Loadable.Empty -> {
+                                latestList = null
+                                emit(ShopListState.Empty)
+                            }
 
                             is Loadable.Error -> if (latestList == null) {
                                 emit(ShopListState.Error(loadable.kind, loadable.message))
@@ -135,6 +142,7 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
                             is Loadable.Content -> {
                                 latestList = loadable.data
                                 latestStale = loadable.isStale
+                                latestRefreshFailed = loadable.refreshFailed
                                 render()
                             }
                         }
@@ -167,6 +175,7 @@ class ShopViewModel(private val gateway: ShopGateway) : ViewModel() {
             list = merged,
             estimate = latestEstimate,
             isStale = latestStale || localOffline,
+            refreshFailed = latestRefreshFailed,
             retailers = availableRetailers,
             pendingSyncCount = groceryPendingCount(pendingEntries),
             pendingItemIds = pendingItemIds(merged.id, pendingEntries),

@@ -29,6 +29,11 @@ enum TrainScreens {
         root("content-full", content, fullHeight: true)
         root("noplan", .content(TrainPreviewData.noPlanContent, isStale: false), fullHeight: true)
         root("offline-saved", .content(TrainPreviewData.content, isStale: true))
+        ScreenGallery.registerScreen("train-refresh-failed") {
+            let model = TrainViewModel(previewState: content)
+            model.refreshes = RefreshTracker(failure: .api(APIError(code: .internalError, message: "Broke")))
+            return TrainScreen(model: model) { _ in }
+        }
         root("loading", .loading)
         root("empty", .empty)
         root("error", .error(failure))

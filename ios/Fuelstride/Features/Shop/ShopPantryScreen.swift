@@ -45,10 +45,10 @@ struct ShopPantryScreen: View {
         }
         .shopToasts(
             notice: model.notice,
-            status: model.state.isStale ? "Showing saved pantry. Connect to refresh." : nil
-        ) {
-            model.dismissNotice()
-        }
+            failure: model.refreshFailure,
+            onRetry: { Task { await model.load() } },
+            onDismiss: { model.dismissNotice() }
+        )
         .navigationTitle("Pantry")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

@@ -29,6 +29,11 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - Grocery estimates price counted items, such as bananas, by weight when that is the only price.
 - The coach writes dates as dd/mm/yyyy and in plain text, which is what the apps show.
 - A Gemini key that is not accepted now says to check the key.
+- iPhone: a training plan, meal plan or list that no longer exists on the server now disappears
+  instead of staying on screen from the cache under "Offline".
+- iPhone: "Offline" appears only when the phone has no connection. A refresh that fails for another
+  reason says the saved data could not be refreshed and offers Try again; nothing is claimed while
+  it is still refreshing. Failed requests are written to the device log without personal data.
 - Training load now comes from heart rate, so synced runs no longer count as zero on the load chart,
   in readiness, in plans, for the coach and over MCP. Sessions without heart rate get an estimate.
 - A new plan no longer says you have no training history when your workouts are in a source not
