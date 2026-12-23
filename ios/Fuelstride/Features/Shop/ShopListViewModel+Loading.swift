@@ -53,16 +53,20 @@ extension ShopListViewModel {
                 state = .empty
                 listID = nil
             case .error(let error):
-                if error.isNotFound {
-                    state = .empty
-                    listID = nil
-                } else {
-                    state = .error(shopLoadError(error))
-                }
+                showListsError(error)
             }
         }
         if let listID {
             await loadList(id: listID)
+        }
+    }
+
+    private func showListsError(_ error: LoadError) {
+        if error.isNotFound {
+            state = .empty
+            listID = nil
+        } else {
+            state = .error(shopLoadError(error))
         }
     }
 
