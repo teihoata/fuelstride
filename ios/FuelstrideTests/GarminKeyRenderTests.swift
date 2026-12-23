@@ -148,7 +148,13 @@ enum GarminKeyRenderState: String, CaseIterable, Sendable {
                 onSignInAgain: {}
             )
         }
-        let image = try await ScreenSnapshot.write(view, name: "garmin-onboarding", mode: mode)
+        // The Garmin row sits below Apple Health, so the page is drawn tall enough to reach it.
+        let image = try await ScreenSnapshot.write(
+            view,
+            name: "garmin-onboarding",
+            mode: mode,
+            tallHeight: mode == .largestText ? 3000 : 1300
+        )
         #expect(ScreenSnapshot.hasVisibleContent(image))
     }
 }

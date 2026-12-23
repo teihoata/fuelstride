@@ -36,10 +36,18 @@ enum ScreenSnapshot {
         controller.view.layoutIfNeeded()
 
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
+        // A very tall window at double scale comes back black.
+        format.scale = tallHeight == nil ? 2 : 1
         format.opaque = true
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+        let renderer = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
+        var image = renderer.image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        // A window much taller than the screen can come back flat; its layers still draw.
+        if tallHeight != nil, !hasVisibleContent(image) {
+            image = renderer.image { context in
+                window.layer.render(in: context.cgContext)
+            }
         }
         let data = try #require(image.pngData())
         try data.write(to: try directory().appendingPathComponent("screen-\(name)-\(mode.rawValue).png"))
