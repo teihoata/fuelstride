@@ -34,6 +34,10 @@ export interface WorldOptions {
   days?: number;
   garmin?: boolean;
   appleHealth?: boolean;
+  /** The moment the history ends, as an instant. Defaults to {@link NOW}. */
+  now?: string;
+  /** Environment for the app. With it, AI calls go to the provider it names, not the fake. */
+  aiEnv?: NodeJS.ProcessEnv;
   /** Sources the person shares with AI. */
   aiSources?: readonly string[];
 }
@@ -45,6 +49,7 @@ export interface World {
   clock: MutableClock;
   ai: FakeAiClient;
   garmin: FakeGarmin;
+  adapter: ReturnType<typeof createGarminPersonalAdapter>;
   get: <T>(path: string, expected?: number) => Promise<T>;
   send: <T>(method: string, path: string, body?: unknown, expected?: number) => Promise<T>;
   runJobs: () => Promise<number>;
@@ -52,12 +57,19 @@ export interface World {
 }
 
 export async function createWorld(options: WorldOptions = {}): Promise<World> {
+  const now = options.now ?? NOW;
   const person = buildPerson({
-    today: TODAY,
+    today: localDateInTimeZone(now, PERSON_PROFILE.timeZone),
     ...(options.days === undefined ? {} : { days: options.days }),
   });
+  // A session later today has not happened yet.
+  for (const day of person.days) {
+    day.sessions = day.sessions.filter(
+      (session) => Date.parse(session.start) + session.elapsedS * 1000 <= Date.parse(now),
+    );
+  }
   // Eight days ago, before last week's late uploads had reached Garmin.
-  const clock = new MutableClock(Date.parse(NOW) - 8 * 86_400_000);
+  const clock = new MutableClock(Date.parse(now) - 8 * 86_400_000);
   const today = () => localDateInTimeZone(clock.now().toISOString(), PERSON_PROFILE.timeZone);
   const garmin = fakeGarmin(person, clock.now, today);
   const adapter = createGarminPersonalAdapter({
@@ -69,7 +81,7 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
   const harness = await createHarness({
     adapters: { garmin: adapter },
     clock,
-    aiClient: ai,
+    ...(options.aiEnv === undefined ? { aiClient: ai } : { env: options.aiEnv }),
     rateLimits: { userMax: 100_000, ipMax: 100_000 },
   });
   await seedRecipeLibrary(harness.db, clock.now());
@@ -122,7 +134,7 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
       await sync();
     }
   }
-  clock.set(NOW);
+  clock.set(now);
   // The access token has long expired.
   user = await signUpAgain(harness, user);
   if (options.garmin !== false) {
@@ -130,7 +142,7 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
       await sync();
       clock.advance(60_000);
     }
-    clock.set(NOW);
+    clock.set(now);
   }
   if (options.appleHealth !== false) {
     for (const batch of appleBatches(person, user.userId, { garminWorkouts: true })) {
@@ -145,6 +157,7 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
     clock,
     ai,
     garmin,
+    adapter,
     get: (path, expected) => send('GET', path, undefined, expected),
     send,
     runJobs,

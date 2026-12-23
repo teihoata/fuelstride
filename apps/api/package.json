@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --coverage",
     "db:generate": "drizzle-kit generate",
+    "demo": "tsx test/realistic/server.ts",
     "seed:recipes": "tsx src/jobs/meals/seed-cli.ts",
     "prices:import": "tsx scripts/import-stats-nz-prices.ts"
   },

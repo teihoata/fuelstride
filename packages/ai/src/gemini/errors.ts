@@ -33,6 +33,14 @@ export function mapGeminiError(error: unknown): MappedGeminiError {
         status: error.status,
       };
     }
+    // A bad key comes back as a 400 that names it; the provider's text itself is never passed on.
+    if ([401, 403].includes(error.status) || error.message.includes('API_KEY_INVALID')) {
+      return {
+        code: 'validation_error',
+        message: 'Gemini did not accept the API key. Check the key in Settings.',
+        status: error.status,
+      };
+    }
     if ([400, 404, 413, 422].includes(error.status)) {
       return {
         code: 'validation_error',

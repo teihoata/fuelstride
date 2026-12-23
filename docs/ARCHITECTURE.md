@@ -140,7 +140,9 @@ same priority, with overlaps within that source counted once. Naps that do not o
   Coach payloads (`PlanAdjustmentPayload`, `MealSwapPayload`, `GroceryChangePayload` in
   `packages/core/src/schemas/proposals.ts`) name the target and the change, and are the same strict
   schemas the coach tools validate against. Accepting applies the proposal in one transaction and
-  returns `409 conflict` when its target is gone or has changed.
+  returns `409 conflict` when its target is gone or has changed. Meals are checked against the
+  person's allergies, dislikes and dietary pattern when proposed by the coach and again when
+  accepted.
 
 ### 3.4 Groceries (New Zealand)
 
@@ -185,6 +187,13 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 - **Workout list**: `GET /v1/workouts` is newest start time first (equal start times by id,
   descending) and `nextCursor` continues with older workouts. A workout with no measured distance
   has no `distanceM`; a distance of 0 is never served.
+- **Newest first**: goals, grocery lists, coach threads and proposals are also served newest first
+  (by id, descending), and `nextCursor` continues with older ones.
+- **Nutrition targets** count recorded workouts as well as planned ones; on a past day with recorded
+  training, a planned session that was not done does not count. A weight goal whose target date has
+  arrived sets no pace, and the change carries on at the default rate.
+- **Weekly load** averages whole weeks only, and weekly summaries for the coach and agents are that
+  many whole Monday weeks followed by the week in progress, with its day count.
 - **Plan weeks** count from 1 (`PlanWeek.index`).
 - **Auth**: Google sign-in, or a passwordless email one-time code; a server switches each on by
   configuration and `GET /v1/auth/methods` says which. Access token is a 15-minute JWT (HS256); the refresh
