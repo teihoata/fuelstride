@@ -70,6 +70,7 @@ container. Compose-only settings are replaced by the container environment in `d
 | `POLAR_CLIENT_ID`, `POLAR_CLIENT_SECRET` | no | off | Polar OAuth credentials. |
 | `WITHINGS_CLIENT_ID`, `WITHINGS_CLIENT_SECRET` | no | off | Withings OAuth credentials. |
 | `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` | no | off | Garmin credentials (operator opt-in; see below). |
+| `GARMIN_PERSONAL_API_ENABLED` | no | `false` | Let each person connect Garmin with their own Garmin Connect Personal API key. Personal, non-commercial use only. |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | no | off | Strava OAuth credentials (display only; see below). |
 | `GOOGLE_HEALTH_CLIENT_ID`, `GOOGLE_HEALTH_CLIENT_SECRET` | no | off | Google Health credentials (operator opt-in; see below). |
 | `OURA_WEBHOOK_VERIFICATION_TOKEN` | no | off | Oura webhook subscription handshake token. |
@@ -547,6 +548,7 @@ Startup warnings name exactly what is missing:
 | Polar | `POLAR_` | Self-serve OAuth. |
 | Withings | `WITHINGS_` | Self-serve OAuth. |
 | Garmin | `GARMIN_` | Operator opt-in: needs Garmin programme approval and "Garmin" attribution; not served to external agents. |
+| Garmin (personal key) | `GARMIN_PERSONAL_API_ENABLED=true` | No client id. Each person creates a key at <https://connect.garmin.com/app/settings/personalApiToken> and pastes it in the app. Garmin allows it only for their own, non-commercial use. Takes precedence over the business credentials. |
 | Strava | `STRAVA_` | Display only: Strava API data is forbidden for AI and external agents and is purged after 7 days. |
 | Google Health | `GOOGLE_HEALTH_` | Operator opt-in, restricted scopes; keep off until Google review passes. |
 

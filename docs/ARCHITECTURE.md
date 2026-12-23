@@ -118,6 +118,11 @@ merged for display and analytics by `packages/core/src/training/dedupe.ts`: same
 times within 120 s and durations within 10%. Priority when fields conflict: device-native cloud
 source, then file import, then health store, then Strava.
 
+The same day or night can also arrive from two sources (Garmin Connect writes to Apple Health, for
+one), so daily values are never added across sources: steps and active energy for a day are the
+largest single source's total, and overlapping sleep sessions come from one source, chosen by the
+same priority. Naps that do not overlap are kept.
+
 ### 3.3 Plans
 
 - `TrainingPlan { id, userId, goalId, status: 'proposed'|'active'|'archived', startDate, weeks: PlanWeek[], rationale, generatedBy: { model, at } }`
@@ -165,7 +170,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | Goals | `GET/POST /v1/goals`, `PATCH/DELETE /v1/goals/:id` |
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
 | Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training` |
-| Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
+| Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
 | Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `PATCH /v1/plans/:id/workouts/:workoutId` |
 | Nutrition | `GET /v1/nutrition/targets?from&to`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
 | Grocery | `GET/POST /v1/grocery-lists`, `GET/PATCH /v1/grocery-lists/:id`, `PATCH /v1/grocery-lists/:id/items/:itemId`, `GET /v1/grocery-lists/:id/estimate`, `GET/POST /v1/pantry`, `PATCH/DELETE /v1/pantry/:id`, `POST /v1/prices`, `POST /v1/receipts`, `GET /v1/retailers` |
@@ -223,12 +228,39 @@ type SourcePolicy = {
 | apple_health, health_connect, file_import, manual | consent_required | yes | none | Primary path |
 | oura, whoop, polar, withings | consent_required | yes | none | Self-serve OAuth |
 | google_health | consent_required | yes | none | Restricted scopes; operator opt-in until Google review passes |
-| garmin | consent_required | no | none | Operator opt-in; needs Garmin programme approval; "Garmin" attribution required |
+| garmin | consent_required | no | none | Operator opt-in: personal keys, or the business programme with approval; "Garmin" attribution required |
 | strava | **forbidden** | **no** | **7 days** | Strava API Policy §5.3, §5.16, §6.2. Display only; purged by a daily job |
 
 Every query used to build AI context or MCP responses goes through
 `selectForAi(userId)` / `selectForExternalAgents(userId)` in `apps/api/src/data/policy.ts`, which
 filter by policy and consent. Tests must prove a Strava-sourced record never appears in either.
+
+### 5.1 Connect methods and the Garmin personal key
+
+`Connection.connectMethod` says how a source is connected: `oauth` (browser flow), `api_key` (the
+person pastes a key, sent with `PUT /v1/connections/:provider/key`) or `none` (health stores, file
+import and manual entry). Garmin is `api_key` when `GARMIN_PERSONAL_API_ENABLED` is on, which takes
+precedence over the business credentials, and otherwise `oauth`.
+
+The key route checks the key with Garmin before saving: a refused or expired key is
+`validation_error`, Garmin failing or limiting is `upstream_error`, and a provider that takes no
+key is `feature_unavailable`. The key and the 24 hour access token are encrypted like every provider
+token (bound to the user), removed on disconnect and account deletion, and never returned, logged
+or exported. The token is exchanged again an hour before it expires. A key Garmin later refuses
+sets `needs_reauth`; a new key replaces the old one and keeps the synced data.
+
+The Personal API has no push, so the server schedules these syncs itself:
+
+- the first sync reads 180 days (the 28 day readiness baseline and 42 day load average, with room
+  to spare) in 28 day slices, newest first, one job each, a minute apart: 7 slices of 6 requests,
+  plus paging, about 43 requests in all;
+- after that, every 3 hours, about 6 requests. Health data is re-read for 7 days and activities for
+  30 days, which picks up late watch uploads and edits, and removes deleted activities;
+- requests are spaced 500 ms apart and not retried in place. A failure keeps the cursor and backs
+  off from 15 minutes, doubling to 6 hours, never sooner than `Retry-After`.
+
+Days are the person's local dates in their profile time zone. The connector takes activity
+summaries only; it does not download activity files.
 
 ## 6. AI layer (`packages/ai`)
 

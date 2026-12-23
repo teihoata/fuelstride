@@ -467,6 +467,10 @@ Both ship behind `operator_opt_in` and their source policy.
 Done when: fixtures map to valid core records, webhook handshakes and verification are tested, and
 a test asserts the Strava policy values.
 
+Added later: the Garmin Connect Personal API (`packages/connectors/src/garmin/personal`), a key
+per person, pulled on a schedule by the server (ARCHITECTURE §5.1). The iPhone key screen is a
+separate task.
+
 ### T15 · Workout file import
 After: T04
 Scope: `packages/connectors/src/files`
