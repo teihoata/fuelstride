@@ -234,14 +234,15 @@ internal class FuelViewModel(
 
     /** Turns the day strip to another accepted week, on today or its first day with meals. */
     fun selectWeek(planId: String) {
-        val plan = listOf(planFlow.value, nextPlanFlow.value)
-            .mapNotNull { (it as? Loadable.Content)?.data }
-            .firstOrNull { it.id == planId } ?: return
-        selectedDate.value = openingDate(plan)
+        val plans = listOf(planFlow.value, nextPlanFlow.value).mapNotNull { (it as? Loadable.Content)?.data }
+        val plan = plans.firstOrNull { it.id == planId } ?: return
+        selectedDate.value = openingDate(plan, plans)
     }
 
-    private fun openingDate(plan: MealPlan): String {
-        val planned = plan.days.filter { day -> day.meals.isNotEmpty() }.map { it.date }.sorted()
+    /** Only days the week is shown for: a date it shares with the next week belongs to that one. */
+    private fun openingDate(plan: MealPlan, plans: List<MealPlan>): String {
+        val shown = shownDates(plan, plans)
+        val planned = plan.days.filter { it.meals.isNotEmpty() && it.date in shown }.map { it.date }.sorted()
         return today().toString().takeIf { it in planned } ?: planned.firstOrNull() ?: plan.weekStart
     }
 
@@ -407,10 +408,13 @@ internal class FuelViewModel(
     ): FuelUiState {
         val plans = listOfNotNull(plan.data, next?.data).filter { week -> week.days.any { it.meals.isNotEmpty() } }
         if (plans.isEmpty()) return FuelUiState.Empty
-        val data = plans.firstOrNull { inputs.selectedDate in shownDates(it, plans) } ?: plans.first()
+        // Offline after Monday, the saved "next" week is the one that holds today.
+        val data = plans.firstOrNull { inputs.selectedDate in shownDates(it, plans) }
+            ?: plans.firstOrNull { today().toString() in shownDates(it, plans) }
+            ?: plans.first()
         val plannedDays = data.days.filter { day -> day.meals.isNotEmpty() }
         val dates = shownDates(data, plans)
-        val date = inputs.selectedDate?.takeIf { dates.contains(it) } ?: openingDate(data)
+        val date = inputs.selectedDate?.takeIf { dates.contains(it) } ?: openingDate(data, plans)
         val action = inputs.action.takeIf { it.planId == data.id } ?: ActionState()
         val targetsContent = targets as? Loadable.Content
         val dayTargets = targetsContent?.data?.targets?.firstOrNull { it.date == date }

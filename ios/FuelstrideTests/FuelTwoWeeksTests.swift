@@ -87,6 +87,16 @@ import Testing
         #expect(try content(model).plan.mealPlanId == nextId)
     }
 
+    @Test func theEarlierWeekOpensOnItsOwnDayWhenBothHaveMealsOnTheHandover() async throws {
+        let harness = FuelTestHarness()
+        harness.nutrition.planResult = .content(midWeekPlan, isStale: false)
+        harness.nutrition.nextPlanResult = .content(nextPlan, isStale: false)
+        let model = await loaded(harness, today: "2026-12-28")
+        await model.selectWeek(FuelTestData.planId)
+        #expect(try content(model).plan.mealPlanId == FuelTestData.planId)
+        #expect(try content(model).selectedDate == "2026-12-24")
+    }
+
     @Test func aNextWeekOnItsOwnIsNamedAsNextWeek() async throws {
         let harness = FuelTestHarness()
         harness.nutrition.planResult = .content(nextPlan, isStale: false)

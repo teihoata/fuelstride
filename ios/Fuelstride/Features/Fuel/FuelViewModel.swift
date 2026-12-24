@@ -137,10 +137,12 @@ final class FuelViewModel {
         applyAccount(accountLoadable)
         // A reload after a swap or a new week stays on the day that was open.
         let kept = plan(holding: selectedDate)
+        // Offline after Monday, the saved "next" week is the one that holds today.
+        let opening = kept ?? plan(holding: today) ?? first
         if kept == nil {
-            selectedDate = initialDate(in: first)
+            selectedDate = initialDate(in: opening)
         }
-        await showSelectedDay(of: kept ?? first)
+        await showSelectedDay(of: opening)
     }
 
     private func showSelectedDay(of plan: MealPlan) async {
@@ -196,12 +198,14 @@ final class FuelViewModel {
     }
 
     private func initialDate(in plan: MealPlan) -> String {
-        if let todayPlan = plan.days.first(where: { $0.date == today && !$0.meals.isEmpty }) {
-            return todayPlan.date
+        // Only days this week is shown for: a date it shares with the next week belongs to that one.
+        let shown = Set(dates(of: plan))
+        let planned = plan.days.filter { shown.contains($0.date) && !$0.meals.isEmpty }.map(\.date).sorted()
+        if planned.contains(today) {
+            return today
         }
-        let sorted = plan.days.sorted { $0.date < $1.date }
-        if let firstWithMeals = sorted.first(where: { !$0.meals.isEmpty }) {
-            return firstWithMeals.date
+        if let first = planned.first {
+            return first
         }
         return plan.weekStart
     }

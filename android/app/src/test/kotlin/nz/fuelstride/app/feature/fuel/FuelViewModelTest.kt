@@ -363,6 +363,28 @@ class FuelViewModelTest {
     }
 
     @Test
+    fun opensTheEarlierWeekOnItsOwnDayWhenBothHaveMealsOnTheHandover() = runFuelTest {
+        val midWeek = sampleMealPlan.copy(
+            weekStart = "2026-12-24",
+            days = listOf("2026-12-24", "2026-12-28").map { sampleMealPlan.days.first().copy(date = it) }
+        )
+        val next = sampleNextMealPlan.copy(
+            days = sampleNextMealPlan.days.map { it.copy(date = "2026-12-28") }
+        )
+        val repository = FakeFuelRepository().apply {
+            mealPlanValue = Loadable.Content(midWeek, isStale = false)
+            nextMealPlanValue = Loadable.Content(next, isStale = false)
+        }
+        val viewModel = FuelViewModel(repository, today = { LocalDate.parse("2026-12-28") })
+        advanceUntilIdle()
+        viewModel.selectWeek(midWeek.id)
+        advanceUntilIdle()
+        val content = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(midWeek.id, content.planId)
+        assertEquals("2026-12-24", content.selectedDate)
+    }
+
+    @Test
     fun opensTheSwapSheetWithRecipes() = runFuelTest {
         val repository = FakeFuelRepository()
         val viewModel = FuelViewModel(repository, today = { testToday })
