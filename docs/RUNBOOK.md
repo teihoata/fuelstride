@@ -401,6 +401,27 @@ tests; `MAX_AI_CALLS` (default 20) caps the calls and a quota error ends the run
 cd apps/api && npx tsx test/realistic/ai-run.ts plan meals coach
 ```
 
+### Walking the iPhone app through it
+
+The `live` dispatch of the iOS workflow runs the app in a simulator on the Mac against a second
+local server (`apps/api/test/realistic/live.ts`), with no canned responses. The server listens on
+that machine only, holds three invented people (half a year, two weeks, nothing), stands in for the
+AI, and its `/__live` routes hand out sign-in codes and make it fail on request. It lives in `test/`
+and is never built into the image; the Release app cannot reach it.
+
+```sh
+gh workflow run ios.yml --ref <branch> -f live=true
+# Only some areas (each test takes a few minutes):
+gh workflow run ios.yml --ref <branch> -f live=true -f live_tests=testC_Shop,testE_Settings
+```
+
+The screenshots and accessibility trees come back as the `ios-live-screens` artifact, saved as they
+are taken, so a run that is cut short still leaves them.
+
+For a large Apple Health export to import by hand:
+`npx tsx test/realistic/apple-export.ts <folder>` in `apps/api`, then zip the
+`apple_health_export` folder it writes (about 90 MB, 4 MB zipped).
+
 ## Migrations
 
 Migrations are SQL files committed under `apps/api/drizzle` and baked into the image. They are
