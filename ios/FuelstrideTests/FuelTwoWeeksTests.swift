@@ -1,5 +1,5 @@
 import Foundation
-import FuelstrideKit
+@testable import FuelstrideKit
 import Testing
 @testable import Fuelstride
 
