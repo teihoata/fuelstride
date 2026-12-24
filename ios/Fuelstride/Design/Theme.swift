@@ -1,6 +1,7 @@
 import FuelstrideDesign
 import Observation
 import SwiftUI
+import UIKit
 
 private struct SchemeEnvironmentKey: EnvironmentKey {
     static let defaultValue = Scheme(seed: .brand, isDark: false)
@@ -188,13 +189,25 @@ private struct ThemeModifier: ViewModifier {
     let theme: ThemeSettings
     @Environment(\.colorScheme) private var systemColorScheme
 
+    /// Set on the windows, not with `preferredColorScheme`: going back to "System" with that left
+    /// an open sheet half dark, with a white title on a light background.
+    private static func apply(_ appearance: Appearance) {
+        let style: UIUserInterfaceStyle = appearance.forcedDark.map { $0 ? .dark : .light } ?? .unspecified
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows {
+                window.overrideUserInterfaceStyle = style
+            }
+        }
+    }
+
     func body(content: Content) -> some View {
         let scheme = theme.scheme(systemIsDark: systemColorScheme == .dark)
-        let preferred: ColorScheme? = theme.appearance.forcedDark.map { $0 ? ColorScheme.dark : ColorScheme.light }
         return content
             .environment(\.scheme, scheme)
             .environment(\.colorScheme, scheme.isDark ? ColorScheme.dark : ColorScheme.light)
-            .preferredColorScheme(preferred)
+            .onChange(of: theme.appearance, initial: true) { _, appearance in
+                Self.apply(appearance)
+            }
             .tint(scheme.color(.primary))
     }
 }

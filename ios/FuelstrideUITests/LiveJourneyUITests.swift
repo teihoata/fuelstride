@@ -12,8 +12,21 @@ final class LiveJourneyUITests: LiveServerTestCase {
         expect("Week 1")
         tab("Fuel")
         expect("kJ")
+        // Adding the week must leave a list with things on it, not "No grocery list yet".
+        press("Add week to grocery list")
+        press("Add to grocery list")
+        expect("On the list")
+        press("Done")
         tab("Shop")
         expect("Not counted")
+        tab("Coach")
+        // The keyboard hides the tab bar; scrolling must bring it back.
+        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields["Message the coach"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "No message field")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard")
+        app.swipeUp()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "The keyboard stayed up")
         signOut()
         XCTAssertTrue(app.buttons["Get started"].exists, "Signing out did not return to the start")
     }

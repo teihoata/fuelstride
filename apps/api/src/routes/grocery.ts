@@ -20,6 +20,7 @@ import { uuidv7 } from '../crypto.js';
 import {
   groceryItems,
   groceryLists,
+  mealPlans,
   nationalAveragePrices,
   pantryItems,
   priceObservations,
@@ -28,11 +29,18 @@ import {
   type GroceryListRow,
 } from '../db/schema.js';
 import { ApiError, errorMessage } from '../errors.js';
+import { loadRecipes } from '../jobs/meals/data.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
 import { sessionUser } from '../http/session.js';
-import { toGroceryItem, toGroceryList, toPantryItem, toPriceObservation } from './mappers.js';
+import {
+  toGroceryItem,
+  toGroceryList,
+  toMealPlan,
+  toPantryItem,
+  toPriceObservation,
+} from './mappers.js';
 
 export type GroceryListCreateBody = z.infer<typeof GroceryListCreateBodySchema>;
 export type GroceryListUpdateBody = z.infer<typeof GroceryListUpdateBodySchema>;
@@ -143,8 +151,20 @@ export function registerGroceryRoutes(
         const at = now();
         const listId = uuidv7(at.getTime());
         let drafts: ReturnType<typeof buildGroceryList> = [];
-        if (body.mealPlan !== undefined) {
-          if (body.recipes === undefined) {
+        // The apps name a stored plan by its id; its meals and recipes are read from here.
+        let { mealPlan, recipes } = body;
+        if (mealPlan === undefined && body.mealPlanId !== undefined) {
+          const [row] = await db
+            .select()
+            .from(mealPlans)
+            .where(and(eq(mealPlans.id, body.mealPlanId), eq(mealPlans.userId, user.id)));
+          if (row !== undefined) {
+            mealPlan = toMealPlan(row);
+            recipes = await loadRecipes(db);
+          }
+        }
+        if (mealPlan !== undefined) {
+          if (recipes === undefined) {
             throw new ApiError('validation_error', 'Invalid request', [
               {
                 source: 'body',
@@ -165,7 +185,7 @@ export function registerGroceryRoutes(
               .from(profiles)
               .where(eq(profiles.userId, user.id))
               .limit(1);
-            drafts = buildGroceryList(body.mealPlan, body.recipes, pantryRows.map(toPantryItem), {
+            drafts = buildGroceryList(mealPlan, recipes, pantryRows.map(toPantryItem), {
               householdSize: profile?.householdSize ?? 1,
             });
           } catch (error) {

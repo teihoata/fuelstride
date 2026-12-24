@@ -36,6 +36,10 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
   in place of flat zero charts, and recipe tags read as words ("contains tree nuts").
 - iPhone: long meal names wrap instead of being cut off.
 - iPhone: a meal card's kilojoules say they are per serving.
+- "Add week to grocery list" on both apps made an empty list, so Shop said there was none. The
+  server now builds it from the stored meal plan.
+- iPhone: scrolling in Coach puts the keyboard away, so you can leave the tab again, and going back
+  to the "System" appearance no longer leaves a white title on a light screen.
 - A plan or meal week that fails unexpectedly no longer shows the server's own error text.
 - Grocery lists show what the recipes need (1 tsp, 2 tbsp, 15 g) instead of rounding everything up
   to 100 ml or 50 g. Estimates still buy whole packs.

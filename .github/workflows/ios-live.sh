@@ -67,7 +67,7 @@ TEST_RUNNER_FUELSTRIDE_LIVE_SHOTS="$PWD/build/live" \
   -destination "platform=iOS Simulator,id=$device" \
   "${only[@]}" \
   -test-timeouts-enabled YES \
-  -maximum-test-execution-time-allowance 600 \
+  -maximum-test-execution-time-allowance 900 \
   -resultBundlePath build/Live.xcresult \
   API_BASE_URL="http://localhost:$port" \
   CODE_SIGN_IDENTITY="-" || status=$?

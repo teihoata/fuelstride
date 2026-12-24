@@ -233,6 +233,8 @@ struct CoachContentView: View {
                     .padding(.top, model.messages.isEmpty ? 0 : GeneratedTokens.Spacing.md)
                     .padding(.bottom, GeneratedTokens.Spacing.sm)
                 }
+                // The keyboard covers the tab bar, so scrolling has to put it away.
+                .scrollDismissesKeyboard(.immediately)
                 .onChange(of: model.messages) { _, _ in
                     proxy.scrollTo("coach-bottom", anchor: .bottom)
                 }

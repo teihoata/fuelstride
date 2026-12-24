@@ -977,3 +977,40 @@ describe('GET /v1/meal-plans/current and PATCH /v1/meal-plans/:id/meals', () => 
     expect(noAuth.status).toBe(401);
   });
 });
+
+describe('POST /v1/grocery-lists from a stored meal plan', () => {
+  let harness: TestHarness;
+
+  beforeEach(async () => {
+    harness = await createHarness();
+    await seedRecipeLibrary(harness.db, harness.clock.now());
+  });
+
+  afterEach(async () => {
+    await harness.close();
+  });
+
+  it('builds the items when the app sends only the plan id', async () => {
+    const user = await signUp(harness, 'shopper@example.test');
+    const oats = recipeByTitle('Overnight oats with berries');
+    const mealPlanId = await insertActiveMealPlan(harness, user.userId, [
+      { date: WEEK_START, meals: [{ slot: 'breakfast', recipeId: oats.id, servings: 2 }] },
+    ]);
+    const response = await apiRequest(harness.app, '/v1/grocery-lists', {
+      method: 'POST',
+      token: user.accessToken,
+      body: { title: 'This week', mealPlanId },
+    });
+    expect(response.status).toBe(201);
+    const list = await readJson<{ items: { name: string }[] }>(response);
+    expect(list.items.map((item) => item.name)).toContain('Rolled oats');
+
+    const other = await signUp(harness, 'other@example.test');
+    const theirs = await apiRequest(harness.app, '/v1/grocery-lists', {
+      method: 'POST',
+      token: other.accessToken,
+      body: { title: 'Not mine', mealPlanId },
+    });
+    expect((await readJson<{ items: unknown[] }>(theirs)).items).toEqual([]);
+  });
+});
