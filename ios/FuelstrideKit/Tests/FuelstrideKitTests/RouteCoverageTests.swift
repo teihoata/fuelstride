@@ -163,6 +163,9 @@ private let routeCases: [RouteCase] = [
     RouteCase(name: "get-current-meal-plan", method: "GET", path: "/v1/meal-plans/current") { client in
         await client.getCurrentMealPlan().value != nil
     },
+    RouteCase(name: "get-next-meal-plan", method: "GET", path: "/v1/meal-plans/next") { client in
+        await client.getNextMealPlan().value != nil
+    },
     RouteCase(name: "update-meal-plan", method: "PATCH", path: "/v1/meal-plans/:id/meals") { client in
         let body = UpdateMealPlanBody(date: "2026-12-21", slot: .dinner, recipeId: recipeId)
         return await client.updateMealPlan(id: "01936c8e-1c2a-7000-8000-000000000009", body: body).value != nil

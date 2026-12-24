@@ -50,7 +50,7 @@ struct CachedCoachLocalDataProvider: CoachLocalDataProvider {
             workouts: mergedWorkouts(ordered),
             activePlan: selectedPlan(ordered),
             nutritionTargets: mergedTargets(ordered),
-            mealPlan: first(ordered, where: { $0 == "nutrition.mealPlan.current" }, as: MealPlan.self),
+            mealPlan: selectedMealPlan(ordered, now: now),
             recipeTitles: mergedRecipeTitles(ordered),
             groceryList: selectedGroceryList(ordered),
             connectedSources: connectedSources(ordered)
@@ -69,6 +69,16 @@ struct CachedCoachLocalDataProvider: CoachLocalDataProvider {
             }
         }
         return nil
+    }
+
+    /// The saved week that holds today: after Monday, offline, that is the one saved as next.
+    private func selectedMealPlan(_ entries: [(key: String, value: CachedEntry)], now: Date) -> MealPlan? {
+        let today = FuelCalendar.today(now: now)
+        let current = first(entries, where: { $0 == "nutrition.mealPlan.current" }, as: MealPlan.self)
+        let next = first(entries, where: { $0 == "nutrition.mealPlan.next" }, as: MealPlan.self)
+        return [current, next].compactMap { $0 }.first { plan in
+            plan.days.contains { $0.date == today }
+        } ?? current
     }
 
     private func mergedDaily(

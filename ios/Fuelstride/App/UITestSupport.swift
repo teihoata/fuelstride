@@ -224,6 +224,8 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return fixture("get-nutrition-targets.response.json")
         case ("GET", "/v1/meal-plans/current"):
             return fixture("get-current-meal-plan.response.json")
+        case ("GET", "/v1/meal-plans/next"):
+            return fixture("get-next-meal-plan.response.json")
         case ("POST", "/v1/meal-plans/generate"):
             return fixture("generate-meal-plan.response.json")
         case ("GET", "/v1/recipes"):

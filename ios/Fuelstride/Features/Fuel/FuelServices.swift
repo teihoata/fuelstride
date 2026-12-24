@@ -5,6 +5,7 @@ import FuelstrideKit
 protocol FuelNutritionServing: Sendable {
     func targets(from: String, to: String) -> AsyncStream<Loadable<NutritionTargetsResponse>>
     func currentMealPlan() -> AsyncStream<Loadable<MealPlan>>
+    func nextMealPlan() -> AsyncStream<Loadable<MealPlan>>
     func recipe(id: String) -> AsyncStream<Loadable<Recipe>>
     func recipes(query: RecipeListQuery) -> AsyncStream<Loadable<RecipeListResponse>>
     func generateMealPlan(weekStart: String) async -> APIResult<JobAcceptedResponse>

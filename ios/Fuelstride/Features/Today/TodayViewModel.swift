@@ -27,6 +27,9 @@ final class TodayViewModel {
     var proposalsState: Loadable<ProposalListResponse>?
     var targetsState: Loadable<NutritionTargetsResponse>?
     var mealPlanState: Loadable<MealPlan>?
+    /// Next week's plan, which holds today's meals if this phone last heard from the server
+    /// before Monday.
+    var nextMealPlan: MealPlan?
     var profileState: Loadable<MeResponse>?
     var connectionsState: Loadable<ConnectionListResponse>?
     var recipes: [String: Recipe] = [:]
@@ -75,16 +78,14 @@ final class TodayViewModel {
         updatingWorkoutId = nil
         dailyState = nil
         planState = nil
-        workoutsState = nil
-        proposalsState = nil
+        (workoutsState, proposalsState) = (nil, nil)
         targetsState = nil
-        mealPlanState = nil
+        (mealPlanState, nextMealPlan) = (nil, nil)
         profileState = nil
         connectionsState = nil
         recipes = [:]
         statusOverrides = [:]
-        shopList = nil
-        shopTotalCents = nil
+        (shopList, shopTotalCents) = (nil, nil)
         earlierHrv = []
         refreshes = RefreshTracker()
         activeStreams = 8
@@ -110,6 +111,9 @@ final class TodayViewModel {
             }
             group.addTask {
                 await self.consumeMealPlan(service.currentMealPlan())
+            }
+            group.addTask {
+                await self.consumeNextMealPlan(service.nextMealPlan())
             }
             group.addTask {
                 await self.consumeProfile(service.profile())
@@ -207,6 +211,21 @@ extension TodayViewModel {
         }
     }
 
+    /// Like the shop, next week's plan never holds back or fails the screen: usually there is none.
+    private func consumeNextMealPlan(_ stream: AsyncStream<Loadable<MealPlan>>) async {
+        for await update in stream {
+            switch update {
+            case .content(let plan, _):
+                nextMealPlan = plan
+            case .error(.api(let error)) where error.code == .notFound:
+                nextMealPlan = nil
+            case .loading, .empty, .error, .refreshFailed:
+                continue
+            }
+            recomputeState()
+        }
+    }
+
     private func consumeDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
         for await update in stream {
             if case .loading = update { continue }
@@ -288,9 +307,7 @@ extension TodayViewModel {
     }
 
     private func loadRecipes(service: any TodayServicing, today: String) async {
-        guard case .content(let mealPlan, _) = mealPlanState,
-              let day = mealPlan.days.first(where: { $0.date == today })
-        else {
+        guard let day = mealDay(today) else {
             return
         }
         let ids = Set(day.meals.map(\.recipeId)).filter { recipes[$0] == nil }

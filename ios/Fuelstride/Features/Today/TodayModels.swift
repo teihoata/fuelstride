@@ -10,6 +10,7 @@ protocol TodayServicing: Sendable {
     func pendingProposals() -> AsyncStream<Loadable<ProposalListResponse>>
     func nutritionTargets(from: String, to: String) -> AsyncStream<Loadable<NutritionTargetsResponse>>
     func currentMealPlan() -> AsyncStream<Loadable<MealPlan>>
+    func nextMealPlan() -> AsyncStream<Loadable<MealPlan>>
     func recipe(id: String) -> AsyncStream<Loadable<Recipe>>
     func profile() -> AsyncStream<Loadable<MeResponse>>
     func connections() -> AsyncStream<Loadable<ConnectionListResponse>>

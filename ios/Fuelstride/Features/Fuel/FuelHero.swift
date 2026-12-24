@@ -6,12 +6,17 @@ import SwiftUI
 struct FuelHero: View {
     let day: FuelDayModel
     let onSelectDay: (String) -> Void
+    var onSelectWeek: (String) -> Void = { _ in }
     let onRetry: () -> Void
 
     @Environment(\.heroTopInset) private var topInset
 
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
+            if day.weeks.count > 1 {
+                weekSwitcher
+                    .accessibilitySortPriority(FuelHeroElement.weekStrip.sortPriority)
+            }
             weekStrip
                 .accessibilitySortPriority(FuelHeroElement.weekStrip.sortPriority)
             Statement(day.statement)
@@ -30,6 +35,17 @@ struct FuelHero: View {
         .background { FuelFieldBackground() }
         .onFieldContent()
         .accessibilityElement(children: .contain)
+    }
+
+    private var weekSwitcher: some View {
+        SegmentedControl(
+            options: day.weeks.map(\.id),
+            selection: Binding(get: { day.plan.mealPlanId }, set: { onSelectWeek($0) }),
+            accessibilityLabel: "Week shown"
+        ) { id in
+            day.weeks.first { $0.id == id }?.title ?? ""
+        }
+        .onFieldContent(false)
     }
 
     private var weekStrip: some View {

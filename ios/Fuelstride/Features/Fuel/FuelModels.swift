@@ -14,6 +14,12 @@ struct FuelWeekSummary: Equatable, Sendable, Identifiable {
     }
 }
 
+/// An accepted week the Fuel home screen can show: this week's, or a later one.
+struct FuelWeekChoice: Equatable, Sendable, Identifiable {
+    let id: String
+    let title: String
+}
+
 /// One day in the Fuel day selector.
 struct FuelDayChoice: Equatable, Sendable, Identifiable {
     let id: String
@@ -59,6 +65,8 @@ struct FuelDayModel: Equatable, Sendable {
     var noPlan = false
     /// Set when the plan is for a week that has not started.
     var startsText: String?
+    /// The accepted weeks; more than one puts a week switcher over the day strip.
+    var weeks: [FuelWeekChoice] = []
 
     var statement: String {
         FuelDayStatement.text(today: targets?.dayType, tomorrow: tomorrowDayType, noPlan: noPlan)

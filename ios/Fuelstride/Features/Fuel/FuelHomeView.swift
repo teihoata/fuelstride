@@ -105,6 +105,7 @@ struct FuelHomeView: View {
             FuelHero(
                 day: day,
                 onSelectDay: { date in Task { await model.selectDay(date) } },
+                onSelectWeek: { id in Task { await model.selectWeek(id) } },
                 onRetry: { Task { await model.load() } }
             )
         } content: {
