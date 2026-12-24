@@ -552,3 +552,23 @@ session without an RPE counted as 0. A plan then told a regular runner they had 
   average when that is higher.
 - **Withheld sources.** The plan is told a source's name when it holds sessions not shared with AI
   (including Strava, which never can be), so it does not claim there was no training.
+
+## D-46 Servings are one person's; the grocery list feeds the household (23/12/2026)
+
+A list bought for one person whatever `householdSize` said, and rounded every amount up to 50 g or
+100 ml, so a teaspoon of paprika read as "100 ml".
+
+- **A meal's `servings` is one person's portions.** The energy checks already multiply
+  `perServing` by it against one person's targets, so it cannot also count people. Plans, targets and
+  swaps are unchanged, and the meal-plan prompt now says so. Existing plans keep their meaning.
+- **Multiplied once.** The server multiplies by `householdSize` when it builds a list. A recipe
+  opened from a planned meal starts at the portions to cook; the meal card and its kilojoules stay
+  one person's. Household members are assumed to eat the same portions.
+- **Amounts, not packs.** A list shows what the recipes need in `tsp`, `tbsp`, `g`, `ml` or `each`.
+  All were already in the contract, so installed apps decode it unchanged.
+- **Estimates** still buy whole packs. An item with no price in its own unit is priced by weight, so
+  a spoonful of paprika finds its jar.
+- **Lists are a snapshot.** Changing household size rewrites nothing; make a new list. Lists that
+  already exist are not migrated.
+- **Not done:** a pantry amount is matched against each new list in full, as before, and a list made
+  from a week already part cooked does not know what has been used.

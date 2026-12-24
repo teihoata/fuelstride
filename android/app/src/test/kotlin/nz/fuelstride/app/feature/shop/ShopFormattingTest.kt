@@ -59,6 +59,8 @@ class ShopFormattingTest {
         assertEquals("500 g", formatQuantity(500.0, QuantityUnit.G))
         assertEquals("1.5 each", formatQuantity(1.5, QuantityUnit.EACH))
         assertEquals("2 tbsp", formatQuantity(2.0, QuantityUnit.TBSP))
+        assertEquals("1.5 tbsp", formatQuantity(1.5, QuantityUnit.TBSP))
+        assertEquals("0.5 tsp", formatQuantity(0.5, QuantityUnit.TSP))
     }
 
     @Test

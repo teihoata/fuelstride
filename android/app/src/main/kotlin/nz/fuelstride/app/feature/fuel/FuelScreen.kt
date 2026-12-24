@@ -585,7 +585,7 @@ private fun MealsSection(content: FuelContent, actions: FuelActions) {
 @Composable
 private fun MealCardItem(meal: MealCard, date: String, content: FuelContent, actions: FuelActions) {
     val recipe = (meal.recipe as? MealRecipe.Ready)?.recipe
-    val open: (() -> Unit)? = recipe?.let { { actions.onOpenRecipe(meal.recipeId, meal.servings) } }
+    val open: (() -> Unit)? = recipe?.let { { actions.onOpenRecipe(meal.recipeId, meal.cookServings) } }
     val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
     Surface(
         modifier = Modifier.fillMaxWidth(),

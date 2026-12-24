@@ -53,7 +53,7 @@ struct FuelMealCardView: View {
     let day: FuelDayModel
 
     private var recipeRoute: FuelRoute {
-        .recipe(FuelRecipeRoute(recipeId: meal.recipeId, servings: meal.servings, energyUnit: day.energyUnit))
+        .recipe(FuelRecipeRoute(recipeId: meal.recipeId, servings: meal.cookServings, energyUnit: day.energyUnit))
     }
 
     private var swapRoute: FuelRoute {

@@ -11,7 +11,7 @@ import { DEFAULT_MATCH_CONFIDENCE, matchName, normalizeNameTokens } from './matc
 import type { BestPrice } from './pricing.js';
 import { bestPriceForQuantity, parsePackQuantity } from './pricing.js';
 import type { CanonicalQuantity } from './units.js';
-import { toCanonical } from './units.js';
+import { roundUpToBuyingQuantity, toCanonical } from './units.js';
 
 /** A Stats NZ national average price, stored per a standard unit pricing basis. */
 export interface NationalAveragePrice {
@@ -334,23 +334,30 @@ export function estimateItem(
   averages: readonly NationalAveragePrice[],
   options: EstimateOptions = {},
 ): PriceEstimate {
-  const counted = estimateAsAsked(item, observations, averages, options);
-  if (counted.basis !== 'none' || item.unit !== 'each' || item.grams === undefined) return counted;
-  if (item.grams <= 0) return counted;
-  // Bananas and kumara are listed by the number but priced by the kilogram.
-  return estimateAsAsked(
+  const loose = item.unit !== 'each';
+  const asListed = estimateAsAsked(item, observations, averages, options, loose);
+  if (asListed.basis === 'own_price' || asListed.basis === 'feed') return asListed;
+  if (item.unit === 'g' || item.grams === undefined || item.grams <= 0) return asListed;
+  // Bananas are listed by the number and paprika by the spoon, but both are sold by weight.
+  const byWeight = estimateAsAsked(
     { ...item, quantity: item.grams, unit: 'g' },
     observations,
     averages,
     options,
+    loose,
   );
+  // A shop's price by weight beats a national average in the listed unit.
+  const better =
+    asListed.basis === 'none' || byWeight.basis === 'own_price' || byWeight.basis === 'feed';
+  return better && byWeight.basis !== 'none' ? byWeight : asListed;
 }
 
 function estimateAsAsked(
   item: EstimateItemInput,
   observations: readonly PriceObservation[],
   averages: readonly NationalAveragePrice[],
-  options: EstimateOptions = {},
+  options: EstimateOptions,
+  loose: boolean,
 ): PriceEstimate {
   if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
     throw new RangeError('Item quantity must be a finite number greater than zero');
@@ -395,9 +402,12 @@ function estimateAsAsked(
     };
   }
 
+  // A shop sells no spoonfuls: a national average covers at least a buying quantity.
   const average = estimateFromAverages(
     item,
-    required,
+    loose
+      ? { ...required, quantity: roundUpToBuyingQuantity(required.quantity, required.unit) }
+      : required,
     observations,
     averages,
     options,

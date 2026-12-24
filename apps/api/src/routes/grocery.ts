@@ -159,7 +159,15 @@ export function registerGroceryRoutes(
               .select()
               .from(pantryItems)
               .where(eq(pantryItems.userId, user.id));
-            drafts = buildGroceryList(body.mealPlan, body.recipes, pantryRows.map(toPantryItem));
+            // Fixed when the list is made: a later change of household leaves it as it is.
+            const [profile] = await db
+              .select({ householdSize: profiles.householdSize })
+              .from(profiles)
+              .where(eq(profiles.userId, user.id))
+              .limit(1);
+            drafts = buildGroceryList(body.mealPlan, body.recipes, pantryRows.map(toPantryItem), {
+              householdSize: profile?.householdSize ?? 1,
+            });
           } catch (error) {
             throw new ApiError(
               'validation_error',
