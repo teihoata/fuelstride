@@ -9,6 +9,12 @@ import Testing
         ShopPreviewSupport.listModel(state: .content(list, isStale: false))
     }
 
+    @Test func spoonAmountsReadAsSpoons() {
+        #expect(ShopFormat.quantity(0.5, unit: .tsp) == "0.5 tsp")
+        #expect(ShopFormat.quantity(1.5, unit: .tbsp) == "1.5 tbsp")
+        #expect(ShopFormat.quantity(5, unit: .gram) == "5 g")
+    }
+
     @Test func receiptReadsAislesThenTheTrolley() {
         let sections = model(ShopPreviewData.checkedList).receiptSections
         #expect(sections.last?.title == "In the trolley")
