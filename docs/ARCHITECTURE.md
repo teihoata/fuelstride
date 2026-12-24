@@ -201,6 +201,9 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
   has no `distanceM`; a distance of 0 is never served.
 - **Newest first**: goals, grocery lists, coach threads and proposals are also served newest first
   (by id, descending), and `nextCursor` continues with older ones.
+- **Nutrition targets** use the recent synced weight, else the profile's (`effectiveWeight`, D-47),
+  read through the caller's policy selector. With no active plan a `rest` day means "No plan": the
+  apps label it so, and the coach and MCP are sent `no_plan`.
 - **Nutrition targets** count recorded workouts as well as planned ones; on a past day with recorded
   training, a planned session that was not done does not count. A weight goal whose target date has
   arrived sets no pace, and the change carries on at the default rate.

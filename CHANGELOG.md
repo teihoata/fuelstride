@@ -13,10 +13,19 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - A grocery list made from a meal plan buys for your household, and a recipe opened from a planned
   meal starts at the portions to cook. Meal cards and kilojoules stay one person's.
 
+### Changed
+
+- Energy and protein targets, meal plans and the coach use your recent synced weight (the last 30
+  days), or your profile weight if there is none. Weight from a source you have not shared with AI
+  never reaches the coach or your AI agents.
+- Near a weight goal's target the daily change eases off instead of switching fully on or off.
+
 ### Fixed
 
 - Grocery lists show what the recipes need (1 tsp, 2 tbsp, 15 g) instead of rounding everything up
   to 100 ml or 50 g. Estimates still buy whole packs.
+- Without a training plan, days say "No plan" instead of "Rest day", and the coach no longer advises
+  rest because of it.
 - Goals, grocery lists, coach conversations and proposals are listed newest first, so the apps no
   longer keep showing the oldest one.
 - Nutrition targets count the training you have recorded, so a day with a run is no longer fed as a
