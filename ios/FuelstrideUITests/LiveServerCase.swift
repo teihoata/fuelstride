@@ -291,7 +291,8 @@ class LiveServerTestCase: FuelstrideUITestCase {
             app.swipeUp(velocity: .slow)
             page += 1
         }
-        for _ in 0..<page {
+        // The last swipe moved nothing. One swipe too many would pull a sheet shut.
+        for _ in 0..<max(page - 1, 0) {
             app.swipeDown(velocity: .fast)
         }
     }

@@ -53,6 +53,13 @@ public enum ShopReceipt {
         return max(0, totalCents - inTrolley)
     }
 
+    /// Said under the total, so it is not read as the price of the whole list.
+    public static func unpricedNote(_ count: Int) -> String? {
+        guard count > 0 else { return nil }
+        let words = count == 1 ? "1 item has no price" : "\(count) items have no price"
+        return "Not counted: \(words)"
+    }
+
     /// The mark printed after a price that is not from the person's own price book.
     public static func priceMark(_ basis: PriceEstimateBasis) -> String {
         switch basis {

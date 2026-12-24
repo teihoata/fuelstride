@@ -64,12 +64,20 @@ final class ShopListViewModel {
     }
 
     var estimateSummary: String {
-        ShopFormat.estimateSummary(estimateState.value)
+        let basis = ShopFormat.estimateSummary(estimateState.value)
+        guard estimateState.value?.items.isEmpty == false,
+              let note = ShopReceipt.unpricedNote(unpricedCount)
+        else {
+            return basis
+        }
+        return "\(basis). \(note)"
     }
 
     var shareText: String {
         guard let list = state.value else { return "" }
-        return ShopFormat.shareText(list: list, estimate: estimateState.value)
+        let text = ShopFormat.shareText(list: list, estimate: estimateState.value)
+        let note = estimateState.value?.items.isEmpty == false ? ShopReceipt.unpricedNote(unpricedCount) : nil
+        return [text, note].compactMap { $0 }.joined(separator: "\n")
     }
 
     var canShare: Bool {
@@ -188,10 +196,8 @@ final class ShopListViewModel {
             let merged = applyPending(to: updated)
             state = merged.items.isEmpty ? .empty : .content(merged, isStale: false)
             selectedRetailer = merged.retailer ?? retailer
-            notice = ShopNotice(
-                kind: .success,
-                title: "Searching at \(ShopRetailers.displayName(retailer))"
-            )
+            // The chosen chip says it; a toast would only sit over the list.
+            notice = nil
         case .offline:
             selectedRetailer = previousSelected ?? previousListRetailer
             updateListRetailer(previousListRetailer)
