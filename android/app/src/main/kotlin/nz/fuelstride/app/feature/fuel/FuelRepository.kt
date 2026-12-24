@@ -49,6 +49,8 @@ import nz.fuelstride.core.repository.TrainingRepository
 interface FuelRepository {
     fun mealPlan(): Flow<Loadable<MealPlan>>
 
+    fun nextMealPlan(): Flow<Loadable<MealPlan>>
+
     fun targets(from: String, to: String): Flow<Loadable<NutritionTargetsResponse>>
 
     fun activePlan(): Flow<Loadable<TrainingPlan>>
@@ -93,6 +95,8 @@ internal class CoreFuelRepository(
     private val api: ApiClient
 ) : FuelRepository {
     override fun mealPlan(): Flow<Loadable<MealPlan>> = nutrition.currentMealPlan()
+
+    override fun nextMealPlan(): Flow<Loadable<MealPlan>> = nutrition.nextMealPlan()
 
     override fun targets(from: String, to: String): Flow<Loadable<NutritionTargetsResponse>> =
         nutrition.targets(from, to)

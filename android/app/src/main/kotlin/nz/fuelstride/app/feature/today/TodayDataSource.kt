@@ -47,6 +47,7 @@ interface TodayDataSource {
     fun workouts(): Flow<Loadable<WorkoutListResponse>>
     fun targets(date: String): Flow<Loadable<NutritionTargetsResponse>>
     fun currentMealPlan(): Flow<Loadable<MealPlan>>
+    fun nextMealPlan(): Flow<Loadable<MealPlan>>
     fun recipes(): Flow<Loadable<RecipeListResponse>>
     fun proposals(): Flow<Loadable<ProposalListResponse>>
     fun connections(): Flow<Loadable<ConnectionListResponse>>
@@ -84,6 +85,8 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     override fun targets(date: String): Flow<Loadable<NutritionTargetsResponse>> = nutrition.targets(date, date)
 
     override fun currentMealPlan(): Flow<Loadable<MealPlan>> = nutrition.currentMealPlan()
+
+    override fun nextMealPlan(): Flow<Loadable<MealPlan>> = nutrition.nextMealPlan()
 
     override fun recipes(): Flow<Loadable<RecipeListResponse>> =
         nutrition.recipes(RecipeListQuery(limit = RECIPE_PAGE_SIZE))

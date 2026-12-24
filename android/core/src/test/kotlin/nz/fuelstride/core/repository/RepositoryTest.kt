@@ -596,6 +596,35 @@ class RepositoryTest {
     }
 
     @Test
+    fun offlineChangeToNextWeekLeavesTheSavedCurrentWeekAlone() = runTest {
+        val current = FuelstrideJson.decodeFromString<MealPlan>(
+            ContractFixtures.text("get-current-meal-plan.response.json")
+        )
+        val next = FuelstrideJson.decodeFromString<MealPlan>(
+            ContractFixtures.text("get-next-meal-plan.response.json")
+        )
+        cache.put("nutrition:current-meal-plan", "nutrition", current, MealPlan.serializer(), 1L)
+        cache.put("nutrition:next-meal-plan", "nutrition", next, MealPlan.serializer(), 1L)
+        val engine = MockEngine { throw IOException("no network") }
+        val client = HttpClient(engine) { expectSuccess = false }
+        val api = ApiClient(client, BASE_URL, FakeAuthSession("test-access"))
+        val repository = NutritionRepository(api, cache, outbox)
+
+        val meal = next.days.first().meals.first()
+        repository.updateMeal(
+            UpdateMealPlanRequest(
+                params = MealPlanParams(next.id),
+                body = UpdateMealPlanBody(date = next.days.first().date, slot = meal.slot, servings = 3.0)
+            )
+        )
+
+        val saved = cache.get("nutrition:next-meal-plan", MealPlan.serializer())?.data
+        assertEquals(3.0, saved?.days?.first()?.meals?.first()?.servings)
+        assertEquals(current, cache.get("nutrition:current-meal-plan", MealPlan.serializer())?.data)
+        client.close()
+    }
+
+    @Test
     fun offlineNutritionMealUpdatePatchesCachedMealPlan() = runTest {
         val plan = FuelstrideJson.decodeFromString<MealPlan>(
             ContractFixtures.text("get-current-meal-plan.response.json")

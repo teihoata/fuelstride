@@ -45,6 +45,7 @@ internal class FakeTodayDataSource : TodayDataSource {
     var workoutsFlow: Flow<Loadable<WorkoutListResponse>> = flowOf(content(SampleData.workouts))
     var targetsFlow: Flow<Loadable<NutritionTargetsResponse>> = flowOf(content(SampleData.targets))
     var mealPlanFlow: Flow<Loadable<MealPlan>> = flowOf(content(SampleData.mealPlan))
+    var nextMealPlanFlow: Flow<Loadable<MealPlan>> = flowOf(Loadable.Empty)
     var recipesFlow: Flow<Loadable<RecipeListResponse>> = flowOf(content(SampleData.recipes))
     var proposalsFlow: Flow<Loadable<ProposalListResponse>> = flowOf(content(SampleData.proposals))
     var connectionsFlow: Flow<Loadable<ConnectionListResponse>> = flowOf(content(SampleData.connections))
@@ -70,6 +71,8 @@ internal class FakeTodayDataSource : TodayDataSource {
     override fun targets(date: String): Flow<Loadable<NutritionTargetsResponse>> = targetsFlow
 
     override fun currentMealPlan(): Flow<Loadable<MealPlan>> = mealPlanFlow
+
+    override fun nextMealPlan(): Flow<Loadable<MealPlan>> = nextMealPlanFlow
 
     override fun recipes(): Flow<Loadable<RecipeListResponse>> = recipesFlow
 
@@ -191,6 +194,21 @@ class TodayViewModelTest {
         val state = vm.uiState.value as TodayUiState.Error
         assertEquals(LoadErrorKind.API, state.kind)
         assertEquals("Server error", state.message)
+    }
+
+    /** Offline on Monday, the saved "current" week is last week's: today's meals are in next week's. */
+    @Test
+    fun mealsComeFromNextWeekOnceTheSavedWeekIsOver() {
+        val lastWeek = SampleData.mealPlan.copy(
+            id = "last-week",
+            days = SampleData.mealPlan.days.map { it.copy(date = "2026-12-14") }
+        )
+        val data = FakeTodayDataSource().apply {
+            mealPlanFlow = flowOf(Loadable.Content(lastWeek, isStale = true))
+            nextMealPlanFlow = flowOf(Loadable.Content(SampleData.mealPlan, isStale = true))
+        }
+        val state = viewModel(data).uiState.value as TodayUiState.Content
+        assertTrue(state.data.fuel.meals.isNotEmpty())
     }
 
     @Test

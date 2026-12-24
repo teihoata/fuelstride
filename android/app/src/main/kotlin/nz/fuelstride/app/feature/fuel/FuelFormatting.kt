@@ -36,6 +36,17 @@ private const val DECIMAL_FACTOR: Double = 10.0
 /** The Monday of the week containing [date]. */
 internal fun mondayOf(date: LocalDate): LocalDate = date.minusDays((date.dayOfWeek.value - 1).toLong())
 
+/** What the week switcher calls a plan's week, seen from [today]. */
+internal fun weekLabel(weekStart: String, today: LocalDate): String {
+    val monday = mondayOf(LocalDate.parse(weekStart))
+    val thisMonday = mondayOf(today)
+    return when (monday) {
+        thisMonday -> "This week"
+        thisMonday.plusWeeks(1) -> "Next week"
+        else -> "From ${formatDate(weekStart)}"
+    }
+}
+
 /** The seven contract dates (`YYYY-MM-DD`) starting at [weekStart], Monday first. */
 internal fun weekDates(weekStart: String): List<String> {
     val start = LocalDate.parse(weekStart)

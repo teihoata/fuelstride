@@ -318,6 +318,34 @@ class FuelViewModelTest {
     }
 
     @Test
+    fun turnsToNextWeekAndAddsThatWeeksList() = runFuelTest {
+        val repository = FakeFuelRepository().apply {
+            nextMealPlanValue = Loadable.Content(sampleNextMealPlan, isStale = false)
+        }
+        val viewModel = FuelViewModel(repository, today = { testToday })
+        advanceUntilIdle()
+        viewModel.addWeekToGroceryList()
+        advanceUntilIdle()
+        assertEquals(
+            listOf("This week", "Next week"),
+            (viewModel.state.value as FuelUiState.Content).content.weeks.map { it.label }
+        )
+
+        viewModel.selectWeek(sampleNextMealPlan.id)
+        advanceUntilIdle()
+        val next = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(sampleNextMealPlan.id, next.planId)
+        assertEquals("2026-12-29", next.selectedDate)
+        assertEquals("2026-12-28", next.days.first().date)
+        assertEquals(listOf(MealSlot.DINNER), next.meals.map { it.slot })
+        // Adding this week says nothing about next week's list.
+        assertEquals(GroceryAction.Idle, next.groceryAction)
+        viewModel.addWeekToGroceryList()
+        advanceUntilIdle()
+        assertEquals(sampleNextMealPlan.id, repository.createListCalls.last().second)
+    }
+
+    @Test
     fun opensTheSwapSheetWithRecipes() = runFuelTest {
         val repository = FakeFuelRepository()
         val viewModel = FuelViewModel(repository, today = { testToday })

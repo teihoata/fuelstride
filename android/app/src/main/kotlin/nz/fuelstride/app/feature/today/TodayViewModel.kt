@@ -132,6 +132,7 @@ private data class TodayGroupA(
 
 private data class TodayGroupB(
     val mealPlan: Loadable<MealPlan>,
+    val nextMealPlan: MealPlan?,
     val recipes: Loadable<RecipeListResponse>,
     val proposals: Loadable<ProposalListResponse>,
     val connections: Loadable<ConnectionListResponse>
@@ -151,6 +152,10 @@ internal class TodayViewModel(
     private val workouts = MutableStateFlow<Loadable<WorkoutListResponse>>(Loadable.Loading)
     private val targets = MutableStateFlow<Loadable<NutritionTargetsResponse>>(Loadable.Loading)
     private val mealPlan = MutableStateFlow<Loadable<MealPlan>>(Loadable.Loading)
+
+    // Next week's plan holds today's meals if this phone last heard from the server before Monday.
+    // Like the shop, it never holds back the screen.
+    private val nextMealPlan = MutableStateFlow<Loadable<MealPlan>>(Loadable.Loading)
     private val recipes = MutableStateFlow<Loadable<RecipeListResponse>>(Loadable.Loading)
     private val proposals = MutableStateFlow<Loadable<ProposalListResponse>>(Loadable.Loading)
     private val connections = MutableStateFlow<Loadable<ConnectionListResponse>>(Loadable.Loading)
@@ -171,6 +176,7 @@ internal class TodayViewModel(
         collectOnReload(workouts) { data.workouts() }
         collectOnReload(targets) { data.targets(today().toString()) }
         collectOnReload(mealPlan) { data.currentMealPlan() }
+        collectOnReload(nextMealPlan) { data.nextMealPlan() }
         collectOnReload(recipes) { data.recipes() }
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
@@ -190,9 +196,10 @@ internal class TodayViewModel(
                     ->
                     TodayGroupA(meState, dailyState, plan, workoutList, targetState)
                 }
+            val weeks = combine(mealPlan, nextMealPlan) { current, next -> current to next.contentOrNull() }
             val groupB =
-                combine(mealPlan, recipes, proposals, connections) { plan, recipeList, proposalsState, connectionList ->
-                    TodayGroupB(plan, recipeList, proposalsState, connectionList)
+                combine(weeks, recipes, proposals, connections) { plans, recipeList, proposalsState, connectionList ->
+                    TodayGroupB(plans.first, plans.second, recipeList, proposalsState, connectionList)
                 }
             combine(groupA, groupB, notice, submittingWorkoutId, shop) { a, b, noticeValue, submitting, list ->
                 buildState(a, b, noticeValue, submitting, list)
@@ -319,7 +326,9 @@ internal class TodayViewModel(
             null
         }
         val todayTargets = targetsResponse?.targets?.firstOrNull { it.date == dateKey }
-        val mealDay = mealPlanValue?.days?.firstOrNull { it.date == dateKey }
+        val mealDay = listOfNotNull(mealPlanValue, b.nextMealPlan)
+            .flatMap { it.days }
+            .firstOrNull { it.date == dateKey }
         val recipeTitles = recipeList?.items?.associate { it.id to it.title }.orEmpty()
         val meals = mealDay?.meals?.map { meal ->
             MealUi(

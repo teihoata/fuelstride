@@ -92,6 +92,7 @@ import nz.fuelstride.design.PlateRing
 import nz.fuelstride.design.RecipeCover
 import nz.fuelstride.design.Role
 import nz.fuelstride.design.Screen
+import nz.fuelstride.design.SegmentedControl
 import nz.fuelstride.design.Skeleton
 import nz.fuelstride.design.Statement
 import nz.fuelstride.design.Surface
@@ -189,6 +190,7 @@ private fun FuelTabRoute(navController: NavHostController) {
         swapState = swap,
         actions = FuelActions(
             onSelectDate = viewModel::selectDate,
+            onSelectWeek = viewModel::selectWeek,
             onOpenRecipe = { recipeId, servings ->
                 navController.navigate(FuelRoutes.recipe(recipeId, servings))
             },
@@ -285,6 +287,7 @@ private fun rememberAppClock(): Clock {
 
 internal data class FuelActions(
     val onSelectDate: (String) -> Unit = {},
+    val onSelectWeek: (String) -> Unit = {},
     val onOpenRecipe: (String, Double) -> Unit = { _, _ -> },
     val onSwap: (String, MealSlot) -> Unit = { _, _ -> },
     val onSelectSwapRecipe: (String) -> Unit = {},
@@ -459,6 +462,9 @@ private fun FuelHero(content: FuelContent, actions: FuelActions) {
                 .padding(top = top + 8.dp, bottom = 24.dp)
                 .semantics { isTraversalGroup = true }
         ) {
+            if (content.weeks.size > 1) {
+                WeekSwitcher(content, actions.onSelectWeek)
+            }
             WeekStrip(
                 days = content.days.map { day ->
                     WeekDay(
@@ -476,6 +482,25 @@ private fun FuelHero(content: FuelContent, actions: FuelActions) {
             )
             HeroSummary(content = content, date = date, statement = statement)
         }
+    }
+}
+
+/** This week or the next, on a surface so it reads against the field. */
+@Composable
+private fun WeekSwitcher(content: FuelContent, onSelectWeek: (String) -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 12.dp),
+        tonalLevel = SurfaceLevel.Container,
+        shape = FuelstrideTokens.fullShape
+    ) {
+        SegmentedControl(
+            options = content.weeks.map { it.label },
+            selectedIndex = content.weeks.indexOfFirst { it.planId == content.planId },
+            onSelect = { index -> onSelectWeek(content.weeks[index].planId) }
+        )
     }
 }
 

@@ -212,6 +212,17 @@ internal val sampleMealPlan = MealPlan(
     )
 )
 
+internal val sampleNextMealPlan = sampleMealPlan.copy(
+    id = "plan-2",
+    weekStart = "2026-12-28",
+    days = listOf(
+        MealPlanDay(
+            date = "2026-12-29",
+            meals = listOf(MealPlanMeal(slot = MealSlot.DINNER, recipeId = "recipe-traybake", servings = 1.0))
+        )
+    )
+)
+
 internal val sampleTargetsResponse = NutritionTargetsResponse(
     from = "2026-12-21",
     to = "2026-12-27",
@@ -294,6 +305,7 @@ internal data class UpdateMealCall(
 @Suppress("TooManyFunctions")
 internal class FakeFuelRepository : FuelRepository {
     var mealPlanValue: Loadable<MealPlan> = Loadable.Content(sampleMealPlan, isStale = false)
+    var nextMealPlanValue: Loadable<MealPlan> = Loadable.Empty
     var targetsValue: Loadable<NutritionTargetsResponse> = Loadable.Content(sampleTargetsResponse, isStale = false)
     var recipesValue: Loadable<RecipeListResponse> = Loadable.Content(
         RecipeListResponse(items = sampleRecipes, nextCursor = null),
@@ -338,6 +350,8 @@ internal class FakeFuelRepository : FuelRepository {
     val acceptCalls: MutableList<String> = mutableListOf()
     val rejectCalls: MutableList<String> = mutableListOf()
     val createListCalls: MutableList<Pair<String, String>> = mutableListOf()
+
+    override fun nextMealPlan(): Flow<Loadable<MealPlan>> = flowOf(nextMealPlanValue)
 
     override fun mealPlan(): Flow<Loadable<MealPlan>> = flow {
         mealPlanRequests++

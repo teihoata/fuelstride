@@ -681,6 +681,8 @@ class ApiClientTest {
 
         "get-current-meal-plan" -> api.getCurrentMealPlan()
 
+        "get-next-meal-plan" -> api.getNextMealPlan()
+
         "update-meal-plan" -> api.updateMealPlan(decodeRequest<UpdateMealPlanRequest>(requestText))
 
         "get-recipe" -> api.getRecipe(decodeRequest<GetRecipeRequest>(requestText))
