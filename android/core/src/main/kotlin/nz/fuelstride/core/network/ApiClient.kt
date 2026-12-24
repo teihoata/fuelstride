@@ -164,6 +164,7 @@ import nz.fuelstride.core.model.StartConnectionRequest
 import nz.fuelstride.core.model.StartGoogleSignInBody
 import nz.fuelstride.core.model.StartGoogleSignInRequest
 import nz.fuelstride.core.model.StartGoogleSignInResponse
+import nz.fuelstride.core.model.StopTrainingPlanRequest
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdateAiSettingsBody
@@ -483,6 +484,13 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
 
     public suspend fun getTrainingPlan(request: GetTrainingPlanRequest): ApiResult<TrainingPlan> =
         getSession(path("v1", "plans", request.params.id), TrainingPlan.serializer())
+
+    public suspend fun stopTrainingPlan(request: StopTrainingPlanRequest): ApiResult<OkResponse> = send(
+        method = HttpMethod.Post,
+        path = path("v1", "plans", request.params.id, "stop"),
+        auth = AuthMode.SESSION,
+        serializer = OkResponse.serializer()
+    )
 
     public suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> = send(
         method = HttpMethod.Patch,

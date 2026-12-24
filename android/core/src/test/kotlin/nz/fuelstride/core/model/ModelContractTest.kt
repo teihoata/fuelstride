@@ -58,6 +58,7 @@ class ModelContractTest {
         "GetNutritionTargetsRequest" to GetNutritionTargetsRequest.serializer(),
         "GetRecipeRequest" to GetRecipeRequest.serializer(),
         "GetTrainingPlanRequest" to GetTrainingPlanRequest.serializer(),
+        "StopTrainingPlanRequest" to StopTrainingPlanRequest.serializer(),
         "GetWorkoutRequest" to GetWorkoutRequest.serializer(),
         "Goal" to Goal.serializer(),
         "GoalListResponse" to GoalListResponse.serializer(),

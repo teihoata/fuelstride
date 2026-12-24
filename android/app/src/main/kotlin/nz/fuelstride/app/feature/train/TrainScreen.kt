@@ -44,6 +44,7 @@ import androidx.navigation.compose.composable
 import java.time.LocalDate
 import java.time.ZoneId
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.settings.SettingsConfirmSheet
 import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
@@ -106,6 +107,7 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     // A proposal opened from its ticket is reviewed in a sheet; a generated one stays in the flow.
     var reviewInSheet by rememberSaveable { mutableStateOf(false) }
+    var confirmingStop by rememberSaveable { mutableStateOf(false) }
     var pulse by remember { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
     val content = (state as? TrainUiState.Content)?.data
@@ -143,6 +145,7 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -
             viewModel.openProposal(id)
         },
         onStartGenerate = viewModel::startGenerate,
+        onStopPlan = { confirmingStop = true },
         onDismissNotice = viewModel::dismissNotice,
         onDone = { id ->
             pulse += 1
@@ -186,6 +189,14 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -
             }
         }
     }
+    StopPlanSheet(
+        visible = confirmingStop,
+        onDismiss = { confirmingStop = false },
+        onConfirm = {
+            confirmingStop = false
+            viewModel.stopPlan()
+        }
+    )
     Sheet(
         visible = reviewInSheet && review != null,
         onDismissRequest = viewModel::backFromFlow,
@@ -193,6 +204,19 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -
     ) {
         if (review != null) ProposalSheetContent(review, content?.plan, zone, flowActions)
     }
+}
+
+@Composable
+internal fun StopPlanSheet(visible: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    SettingsConfirmSheet(
+        visible = visible,
+        title = "Stop this plan?",
+        message = "Upcoming sessions go. Your recorded training stays, and you can build a new plan.",
+        confirmLabel = "Stop plan",
+        busy = false,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
 }
 
 @Composable

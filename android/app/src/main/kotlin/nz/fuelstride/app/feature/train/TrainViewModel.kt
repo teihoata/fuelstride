@@ -131,6 +131,7 @@ internal class TrainViewModel(
     val planFlow: StateFlow<PlanFlowUi> = _planFlow.asStateFlow()
 
     private var generationJob: Job? = null
+    private var isStoppingPlan = false
 
     init {
         collectOnReload(goals) { data.goals() }
@@ -165,6 +166,28 @@ internal class TrainViewModel(
     fun markDone(workoutId: String) = updateWorkout(workoutId, PlannedWorkoutStatus.DONE)
 
     fun skipWorkout(workoutId: String) = updateWorkout(workoutId, PlannedWorkoutStatus.SKIPPED)
+
+    /** Stops the active plan. Unlike Done and Skip it is never saved for later. */
+    fun stopPlan() {
+        val plan = (activePlan.value as? Loadable.Content)?.data ?: return
+        if (isStoppingPlan) return
+        isStoppingPlan = true
+        notice.value = null
+        viewModelScope.launch {
+            when (val result = data.stopPlan(plan.id)) {
+                is ApiResult.Success -> refresh()
+
+                is ApiResult.Offline ->
+                    notice.value = "Couldn't stop the plan: no connection to Fuelstride. Your plan is unchanged."
+
+                is ApiResult.Error -> {
+                    val reason = errorMessage(result.code, result.message).trimEnd('.')
+                    notice.value = "Couldn't stop the plan: $reason. Your plan is unchanged."
+                }
+            }
+            isStoppingPlan = false
+        }
+    }
 
     private fun updateWorkout(workoutId: String, status: PlannedWorkoutStatus) {
         val plan = (activePlan.value as? Loadable.Content)?.data ?: return

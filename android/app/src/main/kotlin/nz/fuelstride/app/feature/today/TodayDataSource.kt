@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -38,6 +39,9 @@ data class ShopSnapshot(val list: GroceryList, val estimate: GroceryListEstimate
 @Suppress("TooManyFunctions")
 interface TodayDataSource {
     fun me(): Flow<Loadable<MeResponse>>
+
+    /** Emits after the training plan is stopped. */
+    fun planStops(): Flow<Unit> = emptyFlow()
     fun daily(date: String): Flow<Loadable<DailyResponse>>
     fun activePlan(): Flow<Loadable<TrainingPlan>>
     fun workouts(): Flow<Loadable<WorkoutListResponse>>
@@ -65,6 +69,8 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     private val shopGateway = container.shopGateway
 
     override fun me(): Flow<Loadable<MeResponse>> = account.me()
+
+    override fun planStops(): Flow<Unit> = training.planStops
 
     // The days before today are the baseline the hero compares HRV with.
     override fun daily(date: String): Flow<Loadable<DailyResponse>> =

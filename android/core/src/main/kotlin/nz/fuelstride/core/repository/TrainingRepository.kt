@@ -1,6 +1,9 @@
 package nz.fuelstride.core.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.model.DailyQuery
@@ -8,7 +11,9 @@ import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GetDailyRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
+import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.StopTrainingPlanRequest
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.TrainingPlanParams
@@ -59,6 +64,27 @@ public class TrainingRepository(
         clock = clock,
         fetch = { api.getTrainingInsights() }
     ).observe()
+
+    private val stops = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits after a plan is stopped, so screens already holding it load again. */
+    public val planStops: SharedFlow<Unit> = stops.asSharedFlow()
+
+    /**
+     * Stops the plan on the server, then drops every saved answer that described it, so none of
+     * them can come back while offline. It needs a connection and is never queued.
+     */
+    public suspend fun stopPlan(id: String): ApiResult<OkResponse> {
+        val result = api.stopTrainingPlan(StopTrainingPlanRequest(TrainingPlanParams(id)))
+        if (result is ApiResult.Success) {
+            cache.delete(ACTIVE_PLAN_KEY)
+            cache.delete(planKey(id))
+            cache.deleteByPrefix("nutrition:targets:")
+            cache.deleteByPrefix("coach:proposals:")
+            stops.tryEmit(Unit)
+        }
+        return result
+    }
 
     public suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> {
         val result = api.updatePlannedWorkout(request)
