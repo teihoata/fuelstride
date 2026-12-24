@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.KSerializer
 import nz.fuelstride.core.local.ResponseCache
+import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.ListWorkoutsRequest
 import nz.fuelstride.core.model.WorkoutListQuery
 import nz.fuelstride.core.model.WorkoutListResponse
@@ -41,16 +42,22 @@ internal fun <T> cachedReadFlow(
             emit(Loadable.Content(result.data, isStale = false))
         }
 
-        is ApiResult.Error -> {
-            if (cached == null) {
-                emit(Loadable.Error(LoadErrorKind.API, result.code, result.message))
+        is ApiResult.Error -> when {
+            // The thing is gone: that is an answer, so the saved copy goes too.
+            result.code == ErrorCode.NOT_FOUND -> {
+                cache.delete(cacheKey)
+                emit(Loadable.Empty)
             }
+
+            cached != null -> emit(Loadable.Content(cached.data, isStale = true, refreshFailed = true))
+
+            else -> emit(Loadable.Error(LoadErrorKind.API, result.code, result.message))
         }
 
-        is ApiResult.Offline -> {
-            if (cached == null) {
-                emit(Loadable.Error(LoadErrorKind.OFFLINE))
-            }
+        is ApiResult.Offline -> if (cached != null) {
+            emit(Loadable.Content(cached.data, isStale = true, refreshFailed = true))
+        } else {
+            emit(Loadable.Error(LoadErrorKind.OFFLINE))
         }
     }
 }.distinctUntilChanged()

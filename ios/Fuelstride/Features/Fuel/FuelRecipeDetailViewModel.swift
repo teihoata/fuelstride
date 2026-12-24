@@ -15,6 +15,8 @@ final class FuelRecipeDetailViewModel {
     private(set) var state: FuelScreenState<FuelRecipeDetailModel>
     private(set) var servings: Int
     private(set) var hasLoaded = false
+    /// Why what is on screen is saved data that could not be refreshed.
+    private(set) var refreshFailure: LoadError?
 
     init(
         services: FuelServices,
@@ -30,6 +32,9 @@ final class FuelRecipeDetailViewModel {
         self.state = initialState ?? .loading
         if initialState != nil {
             hasLoaded = true
+            if case .content(_, true)? = initialState {
+                refreshFailure = .offline
+            }
         }
     }
 
@@ -41,7 +46,8 @@ final class FuelRecipeDetailViewModel {
     func load() async {
         hasLoaded = true
         state = .loading
-        let loaded = await lastLoadableState(services.nutrition.recipe(id: recipeId))
+        let (loaded, failure) = await settledState(services.nutrition.recipe(id: recipeId))
+        refreshFailure = failure
         switch screenState(from: loaded) {
         case .loading:
             state = .loading

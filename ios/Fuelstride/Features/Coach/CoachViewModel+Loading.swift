@@ -23,7 +23,7 @@ extension CoachViewModel {
             if handleGate(error) { return false }
             screen = .error(errorState(for: error))
             return false
-        case .loading:
+        case .loading, .refreshFailed:
             screen = .error(.message("The coach could not check your AI setting. Try again."))
             return false
         }
@@ -35,15 +35,18 @@ extension CoachViewModel {
         var stale = false
         var loadError: LoadError?
         var threadError: LoadError?
+        refreshes = RefreshTracker()
         for await state in service.threads() {
+            if refreshes.record("threads", state) { continue }
             switch state {
-            case .loading:
+            case .loading, .refreshFailed:
                 break
             case .content(let page, let isStale):
                 loadError = nil
                 stale = isStale
                 if let thread = page.items.first {
-                    if let error = await loadThread(id: thread.id) {
+                    let error = await loadThread(id: thread.id)
+                    if let error, !error.isNotFound {
                         if handleGate(error) { return }
                         threadError = error
                         if !isStale {
@@ -52,6 +55,12 @@ extension CoachViewModel {
                         }
                         loadedThread = nil
                         threadId = nil
+                    } else if error != nil {
+                        // The thread is gone: there is no conversation to show.
+                        loadedThread = nil
+                        threadId = nil
+                        messages = []
+                        threadError = nil
                     } else {
                         loadedThread = thread
                         threadId = thread.id
@@ -74,6 +83,15 @@ extension CoachViewModel {
                 loadError = error
             }
         }
+        await showThreads(loadedThread: loadedThread, stale: stale, loadError: loadError, threadError: threadError)
+    }
+
+    private func showThreads(
+        loadedThread: CoachThread?,
+        stale: Bool,
+        loadError: LoadError?,
+        threadError: LoadError?
+    ) async {
         if let loadError {
             if handleGate(loadError) { return }
             screen = .error(errorState(for: loadError))
@@ -96,8 +114,9 @@ extension CoachViewModel {
     func loadThread(id: String) async -> LoadError? {
         var failure: LoadError?
         for await state in service.thread(id: id) {
+            if refreshes.record("thread", state) { continue }
             switch state {
-            case .loading:
+            case .loading, .refreshFailed:
                 break
             case .content(let detail, let stale):
                 failure = nil
@@ -114,7 +133,11 @@ extension CoachViewModel {
     }
 
     func loadPendingProposals() async {
-        let state = await lastState(service.pendingProposals())
+        var state: Loadable<ProposalListResponse> = .loading
+        for await update in service.pendingProposals() {
+            if refreshes.record("proposals", update) { continue }
+            state = update
+        }
         switch state {
         case .content(let page, _):
             let existing = Set(messages.flatMap { $0.proposals.map(\.id) })
@@ -131,7 +154,7 @@ extension CoachViewModel {
             }
         case .error(let error):
             _ = handleGate(error)
-        case .loading, .empty:
+        case .loading, .empty, .refreshFailed:
             break
         }
     }

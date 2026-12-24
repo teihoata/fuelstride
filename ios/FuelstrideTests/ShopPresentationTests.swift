@@ -27,10 +27,11 @@ import Testing
     @Test func aNoticeNeverReplacesTheOfflineStatus() {
         let failure = ShopNotice(kind: .error, title: "Couldn't save that tick")
         let repeated = ShopNotice(kind: .warning, title: "Saved on this phone", repeatsStatus: true)
-        let status = "Showing saved list. Connect to refresh."
+        let status = "1 ticked change will sync when you're back online."
         #expect(ShopToastStack.visibleNotice(failure, status: status) == failure)
         #expect(ShopToastStack.visibleNotice(repeated, status: status) == nil)
         #expect(ShopToastStack.visibleNotice(repeated, status: nil) == repeated)
+        #expect(ShopToastStack.visibleNotice(repeated, status: nil, failure: .offline) == nil)
     }
 
     @Test func aRepeatedNoticeDoesNotComeBackOnceTheListIsInSync() {
@@ -70,7 +71,7 @@ import Testing
             state: .content(ShopPreviewData.list, isStale: true),
             pending: [ShopPreviewData.oatsID: true]
         )
-        #expect(offline.syncStatus?.contains("Showing saved list") == true)
+        #expect(offline.refreshFailure == .offline)
         #expect(offline.syncStatus?.contains("1 ticked change") == true)
     }
 }

@@ -49,6 +49,7 @@ import Testing
         #expect(harness.nutrition.generateWeekStarts.isEmpty)
         #expect(model.state == .preferences(FuelTestData.weekPreferences, isStale: true))
         #expect(model.checkMessage != nil)
+        #expect(model.refreshFailure != nil)
     }
 
     @Test func changedPreferencesAreShownBeforeGenerating() async {

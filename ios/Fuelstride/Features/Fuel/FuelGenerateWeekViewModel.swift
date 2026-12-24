@@ -14,6 +14,8 @@ final class FuelGenerateWeekViewModel {
 
     private(set) var state: FuelGenerateWeekState
     private(set) var hasLoaded = false
+    /// Why what is on screen is saved data that could not be refreshed.
+    private(set) var refreshFailure: LoadError?
     private var loadedPreferences: FuelWeekPreferences?
     private var loadedResponse: MeResponse?
     private var chosenWeek: MealWeek
@@ -41,6 +43,9 @@ final class FuelGenerateWeekViewModel {
         self.chosenWeek = MealWeek.suggested(today: today)
         if initialState != nil {
             hasLoaded = true
+            if case .preferences(_, true)? = initialState {
+                refreshFailure = .offline
+            }
         }
     }
 
@@ -53,7 +58,8 @@ final class FuelGenerateWeekViewModel {
         hasLoaded = true
         state = .loading
         checkMessage = nil
-        let loaded = await lastLoadableState(services.account.me())
+        let (loaded, failure) = await settledState(services.account.me())
+        refreshFailure = failure
         switch screenState(from: loaded) {
         case .loading:
             state = .loading
@@ -98,7 +104,9 @@ final class FuelGenerateWeekViewModel {
             }
         case .offline:
             state = .preferences(preferences, isStale: true)
-            checkMessage = "You're offline, so your preferences couldn't be checked. Nothing was generated."
+            // No answer is not proof the phone is offline, so only the general wording is used.
+            refreshFailure = .api(APIError(code: .upstreamError, message: "Could not reach Fuelstride"))
+            checkMessage = "Your preferences couldn't be checked. Nothing was generated."
             return
         case .failure(let error):
             state = .preferences(preferences, isStale: false)
@@ -150,6 +158,9 @@ final class FuelGenerateWeekViewModel {
         loadedResponse = response
         loadedPreferences = preferences
         state = .preferences(preferences, isStale: isStale)
+        if !isStale {
+            refreshFailure = nil
+        }
     }
 
     private func makePreferences(from response: MeResponse) -> FuelWeekPreferences {
@@ -252,7 +263,7 @@ private extension FuelGenerateWeekViewModel {
         repeat {
             let query = ProposalListQuery(cursor: cursor, limit: 100, kind: .mealPlan, status: .pending)
             switch await lastLoadableState(services.proposals.proposals(query: query)) {
-            case .loading:
+            case .loading, .refreshFailed:
                 state = .error(.api("No meal plan proposal was returned."))
                 return
             case .empty:

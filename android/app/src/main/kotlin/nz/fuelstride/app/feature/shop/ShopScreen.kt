@@ -353,13 +353,15 @@ private fun ShopListBody(data: ShopListData, callbacks: ShopCallbacks, bottomCle
                         onAction = callbacks.syncNow
                     )
                 }
-            } else if (data.isStale) {
+            } else if (data.refreshFailed) {
                 item(key = "stale") {
                     Banner(
-                        title = "Showing your saved list",
-                        message = "It may be out of date. We'll refresh it when you're online.",
+                        title = "Couldn't refresh",
+                        message = "Showing saved data.",
                         symbol = FuelstrideSymbols.CloudOff,
-                        role = Role.SurfaceContainerHigh
+                        role = Role.SurfaceContainerHigh,
+                        actionLabel = "Try again",
+                        onAction = callbacks.retry
                     )
                 }
             }

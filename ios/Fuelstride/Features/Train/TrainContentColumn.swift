@@ -7,7 +7,6 @@ import SwiftUI
 struct TrainContentColumn: View {
     let model: TrainViewModel
     let content: TrainContent
-    let isStale: Bool
     let onGenerate: (Proposal?) -> Void
 
     @Namespace private var namespace
@@ -112,8 +111,10 @@ struct TrainContentColumn: View {
 
     private var notices: some View {
         VStack(spacing: GeneratedTokens.Spacing.sm) {
-            if isStale {
-                Toast("Offline — showing saved data", kind: .warning)
+            if let failure = model.refreshFailure {
+                RefreshNotice(failure: failure) {
+                    Task { await model.reload() }
+                }
             }
             if let notice = model.actionNotice {
                 Toast(notice, kind: .info) { model.actionNotice = nil }

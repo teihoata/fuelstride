@@ -11,6 +11,13 @@ enum TodayScreens {
         phone("today-done", .content(TodayPreviewData.completed, isStale: false))
         phone("today-no-plan", .content(TodayPreviewData.insufficient, isStale: false))
         phone("today-offline", .content(TodayPreviewData.full, isStale: true))
+        ScreenGallery.registerScreen("today-refresh-failed") {
+            let model = TodayViewModel(previewState: .content(TodayPreviewData.full, isStale: false))
+            model.refreshes = RefreshTracker(
+                failure: .api(APIError(code: .internalError, message: "The server is unavailable."))
+            )
+            return TodayScreen(model: model) {}
+        }
         phone("today-loading", .loading)
         phone("today-empty", .empty)
         phone("today-error", .error(.api(APIError(code: .internalError, message: "The server is unavailable."))))

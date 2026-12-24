@@ -11,12 +11,19 @@ public final class APIClient: Sendable {
     let tokenStore: any TokenStore
     let authCoordinator: AuthCoordinator
     let decoder = StrictJSONDecoder()
+    /// Whether the phone has a network connection, as far as the app can tell.
+    let hasConnection: @Sendable () -> Bool
+    let onFailure: @Sendable (RequestFailure) -> Void
 
     public init(
         baseURL: URL,
         transport: any HTTPTransport = URLSessionTransport(),
-        tokenStore: any TokenStore = InMemoryTokenStore()
+        tokenStore: any TokenStore = InMemoryTokenStore(),
+        hasConnection: @escaping @Sendable () -> Bool = { false },
+        onFailure: @escaping @Sendable (RequestFailure) -> Void = { _ in }
     ) {
+        self.hasConnection = hasConnection
+        self.onFailure = onFailure
         self.baseURL = baseURL
         self.transport = transport
         self.tokenStore = tokenStore
@@ -97,6 +104,34 @@ extension APIClient {
     }
 
     func perform<Response: Decodable & Sendable>(
+        _ method: HTTPMethod,
+        path: String,
+        queryItems: [URLQueryItem] = [],
+        bodyData: Data? = nil,
+        auth: RequestAuth = .session,
+        extraHeaders: [String: String] = [:]
+    ) async -> APIResult<Response> {
+        let result: APIResult<Response> = await send(
+            method,
+            path: path,
+            queryItems: queryItems,
+            bodyData: bodyData,
+            auth: auth,
+            extraHeaders: extraHeaders
+        )
+        switch result {
+        case .success:
+            break
+        case .failure(let error):
+            let code = error.code.rawValue
+            onFailure(RequestFailure(method: method.rawValue, path: path, code: code, status: error.statusCode))
+        case .offline:
+            onFailure(RequestFailure(method: method.rawValue, path: path, code: "no response", status: nil))
+        }
+        return result
+    }
+
+    private func send<Response: Decodable & Sendable>(
         _ method: HTTPMethod,
         path: String,
         queryItems: [URLQueryItem] = [],

@@ -73,10 +73,15 @@ struct FuelHomeView: View {
             } content: {
                 FuelLoadingSection(label: "Loading your meals")
             }
-        case .content(let day, let isStale):
-            contentScreen(day: day, isStale: isStale)
+        case .content(let day, _):
+            contentScreen(day: day)
         case .empty:
             Screen {
+                if let failure = model.refreshFailure {
+                    RefreshNotice(failure: failure) {
+                        Task { await model.load() }
+                    }
+                }
                 EmptyState(
                     title: "No meal plan yet",
                     message: "Generate a week of meals to see daily targets and recipe cards.",
@@ -95,7 +100,7 @@ struct FuelHomeView: View {
         }
     }
 
-    private func contentScreen(day: FuelDayModel, isStale: Bool) -> some View {
+    private func contentScreen(day: FuelDayModel) -> some View {
         Screen {
             FuelHero(
                 day: day,
@@ -111,8 +116,10 @@ struct FuelHomeView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .trailing, spacing: GeneratedTokens.Spacing.sm) {
-                if isStale {
-                    FuelStaleToast()
+                if let failure = model.refreshFailure {
+                    RefreshNotice(failure: failure) {
+                        Task { await model.load() }
+                    }
                 }
                 ActionCluster {
                     Button("Add week to grocery list", variant: .filled) {

@@ -281,8 +281,10 @@ struct CoachContentView: View {
 
     private var bottomBar: some View {
         VStack(spacing: GeneratedTokens.Spacing.sm) {
-            if model.isStale {
-                Toast("You're offline. Showing your saved conversation.", kind: .warning)
+            if let failure = model.refreshFailure {
+                RefreshNotice(failure: failure) {
+                    Task { await model.refresh() }
+                }
             }
             CoachComposer(model: model)
         }

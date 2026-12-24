@@ -96,7 +96,8 @@ class ShopScreenshotTest {
         isStale: Boolean = false,
         pendingCount: Int = 0,
         pendingIds: Set<String> = emptySet(),
-        checkedIds: Set<String> = emptySet()
+        checkedIds: Set<String> = emptySet(),
+        refreshFailed: Boolean = false
     ): ShopListState.Content {
         val items = listItems.map { item ->
             if (item.id in checkedIds) item.copy(checked = true) else item
@@ -107,6 +108,7 @@ class ShopScreenshotTest {
                 list = list,
                 estimate = sampleEstimateResponse(totalCents = 8640, items = items),
                 isStale = isStale,
+                refreshFailed = refreshFailed,
                 retailers = retailers,
                 pendingSyncCount = pendingCount,
                 pendingItemIds = pendingIds
@@ -154,6 +156,9 @@ class ShopScreenshotTest {
         ShopShot("list-content") { ShopContent(listContent(), ShopCallbacks()) },
         ShopShot("list-all-ticked") {
             ShopContent(listContent(checkedIds = listItems.map { it.id }.toSet()), ShopCallbacks())
+        },
+        ShopShot("list-not-refreshed") {
+            ShopContent(listContent(isStale = true, refreshFailed = true), ShopCallbacks())
         },
         ShopShot("list-offline") {
             ShopContent(

@@ -81,9 +81,6 @@ extension ShopListViewModel {
     /// Why the list on screen may be behind the server, or nil when it is current.
     var syncStatus: String? {
         var parts: [String] = []
-        if isShowingStaleData {
-            parts.append("Showing saved list. Connect to refresh.")
-        }
         if pendingCount == 1 {
             parts.append("1 ticked change will sync when you're back online.")
         } else if pendingCount > 1 {

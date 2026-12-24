@@ -146,6 +146,7 @@ enum CoachPreviewModelFactory {
         case .offline:
             model.screen = .content
             model.isStale = true
+            model.refreshes = RefreshTracker(failure: .offline)
             model.messages = history()
         case .noConsent:
             model.screen = .noConsent

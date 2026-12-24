@@ -1,4 +1,5 @@
 import FuelstrideDesign
+import FuelstrideKit
 import SwiftUI
 
 /// Shared preview helpers for the Shop screens.
@@ -23,12 +24,19 @@ enum ShopPreviewSupport {
             pendingEdits: pending
         )
         model.notice = notice
+        if state.isStale {
+            model.refreshes = RefreshTracker(failure: .offline)
+        }
         return model
     }
 
     @MainActor
     static func pantryModel(state: ShopLoadState<[ShopPantryItem]>) -> ShopPantryViewModel {
-        ShopPantryViewModel(service: service(), state: state)
+        let model = ShopPantryViewModel(service: service(), state: state)
+        if state.isStale {
+            model.refreshes = RefreshTracker(failure: .offline)
+        }
+        return model
     }
 
     @MainActor

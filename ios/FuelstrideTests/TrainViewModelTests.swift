@@ -99,7 +99,35 @@ import Testing
         #expect(abs(firstFitness - 2.352) < 0.01)
     }
 
-    @Test func staleCacheKeepsContentWithOfflineMarker() async throws {
+    @Test func failedRefreshKeepsSavedPlanAndSaysWhyUntilItLoads() async throws {
+        let service = FakeTrainService()
+        let plan = try TestFixtures.plan()
+        service.planStream = TestFixtures.stream([.content(plan, isStale: true), .refreshFailed(.offline)])
+        let model = await loadedModel(service)
+        guard case .content(let content, _) = model.state else {
+            Issue.record("Expected content state")
+            return
+        }
+        #expect(content.hasPlan)
+        #expect(model.refreshFailure == .offline)
+        service.planStream = TestFixtures.stream([.content(plan, isStale: false)])
+        await model.reload()
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func planThatNoLongerExistsGoes() async throws {
+        let service = FakeTrainService()
+        let plan = try TestFixtures.plan()
+        service.planStream = TestFixtures.stream([
+            .content(plan, isStale: true),
+            .error(.api(APIError(code: .notFound, message: "No plan")))
+        ])
+        let model = await loadedModel(service)
+        #expect(model.state == .empty)
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func staleCacheKeepsContent() async throws {
         let service = FakeTrainService()
         try loadFullData(into: service, isStale: true)
         let model = await loadedModel(service)

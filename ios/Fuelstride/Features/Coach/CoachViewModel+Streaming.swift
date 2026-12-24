@@ -127,6 +127,7 @@ extension CoachViewModel {
 
     func adoptServerThread(_ detail: CoachThreadDetail) async {
         isStale = false
+        refreshes = RefreshTracker()
         messages = detail.messages.map { CoachMessageItem(message: $0) }
         await loadPendingProposals()
     }
@@ -276,6 +277,7 @@ extension CoachViewModel {
     ) async -> Loadable<Value> {
         var last: Loadable<Value> = .loading
         for await state in stream {
+            if case .refreshFailed = state { continue }
             last = state
         }
         return last

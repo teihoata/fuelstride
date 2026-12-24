@@ -47,7 +47,7 @@ extension TrainViewModel {
         if errors.contains(where: { $0 == .offline }) {
             return .offline
         }
-        return errors.compactMap { $0 }.first
+        return errors.compactMap { $0 }.first { !$0.isNotFound }
     }
 
     private func isStale<Value: Sendable>(_ state: Loadable<Value>?) -> Bool {

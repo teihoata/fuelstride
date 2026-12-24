@@ -63,15 +63,27 @@ enum FuelScreenState<Value: Equatable & Sendable>: Equatable, Sendable {
     case error(FuelScreenError)
 }
 
+/// Reads a repository stream to its final state, and why the saved value could not be refreshed.
+func settledState<Value: Sendable>(
+    _ stream: AsyncStream<Loadable<Value>>
+) async -> (state: Loadable<Value>, failure: LoadError?) {
+    var last: Loadable<Value> = .loading
+    var failure: LoadError?
+    for await state in stream {
+        if case .refreshFailed(let error) = state {
+            failure = error
+        } else {
+            last = state
+        }
+    }
+    return (last, failure)
+}
+
 /// Reads a repository stream to its final state.
 func lastLoadableState<Value: Sendable>(
     _ stream: AsyncStream<Loadable<Value>>
 ) async -> Loadable<Value> {
-    var last: Loadable<Value> = .loading
-    for await state in stream {
-        last = state
-    }
-    return last
+    await settledState(stream).state
 }
 
 /// Maps a final repository loadable into the shared screen state.
@@ -80,7 +92,7 @@ func screenState<Value: Equatable & Sendable>(
     isEmpty: (Value) -> Bool = { _ in false }
 ) -> FuelScreenState<Value> {
     switch loadable {
-    case .loading:
+    case .loading, .refreshFailed:
         return .loading
     case .empty:
         return .empty

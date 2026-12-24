@@ -100,7 +100,8 @@ import Testing
         let transport = StubTransport { _ in throw URLError(.networkConnectionLost) }
         let repository = AccountRepository(api: makeTestClient(transport), cache: cache)
         let states = await collectStates(repository.me())
-        #expect(states.count == 2)
+        #expect(states.count == 3)
+        #expect(states.last == .refreshFailed(.offline))
         if case .content(_, let isStale) = states[1] {
             #expect(isStale)
         } else {

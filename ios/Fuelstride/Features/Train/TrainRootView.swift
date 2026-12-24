@@ -62,13 +62,20 @@ struct TrainScreen: View {
                 TrainEmptyView(onGenerate: onGenerate, onRetry: reload)
             case .error(let error):
                 TrainErrorView(error: error, onRetry: reload)
-            case .content(let content, let isStale):
+            case .content(let content, _):
                 TrainContentColumn(
                     model: model,
                     content: content,
-                    isStale: isStale,
                     onGenerate: onGenerate
                 )
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // With content, the notice sits with the content column's other notices.
+            if model.state == .empty, let failure = model.refreshFailure {
+                RefreshNotice(failure: failure, onRetry: reload)
+                    .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+                    .padding(.bottom, GeneratedTokens.Spacing.sm)
             }
         }
         .navigationTitle("Train")

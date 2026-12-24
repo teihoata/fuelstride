@@ -196,10 +196,14 @@ struct ShopBottomBar: View {
 
     var body: some View {
         VStack(spacing: GeneratedTokens.Spacing.sm) {
-            if model.notice != nil || model.syncStatus != nil {
-                ShopToastStack(notice: model.notice, status: model.syncStatus) {
-                    model.dismissNotice()
-                }
+            if model.notice != nil || model.syncStatus != nil || model.refreshFailure != nil {
+                ShopToastStack(
+                    notice: model.notice,
+                    status: model.syncStatus,
+                    failure: model.refreshFailure,
+                    onRetry: { Task { await model.refresh() } },
+                    onDismiss: { model.dismissNotice() }
+                )
             }
             ActionCluster {
                 ViewThatFits(in: .horizontal) {

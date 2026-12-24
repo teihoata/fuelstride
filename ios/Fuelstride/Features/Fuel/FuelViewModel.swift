@@ -12,6 +12,8 @@ final class FuelViewModel {
     private(set) var state: FuelScreenState<FuelDayModel>
     private(set) var selectedDate = ""
     private(set) var hasLoaded = false
+    /// Why some of what is on screen is saved data that could not be refreshed.
+    private(set) var refreshFailure: LoadError?
 
     private var loadedPlan: MealPlan?
     private var loadedTargets: [NutritionTargets] = []
@@ -29,8 +31,9 @@ final class FuelViewModel {
         self.state = initialState ?? .loading
         if let initialState {
             hasLoaded = true
-            if case .content(let model, _) = initialState {
+            if case .content(let model, let isStale) = initialState {
                 selectedDate = model.selectedDate
+                refreshFailure = isStale ? .offline : nil
             }
         }
     }
@@ -47,8 +50,9 @@ final class FuelViewModel {
         loadedTargets = []
         targetsUnavailable = false
         currentStale = false
+        refreshFailure = nil
 
-        let planLoadable = await lastLoadableState(services.nutrition.currentMealPlan())
+        let planLoadable = await settle(services.nutrition.currentMealPlan())
         switch screenState(from: planLoadable) {
         case .loading:
             state = .loading
@@ -84,11 +88,14 @@ final class FuelViewModel {
         currentStale = planStale
         // One day past the week, so Sunday's headline knows about Monday's session.
         let lastDate = FuelCalendar.addDays(7, to: plan.weekStart)
-        async let targetsTask = lastLoadableState(
+        async let targetsTask = settledState(
             services.nutrition.targets(from: plan.weekStart, to: lastDate)
         )
-        async let accountTask = lastLoadableState(services.account.me())
-        let (targetsLoadable, accountLoadable) = await (targetsTask, accountTask)
+        async let accountTask = settledState(services.account.me())
+        let (targets, account) = await (targetsTask, accountTask)
+        note(targets.failure)
+        note(account.failure)
+        let (targetsLoadable, accountLoadable) = (targets.state, account.state)
         applyTargets(targetsLoadable)
         applyAccount(accountLoadable)
         selectedDate = initialDate(in: plan)
@@ -103,9 +110,21 @@ final class FuelViewModel {
         state = .content(model, isStale: currentStale || result.isStale)
     }
 
+    private func settle<Value: Sendable>(_ stream: AsyncStream<Loadable<Value>>) async -> Loadable<Value> {
+        let settled = await settledState(stream)
+        note(settled.failure)
+        return settled.state
+    }
+
+    private func note(_ failure: LoadError?) {
+        if let failure, refreshFailure != .offline {
+            refreshFailure = failure
+        }
+    }
+
     private func applyTargets(_ loadable: Loadable<NutritionTargetsResponse>) {
         switch loadable {
-        case .loading:
+        case .loading, .refreshFailed:
             break
         case .empty:
             loadedTargets = []
@@ -145,9 +164,9 @@ final class FuelViewModel {
         var found: [String: Recipe] = [:]
         var stale = false
         for id in Array(Set(ids)).sorted() {
-            let loaded = await lastLoadableState(services.nutrition.recipe(id: id))
+            let loaded = await settle(services.nutrition.recipe(id: id))
             switch loaded {
-            case .loading:
+            case .loading, .refreshFailed:
                 continue
             case .empty:
                 return FuelRecipeLoadResult(

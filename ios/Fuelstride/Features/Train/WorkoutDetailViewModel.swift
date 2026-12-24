@@ -47,7 +47,7 @@ final class WorkoutDetailViewModel {
 
     private func apply(_ update: Loadable<Workout>) {
         switch update {
-        case .loading:
+        case .loading, .refreshFailed:
             break
         case .empty:
             state = .empty

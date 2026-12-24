@@ -38,9 +38,48 @@ import Testing
         let model = ShopListViewModel(service: stub)
         await model.load()
         #expect(model.state == .content(ShopPreviewData.list, isStale: true))
-        #expect(model.isShowingStaleData)
+        // Still refreshing as far as anyone knows: nothing has failed.
+        #expect(model.refreshFailure == nil)
         #expect(model.estimateState.isStale)
         #expect(model.retailersState.isStale)
+    }
+
+    @Test func failedRefreshKeepsTheListUntilARetryLoadsIt() async {
+        let stub = ShopStubService()
+        let model = await loadedModel(stub)
+        let failure = LoadError.api(APIError(code: .internalError, message: "Broke"))
+        stub.listStates = [.content(ShopPreviewData.list, isStale: true), .refreshFailed(failure)]
+        await model.refresh()
+        #expect(model.state.value == ShopPreviewData.list)
+        #expect(model.refreshFailure == failure)
+        stub.listStates = [.content(ShopPreviewData.list, isStale: false)]
+        await model.refresh()
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func aListThatNoLongerExistsGoes() async {
+        let stub = ShopStubService()
+        let model = await loadedModel(stub)
+        stub.listStates = [
+            .content(ShopPreviewData.list, isStale: true),
+            .error(.api(APIError(code: .notFound, message: "No list")))
+        ]
+        await model.refresh()
+        #expect(model.state == .empty)
+        #expect(model.listID == nil)
+        #expect(model.refreshFailure == nil)
+    }
+
+    @Test func listsThatNoLongerExistShowEmptyState() async {
+        let stub = ShopStubService()
+        stub.listSummaryStates = [
+            .content(ShopPreviewData.lists, isStale: true),
+            .error(.api(APIError(code: .notFound, message: "No lists")))
+        ]
+        let model = ShopListViewModel(service: stub)
+        await model.load()
+        #expect(model.state == .empty)
+        #expect(model.listID == nil)
     }
 
     @Test func emptyListsShowEmptyState() async {
@@ -62,10 +101,10 @@ import Testing
 
     @Test func apiErrorWithoutCacheShowsServerError() async {
         let stub = ShopStubService()
-        stub.listSummaryStates = [.error(.api(APIError(code: .notFound, message: "No list"))) ]
+        stub.listSummaryStates = [.error(.api(APIError(code: .internalError, message: "Broke")))]
         let model = ShopListViewModel(service: stub)
         await model.load()
-        #expect(model.state == .error(.server("No list")))
+        #expect(model.state == .error(.server("Broke")))
     }
 
     @Test func estimateAndRetailerErrorsAreExposed() async {

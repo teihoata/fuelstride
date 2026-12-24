@@ -22,7 +22,12 @@ sealed interface PantryListState {
 
     data class Error(val kind: LoadErrorKind, val message: String? = null) : PantryListState
 
-    data class Content(val items: List<PantryItem>, val isStale: Boolean, val pendingSyncCount: Int) : PantryListState
+    data class Content(
+        val items: List<PantryItem>,
+        val isStale: Boolean,
+        val pendingSyncCount: Int,
+        val refreshFailed: Boolean = false
+    ) : PantryListState
 }
 
 /** The add or edit sheet for one pantry item. */
@@ -106,7 +111,8 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
                             PantryListState.Content(
                                 items = items,
                                 isStale = loadable.isStale,
-                                pendingSyncCount = pendingCount
+                                pendingSyncCount = pendingCount,
+                                refreshFailed = loadable.refreshFailed
                             )
                         }
                         mutableState.value = mutableState.value.copy(list = list)
@@ -116,11 +122,13 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
         }
     }
 
-    /** Reloads the pantry after an error. */
+    /** Reloads the pantry after an error or a failed refresh. */
     fun retry() {
-        if (mutableState.value.list is PantryListState.Error) {
+        val list = mutableState.value.list
+        val failed = list is PantryListState.Content && list.refreshFailed
+        if (list is PantryListState.Error || failed) {
             observing = false
-            mutableState.value = mutableState.value.copy(list = PantryListState.Loading)
+            if (!failed) mutableState.value = mutableState.value.copy(list = PantryListState.Loading)
             observePantry()
         }
     }
@@ -295,7 +303,8 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
             list = PantryListState.Content(
                 items = updated,
                 isStale = (list as? PantryListState.Content)?.isStale ?: false,
-                pendingSyncCount = pendingCount
+                pendingSyncCount = pendingCount,
+                refreshFailed = (list as? PantryListState.Content)?.refreshFailed ?: false
             )
         )
     }
@@ -322,7 +331,8 @@ class PantryViewModel(private val gateway: ShopGateway) : ViewModel() {
             list = PantryListState.Content(
                 items = items,
                 isStale = (list as? PantryListState.Content)?.isStale ?: false,
-                pendingSyncCount = pendingCount
+                pendingSyncCount = pendingCount,
+                refreshFailed = (list as? PantryListState.Content)?.refreshFailed ?: false
             )
         )
     }

@@ -78,7 +78,8 @@ internal data class TrainContent(
 internal sealed interface TrainUiState {
     data object Loading : TrainUiState
 
-    data class Content(val data: TrainContent, val isStale: Boolean) : TrainUiState
+    data class Content(val data: TrainContent, val isStale: Boolean, val refreshFailed: Boolean = false) :
+        TrainUiState
 
     data object Empty : TrainUiState
 
@@ -527,7 +528,8 @@ internal class TrainViewModel(
             pendingProposal = pendingProposal,
             notice = noticeValue
         )
-        return TrainUiState.Content(content, isStale)
+        val refreshFailed = all.any { it is Loadable.Content<*> && it.refreshFailed }
+        return TrainUiState.Content(content, isStale, refreshFailed)
     }
 
     private fun <T> Loadable<T>.contentOrNull(): T? = (this as? Loadable.Content)?.data

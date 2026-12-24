@@ -11,6 +11,7 @@ final class ShopPantryViewModel {
 
     private(set) var state: ShopLoadState<[ShopPantryItem]>
     var notice: ShopNotice?
+    var refreshes = RefreshTracker()
     var formError: String?
 
     init(service: any ShopService, state: ShopLoadState<[ShopPantryItem]> = .loading) {
@@ -22,10 +23,17 @@ final class ShopPantryViewModel {
         state.value ?? []
     }
 
+    /// Why the pantry on screen is saved data that could not be refreshed.
+    var refreshFailure: LoadError? {
+        refreshes.failure
+    }
+
     func load() async {
+        refreshes = RefreshTracker()
         for await loadable in service.pantry() {
+            if refreshes.record("pantry", loadable) { continue }
             switch loadable {
-            case .loading:
+            case .loading, .refreshFailed:
                 if !state.hasContent {
                     state = .loading
                 }
@@ -34,7 +42,9 @@ final class ShopPantryViewModel {
             case .empty:
                 state = .empty
             case .error(let error):
-                if !state.hasContent {
+                if error.isNotFound {
+                    state = .empty
+                } else if !state.hasContent {
                     state = .error(shopLoadError(error))
                 }
             }

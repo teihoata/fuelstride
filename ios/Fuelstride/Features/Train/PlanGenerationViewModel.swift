@@ -98,7 +98,7 @@ final class PlanGenerationViewModel {
 
     private func applyGoals(_ update: Loadable<GoalListResponse>) {
         switch update {
-        case .loading:
+        case .loading, .refreshFailed:
             break
         case .empty:
             state = .empty
@@ -155,7 +155,7 @@ final class PlanGenerationViewModel {
         var streamError: LoadError?
         for await update in service.proposals(query: query) {
             switch update {
-            case .loading:
+            case .loading, .refreshFailed:
                 break
             case .empty:
                 proposals = []

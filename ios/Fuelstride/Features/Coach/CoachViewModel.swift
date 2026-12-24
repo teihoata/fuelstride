@@ -87,6 +87,7 @@ final class CoachViewModel {
     var isSending = false
     var isReconnecting = false
     var isStale = false
+    var refreshes = RefreshTracker()
     var composerError: String?
     var threadId: String?
     var hasStarted = false
@@ -106,6 +107,11 @@ final class CoachViewModel {
         self.maxReconnects = maxReconnects
         self.reconnectDelay = reconnectDelay
         self.sleep = sleep
+    }
+
+    /// Why the conversation on screen is saved data that could not be refreshed.
+    var refreshFailure: LoadError? {
+        refreshes.failure
     }
 
     var trimmedInput: String {
@@ -189,6 +195,7 @@ final class CoachViewModel {
         case .success(let thread):
             threadId = thread.id
             isStale = false
+            refreshes = RefreshTracker()
             return true
         case .failure(let error):
             if applyGate(error) { return false }

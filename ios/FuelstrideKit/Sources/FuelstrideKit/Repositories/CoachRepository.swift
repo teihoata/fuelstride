@@ -14,7 +14,7 @@ public struct CoachRepository: Sendable {
     ) {
         self.api = api
         self.cache = cache
-        self.loader = RepositoryLoader(cache: cache, now: now)
+        self.loader = RepositoryLoader(cache: cache, now: now, hasConnection: api.hasConnection)
     }
 
     public func threads(

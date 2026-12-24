@@ -23,6 +23,9 @@ final class ShopListViewModel {
         didSet { forgetRepeatedNotice() }
     }
     var isRefreshing = false
+    var refreshes = RefreshTracker() {
+        didSet { forgetRepeatedNotice() }
+    }
     private(set) var toggleTrigger = 0
     private(set) var completionTrigger = 0
     var notice: ShopNotice?
@@ -73,8 +76,9 @@ final class ShopListViewModel {
         state.value != nil
     }
 
-    var isShowingStaleData: Bool {
-        state.isStale
+    /// Why some of what is on screen is saved data that could not be refreshed.
+    var refreshFailure: LoadError? {
+        refreshes.failure
     }
 
     var allItemsChecked: Bool {
@@ -108,7 +112,7 @@ final class ShopListViewModel {
 
     /// A notice hidden behind the status is out of date once the status goes, so it goes too.
     private func forgetRepeatedNotice() {
-        if notice?.repeatsStatus == true && syncStatus == nil {
+        if notice?.repeatsStatus == true && syncStatus == nil && refreshFailure == nil {
             notice = nil
         }
     }

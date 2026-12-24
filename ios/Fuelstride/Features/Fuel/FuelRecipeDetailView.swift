@@ -45,13 +45,15 @@ struct FuelRecipeDetailView: View {
             Screen {
                 FuelLoadingSection(label: "Loading recipe")
             }
-        case .content(let detail, let isStale):
+        case .content(let detail, _):
             Screen {
                 FuelRecipeHero(detail: detail)
             } content: {
                 content(detail)
             }
-            .fuelStaleToast(isStale)
+            .fuelRefreshNotice(model.refreshFailure) {
+                Task { await model.load() }
+            }
         case .empty:
             Screen {
                 EmptyState(

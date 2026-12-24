@@ -5,6 +5,17 @@ import Testing
 
 @MainActor
 @Suite struct ShopPantryViewModelTests {
+    @Test func aPantryThatNoLongerExistsGoes() async {
+        let stub = ShopStubService()
+        stub.pantryStates = [
+            .content(ShopPreviewData.pantryItems, isStale: true),
+            .error(.api(APIError(code: .notFound, message: "No pantry")))
+        ]
+        let model = ShopPantryViewModel(service: stub)
+        await model.load()
+        #expect(model.state == .empty)
+    }
+
     @Test func startsLoading() {
         let model = ShopPantryViewModel(service: ShopStubService())
         #expect(model.state == .loading)

@@ -160,13 +160,15 @@ private fun PantryList(state: PantryListState.Content, callbacks: PantryCallback
                         role = Role.SurfaceContainerHigh
                     )
                 }
-            } else if (state.isStale) {
+            } else if (state.refreshFailed) {
                 item {
                     Banner(
-                        title = "Showing your saved pantry",
-                        message = "It may be out of date. We'll refresh it when you're online.",
+                        title = "Couldn't refresh",
+                        message = "Showing saved data.",
                         symbol = FuelstrideSymbols.CloudOff,
-                        role = Role.SurfaceContainerHigh
+                        role = Role.SurfaceContainerHigh,
+                        actionLabel = "Try again",
+                        onAction = callbacks.retry
                     )
                 }
             }

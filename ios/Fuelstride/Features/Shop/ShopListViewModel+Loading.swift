@@ -7,6 +7,7 @@ extension ShopListViewModel {
     func reloadAll(isInitial: Bool) async {
         isRefreshing = !isInitial
         defer { isRefreshing = false }
+        refreshes = RefreshTracker()
         await reconcilePendingFromOutbox()
         if !pendingEdits.isEmpty {
             await flushPending()
@@ -31,8 +32,9 @@ extension ShopListViewModel {
 
     private func resolveList() async {
         for await loadable in service.lists() {
+            if refreshes.record("lists", loadable) { continue }
             switch loadable {
-            case .loading:
+            case .loading, .refreshFailed:
                 if !state.hasContent {
                     state = .loading
                 }
@@ -51,7 +53,7 @@ extension ShopListViewModel {
                 state = .empty
                 listID = nil
             case .error(let error):
-                state = .error(shopLoadError(error))
+                showListsError(error)
             }
         }
         if let listID {
@@ -59,10 +61,20 @@ extension ShopListViewModel {
         }
     }
 
+    private func showListsError(_ error: LoadError) {
+        if error.isNotFound {
+            state = .empty
+            listID = nil
+        } else {
+            state = .error(shopLoadError(error))
+        }
+    }
+
     private func loadList(id: String) async {
         for await loadable in service.list(id: id) {
+            if refreshes.record("list", loadable) { continue }
             switch loadable {
-            case .loading:
+            case .loading, .refreshFailed:
                 if !state.hasContent {
                     state = .loading
                 }
@@ -75,8 +87,11 @@ extension ShopListViewModel {
             case .empty:
                 state = .empty
             case .error(let error):
-                if state.hasContent {
-                    notice = ShopNotice(kind: .warning, title: "Showing saved list", repeatsStatus: true)
+                if error.isNotFound {
+                    state = .empty
+                    listID = nil
+                } else if state.hasContent {
+                    refreshes.record("list", Loadable<Bool>.refreshFailed(error))
                 } else {
                     state = .error(shopLoadError(error))
                 }
@@ -89,8 +104,9 @@ extension ShopListViewModel {
             estimateState = .loading
         }
         for await loadable in service.estimate(listId: listID) {
+            if refreshes.record("estimate", loadable) { continue }
             switch loadable {
-            case .loading:
+            case .loading, .refreshFailed:
                 if !estimateState.hasContent {
                     estimateState = .loading
                 }
@@ -99,7 +115,9 @@ extension ShopListViewModel {
             case .empty:
                 estimateState = .empty
             case .error(let error):
-                if !estimateState.hasContent {
+                if error.isNotFound {
+                    estimateState = .empty
+                } else if !estimateState.hasContent {
                     estimateState = .error(shopLoadError(error))
                 }
             }
@@ -111,8 +129,9 @@ extension ShopListViewModel {
             retailersState = .loading
         }
         for await loadable in service.retailers() {
+            if refreshes.record("retailers", loadable) { continue }
             switch loadable {
-            case .loading:
+            case .loading, .refreshFailed:
                 if !retailersState.hasContent {
                     retailersState = .loading
                 }
