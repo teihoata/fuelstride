@@ -623,7 +623,7 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
     {
       name: 'propose_meal_swap',
       description:
-        'Create a pending proposal to swap one meal in the current or following week\'s meal plan for another recipe from the library. Never changes the meal plan directly.',
+        "Create a pending proposal to swap one meal in the current or following week's meal plan for another recipe from the library. Never changes the meal plan directly.",
       inputSchema: ProposeMealSwapInputSchema,
       started: 'Preparing a meal swap',
       completed: 'Prepared a meal swap',

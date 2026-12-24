@@ -29,13 +29,7 @@ import { selectForAi } from '../data/policy.js';
 import { loadMealWeeks } from '../data/mealPlans.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
-import {
-  groceryItems,
-  groceryLists,
-  pantryItems,
-  profiles,
-  proposals,
-} from '../db/schema.js';
+import { groceryItems, groceryLists, pantryItems, profiles, proposals } from '../db/schema.js';
 import {
   buildNutritionTargets,
   loadActiveGoal,

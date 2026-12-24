@@ -472,9 +472,7 @@ function buildServer(context: ToolContext): McpServer {
           const recipes = await loadRecipes(db);
           return textResult({
             mealPlan: compactMealPlan(toMealPlan(current), recipes),
-            ...(next === null
-              ? {}
-              : { nextMealPlan: compactMealPlan(toMealPlan(next), recipes) }),
+            ...(next === null ? {} : { nextMealPlan: compactMealPlan(toMealPlan(next), recipes) }),
           });
         },
       ),
