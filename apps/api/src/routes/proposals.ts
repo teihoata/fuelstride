@@ -7,16 +7,20 @@ import {
   ProposalParamsSchema,
   RejectProposalBodySchema,
   TrainingPlanSchema,
+  addDays,
+  localDateInTimeZone,
   numberPlanWeeksFromOne,
   unsuitableMeals,
   type MealPlan,
   Uuid,
+  weeksOverlap,
 } from '@fuelstride/core';
-import { and, asc, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
 import { uuidv7 } from '../crypto.js';
+import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
 import {
   goals,
@@ -66,6 +70,31 @@ async function assertSuitableMeals(db: Database, userId: string, plan: MealPlan)
       problems,
     );
   }
+}
+
+/**
+ * Accepting a week replaces the accepted plan for that week only. Weeks that are over are archived
+ * with it, so what stays active is what is still to be eaten.
+ */
+async function archiveReplacedWeeks(
+  db: Database,
+  userId: string,
+  weekStart: string,
+  at: Date,
+): Promise<void> {
+  const active = await db
+    .select({ id: mealPlans.id, weekStart: mealPlans.weekStart })
+    .from(mealPlans)
+    .where(and(eq(mealPlans.userId, userId), eq(mealPlans.status, 'active')));
+  const today = localDateInTimeZone(at.toISOString(), await profileTimeZone(db, userId));
+  const replaced = active
+    .filter((row) => weeksOverlap(row.weekStart, weekStart) || addDays(row.weekStart, 6) < today)
+    .map((row) => row.id);
+  if (replaced.length === 0) return;
+  await db
+    .update(mealPlans)
+    .set({ status: 'archived', updatedAt: at })
+    .where(and(eq(mealPlans.userId, userId), inArray(mealPlans.id, replaced)));
 }
 
 export function registerProposalRoutes(
@@ -250,10 +279,7 @@ export function registerProposalRoutes(
               throw new ApiError('conflict', 'The proposed meal plan belongs to another user.');
             }
             await assertSuitableMeals(tx, user.id, plan);
-            await tx
-              .update(mealPlans)
-              .set({ status: 'archived', updatedAt: at })
-              .where(and(eq(mealPlans.userId, user.id), eq(mealPlans.status, 'active')));
+            await archiveReplacedWeeks(tx, user.id, plan.weekStart, at);
             await tx.insert(mealPlans).values({
               id: plan.id,
               userId: user.id,

@@ -78,6 +78,7 @@ const architectureRoutes = [
   'GET /v1/nutrition/targets',
   'POST /v1/meal-plans/generate',
   'GET /v1/meal-plans/current',
+  'GET /v1/meal-plans/next',
   'PATCH /v1/meal-plans/:id/meals',
   'GET /v1/recipes/:id',
   'GET /v1/recipes',

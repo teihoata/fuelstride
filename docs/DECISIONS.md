@@ -633,3 +633,18 @@ The owner chose both after testing with a realistic person.
 - **Target weight.** Neither app asks for one. A weight goal that has one (made through the API)
   shows it and can drop it. The safe pace limits in `targets.ts` are unchanged.
 - **Offline.** The saved goal is shown and cannot be changed; a goal change is never queued.
+
+## D-50 This week's meals and next week's (25/12/2026)
+
+- **One accepted plan per week.** Accepting next week's plan archived this week's. The unique index
+  is now on `(user_id, week_start)` for active rows. `active` means accepted and not replaced, so
+  no status value is added for the installed apps to fail on.
+- **What accepting replaces.** The active plan sharing a day with the new one (the same week; plans
+  normally start on a Monday), and any whose week is over.
+- **Which plan is current** is decided on reading, from the date in the person's time zone, so
+  Monday needs no job. Covering today, else the next to start, else the last to end. The last case
+  keeps the old behaviour: an old week stays on screen until there is a newer one.
+- **A new route, `GET /v1/meal-plans/next`,** rather than a field, because the installed iPhone app
+  rejects unknown fields. That app keeps showing this week after accepting next week's.
+- **Migration.** Every user had at most one active plan, so the new index holds for existing rows
+  and no data changes.

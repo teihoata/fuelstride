@@ -203,6 +203,7 @@ function portWith(overrides: Partial<CoachDataPort> = {}): CoachDataPort {
     getRecoveryTrend: () => Promise.resolve(recoveryDays),
     getActivePlan: () => Promise.resolve(activePlan),
     getMealPlan: () => Promise.resolve(mealPlan),
+    getNextMealPlan: () => Promise.resolve(null),
     getGroceryList: () => Promise.resolve(groceryList),
     getPantry: () =>
       Promise.resolve([
@@ -302,6 +303,34 @@ async function runSingleTool(
         : (JSON.parse(resultBlock.content) as Record<string, unknown>),
   };
 }
+
+const nextWeek: MealPlan = {
+  ...mealPlan,
+  id: '01936c8e-1c2a-7000-8000-0000000000aa',
+  weekStart: '2026-12-28',
+  days: [{ date: '2026-12-28', meals: [{ slot: 'dinner', recipeId: RECIPE_ID, servings: 1 }] }],
+};
+
+describe("next week's meals", () => {
+  const overrides = { getNextMealPlan: () => Promise.resolve(nextWeek) };
+
+  it("are read beside this week's", async () => {
+    const { result } = await runSingleTool('get_meal_plan', {}, overrides);
+    expect(result).toMatchObject({
+      mealPlan: { id: MEAL_PLAN_ID },
+      nextMealPlan: { id: nextWeek.id },
+    });
+  });
+
+  it('can be swapped, against the plan that holds the date', async () => {
+    const { events } = await runSingleTool(
+      'propose_meal_swap',
+      { date: '2026-12-28', slot: 'dinner', recipeId: RECIPE_ID, summary: 'Swap Monday dinner' },
+      overrides,
+    );
+    expect(JSON.stringify(events)).toContain(nextWeek.id);
+  });
+});
 
 describe('coach plain answer and event stream', () => {
   it('streams text deltas, emits done and returns the full conversation state', async () => {

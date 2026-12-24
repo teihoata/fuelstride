@@ -6,10 +6,11 @@ import {
   type MealPlan,
   type NutritionTargets,
 } from '@fuelstride/core';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
+import { loadMealWeeks } from '../data/mealPlans.js';
 import { consents, mealPlans, recipes } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
@@ -77,22 +78,21 @@ export function registerMealPlanRoutes(
     ),
   );
 
-  app.get(
-    '/v1/meal-plans/current',
-    guard,
-    defineRoute('get-current-meal-plan', async ({ c }) => {
-      const user = sessionUser(c);
-      const rows = await db
-        .select()
-        .from(mealPlans)
-        .where(and(eq(mealPlans.userId, user.id), eq(mealPlans.status, 'active')))
-        .orderBy(desc(mealPlans.createdAt), desc(mealPlans.id))
-        .limit(1);
-      const row = rows[0];
-      if (row === undefined) throw new ApiError('not_found', 'No active meal plan yet.');
-      return { status: 200, body: toMealPlan(row) };
-    }),
-  );
+  for (const [which, missing] of [
+    ['current', 'No active meal plan yet.'],
+    ['next', 'No meal plan for the week after.'],
+  ] as const) {
+    app.get(
+      `/v1/meal-plans/${which}`,
+      guard,
+      defineRoute(`get-${which}-meal-plan`, async ({ c }) => {
+        const user = sessionUser(c);
+        const row = (await loadMealWeeks(db, user.id, now()))[which];
+        if (row === null) throw new ApiError('not_found', missing);
+        return { status: 200, body: toMealPlan(row) };
+      }),
+    );
+  }
 
   app.patch(
     '/v1/meal-plans/:id/meals',

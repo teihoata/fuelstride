@@ -782,7 +782,26 @@ export const ROUTES: readonly RouteDefinition[] = [
     path: '/v1/meal-plans/current',
     auth: 'session',
     request: NONE,
-    response: { status: 200, description: 'The active meal plan', schema: MealPlanSchema },
+    response: {
+      status: 200,
+      description:
+        'The accepted plan covering today, else the next to start, else the latest one past',
+      schema: MealPlanSchema,
+    },
+    errors: ['rate_limited', 'unauthorized', 'not_found', 'internal_error'],
+  },
+  {
+    name: 'get-next-meal-plan',
+    tag: 'Nutrition',
+    method: 'GET',
+    path: '/v1/meal-plans/next',
+    auth: 'session',
+    request: NONE,
+    response: {
+      status: 200,
+      description: 'The accepted plan for a week after the current one',
+      schema: MealPlanSchema,
+    },
     errors: ['rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {

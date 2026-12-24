@@ -524,7 +524,8 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
     },
     {
       name: 'get_meal_plan',
-      description: 'Read the current meal plan, including recipe titles for each meal.',
+      description:
+        'Read the current meal plan and, when one is accepted, the following week, with recipe titles.',
       inputSchema: EmptyInputSchema,
       started: 'Looking at your meal plan',
       completed: 'Read your meal plan',
@@ -532,8 +533,14 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
       async run() {
         const plan = await context.port.getMealPlan();
         if (plan === null) return { content: compact({ mealPlan: null }) };
+        const next = await context.port.getNextMealPlan();
         const recipes = await context.port.listRecipes();
-        return { content: compact({ mealPlan: compactMealPlan(plan, recipes) }) };
+        return {
+          content: compact({
+            mealPlan: compactMealPlan(plan, recipes),
+            ...(next === null ? {} : { nextMealPlan: compactMealPlan(next, recipes) }),
+          }),
+        };
       },
     },
     {
@@ -616,17 +623,19 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
     {
       name: 'propose_meal_swap',
       description:
-        'Create a pending proposal to swap one meal in the current meal plan for another recipe from the library. Never changes the meal plan directly.',
+        'Create a pending proposal to swap one meal in the current or following week\'s meal plan for another recipe from the library. Never changes the meal plan directly.',
       inputSchema: ProposeMealSwapInputSchema,
       started: 'Preparing a meal swap',
       completed: 'Prepared a meal swap',
       failed: 'Could not prepare a meal swap',
       async run(raw) {
         const input = ProposeMealSwapInputSchema.parse(raw);
-        const plan = await context.port.getMealPlan();
-        if (plan === null) {
+        const current = await context.port.getMealPlan();
+        if (current === null) {
           throw new Error('There is no meal plan to swap a meal in.');
         }
+        const next = await context.port.getNextMealPlan();
+        const plan = next?.days.some((planDay) => planDay.date === input.date) ? next : current;
         const day = plan.days.find((planDay) => planDay.date === input.date);
         if (day === undefined) {
           throw new Error(`The meal plan has no meals for ${input.date}.`);

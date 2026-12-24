@@ -24,7 +24,7 @@ import {
   type TrainingPlan,
   type Workout,
 } from '@fuelstride/core';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 
@@ -32,7 +32,8 @@ import { loadContextFor } from '../data/loadContext.js';
 import { selectForExternalAgents } from '../data/policy.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
-import { groceryItems, groceryLists, mealPlans } from '../db/schema.js';
+import { loadMealWeeks } from '../data/mealPlans.js';
+import { groceryItems, groceryLists } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
@@ -458,24 +459,23 @@ function buildServer(context: ToolContext): McpServer {
       server.registerTool(
         'get_meal_plan',
         {
-          description: 'Read the current meal plan, including recipe titles for each meal.',
+          description:
+            'Read the current meal plan and, when one is accepted, the following week, with recipe titles.',
           inputSchema: EmptyInputSchema,
         },
         async () => {
           requireScope(scopes, 'read:nutrition', 'get_meal_plan');
           const timeZone = await timeZoneOf();
           await selectForExternalAgents(db, userId, { now, timeZone });
-          const rows = await db
-            .select()
-            .from(mealPlans)
-            .where(and(eq(mealPlans.userId, userId), eq(mealPlans.status, 'active')))
-            .orderBy(desc(mealPlans.createdAt), desc(mealPlans.id))
-            .limit(1);
-          const row = rows[0];
-          if (row === undefined) return textResult({ mealPlan: null });
-          const plan = toMealPlan(row);
+          const { current, next } = await loadMealWeeks(db, userId, now);
+          if (current === null) return textResult({ mealPlan: null });
           const recipes = await loadRecipes(db);
-          return textResult({ mealPlan: compactMealPlan(plan, recipes) });
+          return textResult({
+            mealPlan: compactMealPlan(toMealPlan(current), recipes),
+            ...(next === null
+              ? {}
+              : { nextMealPlan: compactMealPlan(toMealPlan(next), recipes) }),
+          });
         },
       ),
     get_grocery_list: () =>
