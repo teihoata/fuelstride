@@ -63,7 +63,7 @@ final class LiveServerUITests: LiveServerTestCase {
             pages("generate-week")
             if press("Edit preferences") {
                 pages("preferences")
-                press("Vegetarian", optional: true)
+                press("Sesame", optional: true)
                 press("Save preferences")
                 _ = app.buttons["Edit preferences"].waitForExistence(timeout: 15)
                 shot("preferences-saved")
@@ -121,14 +121,13 @@ final class LiveServerUITests: LiveServerTestCase {
             if press("Scan a receipt") {
                 shot("receipt")
                 if press("Choose from Photos", optional: true) {
-                    let photo = app.images.matching(NSPredicate(format: "label CONTAINS 'Photo'")).firstMatch
-                    if photo.waitForExistence(timeout: 8) {
-                        photo.tap()
-                        _ = app.staticTexts["Check the lines"].waitForExistence(timeout: 30)
-                        pages("receipt-lines", limit: 4)
-                        press("Save", optional: true)
-                        shot("receipt-saved")
-                    }
+                    // The picker is another process's, so its first photo is tapped by place.
+                    sleep(3)
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.38)).tap()
+                    sleep(6)
+                    pages("receipt-lines", limit: 4)
+                    press("Save", optional: true)
+                    shot("receipt-saved")
                 }
                 back()
             }
@@ -363,11 +362,9 @@ extension LiveServerUITests {
         try start(.empty)
         press("Settings")
         press("Privacy and data")
-        if press("Delete account") {
+        if press("Delete my data") {
             shot("delete-confirm")
-            if !press("Delete everything", optional: true) {
-                press("Delete account", optional: true)
-            }
+            press("Delete everything")
             _ = app.buttons["Get started"].waitForExistence(timeout: 15)
             shot("deleted")
             Self.signedInWorld = nil

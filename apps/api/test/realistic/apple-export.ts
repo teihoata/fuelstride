@@ -117,14 +117,7 @@ export function writeExport(folder: string, now = new Date()): string {
     for (let second = 0; second < 86_400; second += 45) {
       const start = midnight + second * 1000;
       const beat = wellness.restingHr + 6 + Math.round(12 * Math.abs(Math.sin(second / 900)));
-      record(
-        'HKQuantityTypeIdentifierHeartRate',
-        'Mere’s Watch',
-        'count/min',
-        start,
-        start,
-        beat,
-      );
+      record('HKQuantityTypeIdentifierHeartRate', 'Mere’s Watch', 'count/min', start, start, beat);
     }
     record(
       'HKQuantityTypeIdentifierRestingHeartRate',

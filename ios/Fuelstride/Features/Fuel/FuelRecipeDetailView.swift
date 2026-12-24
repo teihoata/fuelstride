@@ -200,7 +200,7 @@ struct FuelRecipeHero: View {
     }
 
     private var eyebrow: String {
-        ([detail.timeText] + detail.recipe.tags).joined(separator: " · ")
+        ([detail.timeText] + detail.recipe.tags.map(RecipeTagText.text)).joined(separator: " · ")
     }
 
     private func shade(from top: Double, to bottom: Double) -> some View {

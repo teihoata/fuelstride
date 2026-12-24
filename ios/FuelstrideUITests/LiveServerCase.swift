@@ -201,8 +201,8 @@ class LiveServerTestCase: FuelstrideUITestCase {
             element = control(label)
         }
         if !element.exists || !element.isHittable {
-            for _ in 0..<swipes * 2 {
-                app.swipeDown()
+            for _ in 0..<swipes * 3 {
+                scrollBack()
                 element = control(label)
                 if element.exists, element.isHittable { break }
             }
@@ -299,8 +299,16 @@ class LiveServerTestCase: FuelstrideUITestCase {
             page += 1
         }
         // The last swipe moved nothing. One swipe too many would pull a sheet shut.
-        for _ in 0..<max(page - 1, 0) {
-            app.swipeDown(velocity: .fast)
+        for _ in 0..<max(page - 1, 0) * 3 {
+            scrollBack()
         }
+    }
+
+    /// Scrolls up the content a little, held at the end so there is no momentum. A sheet that is
+    /// already at its top springs back from a drag this short, where a swipe would close it.
+    func scrollBack() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
     }
 }

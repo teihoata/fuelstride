@@ -32,6 +32,9 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - iPhone: weekly volume leaves out a week that is only partly loaded, readiness shows sleep to the
   minute, the plan proposal on Today ends its sentence, and changing supermarket no longer leaves a
   "Searching at" message over the list.
+- iPhone: Today no longer says "Set a goal" to someone who has one, a new account shows "No data yet"
+  in place of flat zero charts, and recipe tags read as words ("contains tree nuts").
+- A plan or meal week that fails unexpectedly no longer shows the server's own error text.
 - Grocery lists show what the recipes need (1 tsp, 2 tbsp, 15 g) instead of rounding everything up
   to 100 ml or 50 g. Estimates still buy whole packs.
 - Without a training plan, days say "No plan" instead of "Rest day", and the coach no longer advises

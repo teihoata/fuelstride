@@ -35,7 +35,7 @@ public enum TodayStatement {
         switch input.dayType {
         case .rest:
             // A day only reads as rest inside an active plan.
-            return input.hasActivePlan ? "Rest. You earned it." : "No plan yet. Set a goal."
+            return input.hasActivePlan ? "Rest. You earned it." : "No plan yet. Build one."
         case .hard, .long:
             if let readiness = input.readiness, readiness < goByFeelBelow {
                 return "Hard day planned. Go by feel."
@@ -44,7 +44,7 @@ public enum TodayStatement {
         case .easy:
             return "Easy day. Keep it easy."
         case nil:
-            return input.hasActivePlan ? "Ready when you are." : "No plan yet. Set a goal."
+            return input.hasActivePlan ? "Ready when you are." : "No plan yet. Build one."
         }
     }
 

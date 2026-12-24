@@ -94,7 +94,7 @@ enum TodayPreviewData {
         dateText: "21/12/2026",
         eyebrowDate: "Monday 21/12/2026",
         initials: nil,
-        statement: "No plan yet. Set a goal.",
+        statement: "No plan yet. Build one.",
         heroEnergy: .stride,
         readiness: .insufficientData(missing: ["Sleep", "HRV"]),
         heroStats: [],

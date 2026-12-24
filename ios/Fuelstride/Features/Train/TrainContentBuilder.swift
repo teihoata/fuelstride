@@ -265,12 +265,14 @@ extension TrainViewModel {
         }
         let volume = buildVolume(workouts: workouts, hasOlder: workoutsContent?.nextCursor != nil)
         let loadTrend = TrainingLoadTrend.fitnessFatigue(from: dailyDays)
+        // Nothing but zeros is an account with no training, not a trend to draw.
+        let hasTraining = loadTrend.fitness.contains { $0.value > 0 }
         return TrainTrends(
-            loadPoints: loadPoints,
-            fitnessPoints: loadTrend.fitness.map {
+            loadPoints: loadPoints.contains { $0.value > 0 } ? loadPoints : [],
+            fitnessPoints: (hasTraining ? loadTrend.fitness : []).map {
                 TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.value)
             },
-            fatiguePoints: loadTrend.fatigue.map {
+            fatiguePoints: (hasTraining ? loadTrend.fatigue : []).map {
                 TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.value)
             },
             volumePoints: volume.points,
