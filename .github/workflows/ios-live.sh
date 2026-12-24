@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# The live-server walk: builds the API, starts it on this machine with invented data, and runs the
+# UI tests that drive the app against it. It never talks to the deployed server. Runs from ios/ and
+# must work with macOS's bash 3.2.
+set -euo pipefail
+
+port=8787
+while lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; do
+  port=$((port + 1))
+done
+
+(cd .. && npm ci --no-audit --no-fund && npm run build)
+
+mkdir -p build/live
+server=""
+stop_server() {
+  [ -z "$server" ] || kill "$server" 2>/dev/null || true
+}
+trap stop_server EXIT
+
+cd ../apps/api
+PORT="$port" node --import tsx test/realistic/live.ts >../../ios/build/live/server.log 2>&1 &
+server=$!
+cd ../../ios
+
+for _ in $(seq 1 180); do
+  curl -fsS "http://127.0.0.1:$port/__live/set" >/dev/null 2>&1 && break
+  kill -0 "$server" 2>/dev/null || { cat build/live/server.log; exit 1; }
+  sleep 1
+done
+
+device=$(bash ../.github/workflows/ios-sim.sh create Live iPhone)
+status=0
+rm -rf build/Live.xcresult
+# Signed to run locally, so the Keychain keeps the session as it does on a phone.
+TEST_RUNNER_FUELSTRIDE_LIVE_URL="http://127.0.0.1:$port" \
+  bash ../.github/workflows/ios-sim.sh test "$device" xcodebuild test \
+  -project Fuelstride.xcodeproj \
+  -scheme Fuelstride \
+  -destination "platform=iOS Simulator,id=$device" \
+  -only-testing:FuelstrideUITests/LiveServerUITests \
+  -resultBundlePath build/Live.xcresult \
+  API_BASE_URL="http://localhost:$port" \
+  CODE_SIGN_IDENTITY="-" || status=$?
+
+python3 scripts/export-screenshots.py build/Live.xcresult build/live || true
+exit "$status"

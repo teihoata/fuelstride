@@ -1,0 +1,248 @@
+import XCTest
+
+/// Drives the real app, with no canned responses, against the local test server
+/// (`apps/api/test/realistic/live.ts`) holding months of invented data. The app signs in by email
+/// code like anyone; only the server, which is never shipped, can hand the test the code. Skipped
+/// unless `FUELSTRIDE_LIVE_URL` names the server.
+@MainActor
+class LiveServerTestCase: FuelstrideUITestCase {
+    enum World: String {
+        case full, weeks, empty
+    }
+
+    static let email = "mere.parata@example.test"
+    static var signedInWorld: World?
+
+    var app = XCUIApplication()
+    private var shots = 0
+
+    private var server: URL {
+        get throws {
+            let value = ProcessInfo.processInfo.environment["FUELSTRIDE_LIVE_URL"]
+            return try XCTUnwrap(value.flatMap(URL.init(string:)), "No live server")
+        }
+    }
+
+    override func setUpWithError() throws {
+        try XCTSkipIf(
+            ProcessInfo.processInfo.environment["FUELSTRIDE_LIVE_URL"] == nil,
+            "Needs the local live server; see docs/RUNBOOK.md"
+        )
+        continueAfterFailure = true
+    }
+
+    // MARK: Server
+
+    @discardableResult
+    func ask(_ path: String) throws -> [String: String] {
+        let url = try XCTUnwrap(URL(string: path, relativeTo: server))
+        let answered = expectation(description: path)
+        nonisolated(unsafe) var body: [String: String] = [:]
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            if let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
+                body = json
+            }
+            answered.fulfill()
+        }.resume()
+        // Building a fresh world takes a while.
+        wait(for: [answered], timeout: 240)
+        return body
+    }
+
+    func fault(_ name: String) throws {
+        try ask("/__live/set?fault=\(name)")
+    }
+
+    // MARK: Launch and sign in
+
+    func start(_ world: World, largestText: Bool = false) throws {
+        try ask("/__live/set?world=\(world.rawValue)&fault=none")
+        app = XCUIApplication()
+        app.launchArguments = largestText
+            ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            : []
+        app.launch()
+        let welcome = app.buttons["Get started"]
+        if !welcome.waitForExistence(timeout: 8), Self.signedInWorld != world {
+            signOut()
+        }
+        if welcome.waitForExistence(timeout: 5) || app.textFields["Email"].exists {
+            try onboard(world)
+        }
+        Self.signedInWorld = world
+    }
+
+    func signOut() {
+        tab("Today")
+        guard press("Settings"), press("Account") else { return }
+        press("Sign out")
+        _ = app.buttons["Get started"].waitForExistence(timeout: 15)
+        Self.signedInWorld = nil
+    }
+
+    private func signIn() throws {
+        press("Get started", optional: true)
+        let email = app.textFields["Email"]
+        guard email.waitForExistence(timeout: 15) else { return }
+        email.tap()
+        email.typeText(Self.email)
+        shot("sign-in")
+        press("Send code")
+        let code = app.textFields["6-digit code"]
+        guard code.waitForExistence(timeout: 20) else {
+            XCTFail("No code field")
+            return
+        }
+        shot("sign-in-code")
+        let answer = try ask("/__live/code")
+        code.tap()
+        code.typeText(answer["code"] ?? "000000")
+        press("Verify and continue")
+    }
+
+    /// Goes through whichever onboarding steps the app shows, keeping a picture of each.
+    func onboard(_ world: World) throws {
+        try signIn()
+        for step in 0..<14 {
+            if app.tabBars.firstMatch.waitForExistence(timeout: 4) { return }
+            shot("onboarding-\(step)")
+            let goal = app.textFields["Goal title"]
+            if goal.exists, (goal.value as? String ?? "").isEmpty || goal.value as? String == "Goal title" {
+                goal.tap()
+                goal.typeText("Auckland Half Marathon\n")
+            }
+            if press("Allow Apple Health access", optional: true, timeout: 1) {
+                allowHealth()
+            }
+            if press("Generate my plan", optional: true, timeout: 1) {
+                _ = app.buttons["Start using Fuelstride"].waitForExistence(timeout: 30)
+                shot("onboarding-first-plan")
+            }
+            let next = [
+                "Start using Fuelstride", "Turn on AI features", "Continue", "Skip for now",
+                "Continue without syncing", "Maybe later"
+            ]
+            if !next.contains(where: { press($0, optional: true, timeout: 1) }) {
+                _ = app.tabBars.firstMatch.waitForExistence(timeout: 5)
+            }
+        }
+        XCTAssertTrue(app.tabBars.firstMatch.exists, "Onboarding did not reach the tabs")
+    }
+
+    /// The system's Apple Health permission sheet, when the simulator shows one.
+    func allowHealth() {
+        let all = app.staticTexts["Turn On All"].firstMatch
+        if all.waitForExistence(timeout: 8) {
+            all.tap()
+        } else if app.buttons["Turn On All"].exists {
+            app.buttons["Turn On All"].tap()
+        }
+        let allow = app.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 3), allow.isHittable {
+            allow.tap()
+        } else if app.buttons["Don’t Allow"].exists {
+            app.buttons["Don’t Allow"].tap()
+        }
+    }
+
+    // MARK: Acting
+
+    /// The first control with this label, or whose label starts with it.
+    func control(_ label: String) -> XCUIElement {
+        for query in [app.buttons, app.switches, app.staticTexts] where query[label].firstMatch.exists {
+            return query[label].firstMatch
+        }
+        return app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", label))
+            .firstMatch
+    }
+
+    /// Scrolls to the control and taps it. A missing one is a failure unless `optional`.
+    @discardableResult
+    func press(_ label: String, optional: Bool = false, timeout: TimeInterval = 8) -> Bool {
+        _ = control(label).waitForExistence(timeout: timeout)
+        var element = control(label)
+        var swipes = 0
+        while (!element.exists || !element.isHittable) && swipes < (optional ? 2 : 8) {
+            app.swipeUp()
+            swipes += 1
+            element = control(label)
+        }
+        if !element.exists || !element.isHittable {
+            for _ in 0..<swipes * 2 {
+                app.swipeDown()
+                element = control(label)
+                if element.exists, element.isHittable { break }
+            }
+        }
+        guard element.exists, element.isHittable else {
+            if !optional {
+                XCTFail("Cannot press \(label)")
+                shot("missing")
+            }
+            return false
+        }
+        element.tap()
+        return true
+    }
+
+    func tab(_ title: String) {
+        let button = app.tabBars.buttons[title]
+        if !button.exists || !button.isHittable {
+            app.swipeDown()
+        }
+        if button.waitForExistence(timeout: 5) {
+            button.tap()
+        } else {
+            press(title)
+        }
+    }
+
+    /// Leaves the screen on top: a sheet's close button or the navigation bar's back.
+    func back() {
+        for label in ["Done", "Close", "Cancel"] where app.buttons[label].firstMatch.isHittable {
+            app.buttons[label].firstMatch.tap()
+            return
+        }
+        let bar = app.navigationBars.buttons.firstMatch
+        if bar.exists, bar.isHittable {
+            bar.tap()
+            return
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    }
+
+    // MARK: Looking
+
+    /// Keeps a picture and the accessibility tree of what is on screen.
+    func shot(_ name: String, tree: Bool = true) {
+        shots += 1
+        let number = String(format: "%02d", min(shots, 99))
+        let test = self.name.split(separator: " ").last?.dropLast().prefix(30) ?? "live"
+        capture("\(number)-\(test)-\(name)", app: app)
+        guard tree else { return }
+        let text = XCTAttachment(string: app.debugDescription)
+        text.name = "\(number)-\(test)-\(name).txt"
+        text.lifetime = .keepAlways
+        add(text)
+    }
+
+    /// Pictures of a whole scrolling screen, then back to the top.
+    func pages(_ name: String, limit: Int = 7) {
+        _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
+        var last = Data()
+        var page = 0
+        while page < limit {
+            let now = app.screenshot().pngRepresentation
+            if now == last { break }
+            last = now
+            shot("\(name)-\(page)", tree: page == 0)
+            app.swipeUp(velocity: .slow)
+            page += 1
+        }
+        for _ in 0..<page {
+            app.swipeDown(velocity: .fast)
+        }
+    }
+}

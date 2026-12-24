@@ -4,8 +4,10 @@
  */
 import { createGarminPersonalAdapter } from '@fuelstride/connectors';
 import { localDateInTimeZone } from '@fuelstride/core';
+import type { CoachAgent } from '@fuelstride/ai';
 import { createFakeAiClient, type FakeAiClient } from '@fuelstride/ai/testing';
 
+import type { AiKeyVerifier, AiProviderFactory } from '../../src/ai/service.js';
 import { createMealJobHandlers } from '../../src/jobs/meals/index.js';
 import { seedRecipeLibrary } from '../../src/jobs/meals/seed.js';
 import { createPlanJobHandlers } from '../../src/jobs/plans/index.js';
@@ -41,6 +43,10 @@ export interface WorldOptions {
   aiEnv?: NodeJS.ProcessEnv;
   /** Sources the person shares with AI. */
   aiSources?: readonly string[];
+  /** The coach; without one the coach is off unless `aiEnv` names a provider. */
+  coachAgent?: CoachAgent;
+  aiKeyVerifier?: AiKeyVerifier;
+  aiFactory?: AiProviderFactory;
 }
 
 export interface World {
@@ -84,6 +90,9 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
     clock,
     ...(options.aiEnv === undefined ? { aiClient: ai } : { env: options.aiEnv }),
     rateLimits: { userMax: 100_000, ipMax: 100_000 },
+    ...(options.coachAgent === undefined ? {} : { coachAgent: options.coachAgent }),
+    ...(options.aiKeyVerifier === undefined ? {} : { aiKeyVerifier: options.aiKeyVerifier }),
+    ...(options.aiFactory === undefined ? {} : { aiFactory: options.aiFactory }),
   });
   await seedRecipeLibrary(harness.db, clock.now());
   let user = await signUp(harness, PERSON_EMAIL);
