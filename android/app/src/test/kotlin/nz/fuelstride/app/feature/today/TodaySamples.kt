@@ -79,6 +79,19 @@ internal object TodaySamples {
         )
     )
 
+    val noPlan: TodayContent = restDay.copy(
+        statement = "No plan yet. Set a goal.",
+        dayType = null,
+        workout = TodayWorkoutUi(
+            planId = null,
+            planned = null,
+            completed = null,
+            completedToday = emptyList(),
+            isSubmitting = false,
+            noPlan = true
+        )
+    )
+
     val done: TodayContent = hardDay.copy(
         statement = "Done. Refuel.",
         workout = TodayWorkoutUi(

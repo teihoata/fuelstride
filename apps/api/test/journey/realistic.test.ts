@@ -29,8 +29,14 @@ const monday = (date: string) => addDays(date, -weekdayMondayZero(date));
 const localDate = (instant: string) => localDateInTimeZone(instant, PERSON_TIME_ZONE);
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
-/** Resting energy by Mifflin-St Jeor (63 kg, 168 cm, 37 years, female) plus 30% for daily life. */
-const BASE_KJ = (10 * 63 + 6.25 * 168 - 5 * 37 - 161) * 4.184 * 1.3;
+/** Resting energy by Mifflin-St Jeor (168 cm, 37 years, female) plus 30% for daily life. */
+const baseKJ = (kg: number) => (10 * kg + 6.25 * 168 - 5 * 37 - 161) * 4.184 * 1.3;
+
+/** Their scales, not their typed 63 kg: the middle one of the last seven weigh-ins. */
+function syncedWeightKg(world: World): number {
+  const last = world.person.days.flatMap((day) => day.weightKg ?? []).slice(-7);
+  return last.sort((a, b) => a - b)[3] ?? Number.NaN;
+}
 
 interface Page<T> {
   items: T[];
@@ -145,7 +151,10 @@ describe('half a year from Garmin and Apple Health', () => {
     for (const target of targets) {
       const done = sessions(world).filter((item) => item.date === target.date);
       const trainingKJ = sum(done.map((item) => item.activeKcal * 4.184));
-      expect(Math.abs(target.energyKJ - (BASE_KJ + trainingKJ)), target.date).toBeLessThan(3);
+      expect(
+        Math.abs(target.energyKJ - (baseKJ(syncedWeightKg(world)) + trainingKJ)),
+        target.date,
+      ).toBeLessThan(3);
       expect(target.dayType === 'rest', target.date).toBe(done.length === 0);
     }
   });

@@ -109,12 +109,8 @@ extension TodayViewModel {
         )
     }
 
-    private var hasActivePlan: Bool {
-        switch planState {
-        case .empty?: false
-        case .error(.api(let error))?: error.code != .notFound
-        default: true
-        }
+    var hasActivePlan: Bool {
+        !TodayStatement.isNoPlan(planState)
     }
 
     private func activePlan() -> TrainingPlan? {

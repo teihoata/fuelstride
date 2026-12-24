@@ -6,3 +6,4 @@ export * from './targets.js';
 export * from './foodfiles.js';
 export * from './recipe.js';
 export * from './mealPlan.js';
+export * from './weight.js';

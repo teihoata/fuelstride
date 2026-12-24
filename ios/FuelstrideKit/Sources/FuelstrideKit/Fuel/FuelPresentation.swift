@@ -3,12 +3,12 @@ import Foundation
 /// The headline on the Fuel hero, from the selected day and the day after it.
 public enum FuelDayStatement {
     /// First match wins: hard day, rest day, long session tomorrow, otherwise.
-    public static func text(today: DayType?, tomorrow: DayType?) -> String {
+    public static func text(today: DayType?, tomorrow: DayType?, noPlan: Bool = false) -> String {
         if today == .hard {
             return "Hard day. Eat for it."
         }
         if today == .rest {
-            return "Rest day. Eat steady."
+            return noPlan ? "No plan. Eat steady." : "Rest day. Eat steady."
         }
         if tomorrow == .long {
             return "Long one tomorrow. Carbs tonight."

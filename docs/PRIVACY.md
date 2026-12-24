@@ -78,7 +78,10 @@ We use the information only to:
 
 - create and secure your account and keep you signed in;
 - store and show the health and training data you choose to sync;
-- calculate training load, readiness, nutrition targets and grocery price estimates;
+- calculate training load, readiness, nutrition targets and grocery price estimates. Nutrition
+  targets use your recent synced weight (the last 30 days) or your profile weight. What the coach,
+  plan generation and your own AI agents are told uses a synced weight only from a source you have
+  shared with them, and otherwise the profile weight;
 - produce training plans, meal plans and proposals, and run the server coach, only when you turn
   AI processing on; on an eligible iPhone, run the read-only on-device coach with no key and
   without sending the conversation or data to our server (still only when you turn AI processing

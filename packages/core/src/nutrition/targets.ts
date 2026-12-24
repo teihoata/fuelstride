@@ -32,6 +32,12 @@ export const MAX_WEIGHT_LOSS_KG_PER_WEEK = 1;
 export const MAX_WEIGHT_GAIN_KG_PER_WEEK = 0.5;
 export const DEFAULT_WEIGHT_LOSS_KG_PER_WEEK = 0.5;
 export const DEFAULT_WEIGHT_GAIN_KG_PER_WEEK = 0.25;
+/**
+ * Near the goal the pace eases so that the rest of the difference takes at least this long. The
+ * weight comes from the scales, so without this a normal change either side of the goal would
+ * swing the target between the full deficit and the full surplus.
+ */
+const WEEKS_TO_CLOSE_GOAL = 4;
 
 /**
  * Conservative absolute daily energy floors: about 5.0 MJ (1200 kcal) for
@@ -117,6 +123,7 @@ function weightAdjustmentKj(goal: Goal, date: string, weightKg: number): number 
     desiredRateKgPerWeek =
       deltaKg < 0 ? DEFAULT_WEIGHT_LOSS_KG_PER_WEEK : DEFAULT_WEIGHT_GAIN_KG_PER_WEEK;
   }
+  desiredRateKgPerWeek = Math.min(desiredRateKgPerWeek, Math.abs(deltaKg) / WEEKS_TO_CLOSE_GOAL);
   if (deltaKg < 0) {
     const maxLossRate = Math.min(
       MAX_WEIGHT_LOSS_KG_PER_WEEK,

@@ -58,7 +58,7 @@ extension TodayViewModel {
 
     private func dayTypeLabel(_ dayType: DayType) -> String {
         switch dayType {
-        case .rest: "Rest day targets"
+        case .rest: hasActivePlan ? "Rest day targets" : "No plan targets"
         case .easy: "Easy day targets"
         case .hard: "Hard day targets"
         case .long: "Long day targets"

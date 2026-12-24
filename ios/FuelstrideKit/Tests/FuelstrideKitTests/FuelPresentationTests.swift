@@ -5,6 +5,7 @@ import Testing
     @Test func hardAndRestDaysWinOverALongSessionTomorrow() {
         #expect(FuelDayStatement.text(today: .hard, tomorrow: .long) == "Hard day. Eat for it.")
         #expect(FuelDayStatement.text(today: .rest, tomorrow: .long) == "Rest day. Eat steady.")
+        #expect(FuelDayStatement.text(today: .rest, tomorrow: .long, noPlan: true) == "No plan. Eat steady.")
     }
 
     @Test func aLongSessionTomorrowComesBeforeTheDefault() {

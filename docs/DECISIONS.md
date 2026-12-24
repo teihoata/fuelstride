@@ -572,3 +572,36 @@ A list bought for one person whatever `householdSize` said, and rounded every am
   already exist are not migrated.
 - **Not done:** a pantry amount is matched against each new list in full, as before, and a list made
   from a week already part cooked does not know what has been used.
+
+## D-47 Targets use the synced weight; no plan is not rest (24/12/2026)
+
+The owner chose both after testing with a realistic person.
+
+- **Which weight.** The median of the last 7 days that have a believable synced reading, none older
+  than 30 days; otherwise the profile's. The profile is never overwritten. One function decides it
+  (`effectiveWeight` in core, `loadWeightedProfile` in the API) for targets, meal plans, training
+  plans, the coach and MCP.
+- **Believable.** 30 to 300 kg, not in the future, and within 25% of the profile weight, which
+  stops pounds, grams and most other people on the scale. With fewer than 3 days of readings the
+  limit is 10%. Two readings on one day give the one nearer the profile. The median drops a single
+  odd reading and moves little with normal daily change. A real change of more than 25% since the
+  profile was typed needs the profile updated. Without a profile weight only the 30 to 300 kg
+  bounds apply.
+- **Withheld sources.** Each caller reads weights through its own policy selector, so AI and MCP
+  figures never come from a source not shared with them. They can therefore differ from the app's.
+  The on-device coach reads the app's targets, so it leaves their amounts out when a weight could
+  have come from a source not shared with AI. It judges that from Apple Health, the connections
+  not disconnected and the sources of cached workouts; the phone is not told where a weight came
+  from, so weight from a source that left no other trace (Health Connect on another phone with no
+  workouts) is not noticed there. The server coach and MCP have no such gap.
+- **Weight goal near its target.** The pace is now also limited to closing what is left over 4
+  weeks. Without this a normal change either side of the goal swung the target between the full
+  deficit and the full surplus. The limits on fast loss are unchanged.
+- **No plan.** With no active training plan, a day with no training is "No plan", never rest: in the
+  coach's and MCP's data (`no_plan`, with a note), the meal-plan prompt and both apps. The app
+  contract is unchanged (`dayType` stays `rest`, which the installed apps decode), and the apps
+  derive the label from whether there is an active plan. Its targets are the rest-day basis:
+  resting energy plus daily activity and any weight goal change, with no training added. A recorded
+  workout gives the day its own type.
+- **Which weight is shown.** The apps are not told which weight was used, so the Fuel screen states
+  the rule rather than the number.

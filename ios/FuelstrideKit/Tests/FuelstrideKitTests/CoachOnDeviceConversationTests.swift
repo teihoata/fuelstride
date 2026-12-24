@@ -106,7 +106,7 @@ private func makeConversation(
     }
 
     @Test func longConversationStartsFreshWithSummaryNoticeAndKeepsVisibleHistory() async throws {
-        let runtime = FakeCoachRuntime(contextSize: 180)
+        let runtime = FakeCoachRuntime(contextSize: 195)
         let store = InMemoryOnDeviceCoachConversationStore()
         let builder = OnDeviceCoachPromptBuilder(responseReserveTokens: 20, summaryTokenLimit: 24)
         let model = try await makeConversation(

@@ -34,7 +34,7 @@ internal fun skylineWeek(content: TrainContent, workoutDate: (Workout) -> LocalD
         } else {
             done.sumOf { it.durationS / SECONDS_IN_MINUTE }
         }
-        load.toFloat() to describeDay(day.date, planned, done, day.date == content.today)
+        load.toFloat() to describeDay(day.date, planned, done, day.date == content.today, content.plan == null)
     }
     val daysFromStart = ChronoUnit.DAYS.between(content.weekStart, content.today)
     return SkylineWeek(
@@ -46,7 +46,13 @@ internal fun skylineWeek(content: TrainContent, workoutDate: (Workout) -> LocalD
     )
 }
 
-private fun describeDay(date: LocalDate, planned: List<PlannedWorkout>, done: List<Workout>, today: Boolean): String {
+private fun describeDay(
+    date: LocalDate,
+    planned: List<PlannedWorkout>,
+    done: List<Workout>,
+    today: Boolean,
+    noPlan: Boolean
+): String {
     val name = date.dayOfWeek.getDisplayName(TextStyle.FULL, NewZealand)
     val sessions = when {
         planned.isNotEmpty() -> planned.joinToString(" and ") {
@@ -57,7 +63,7 @@ private fun describeDay(date: LocalDate, planned: List<PlannedWorkout>, done: Li
             "${sportLabel(it.sport)}, ${(it.durationS / SECONDS_IN_MINUTE).roundToInt()} minutes, done"
         }
 
-        else -> "rest day"
+        else -> if (noPlan) "no plan" else "rest day"
     }
     return listOfNotNull(name, "today".takeIf { today }, sessions).joinToString(", ")
 }

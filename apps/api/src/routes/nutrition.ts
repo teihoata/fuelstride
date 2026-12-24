@@ -13,7 +13,7 @@ import {
   buildNutritionTargets,
   loadActiveGoalOrDefault,
   loadCompletedTraining,
-  loadProfile,
+  loadWeightedProfile,
 } from '../jobs/meals/data.js';
 
 export type NutritionTargetsQuery = z.infer<typeof NutritionTargetsQuerySchema>;
@@ -30,7 +30,7 @@ export function registerNutritionRoutes(
     guard,
     defineRoute<undefined, NutritionTargetsQuery>('get-nutrition-targets', async ({ c, query }) => {
       const user = sessionUser(c);
-      const profile = await loadProfile(db, user.id);
+      const profile = await loadWeightedProfile(db, user.id, selectForDisplay, now());
       const goal = await loadActiveGoalOrDefault(db, user.id);
       const plan = await readActivePlan(user.id);
       const completed = await loadCompletedTraining(

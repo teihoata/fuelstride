@@ -7,8 +7,11 @@ import type {
   Workout,
 } from '@fuelstride/core';
 import {
+  SYNCED_WEIGHT_MAX_AGE_DAYS,
+  addDays,
   dedupeWorkouts,
   eachLocalDate,
+  effectiveWeight,
   localDateInTimeZone,
   nutritionTargets,
 } from '@fuelstride/core';
@@ -25,6 +28,37 @@ export async function loadProfile(db: Database, userId: string): Promise<Profile
   const row = rows[0];
   if (row === undefined) throw new Error('Profile is missing for the user');
   return toProfile(row);
+}
+
+/**
+ * The profile as nutrition and AI see it: its weight is the recent synced one where there is a
+ * believable one, else the typed one. The one place that choice is made. The caller passes its
+ * policy selector, so a weight from a withheld source never reaches AI or an external agent. The
+ * stored profile is not changed.
+ */
+export async function loadWeightedProfile(
+  db: Database,
+  userId: string,
+  select: typeof selectForDisplay,
+  now: Date,
+): Promise<Profile> {
+  const profile = await loadProfile(db, userId);
+  const { timeZone } = profile;
+  const today = localDateInTimeZone(now.toISOString(), timeZone);
+  const data = await select(db, userId, {
+    now,
+    timeZone,
+    from: addDays(today, -SYNCED_WEIGHT_MAX_AGE_DAYS),
+    to: today,
+    sampleTypes: ['weight_kg'],
+  });
+  const { weightKg } = effectiveWeight({
+    samples: data.samples,
+    profileWeightKg: profile.weightKg,
+    timeZone,
+    now,
+  });
+  return weightKg === undefined ? profile : { ...profile, weightKg };
 }
 
 /** Load the user's most recently updated active goal, if they have one. */

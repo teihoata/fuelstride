@@ -47,6 +47,20 @@ import Testing
         #expect(harness.nutrition.planCallCount == 1)
     }
 
+    @Test func saysNoPlanOnlyOnceTheServerHasSaidSo() async {
+        for (plan, expected) in [(Loadable<TrainingPlan>.empty, true), (.error(.offline), false)] {
+            let harness = FuelTestHarness()
+            harness.trainingPlan.result = plan
+            let model = FuelViewModel(services: harness.services, today: FuelTestData.today)
+            await model.load()
+            guard case .content(let day, _) = model.state else {
+                Issue.record("Expected content")
+                return
+            }
+            #expect(day.noPlan == expected)
+        }
+    }
+
     @Test func staleContentIsMarked() async {
         let harness = FuelTestHarness()
         harness.nutrition.planResult = .content(FuelTestData.mealPlan, isStale: true)

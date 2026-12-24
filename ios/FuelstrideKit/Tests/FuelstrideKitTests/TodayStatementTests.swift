@@ -39,6 +39,14 @@ import Testing
     @Test func withNoPlanTheTargetSaysTheDay() {
         #expect(TodayStatement.dayType(target: .long, plan: nil, date: "2026-12-21") == .long)
         #expect(TodayStatement.dayType(target: nil, plan: nil, date: "2026-12-21") == nil)
+        #expect(TodayStatement.dayType(target: .rest, plan: nil, date: "2026-12-21") == nil)
+    }
+
+    @Test func noPlanIsKnownOnlyOnceTheServerHasSaidSo() {
+        #expect(TodayStatement.isNoPlan(.empty))
+        #expect(!TodayStatement.isNoPlan(nil))
+        #expect(!TodayStatement.isNoPlan(.loading))
+        #expect(!TodayStatement.isNoPlan(.error(.offline)))
     }
 
     @Test func thePlanSaysTheDayWhenThereIsNoTarget() throws {

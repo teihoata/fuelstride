@@ -26,6 +26,7 @@ import nz.fuelstride.core.model.ProposalStatus
 import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.model.RecipeListQuery
 import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdateMealPlanBody
 import nz.fuelstride.core.model.UpdateMealPlanRequest
 import nz.fuelstride.core.network.ApiClient
@@ -35,6 +36,7 @@ import nz.fuelstride.core.repository.CoachRepository
 import nz.fuelstride.core.repository.GroceryRepository
 import nz.fuelstride.core.repository.Loadable
 import nz.fuelstride.core.repository.NutritionRepository
+import nz.fuelstride.core.repository.TrainingRepository
 
 /**
  * The data the Fuel screens need, gathered from the core repositories and the API client.
@@ -47,6 +49,8 @@ interface FuelRepository {
     fun mealPlan(): Flow<Loadable<MealPlan>>
 
     fun targets(from: String, to: String): Flow<Loadable<NutritionTargetsResponse>>
+
+    fun activePlan(): Flow<Loadable<TrainingPlan>>
 
     fun recipe(id: String): Flow<Loadable<Recipe>>
 
@@ -81,12 +85,15 @@ internal class CoreFuelRepository(
     private val grocery: GroceryRepository,
     private val coach: CoachRepository,
     private val account: AccountRepository,
+    private val training: TrainingRepository,
     private val api: ApiClient
 ) : FuelRepository {
     override fun mealPlan(): Flow<Loadable<MealPlan>> = nutrition.currentMealPlan()
 
     override fun targets(from: String, to: String): Flow<Loadable<NutritionTargetsResponse>> =
         nutrition.targets(from, to)
+
+    override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
 
     override fun recipe(id: String): Flow<Loadable<Recipe>> = nutrition.recipe(id)
 

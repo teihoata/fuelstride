@@ -9,6 +9,7 @@ import {
   type Recipe,
   type TrainingPlan,
   type Workout,
+  NO_PLAN_NOTE,
 } from '@fuelstride/core';
 import { describe, expect, it } from 'vitest';
 
@@ -609,7 +610,7 @@ describe('coach tools against CoachDataPort', () => {
         getActivePlan: () => Promise.resolve(null),
       },
     );
-    expect(noPlan.result).toEqual({ activePlan: null });
+    expect(noPlan.result).toMatchObject({ activePlan: null, note: NO_PLAN_NOTE });
     const noMeal = await runSingleTool(
       'get_meal_plan',
       {},

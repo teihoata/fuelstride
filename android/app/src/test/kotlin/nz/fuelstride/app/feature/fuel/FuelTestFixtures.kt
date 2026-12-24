@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -44,6 +45,7 @@ import nz.fuelstride.core.model.QuantityUnit
 import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.model.RecipeListResponse
 import nz.fuelstride.core.model.RecipeOrigin
+import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.User
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -302,6 +304,7 @@ internal class FakeFuelRepository : FuelRepository {
         ProposalListResponse(items = listOf(sampleProposal()), nextCursor = null),
         isStale = false
     )
+    var activePlanValue: Loadable<TrainingPlan> = Loadable.Error(LoadErrorKind.OFFLINE)
     var recipeValues: MutableMap<String, Loadable<Recipe>> = mutableMapOf(
         "recipe-oats" to Loadable.Content(oatsRecipe, isStale = false),
         "recipe-toast" to Loadable.Content(toastRecipe, isStale = false),
@@ -345,6 +348,8 @@ internal class FakeFuelRepository : FuelRepository {
         targetsRequests.add(from to to)
         emit(targetsValue)
     }
+
+    override fun activePlan(): Flow<Loadable<TrainingPlan>> = flowOf(activePlanValue)
 
     override fun recipe(id: String): Flow<Loadable<Recipe>> = flow {
         recipeRequests.add(id)

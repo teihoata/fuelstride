@@ -163,7 +163,20 @@ final class FakeFuelJobs: FuelJobProviding, @unchecked Sendable {
     }
 }
 
+final class FakeFuelTrainingPlan: FuelTrainingPlanServing, @unchecked Sendable {
+    var result: Loadable<TrainingPlan> = .loading
+
+    func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
+        let result = result
+        return AsyncStream { continuation in
+            continuation.yield(result)
+            continuation.finish()
+        }
+    }
+}
+
 final class FuelTestHarness {
+    let trainingPlan = FakeFuelTrainingPlan()
     let nutrition = FakeFuelNutrition()
     let proposals = FakeFuelProposals()
     let grocery = FakeFuelGrocery()
@@ -176,7 +189,8 @@ final class FuelTestHarness {
             proposals: proposals,
             grocery: grocery,
             account: account,
-            jobs: jobs
+            jobs: jobs,
+            trainingPlan: trainingPlan
         )
     }
 }

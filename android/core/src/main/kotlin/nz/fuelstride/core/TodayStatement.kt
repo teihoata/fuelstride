@@ -1,9 +1,12 @@
 package nz.fuelstride.core
 
 import nz.fuelstride.core.model.DayType
+import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.WorkoutIntensity
+import nz.fuelstride.core.repository.Loadable
 
 /** A session this long or longer makes the day a long day, as on the server. */
 private const val LONG_SESSION_MIN: Double = 90.0
@@ -25,14 +28,15 @@ private val HARD_INTENSITIES: Set<WorkoutIntensity> = setOf(
  * The kind of day Today shows (docs/DESIGN_LANGUAGE.md §9.1). Today's planned session decides:
  * 90 minutes or more is long, threshold and interval work, a race, tempo and strength are hard.
  * With no session the fuel day type [targetDayType] does, and a day inside a plan with neither is
- * rest.
+ * rest. Without a plan there are no rest days, so a fuel target of rest says nothing.
  */
 public fun todayDayType(targetDayType: DayType?, planned: PlannedWorkout?, hasPlan: Boolean): DayType? {
     val session = planned?.takeUnless {
         it.status == PlannedWorkoutStatus.SKIPPED || it.status == PlannedWorkoutStatus.MOVED
     }
     return when {
-        session == null -> targetDayType ?: if (hasPlan) DayType.REST else null
+        session == null && hasPlan -> targetDayType ?: DayType.REST
+        session == null -> targetDayType?.takeUnless { it == DayType.REST }
         session.durationMin >= LONG_SESSION_MIN -> DayType.LONG
         session.intensity in HARD_INTENSITIES || RACE.containsMatchIn(session.title) -> DayType.HARD
         else -> DayType.EASY
@@ -55,3 +59,7 @@ public fun todayStatement(doneToday: Boolean, dayType: DayType?, hasPlan: Boolea
         else -> "Ready when you are."
     }
 }
+
+/** True once the server has said there is no active plan: not while loading, offline or failing. */
+public fun Loadable<TrainingPlan>.isNoPlan(): Boolean =
+    this is Loadable.Empty || (this is Loadable.Error && code == ErrorCode.NOT_FOUND)

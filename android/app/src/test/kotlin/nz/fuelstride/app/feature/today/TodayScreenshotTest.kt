@@ -112,6 +112,12 @@ class TodayScreenshotTest {
     fun easyDayDark() = capture("easy-day-dark", content(TodaySamples.easyDay), dark = true)
 
     @Test
+    fun noPlanLight() = capture("no-plan-light", content(TodaySamples.noPlan))
+
+    @Test
+    fun noPlanDark() = capture("no-plan-dark", content(TodaySamples.noPlan), dark = true)
+
+    @Test
     fun restDayLight() = capture("rest-day-light", content(TodaySamples.restDay))
 
     @Test

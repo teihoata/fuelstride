@@ -23,7 +23,7 @@ import {
   buildNutritionTargets,
   loadActiveGoalOrDefault,
   loadCompletedTraining,
-  loadProfile,
+  loadWeightedProfile,
   loadRecipes,
 } from './data.js';
 
@@ -64,7 +64,7 @@ export function createMealPlanJobHandler(deps: AppDeps): JobHandler {
       throw new ApiError('feature_unavailable', 'Meal-plan generation is not configured.');
     }
 
-    const profile = await loadProfile(db, payload.userId);
+    const profile = await loadWeightedProfile(db, payload.userId, selectForAi, context.now);
     const goal = await loadActiveGoalOrDefault(db, payload.userId);
     const plan = await readActivePlan(payload.userId);
     const weekEnd = addDays(payload.weekStart, 6);
@@ -99,6 +99,7 @@ export function createMealPlanJobHandler(deps: AppDeps): JobHandler {
       profile: sanitiseProfile(profile),
       goal: sanitiseGoal(goal),
       targets,
+      hasActivePlan: plan !== null,
       recipes: recipeList,
     };
     const result = await generateMealPlan(aiClient, input, {

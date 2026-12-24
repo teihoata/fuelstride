@@ -10,6 +10,7 @@ public enum OnDeviceCoachPrompt {
     targets and meals, and the shopping list.
     You cannot change anything: you create no plans, proposals or list changes and can generate no
     meals or read receipts. If asked, say in one plain sentence that this needs a connected AI.
+    "No plan" is not a rest day: never advise rest because of it.
     Never give medical advice or a diagnosis. For injury, illness, eating concerns or anyone under
     18, tell the person to talk to a health professional.
     Use metric units, kilojoules and New Zealand English. Reply in at most three short paragraphs
@@ -120,16 +121,7 @@ public enum OnDeviceCoachDataComposer {
             weekEnd: weekEnd
         ))
 
-        if let target = data.nutritionTargets.last(where: { $0.date == today }) {
-            lines.append(
-                "Today's fuel targets (\(target.dayType.rawValue) day): "
-                    + "\(number(target.energyKJ)) kJ, protein \(number(target.proteinG)) g, "
-                    + "carbohydrate \(number(target.carbsG)) g, fat \(number(target.fatG)) g, "
-                    + "fibre \(number(target.fibreG)) g, fluid \(Formatters.formatFluid(millilitres: target.fluidMl))."
-            )
-        } else {
-            lines.append("Today's fuel targets: no data on this phone.")
-        }
+        lines.append(targetsLine(data, today: today))
 
         if let day = data.mealPlan?.days.first(where: { $0.date == today }), !day.meals.isEmpty {
             let meals = day.meals.map { meal -> String in
@@ -148,6 +140,36 @@ public enum OnDeviceCoachDataComposer {
             lines.append("Shopping list: no list on this phone.")
         }
         return lines.joined(separator: "\n")
+    }
+
+    private static func targetsLine(_ data: CoachLocalData, today: String) -> String {
+        guard let target = data.nutritionTargets.last(where: { $0.date == today }) else {
+            return "Today's fuel targets: no data on this phone."
+        }
+        let day = target.dayType == .rest && data.activePlan == nil
+            ? "No plan, base targets with no training added"
+            : "\(target.dayType.rawValue) day"
+        // The server works the app's targets from any synced weight, so their numbers stay out
+        // when a weight could have come from a source that is not shared with AI.
+        if mayUseWithheldWeight(data) {
+            return "Today's fuel targets (\(day)): amounts not shared, as they may use a weight from "
+                + "a source not shared with AI."
+        }
+        return "Today's fuel targets (\(day)): "
+            + "\(number(target.energyKJ)) kJ, protein \(number(target.proteinG)) g, "
+            + "carbohydrate \(number(target.carbsG)) g, fat \(number(target.fatG)) g, "
+            + "fibre \(number(target.fibreG)) g, fluid \(Formatters.formatFluid(millilitres: target.fluidMl))."
+    }
+
+    private static func mayUseWithheldWeight(_ data: CoachLocalData) -> Bool {
+        guard let consent = data.consent else { return true }
+        // This phone's Apple Health weight syncs without a connection, and workouts show what
+        // else has sent data. Strava, Oura, WHOOP and Polar send no weight.
+        let seen = data.connectedSources + data.workouts.map(\.source) + [.appleHealth]
+        return seen.contains {
+            ![.strava, .oura, .whoop, .polar].contains($0)
+                && !SourcePolicies.canUseForAi(source: $0, consent: consent)
+        }
     }
 
     private static func hasExcludedSource(in data: CoachLocalData) -> Bool {
@@ -217,7 +239,9 @@ public enum OnDeviceCoachDataComposer {
             }
             lines.append("Completed sessions: \(details.joined(separator: "; ")).")
         }
-        if planned.isEmpty {
+        if data.activePlan == nil {
+            lines.append("Planned sessions this week: No plan.")
+        } else if planned.isEmpty {
             lines.append("Planned sessions this week: none on this phone.")
         } else {
             let details = planned.prefix(5).map { session -> String in

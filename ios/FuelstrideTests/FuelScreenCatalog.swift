@@ -20,6 +20,25 @@ enum FuelScreenCatalog {
         registerAddWeek()
     }
 
+    /// Today without a training plan: the server still calls it a rest day.
+    static var noPlanDay: FuelDayModel {
+        let day = FuelPreviewData.dayModel
+        let json = """
+        {"date": "\(day.selectedDate)", "dayType": "rest", "energyKJ": 9000, "proteinG": 110,
+         "carbsG": 250, "fatG": 80, "fibreG": 30, "fluidMl": 2500}
+        """
+        return FuelDayModel(
+            plan: day.plan,
+            selectedDate: day.selectedDate,
+            dayChoices: day.dayChoices,
+            targets: try? JSONDecoder().decode(NutritionTargets.self, from: Data(json.utf8)),
+            targetsUnavailable: false,
+            meals: day.meals,
+            energyUnit: day.energyUnit,
+            noPlan: true
+        )
+    }
+
     static func home(_ state: FuelScreenState<FuelDayModel>) -> some View {
         FuelHomeView(model: FuelPreviewData.home(state))
     }
@@ -50,6 +69,7 @@ enum FuelScreenCatalog {
 
     private static func registerHome() {
         add("content") { home(.content(FuelPreviewData.dayModel, isStale: false)) }
+        add("no-plan") { home(.content(noPlanDay, isStale: false)) }
         add("offline-saved") { home(.content(FuelPreviewData.dayModel, isStale: true)) }
         add("loading") { home(.loading) }
         add("empty") { home(.empty) }
@@ -144,6 +164,7 @@ enum FuelScreenCatalog {
         let day = FuelPreviewData.dayModel
         let screens: [(String, AnyView)] = [
             ("content", AnyView(FuelScreenCatalog.home(.content(day, isStale: false)))),
+            ("no-plan", AnyView(FuelScreenCatalog.home(.content(FuelScreenCatalog.noPlanDay, isStale: false)))),
             ("recipe", AnyView(FuelScreenCatalog.recipe(.content(FuelPreviewData.recipeDetailModel, isStale: false)))),
             ("swap", AnyView(FuelScreenCatalog.swap(.content(FuelPreviewData.swapContent, isStale: false)))),
             ("week-review", AnyView(FuelScreenCatalog.generate(.review(FuelPreviewData.review)))),

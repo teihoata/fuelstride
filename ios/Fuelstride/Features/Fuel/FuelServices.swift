@@ -11,6 +11,18 @@ protocol FuelNutritionServing: Sendable {
     func updateMealPlan(id: String, body: UpdateMealPlanBody) async -> APIResult<MealPlan>
 }
 
+/// Whether there is an active training plan.
+protocol FuelTrainingPlanServing: Sendable {
+    func activePlan() -> AsyncStream<Loadable<TrainingPlan>>
+}
+
+/// Says nothing about the plan, for previews.
+struct UnknownFuelTrainingPlan: FuelTrainingPlanServing {
+    func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
+        AsyncStream { $0.finish() }
+    }
+}
+
 /// Proposals the Fuel screens review and accept or reject.
 protocol FuelProposalServing: Sendable {
     func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>>
@@ -34,6 +46,7 @@ protocol FuelJobProviding: Sendable {
 }
 
 extension NutritionRepository: FuelNutritionServing {}
+extension TrainingRepository: FuelTrainingPlanServing {}
 extension CoachRepository: FuelProposalServing {}
 extension GroceryRepository: FuelGroceryServing {}
 extension AccountRepository: FuelAccountServing {}
@@ -47,6 +60,7 @@ struct FuelServices: Sendable {
     let account: any FuelAccountServing
     let jobs: any FuelJobProviding
     var confirmations: any MealPreferencesConfirmations = InMemoryMealPreferencesConfirmations()
+    var trainingPlan: any FuelTrainingPlanServing = UnknownFuelTrainingPlan()
 }
 
 /// Called after a change that the Fuel home screen should reload.

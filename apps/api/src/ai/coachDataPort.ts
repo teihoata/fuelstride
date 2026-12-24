@@ -41,17 +41,11 @@ import {
   loadActiveGoal,
   loadActiveGoalOrDefault,
   loadCompletedTraining,
-  loadProfile,
   loadRecipes,
+  loadWeightedProfile,
 } from '../jobs/meals/data.js';
 import { loadActiveTrainingPlan } from '../jobs/plans/store.js';
-import {
-  toGroceryList,
-  toMealPlan,
-  toPantryItem,
-  toProfile,
-  toProposal,
-} from '../routes/mappers.js';
+import { toGroceryList, toMealPlan, toPantryItem, toProposal } from '../routes/mappers.js';
 
 /**
  * The API's `CoachDataPort`: health reads go through `selectForAi` (so only consented, AI-allowed
@@ -60,13 +54,13 @@ import {
  */
 export function createCoachDataPort(db: Database, userId: string, now: () => Date): CoachDataPort {
   async function getProfileAndGoal(): Promise<{ profile: Profile | null; goal: Goal | null }> {
-    const profileRows = await db
-      .select()
+    const [row] = await db
+      .select({ userId: profiles.userId })
       .from(profiles)
       .where(eq(profiles.userId, userId))
       .limit(1);
-    const profileRow = profileRows[0];
-    const profile = profileRow === undefined ? null : toProfile(profileRow);
+    const profile =
+      row === undefined ? null : await loadWeightedProfile(db, userId, selectForAi, now());
     const goal = await loadActiveGoal(db, userId);
     return { profile, goal };
   }
@@ -133,7 +127,7 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
   }
 
   async function getNutritionTargets(range: CoachDataRange): Promise<readonly NutritionTargets[]> {
-    const profile = await loadProfile(db, userId);
+    const profile = await loadWeightedProfile(db, userId, selectForAi, now());
     const goal = await loadActiveGoalOrDefault(db, userId);
     const plan = await loadActiveTrainingPlan(db, userId);
     const completed = await loadCompletedTraining(db, userId, selectForAi, profile.timeZone, {

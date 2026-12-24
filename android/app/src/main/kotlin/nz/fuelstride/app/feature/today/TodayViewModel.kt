@@ -21,6 +21,7 @@ import nz.fuelstride.app.feature.train.formatDateTime
 import nz.fuelstride.app.feature.train.mealSlotLabel
 import nz.fuelstride.app.feature.train.parseLocalDate
 import nz.fuelstride.app.feature.train.workoutLocalDate
+import nz.fuelstride.core.isNoPlan
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.DailySummary
@@ -74,7 +75,9 @@ internal data class TodayWorkoutUi(
     val planned: PlannedWorkout?,
     val completed: Workout?,
     val completedToday: List<Workout>,
-    val isSubmitting: Boolean
+    val isSubmitting: Boolean,
+    /** There is no active training plan: nothing today is a rest day. */
+    val noPlan: Boolean = false
 )
 
 /** The current grocery list as the Shop tile shows it. */
@@ -349,7 +352,8 @@ internal class TodayViewModel(
                 planned = plannedWorkout,
                 completed = matchedWorkout,
                 completedToday = completedToday,
-                isSubmitting = plannedWorkout != null && submitting == plannedWorkout.id
+                isSubmitting = plannedWorkout != null && submitting == plannedWorkout.id,
+                noPlan = a.plan.isNoPlan()
             ),
             fuel = FuelUi(
                 targets = todayTargets,

@@ -45,19 +45,25 @@ enum FuelFormat {
 
 /// Plain copy for Fuel labels and explanations.
 enum FuelCopy {
-    static func dayTypeTitle(_ dayType: DayType) -> String {
+    /// Which weight the server works the targets from.
+    static let weightUsed = "Uses your recent synced weight, or your profile weight if there is none."
+
+    static func dayTypeTitle(_ dayType: DayType, noPlan: Bool = false) -> String {
         switch dayType {
-        case .rest: "Rest day"
+        case .rest: noPlan ? "No plan" : "Rest day"
         case .easy: "Easy day"
         case .hard: "Hard day"
         case .long: "Long day"
         }
     }
 
-    static func dayTypeExplanation(_ dayType: DayType) -> String {
+    static func dayTypeExplanation(_ dayType: DayType, noPlan: Bool = false) -> String {
         switch dayType {
         case .rest:
-            "Meals are sized for a day without training. Carbohydrate is lower and protein stays steady."
+            noPlan
+                ? "These are your base targets: resting energy, daily activity and any weight goal, "
+                    + "with no training added."
+                : "Meals are sized for a day without training. Carbohydrate is lower and protein stays steady."
         case .easy:
             "Meals are sized for an easy session, with a little more carbohydrate than a rest day."
         case .hard:

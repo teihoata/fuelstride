@@ -480,7 +480,10 @@ describe('MCP server', () => {
     const created = await createToken(harness, user);
     const { client } = await connectMcp(harness, created.secret);
     try {
-      await expect(callJson(client, 'get_active_plan')).resolves.toEqual({ activePlan: null });
+      await expect(callJson(client, 'get_active_plan')).resolves.toMatchObject({
+        activePlan: null,
+        note: expect.stringMatching(/^No plan/) as string,
+      });
       await expect(callJson(client, 'get_meal_plan')).resolves.toEqual({ mealPlan: null });
       await expect(callJson(client, 'get_grocery_list')).resolves.toEqual({ groceryList: null });
 
