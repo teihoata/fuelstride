@@ -8,6 +8,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Added
 
+- Stop a training plan you no longer want, from Train on both apps. Upcoming sessions go, and
+  completed, skipped and recorded training stays.
 - iPhone: edit dietary pattern, allergies, dislikes, cooking skill, weeknight time limit and
   household size, from "Generate the week" and from Settings › Account.
 - iPhone: plan this week or next week.

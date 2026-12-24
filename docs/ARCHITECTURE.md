@@ -188,7 +188,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
 | Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training` |
 | Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
-| Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `PATCH /v1/plans/:id/workouts/:workoutId` |
+| Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `POST /v1/plans/:id/stop`, `PATCH /v1/plans/:id/workouts/:workoutId` |
 | Nutrition | `GET /v1/nutrition/targets?from&to`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
 | Grocery | `GET/POST /v1/grocery-lists`, `GET/PATCH /v1/grocery-lists/:id`, `PATCH /v1/grocery-lists/:id/items/:itemId`, `GET /v1/grocery-lists/:id/estimate`, `GET/POST /v1/pantry`, `PATCH/DELETE /v1/pantry/:id`, `POST /v1/prices`, `POST /v1/receipts`, `GET /v1/retailers` |
 | Coach | `GET/POST /v1/coach/threads`, `GET /v1/coach/threads/:id`, `POST /v1/coach/threads/:id/messages` (SSE), `GET /v1/proposals`, `POST /v1/proposals/:id/accept`, `POST /v1/proposals/:id/reject` |
@@ -210,6 +210,9 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 - **Weekly load** averages whole weeks only, and weekly summaries for the coach and agents are that
   many whole Monday weeks followed by the week in progress, with its day count.
 - **Plan weeks** count from 1 (`PlanWeek.index`).
+- **Stopping a plan** (`POST /v1/plans/:id/stop`) archives the person's active plan and rejects its
+  pending adjustments. Nothing is deleted. Stopping an archived plan succeeds; another person's or an
+  unknown plan is `not_found`. Apps do it online only and drop their cached plan at once.
 - **Auth**: Google sign-in, or a passwordless email one-time code; a server switches each on by
   configuration and `GET /v1/auth/methods` says which. Access token is a 15-minute JWT (HS256); the refresh
   token is opaque, rotated on every use, stored hashed, and reuse revokes the whole family.

@@ -197,6 +197,10 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
     path: (r) => `/v1/plans/${r.planId}`,
     crossUser: (r) => [{ label: 'read', path: `/v1/plans/${r.planId}` }],
   },
+  'stop-training-plan': {
+    path: (r) => `/v1/plans/${r.planId}/stop`,
+    crossUser: (r) => [{ label: 'stop', path: `/v1/plans/${r.planId}/stop` }],
+  },
   'update-planned-workout': {
     path: (r) => `/v1/plans/${r.planId}/workouts/${r.plannedWorkoutId}`,
     body: () => ({ status: 'skipped' }),

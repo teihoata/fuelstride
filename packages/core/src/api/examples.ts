@@ -361,6 +361,10 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     request: { params: { id: trainingPlanExample.id } },
     response: trainingPlanExample,
   },
+  'stop-training-plan': {
+    request: { params: { id: trainingPlanExample.id } },
+    response: { ok: true },
+  },
   'update-planned-workout': {
     request: {
       params: { id: trainingPlanExample.id, workoutId: plannedWorkoutExample.id },

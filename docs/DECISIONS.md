@@ -605,3 +605,17 @@ The owner chose both after testing with a realistic person.
   workout gives the day its own type.
 - **Which weight is shown.** The apps are not told which weight was used, so the Fuel screen states
   the rule rather than the number.
+
+## D-48 Stopping a training plan (24/12/2026)
+
+- A plan is stopped by archiving it, the same state as a plan replaced by a new one, so no response
+  gains a field or value that installed apps could not decode. Completed and skipped sessions and
+  recorded training stay.
+- Pending adjustments to the stopped plan are rejected in the same transaction. Left pending, they
+  would sit on screen and fail when accepted. A card an app still shows answers "That proposal has
+  already been decided."
+- Pending new training plans, meal plans and grocery changes are left alone. Accepting a new training
+  plan is how someone starts again.
+- The accepted-proposal fallback for plans older than the plan tables applies only to people with no
+  stored plan, so it cannot bring a stopped one back.
+- Stopping needs a connection and is never queued. There is no undo.

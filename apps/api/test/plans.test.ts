@@ -977,3 +977,161 @@ describe('GET /v1/proposals, reject and accept validation', () => {
     expect(planRows[0]?.status).toBe('active');
   }, 60_000);
 });
+
+describe('POST /v1/plans/:id/stop', () => {
+  let harness: TestHarness;
+  let ai: FakeAiClient;
+  let user: SignedUpUser;
+
+  beforeEach(async () => {
+    ai = createFakeAiClient();
+    harness = await createHarness({ aiClient: ai });
+    user = await signUp(harness);
+    await completeProfileAndConsent(harness, user);
+  });
+
+  afterEach(async () => {
+    await harness.close().catch(() => undefined);
+  });
+
+  const stop = (planId: string, token: string | undefined = user.accessToken) =>
+    apiRequest(harness.app, `/v1/plans/${planId}/stop`, {
+      method: 'POST',
+      ...(token === undefined ? {} : { token }),
+    });
+
+  async function insertProposal(
+    kind: 'plan_adjustment' | 'meal_plan',
+    payload: unknown,
+  ): Promise<string> {
+    const id = uuidv7();
+    await harness.db.insert(proposals).values({
+      id,
+      userId: user.userId,
+      kind,
+      payload,
+      summary: 'A suggested change',
+      status: 'pending',
+      createdBy: 'coach',
+      createdAt: harness.clock.now(),
+      updatedAt: harness.clock.now(),
+    });
+    return id;
+  }
+
+  async function proposalStatus(id: string): Promise<string | undefined> {
+    const rows = await harness.db.select().from(proposals).where(eq(proposals.id, id));
+    return rows[0]?.status;
+  }
+
+  it('archives the active plan and keeps done, skipped and recorded training', async () => {
+    const { plan } = await generateAndAccept(harness, ai, user);
+    const [first, second] = plan.weeks[0]!.days;
+    for (const [workout, status] of [
+      [first!, 'done'],
+      [second!, 'skipped'],
+    ] as const) {
+      const marked = await apiRequest(harness.app, `/v1/plans/${plan.id}/workouts/${workout.id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { status },
+      });
+      expect(marked.status).toBe(200);
+    }
+    const recorded = makeWorkout(user.userId, {
+      n: 701,
+      startTime: '2026-12-20T00:00:00Z',
+      endTime: '2026-12-20T00:40:00Z',
+    });
+    await ingestOk(harness, user.accessToken, { workouts: [recorded] });
+
+    const response = await stop(plan.id);
+    expect(response.status).toBe(200);
+    expect(await readJson(response)).toEqual({ ok: true });
+
+    const active = await apiRequest(harness.app, '/v1/plans/active', { token: user.accessToken });
+    expect(active.status).toBe(404);
+    const kept = await apiRequest(harness.app, `/v1/plans/${plan.id}`, {
+      token: user.accessToken,
+    });
+    const keptPlan = TrainingPlanSchema.parse(await readJson(kept));
+    expect(keptPlan.status).toBe('archived');
+    expect(keptPlan.weeks[0]!.days.map((day) => day.status)).toEqual([
+      'done',
+      'skipped',
+      'planned',
+    ]);
+    const workouts = await apiRequest(harness.app, '/v1/workouts', { token: user.accessToken });
+    expect((await readJson<{ items: unknown[] }>(workouts)).items).toHaveLength(1);
+
+    const edit = await apiRequest(harness.app, `/v1/plans/${plan.id}/workouts/${second!.id}`, {
+      method: 'PATCH',
+      token: user.accessToken,
+      body: { status: 'done' },
+    });
+    expect(edit.status).toBe(409);
+  }, 60_000);
+
+  it('succeeds quietly when repeated and leaves a newer plan alone', async () => {
+    const first = await generateAndAccept(harness, ai, user);
+    const second = await generateAndAccept(harness, ai, user);
+
+    expect((await stop(first.plan.id)).status).toBe(200);
+    const active = await apiRequest(harness.app, '/v1/plans/active', { token: user.accessToken });
+    expect(TrainingPlanSchema.parse(await readJson(active)).id).toBe(second.plan.id);
+
+    expect((await stop(second.plan.id)).status).toBe(200);
+    expect((await stop(second.plan.id)).status).toBe(200);
+  }, 60_000);
+
+  it('is not found for an unknown or another person’s plan', async () => {
+    const { plan } = await generateAndAccept(harness, ai, user);
+    const other = await signUp(harness, 'other-stop@example.test');
+
+    expect((await stop(plan.id, other.accessToken)).status).toBe(404);
+    expect((await stop(uuidv7())).status).toBe(404);
+    expect((await stop(plan.id, 'not-a-token')).status).toBe(401);
+
+    const rows = await harness.db.select().from(trainingPlans);
+    expect(rows.map((row) => row.status)).toEqual(['active']);
+  }, 60_000);
+
+  it('rejects pending adjustments to the stopped plan and nothing else', async () => {
+    const { plan } = await generateAndAccept(harness, ai, user);
+    const adjustment = await insertProposal('plan_adjustment', {
+      planId: plan.id,
+      changes: [{ workoutId: plan.weeks[0]!.days[0]!.id, status: 'skipped' }],
+    });
+    const unrelated = await insertProposal('meal_plan', {});
+
+    expect((await stop(plan.id)).status).toBe(200);
+    expect(await proposalStatus(adjustment)).toBe('rejected');
+    expect(await proposalStatus(unrelated)).toBe('pending');
+
+    const accepted = await apiRequest(harness.app, `/v1/proposals/${adjustment}/accept`, {
+      method: 'POST',
+      token: user.accessToken,
+    });
+    expect(accepted.status).toBe(409);
+    const active = await apiRequest(harness.app, '/v1/plans/active', { token: user.accessToken });
+    expect(active.status).toBe(404);
+  }, 60_000);
+
+  it('leaves no plan behind for targets, meals or agents', async () => {
+    const { plan } = await generateAndAccept(harness, ai, user);
+    expect((await harness.deps.readActivePlan(user.userId))?.id).toBe(plan.id);
+
+    expect((await stop(plan.id)).status).toBe(200);
+
+    // The accepted proposal that made the plan must not stand in for it.
+    expect(await harness.deps.readActivePlan(user.userId)).toBeNull();
+    const targets = await apiRequest(
+      harness.app,
+      '/v1/nutrition/targets?from=2026-12-28&to=2026-12-28',
+      { token: user.accessToken },
+    );
+    expect((await readJson<{ targets: { dayType: string }[] }>(targets)).targets[0]?.dayType).toBe(
+      'rest',
+    );
+  }, 60_000);
+});

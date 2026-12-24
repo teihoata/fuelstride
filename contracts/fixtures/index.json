@@ -810,6 +810,22 @@
       "schema": "StartGoogleSignInResponse"
     },
     {
+      "file": "stop-training-plan.request.json",
+      "route": "stop-training-plan",
+      "method": "POST",
+      "path": "/v1/plans/:id/stop",
+      "kind": "request",
+      "schema": "StopTrainingPlanRequest"
+    },
+    {
+      "file": "stop-training-plan.response.json",
+      "route": "stop-training-plan",
+      "method": "POST",
+      "path": "/v1/plans/:id/stop",
+      "kind": "response",
+      "schema": "OkResponse"
+    },
+    {
       "file": "update-ai-settings.request.json",
       "route": "update-ai-settings",
       "method": "PUT",
