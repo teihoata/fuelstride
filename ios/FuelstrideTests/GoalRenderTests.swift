@@ -3,29 +3,31 @@ import SwiftUI
 import Testing
 @testable import Fuelstride
 
+/// Goals as the server sends them: the Kit's models can only be decoded.
 enum GoalRenderData {
-    static let goal = Goal(
-        id: "01936c8e-1c2a-7000-8000-000000000002",
-        userId: "01936c8e-1c2a-7000-8000-000000000001",
-        kind: .event,
-        title: "Auckland Half Marathon",
-        sport: .run,
-        targetDate: "2027-04-18",
-        availability: GoalAvailability(daysPerWeek: 4, minutesPerDay: [45, 0, 60, 0, 45, 90, 0]),
-        constraints: [],
-        status: .active
-    )
+    static let goal = decode("""
+        "kind": "event", "title": "Auckland Half Marathon", "sport": "run", "targetDate": "2027-04-18",
+        "availability": { "daysPerWeek": 4, "minutesPerDay": [45, 0, 60, 0, 45, 90, 0] }
+        """)
 
-    static let weightGoal = Goal(
-        id: "01936c8e-1c2a-7000-8000-000000000002",
-        userId: "01936c8e-1c2a-7000-8000-000000000001",
-        kind: .weight,
-        title: "Race weight",
-        targetValue: 68,
-        availability: GoalAvailability(daysPerWeek: 3, minutesPerDay: [45, 0, 45, 0, 45, 0, 0]),
-        constraints: [],
-        status: .active
-    )
+    static let weightGoal = decode("""
+        "kind": "weight", "title": "Race weight", "targetValue": 68,
+        "availability": { "daysPerWeek": 3, "minutesPerDay": [45, 0, 45, 0, 45, 0, 0] }
+        """)
+
+    private static func decode(_ fields: String) -> Goal {
+        let json = """
+        {
+          "id": "01936c8e-1c2a-7000-8000-000000000002",
+          "userId": "01936c8e-1c2a-7000-8000-000000000001",
+          "constraints": [], "status": "active",
+          \(fields)
+        }
+        """
+        // Fixed text in this file: a mistake in it should stop the test run.
+        // swiftlint:disable:next force_try
+        return try! JSONDecoder().decode(Goal.self, from: Data(json.utf8))
+    }
 }
 
 enum GoalRenderState: String, CaseIterable, Sendable {
@@ -33,7 +35,7 @@ enum GoalRenderState: String, CaseIterable, Sendable {
 }
 
 private struct RenderGoalService: OnboardingGoalService {
-    let saves: Bool
+    let saved: Goal?
 
     func currentGoal() async -> APIResult<GoalCurrentResponse> {
         .success(GoalCurrentResponse(goal: nil))
@@ -42,7 +44,7 @@ private struct RenderGoalService: OnboardingGoalService {
     func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal> { .offline }
 
     func updateGoal(id: String, _ body: GoalUpdateBody) async -> APIResult<Goal> {
-        saves ? .success(GoalRenderData.goal) : .offline
+        saved.map { .success($0) } ?? .offline
     }
 
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> { .offline }
@@ -70,7 +72,7 @@ struct GoalRenderTests {
         default: [.content(answer, isStale: false)]
         }
         let model = GoalEditorViewModel(
-            goals: RenderGoalService(saves: state == .saved),
+            goals: RenderGoalService(saved: state == .saved ? goal : nil),
             // A trailing closure would bind to `onSaved`.
             // swiftlint:disable:next trailing_closure
             current: {
