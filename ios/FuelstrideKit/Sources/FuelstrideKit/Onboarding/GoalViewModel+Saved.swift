@@ -77,23 +77,10 @@ extension GoalViewModel {
         guard validate() else { return nil }
         isLoading = true
         defer { isLoading = false }
-        let result: APIResult<Goal>
-        if let saved, let changes = makeChanges() {
-            result = await goals.updateGoal(id: saved.goal.id, changes)
+        let result = if let saved, let changes = makeChanges() {
+            await goals.updateGoal(id: saved.goal.id, changes)
         } else {
-            // A goal made meanwhile (another phone, or a lost answer) is changed, not doubled.
-            switch await goals.currentGoal() {
-            case .success(let response):
-                if let goal = response.goal {
-                    result = await goals.updateGoal(id: goal.id, makeUpdateBody())
-                } else {
-                    result = await goals.createGoal(makeCreateBody())
-                }
-            case .failure(let apiError):
-                result = .failure(apiError)
-            case .offline:
-                result = .offline
-            }
+            await add()
         }
         switch result {
         case .success(let goal):
@@ -105,5 +92,20 @@ extension GoalViewModel {
             error = .offline
         }
         return nil
+    }
+
+    /// A goal made meanwhile (another phone, or a lost answer) is changed, not doubled.
+    private func add() async -> APIResult<Goal> {
+        switch await goals.currentGoal() {
+        case .success(let response):
+            if let goal = response.goal {
+                return await goals.updateGoal(id: goal.id, makeUpdateBody())
+            }
+            return await goals.createGoal(makeCreateBody())
+        case .failure(let apiError):
+            return .failure(apiError)
+        case .offline:
+            return .offline
+        }
     }
 }

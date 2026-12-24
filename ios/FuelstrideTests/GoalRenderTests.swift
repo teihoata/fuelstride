@@ -69,10 +69,10 @@ struct GoalRenderTests {
         case .offline: [.content(answer, isStale: true), .refreshFailed(.offline)]
         default: [.content(answer, isStale: false)]
         }
-        // The trailing closure would bind to `onSaved`.
-        // swiftlint:disable:next trailing_closure
         let model = GoalEditorViewModel(
             goals: RenderGoalService(saves: state == .saved),
+            // A trailing closure would bind to `onSaved`.
+            // swiftlint:disable:next trailing_closure
             current: {
                 AsyncStream { continuation in
                     updates.forEach { continuation.yield($0) }
