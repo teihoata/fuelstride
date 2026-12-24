@@ -247,6 +247,10 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     request: { query: { limit: 20 } },
     response: { items: [goalExample], nextCursor: null },
   },
+  'current-goal': {
+    request: {},
+    response: { goal: goalExample },
+  },
   'create-goal': {
     request: { body: goalCreateBody },
     response: goalExample,
@@ -254,9 +258,9 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
   'update-goal': {
     request: {
       params: { id: goalExample.id },
-      body: { title: goalExample.title, status: 'achieved' },
+      body: { title: goalExample.title, status: 'achieved', clear: ['targetDate'] },
     },
-    response: { ...goalExample, status: 'achieved' },
+    response: { ...goalExample, targetDate: undefined, status: 'achieved' },
   },
   'delete-goal': {
     request: { params: { id: goalExample.id } },

@@ -33,6 +33,7 @@ import {
 import { AiSettingsResponseSchema, UpdateAiSettingsBodySchema } from './settings.js';
 import {
   GoalCreateBodySchema,
+  GoalCurrentResponseSchema,
   GoalListQuerySchema,
   GoalListResponseSchema,
   GoalParamsSchema,
@@ -428,6 +429,16 @@ export const ROUTES: readonly RouteDefinition[] = [
     request: { query: GoalListQuerySchema },
     response: { status: 200, description: 'A page of goals', schema: GoalListResponseSchema },
     errors: READ_ERRORS,
+  },
+  {
+    name: 'current-goal',
+    tag: 'Goals',
+    method: 'GET',
+    path: '/v1/goals/current',
+    auth: 'session',
+    request: NONE,
+    response: { status: 200, description: 'The goal in use', schema: GoalCurrentResponseSchema },
+    errors: SESSION_ERRORS,
   },
   {
     name: 'create-goal',

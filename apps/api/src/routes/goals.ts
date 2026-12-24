@@ -16,6 +16,7 @@ import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
 import { sessionUser } from '../http/session.js';
+import { loadActiveGoal } from '../jobs/meals/data.js';
 import { toGoal } from './mappers.js';
 
 export type GoalCreateBody = z.infer<typeof GoalCreateBodySchema>;
@@ -78,6 +79,15 @@ export function registerGoalRoutes(
     }),
   );
 
+  app.get(
+    '/v1/goals/current',
+    guard,
+    defineRoute('current-goal', async ({ c }) => {
+      const goal = await loadActiveGoal(db, sessionUser(c).id);
+      return { status: 200, body: { goal } };
+    }),
+  );
+
   app.post(
     '/v1/goals',
     guard,
@@ -122,22 +132,18 @@ export function registerGoalRoutes(
         if (body.availability !== undefined) updates.availability = body.availability;
         if (body.constraints !== undefined) updates.constraints = body.constraints;
         if (body.status !== undefined) updates.status = body.status;
-        await db
+        // A target value means something only for the kind it was set for.
+        if (body.kind !== undefined && body.kind !== existing.kind) {
+          updates.targetValue = body.targetValue ?? null;
+        }
+        for (const field of body.clear ?? []) updates[field] = null;
+        const rows = await db
           .update(goals)
           .set(updates)
-          .where(and(eq(goals.id, params.id), eq(goals.userId, user.id)));
-        const goal = {
-          ...existing,
-          kind: body.kind ?? existing.kind,
-          title: body.title ?? existing.title,
-          sport: body.sport ?? existing.sport,
-          targetDate: body.targetDate ?? existing.targetDate,
-          targetValue: body.targetValue ?? existing.targetValue,
-          availability: body.availability ?? existing.availability,
-          constraints: body.constraints ?? existing.constraints,
-          status: body.status ?? existing.status,
-          updatedAt: at,
-        };
+          .where(and(eq(goals.id, params.id), eq(goals.userId, user.id)))
+          .returning();
+        const goal = rows[0];
+        if (goal === undefined) throw new ApiError('not_found', 'Goal not found.');
         return { status: 200, body: toGoal(goal) };
       },
     ),

@@ -445,4 +445,120 @@ describe('goals routes', () => {
       }
     });
   });
+
+  describe('PATCH /v1/goals/:id clearing values', () => {
+    const patch = (id: string, body: unknown) =>
+      apiRequest(harness.app, `/v1/goals/${id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body,
+      });
+
+    async function stored(id: string): Promise<GoalBody | undefined> {
+      const response = await apiRequest(harness.app, '/v1/goals', { token: user.accessToken });
+      return (await readJson<GoalPage>(response)).items.find((goal) => goal.id === id);
+    }
+
+    it('removes the values named in clear, in the answer and in the store', async () => {
+      const goal = await createGoal(harness, user.accessToken);
+      const response = await patch(goal.id, { clear: ['sport', 'targetDate', 'targetValue'] });
+      expect(response.status).toBe(200);
+      for (const body of [await readJson<GoalBody>(response), await stored(goal.id)]) {
+        expect(body).not.toHaveProperty('sport');
+        expect(body).not.toHaveProperty('targetDate');
+        expect(body).not.toHaveProperty('targetValue');
+        expect(body?.title).toBe(goal.title);
+      }
+    });
+
+    it('refuses to set and clear the same value, or to clear nothing', async () => {
+      const goal = await createGoal(harness, user.accessToken);
+      expect((await patch(goal.id, { clear: ['sport'], sport: 'ride' })).status).toBe(400);
+      expect((await patch(goal.id, { clear: [] })).status).toBe(400);
+      expect((await patch(goal.id, { clear: ['title'] })).status).toBe(400);
+    });
+
+    it('drops a target value when the goal type changes without a new one', async () => {
+      const goal = await createGoal(harness, user.accessToken, {
+        kind: 'weight',
+        targetValue: 70,
+      });
+      const response = await patch(goal.id, { kind: 'event' });
+      expect(await readJson<GoalBody>(response)).not.toHaveProperty('targetValue');
+      expect(await stored(goal.id)).not.toHaveProperty('targetValue');
+    });
+
+    it('keeps a target value when the goal type is sent unchanged, or with a new value', async () => {
+      const goal = await createGoal(harness, user.accessToken, {
+        kind: 'weight',
+        targetValue: 70,
+      });
+      await patch(goal.id, { kind: 'weight', title: 'Lighter' });
+      expect((await stored(goal.id))?.targetValue).toBe(70);
+      await patch(goal.id, { kind: 'performance', targetValue: 250 });
+      expect((await stored(goal.id))?.targetValue).toBe(250);
+    });
+  });
+
+  describe('GET /v1/goals/current', () => {
+    const current = async (token = user.accessToken) => {
+      const response = await apiRequest(harness.app, '/v1/goals/current', { token });
+      expect(response.status).toBe(200);
+      return readJson<{ goal: GoalBody | null }>(response);
+    };
+
+    it('says null when there is no active goal', async () => {
+      expect(await current()).toEqual({ goal: null });
+    });
+
+    it('is the active goal changed most recently, which is what targets use', async () => {
+      const first = await createGoal(harness, user.accessToken, { title: 'First' });
+      harness.clock.advance(1000);
+      const second = await createGoal(harness, user.accessToken, { title: 'Second' });
+      expect((await current()).goal?.id).toBe(second.id);
+      harness.clock.advance(1000);
+      await apiRequest(harness.app, `/v1/goals/${first.id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { title: 'First again' },
+      });
+      expect((await current()).goal?.id).toBe(first.id);
+    });
+
+    it('leaves out goals that are not active and other people\'s', async () => {
+      const goal = await createGoal(harness, user.accessToken);
+      await apiRequest(harness.app, `/v1/goals/${goal.id}`, {
+        method: 'PATCH',
+        token: user.accessToken,
+        body: { status: 'archived' },
+      });
+      const other = await signUp(harness, 'other@example.test');
+      await createGoal(harness, other.accessToken);
+      expect(await current()).toEqual({ goal: null });
+    });
+  });
+
+  it('moves energy targets to a changed goal on the next request', async () => {
+    await apiRequest(harness.app, '/v1/me', {
+      method: 'PATCH',
+      token: user.accessToken,
+      body: { birthYear: 1990, sex: 'female', heightCm: 170, weightKg: 75 },
+    });
+    const goal = await createGoal(harness, user.accessToken, { kind: 'weight', targetValue: 68 });
+    const energy = async () => {
+      const response = await apiRequest(
+        harness.app,
+        '/v1/nutrition/targets?from=2027-01-04&to=2027-01-04',
+        { token: user.accessToken },
+      );
+      return (await readJson<{ targets: { energyKJ: number }[] }>(response)).targets[0]?.energyKJ;
+    };
+    const losing = await energy();
+    await apiRequest(harness.app, `/v1/goals/${goal.id}`, {
+      method: 'PATCH',
+      token: user.accessToken,
+      body: { clear: ['targetValue'] },
+    });
+    expect(await energy()).toBeGreaterThan(losing ?? Infinity);
+  });
 });

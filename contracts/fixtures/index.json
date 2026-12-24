@@ -146,6 +146,14 @@
       "schema": "PriceObservation"
     },
     {
+      "file": "current-goal.response.json",
+      "route": "current-goal",
+      "method": "GET",
+      "path": "/v1/goals/current",
+      "kind": "response",
+      "schema": "GoalCurrentResponse"
+    },
+    {
       "file": "delete-access-token.request.json",
       "route": "delete-access-token",
       "method": "DELETE",
