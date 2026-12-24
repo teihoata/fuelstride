@@ -93,7 +93,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
   cannot be undone, and accepting next week's meals replaces the current meal plan.
 - The iOS files attached to the GitHub release are unsigned. Apple Health's own permission does not
   work in LiveContainer.
-- Not tried for real: an Apple Health export from a real phone.
+- Not tried for real: an Apple Health export from a real phone, connections to real provider
+  accounts other than Garmin, real Gemini calls and answers from the on-device coach.
 
 ## [0.3.0] - 23/12/2026
 
