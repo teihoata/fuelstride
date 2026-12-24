@@ -186,6 +186,15 @@ describe('estimating a small amount', () => {
     expect(estimateItem(item, [jar], [])).toMatchObject({ cents: 500 });
   });
 
+  it('prefers the price you paid by weight to a national average by volume', () => {
+    const item = { name: 'Paprika', quantity: 1, unit: 'tsp' as const, grams: 2.5 };
+    const byVolume = { name: 'Paprika', unitPriceCents: 900, unitPriceBasis: 'l' as const };
+    expect(estimateItem(item, [jar], [byVolume])).toMatchObject({
+      cents: 250,
+      basis: 'own_price',
+    });
+  });
+
   it('prices a national average by the amount bought, not the spoonful used', () => {
     const item = { name: 'Olive oil', quantity: 1, unit: 'tbsp' as const, grams: 14 };
     expect(estimateItem(item, [], [average])).toMatchObject({

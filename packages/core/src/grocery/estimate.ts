@@ -334,17 +334,22 @@ export function estimateItem(
   averages: readonly NationalAveragePrice[],
   options: EstimateOptions = {},
 ): PriceEstimate {
-  const asListed = estimateAsAsked(item, observations, averages, options, item.unit !== 'each');
-  if (asListed.basis !== 'none' || item.unit === 'g' || item.grams === undefined) return asListed;
-  if (item.grams <= 0) return asListed;
-  // Bananas are listed by the number and paprika by the spoon, but both are priced by weight.
-  return estimateAsAsked(
+  const loose = item.unit !== 'each';
+  const asListed = estimateAsAsked(item, observations, averages, options, loose);
+  if (asListed.basis === 'own_price' || asListed.basis === 'feed') return asListed;
+  if (item.unit === 'g' || item.grams === undefined || item.grams <= 0) return asListed;
+  // Bananas are listed by the number and paprika by the spoon, but both are sold by weight.
+  const byWeight = estimateAsAsked(
     { ...item, quantity: item.grams, unit: 'g' },
     observations,
     averages,
     options,
-    item.unit !== 'each',
+    loose,
   );
+  // A shop's price by weight beats a national average in the listed unit.
+  const better =
+    asListed.basis === 'none' || byWeight.basis === 'own_price' || byWeight.basis === 'feed';
+  return better && byWeight.basis !== 'none' ? byWeight : asListed;
 }
 
 function estimateAsAsked(
