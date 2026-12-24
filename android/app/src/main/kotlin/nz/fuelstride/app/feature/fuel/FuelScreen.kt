@@ -60,6 +60,7 @@ import androidx.navigation.navArgument
 import java.time.Clock
 import java.time.LocalDate
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.goal.OnGoalSaved
 import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
@@ -182,6 +183,7 @@ private fun FuelTabRoute(navController: NavHostController) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val swap by viewModel.swap.collectAsStateWithLifecycle()
     RefreshOnReturn(viewModel)
+    OnGoalSaved(viewModel::refresh)
     FuelScreen(
         state = state,
         swapState = swap,
