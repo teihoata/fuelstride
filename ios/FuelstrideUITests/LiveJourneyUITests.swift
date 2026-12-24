@@ -25,7 +25,12 @@ final class LiveJourneyUITests: LiveServerTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "No message field")
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard")
-        app.swipeUp()
+        // Dragged in the conversation: the middle of the screen is the message box by now.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32))
+            .press(
+                forDuration: 0.05,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.14))
+            )
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "The keyboard stayed up")
         signOut()
         XCTAssertTrue(app.buttons["Get started"].exists, "Signing out did not return to the start")
