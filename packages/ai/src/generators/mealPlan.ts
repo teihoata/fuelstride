@@ -1,6 +1,7 @@
 import {
   addDays,
   eachLocalDate,
+  nutritionDayKind,
   validateMealPlan,
   type MealPlan,
   type MealPlanViolation,
@@ -32,7 +33,10 @@ function userMessage(input: MealPlanInput): AiMessage {
     weekStart: input.weekStart,
     profile: input.profile,
     goal: input.goal,
-    targets: input.targets,
+    targets: input.targets.map((target) => ({
+      ...target,
+      dayType: nutritionDayKind(target.dayType, input.hasActivePlan),
+    })),
     recipes: input.recipes.map((recipe) => ({
       id: recipe.id,
       title: recipe.title,

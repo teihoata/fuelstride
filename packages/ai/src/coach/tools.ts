@@ -8,7 +8,9 @@ import {
   localDateInTimeZone,
   MealSlotSchema,
   MealSwapPayloadSchema,
+  NO_PLAN_NOTE,
   NonEmptyString,
+  nutritionDayKind,
   PlanAdjustmentPayloadSchema,
   PositiveNumber,
   unsuitableMeals,
@@ -479,14 +481,17 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
       async run() {
         const plan = await context.port.getActivePlan();
         return {
-          content: compact({ activePlan: plan === null ? null : compactActivePlan(plan) }),
+          content:
+            plan === null
+              ? compact({ activePlan: null, note: NO_PLAN_NOTE })
+              : compact({ activePlan: compactActivePlan(plan) }),
         };
       },
     },
     {
       name: 'get_nutrition_targets',
       description:
-        'Read daily nutrition targets (energy, protein, carbohydrate, fat, fibre, fluid and day type). Defaults to the next 7 days.',
+        'Read daily nutrition targets (energy, protein, carbohydrate, fat, fibre, fluid and day type; "no_plan" means no active training plan, not rest). Defaults to the next 7 days.',
       inputSchema: GetNutritionTargetsInputSchema,
       started: 'Looking at your nutrition targets',
       completed: 'Read your nutrition targets',
@@ -503,7 +508,18 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
           from,
           to,
         });
-        return { content: compact({ from, to, targets }) };
+        const hasPlan = (await context.port.getActivePlan()) !== null;
+        return {
+          content: compact({
+            from,
+            to,
+            ...(hasPlan ? {} : { note: NO_PLAN_NOTE }),
+            targets: targets.map((target) => ({
+              ...target,
+              dayType: nutritionDayKind(target.dayType, hasPlan),
+            })),
+          }),
+        };
       },
     },
     {

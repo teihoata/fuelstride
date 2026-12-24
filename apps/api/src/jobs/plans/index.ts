@@ -15,7 +15,6 @@ import {
   localDateInTimeZone,
   summariseRecentWeeks,
   type Goal,
-  type Profile,
   type Readiness,
   type SourceId,
   type Workout,
@@ -30,7 +29,8 @@ import type { Database } from '../../db/client.js';
 import { consents, goals, profiles, proposals } from '../../db/schema.js';
 import { ApiError } from '../../errors.js';
 import type { AppDeps } from '../../http/deps.js';
-import { toGoal, toProfile } from '../../routes/mappers.js';
+import { toGoal } from '../../routes/mappers.js';
+import { loadWeightedProfile } from '../meals/data.js';
 import {
   createJobHandlers,
   defineJobHandler,
@@ -79,13 +79,6 @@ export async function loadGoalForUser(
   return row === undefined ? null : toGoal(row);
 }
 
-async function loadProfile(db: Database, userId: string): Promise<Profile> {
-  const rows = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
-  const row = rows[0];
-  if (row === undefined) throw new ApiError('validation_error', 'Complete your profile first.');
-  return toProfile(row);
-}
-
 /** Sources holding sessions the model is not shown: named to it, with nothing else from them. */
 function withheldSources(shown: readonly Workout[], all: readonly Workout[]): string[] {
   const shownIds = new Set(shown.map((workout) => workout.id));
@@ -108,7 +101,13 @@ export async function buildPlanInput(
   goal: Goal,
   now: Date,
 ): Promise<TrainingPlanInput> {
-  const profile = await loadProfile(db, userId);
+  const [row] = await db
+    .select({ userId: profiles.userId })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+  if (row === undefined) throw new ApiError('validation_error', 'Complete your profile first.');
+  const profile = await loadWeightedProfile(db, userId, selectForAi, now);
   const today = localDateInTimeZone(now.toISOString(), profile.timeZone);
   const historyFrom = addDays(today, -HISTORY_DAYS);
   const historyTo = addDays(today, -1);

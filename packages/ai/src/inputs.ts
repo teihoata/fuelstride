@@ -185,6 +185,8 @@ export interface MealPlanInput {
   profile: SafeProfile;
   goal: SafeGoal | null;
   targets: NutritionTargets[];
+  /** Without a plan, a day with no training is told to the model as "no_plan", not rest. */
+  hasActivePlan: boolean;
   recipes: Recipe[];
 }
 
@@ -198,9 +200,10 @@ export async function buildMealPlanInput(
   if (profile === null) {
     throw new Error('A meal plan needs a profile');
   }
-  const [targets, recipes] = await Promise.all([
+  const [targets, recipes, plan] = await Promise.all([
     port.getNutritionTargets({ from: options.weekStart, to: weekEnd }),
     port.listRecipes(),
+    port.getActivePlan(),
   ]);
   return {
     userId: profile.userId,
@@ -208,6 +211,7 @@ export async function buildMealPlanInput(
     profile: sanitiseProfile(profile),
     goal: goal === null ? null : sanitiseGoal(goal),
     targets: targets.map((target) => ({ ...target })),
+    hasActivePlan: plan !== null,
     recipes: recipes.map((recipe) => ({
       ...recipe,
       ingredients: recipe.ingredients.map((ingredient) => ({ ...ingredient })),

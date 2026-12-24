@@ -10,6 +10,8 @@ import {
   localDateInTimeZone,
   sessionLoad,
   McpRequestSchema,
+  NO_PLAN_NOTE,
+  nutritionDayKind,
   weekdayMondayZero,
   type AccessTokenScope,
   type DailyLoad,
@@ -39,8 +41,8 @@ import {
   buildNutritionTargets,
   loadActiveGoalOrDefault,
   loadCompletedTraining,
-  loadProfile,
   loadRecipes,
+  loadWeightedProfile,
 } from '../jobs/meals/data.js';
 import { authenticateAccessToken, type AccessTokenIdentity } from './accessTokens.js';
 import { toGroceryList, toMealPlan } from './mappers.js';
@@ -399,14 +401,18 @@ function buildServer(context: ToolContext): McpServer {
           const timeZone = await timeZoneOf();
           await selectForExternalAgents(db, userId, { now, timeZone });
           const plan = await deps.readActivePlan(userId);
-          return textResult({ activePlan: plan === null ? null : compactActivePlan(plan) });
+          return textResult(
+            plan === null
+              ? { activePlan: null, note: NO_PLAN_NOTE }
+              : { activePlan: compactActivePlan(plan) },
+          );
         },
       ),
     get_nutrition_targets: () =>
       server.registerTool(
         'get_nutrition_targets',
         {
-          description: `Read daily nutrition targets (energy, protein, carbohydrate, fat, fibre, fluid and day type). Defaults to the next ${String(DEFAULT_NUTRITION_TARGET_DAYS)} days.`,
+          description: `Read daily nutrition targets (energy, protein, carbohydrate, fat, fibre, fluid and day type; "no_plan" means no active training plan, not rest). Defaults to the next ${String(DEFAULT_NUTRITION_TARGET_DAYS)} days.`,
           inputSchema: GetNutritionTargetsInputSchema,
         },
         async (input) => {
@@ -421,7 +427,12 @@ function buildServer(context: ToolContext): McpServer {
           if (daysBetween(from, to) > 30) {
             throw new Error('Request at most 31 days of nutrition targets at a time.');
           }
-          const profile: Profile = await loadProfile(db, userId);
+          const profile: Profile = await loadWeightedProfile(
+            db,
+            userId,
+            selectForExternalAgents,
+            now,
+          );
           const completed = await loadCompletedTraining(
             db,
             userId,
@@ -432,7 +443,15 @@ function buildServer(context: ToolContext): McpServer {
           const goal = await loadActiveGoalOrDefault(db, userId);
           const plan = await deps.readActivePlan(userId);
           const targets = buildNutritionTargets(profile, goal, plan, from, to, completed);
-          return textResult({ from, to, targets });
+          return textResult({
+            from,
+            to,
+            ...(plan === null ? { note: NO_PLAN_NOTE } : {}),
+            targets: targets.map((target) => ({
+              ...target,
+              dayType: nutritionDayKind(target.dayType, plan !== null),
+            })),
+          });
         },
       ),
     get_meal_plan: () =>

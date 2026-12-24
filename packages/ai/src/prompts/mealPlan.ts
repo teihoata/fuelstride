@@ -15,6 +15,6 @@ Deterministic limits you must satisfy:
 - Monday to Friday dinners take no longer than the profile's maxWeeknightMinutes.
 - Do not repeat the same dinner recipe within the same calendar week.
 
-Prefer variety, portions that suit the person and recipes that fit the household and cooking skill. Follow each day's target for rest, easy, hard or long days.
+Prefer variety, portions that suit the person and recipes that fit the household and cooking skill. Follow each day's target for rest, easy, hard or long days. A "no_plan" day means there is no training plan: meet its target as given and do not treat or describe it as a rest day.
 
 ${SHARED_GUARDRAILS}`;
