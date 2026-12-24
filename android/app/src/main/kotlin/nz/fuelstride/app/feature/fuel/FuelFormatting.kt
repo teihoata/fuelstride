@@ -119,16 +119,23 @@ internal fun mealSlotLabel(slot: MealSlot): String = when (slot) {
 }
 
 /** A plain label for the day's training type. */
-internal fun dayTypeLabel(dayType: DayType): String = when (dayType) {
-    DayType.REST -> "Rest day"
+internal fun dayTypeLabel(dayType: DayType, noPlan: Boolean = false): String = when (dayType) {
+    DayType.REST -> if (noPlan) "No plan" else "Rest day"
     DayType.EASY -> "Easy day"
     DayType.HARD -> "Hard day"
     DayType.LONG -> "Long day"
 }
 
+private const val REST_EXPLANATION = "No training planned today, so energy and carbohydrate targets stay at their base."
+private const val NO_PLAN_EXPLANATION =
+    "These are your base targets: resting energy, daily activity and any weight goal, with no training added."
+
+/** Which weight the server works the targets from. */
+internal const val WEIGHT_USED = "Uses your recent synced weight, or your profile weight if there is none."
+
 /** Why the day's targets differ: plain, specific, and no medical claims. */
-internal fun dayTypeExplanation(dayType: DayType): String = when (dayType) {
-    DayType.REST -> "No training planned today, so energy and carbohydrate targets stay at their base."
+internal fun dayTypeExplanation(dayType: DayType, noPlan: Boolean = false): String = when (dayType) {
+    DayType.REST -> if (noPlan) NO_PLAN_EXPLANATION else REST_EXPLANATION
     DayType.EASY -> "A lighter session today, with a small top-up of energy and carbohydrate."
     DayType.HARD -> "A hard session today, so energy and carbohydrate targets are raised."
     DayType.LONG -> "A long session today, so energy and carbohydrate targets are raised for the duration."
@@ -193,9 +200,9 @@ internal fun decodeMealPlanPayload(payload: JsonElement): MealPlan? =
  * The hero's spoken headline for a day, first match wins (docs/DESIGN_LANGUAGE.md §9.3): a hard
  * day, a rest day, a long session tomorrow, otherwise the everyday line.
  */
-internal fun dayStatement(today: DayType?, tomorrow: DayType?): String = when {
+internal fun dayStatement(today: DayType?, tomorrow: DayType?, noPlan: Boolean = false): String = when {
     today == DayType.HARD -> "Hard day. Eat for it."
-    today == DayType.REST -> "Rest day. Eat steady."
+    today == DayType.REST -> if (noPlan) "No plan. Eat steady." else "Rest day. Eat steady."
     tomorrow == DayType.LONG -> "Long one tomorrow. Carbs tonight."
     else -> "Fuel the work."
 }

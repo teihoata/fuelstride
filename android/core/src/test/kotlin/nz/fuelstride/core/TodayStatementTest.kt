@@ -80,6 +80,10 @@ class TodayStatementTest {
         )
         assertEquals(DayType.REST, todayDayType(null, null, true))
         assertNull(todayDayType(null, null, false))
+        assertNull(todayDayType(DayType.REST, null, false))
+        assertEquals(DayType.REST, todayDayType(DayType.REST, null, true))
+        // A recorded workout gives a day without a plan its own type.
+        assertEquals(DayType.EASY, todayDayType(DayType.EASY, null, false))
     }
 
     @Test

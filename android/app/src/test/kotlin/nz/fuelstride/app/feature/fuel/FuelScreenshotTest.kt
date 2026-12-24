@@ -110,6 +110,20 @@ private val allShots: List<FuelShot> = listOf(
     FuelShot("fuel-content") {
         FuelScreen(FuelUiState.Content(sampleContent, isStale = false), null, FuelActions())
     },
+    FuelShot("fuel-no-plan") {
+        FuelScreen(
+            FuelUiState.Content(
+                sampleContent.copy(
+                    selectedDate = "2026-12-22",
+                    targets = sampleTargetsResponse.targets[1],
+                    noPlan = true
+                ),
+                isStale = false
+            ),
+            null,
+            FuelActions()
+        )
+    },
     FuelShot("fuel-rest-day") {
         FuelScreen(
             FuelUiState.Content(

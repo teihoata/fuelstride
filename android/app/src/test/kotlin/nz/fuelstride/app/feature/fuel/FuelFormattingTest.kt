@@ -157,6 +157,9 @@ class FuelFormattingTest {
     fun dayStatementTakesTheFirstRuleThatMatches() {
         assertEquals("Hard day. Eat for it.", dayStatement(DayType.HARD, DayType.LONG))
         assertEquals("Rest day. Eat steady.", dayStatement(DayType.REST, DayType.LONG))
+        assertEquals("No plan. Eat steady.", dayStatement(DayType.REST, DayType.LONG, noPlan = true))
+        assertEquals("No plan", dayTypeLabel(DayType.REST, noPlan = true))
+        assertEquals("Easy day", dayTypeLabel(DayType.EASY, noPlan = true))
         assertEquals("Long one tomorrow. Carbs tonight.", dayStatement(DayType.EASY, DayType.LONG))
         assertEquals("Long one tomorrow. Carbs tonight.", dayStatement(DayType.LONG, DayType.LONG))
         assertEquals("Long one tomorrow. Carbs tonight.", dayStatement(null, DayType.LONG))

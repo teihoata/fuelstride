@@ -428,7 +428,7 @@ private fun FuelContentList(content: FuelContent, actions: FuelActions, floating
                 .padding(top = 16.dp, bottom = chrome.bottom + floatingHeight + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            content.targets?.let { TargetsDetail(it) }
+            content.targets?.let { TargetsDetail(it, content.noPlan) }
             MealsSection(content, actions)
             Button(
                 text = "Generate a new week",
@@ -447,7 +447,7 @@ private fun FuelHero(content: FuelContent, actions: FuelActions) {
     val top = heroTopInset()
     val selectedIndex = content.days.indexOfFirst { it.date == content.selectedDate }.coerceAtLeast(0)
     val date = "${dayTitle(content.selectedDate)} ${formatDate(content.selectedDate)}"
-    val statement = dayStatement(content.targets?.dayType, content.tomorrowType)
+    val statement = dayStatement(content.targets?.dayType, content.tomorrowType, content.noPlan)
     EnergyField(energy = Energy.Fuel, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -537,7 +537,7 @@ private fun HeroSummary(content: FuelContent, date: String, statement: String) {
 
 /** The macro key, fibre, fluid and why the day is what it is. */
 @Composable
-private fun TargetsDetail(targets: NutritionTargets) {
+private fun TargetsDetail(targets: NutritionTargets, noPlan: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MacroLegend(
             proteinG = targets.proteinG.toFloat(),
@@ -550,10 +550,11 @@ private fun TargetsDetail(targets: NutritionTargets) {
             tabularNumbers = true
         )
         Text(
-            text = "${dayTypeLabel(targets.dayType)}. ${dayTypeExplanation(targets.dayType)}",
+            text = "${dayTypeLabel(targets.dayType, noPlan)}. ${dayTypeExplanation(targets.dayType, noPlan)}",
             role = TextRole.BodySmall,
             colorRole = Role.OnSurfaceVariant
         )
+        Text(text = WEIGHT_USED, role = TextRole.BodySmall, colorRole = Role.OnSurfaceVariant)
     }
 }
 

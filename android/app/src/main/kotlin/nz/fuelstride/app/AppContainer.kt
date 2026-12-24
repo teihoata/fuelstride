@@ -106,6 +106,7 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
             grocery = groceryRepository,
             coach = coachRepository,
             account = accountRepository,
+            training = trainingRepository,
             api = apiClient
         )
     }

@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nz.fuelstride.core.isNoPlan
 import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.EnergyUnit
 import nz.fuelstride.core.model.MeResponse
@@ -73,7 +75,9 @@ internal data class FuelContent(
     val groceryAction: GroceryAction = GroceryAction.Idle,
     val message: String? = null,
     val messageIsError: Boolean = false,
-    val tomorrowType: DayType? = null
+    val tomorrowType: DayType? = null,
+    /** There is no active training plan, so a day without training is not a rest day. */
+    val noPlan: Boolean = false
 )
 
 internal sealed interface FuelUiState {
@@ -138,7 +142,7 @@ private data class ActionState(
     val messageIsError: Boolean = false
 )
 
-private data class UiInputs(val selectedDate: String?, val action: ActionState)
+private data class UiInputs(val selectedDate: String?, val action: ActionState, val noPlan: Boolean)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions")
@@ -183,7 +187,14 @@ internal class FuelViewModel(
             }
         }
 
-    private val inputsFlow = combine(selectedDate, actionState) { date, action -> UiInputs(date, action) }
+    private val noPlanFlow: Flow<Boolean> =
+        refreshTrigger.flatMapLatest { repository.activePlan() }
+            .map { it.isNoPlan() }
+            .onStart { emit(false) }
+
+    private val inputsFlow = combine(selectedDate, actionState, noPlanFlow) { date, action, noPlan ->
+        UiInputs(date, action, noPlan)
+    }
 
     val state: StateFlow<FuelUiState> = combine(
         planFlow,
@@ -381,7 +392,8 @@ internal class FuelViewModel(
             groceryAction = inputs.action.grocery,
             message = inputs.action.message,
             messageIsError = inputs.action.messageIsError,
-            tomorrowType = tomorrowType
+            tomorrowType = tomorrowType,
+            noPlan = inputs.noPlan
         )
         val isStale = plan.isStale || targetsContent?.isStale == true
         return FuelUiState.Content(content, isStale)

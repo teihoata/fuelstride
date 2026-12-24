@@ -86,6 +86,13 @@ private fun Arriving(index: Int, content: @Composable () -> Unit) {
     ArriveRollUp(progress = rememberArriveProgress(index = index + 1)) { content() }
 }
 
+/** What the Train tile shows with no session: a rest day only inside a plan. */
+private fun emptyTrainValue(dayType: DayType?, noPlan: Boolean): String = when {
+    dayType == DayType.REST -> "Rest"
+    noPlan -> "No plan"
+    else -> NONE
+}
+
 @Composable
 private fun TrainTile(content: TodayContent, actions: TodayActions, modifier: Modifier) {
     val workout = content.workout
@@ -101,7 +108,7 @@ private fun TrainTile(content: TodayContent, actions: TodayActions, modifier: Mo
         else -> null
     }
     val value = durationSeconds?.let(::formatDuration)
-        ?: if (content.dayType == DayType.REST) "Rest" else NONE
+        ?: emptyTrainValue(content.dayType, workout.noPlan)
     val line = when {
         planned != null -> finishedLine(planned, completed)
         completed != null -> distanceLine(completed) ?: "Completed today"
