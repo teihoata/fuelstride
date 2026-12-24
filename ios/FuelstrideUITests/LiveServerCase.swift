@@ -11,7 +11,11 @@ class LiveServerTestCase: FuelstrideUITestCase {
     }
 
     static let email = "mere.parata@example.test"
-    static var signedInWorld: World?
+    /// Whose account the app on this simulator is signed in to; outlives the test runner.
+    static var signedInWorld: World? {
+        get { UserDefaults.standard.string(forKey: "liveWorld").flatMap(World.init(rawValue:)) }
+        set { UserDefaults.standard.set(newValue?.rawValue, forKey: "liveWorld") }
+    }
 
     var app = XCUIApplication()
     private var shots = 0
@@ -119,9 +123,6 @@ class LiveServerTestCase: FuelstrideUITestCase {
                 goal.tap()
                 goal.typeText("Auckland Half Marathon\n")
             }
-            if press("Allow Apple Health access", optional: true, timeout: 1) {
-                allowHealth()
-            }
             if press("Generate my plan", optional: true, timeout: 1) {
                 _ = app.buttons["Start using Fuelstride"].waitForExistence(timeout: 30)
                 shot("onboarding-first-plan")
@@ -139,11 +140,11 @@ class LiveServerTestCase: FuelstrideUITestCase {
 
     /// The system's Apple Health permission sheet, when the simulator shows one.
     func allowHealth() {
-        let all = app.staticTexts["Turn On All"].firstMatch
-        if all.waitForExistence(timeout: 8) {
+        let all = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Select All' OR label == 'Turn On All'"))
+            .firstMatch
+        if all.waitForExistence(timeout: 60) {
             all.tap()
-        } else if app.buttons["Turn On All"].exists {
-            app.buttons["Turn On All"].tap()
         }
         let allow = app.buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 3), allow.isHittable {
