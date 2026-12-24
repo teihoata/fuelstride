@@ -122,6 +122,12 @@ public enum TodayRules {
     }
 
     /// Last night's sleep for the hero, such as "7 h 42".
+    /// Ends text that is about to be followed by another sentence.
+    public static func sentence(_ text: String) -> String {
+        let ends = text.last.map { ".!?".contains($0) } ?? true
+        return ends ? text : "\(text)."
+    }
+
     public static func sleepReading(seconds: Double) -> HeroReading {
         let total = Int((seconds / 60).rounded())
         let hours = total / 60

@@ -311,7 +311,7 @@ extension TodayViewModel {
             return "\(pending.count) proposals are waiting for your review."
         }
         if first.kind == .trainingPlan {
-            return "\(first.summary) Review it in Train."
+            return "\(TodayRules.sentence(first.summary)) Review it in Train."
         }
         return first.summary
     }
