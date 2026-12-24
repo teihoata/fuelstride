@@ -55,16 +55,18 @@ struct FuelDayModel: Equatable, Sendable {
     let energyUnit: EnergyUnit
     /// The next day's type, for the hero's headline.
     var tomorrowDayType: DayType?
+    /// There is no active training plan, so a day without training is not a rest day.
+    var noPlan = false
     /// Set when the plan is for a week that has not started.
     var startsText: String?
 
     var statement: String {
-        FuelDayStatement.text(today: targets?.dayType, tomorrow: tomorrowDayType)
+        FuelDayStatement.text(today: targets?.dayType, tomorrow: tomorrowDayType, noPlan: noPlan)
     }
 
     var dateText: String { FuelCalendar.displayDate(selectedDate) }
-    var dayTypeTitle: String? { targets.map { FuelCopy.dayTypeTitle($0.dayType) } }
-    var dayTypeExplanation: String? { targets.map { FuelCopy.dayTypeExplanation($0.dayType) } }
+    var dayTypeTitle: String? { targets.map { FuelCopy.dayTypeTitle($0.dayType, noPlan: noPlan) } }
+    var dayTypeExplanation: String? { targets.map { FuelCopy.dayTypeExplanation($0.dayType, noPlan: noPlan) } }
 }
 
 /// Scales a recipe's ingredient quantities from its base servings.

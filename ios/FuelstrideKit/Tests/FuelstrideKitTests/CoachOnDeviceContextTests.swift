@@ -39,6 +39,29 @@ import Testing
         #expect(!context.contains("Readiness: 78/100"))
     }
 
+    @Test func withoutAPlanItSaysNoPlanAndNeverRest() throws {
+        var data = try makeCoachLocalData(consent: try makeCoachConsent())
+        data.activePlan = nil
+        data.nutritionTargets = [try decodeFixture(NutritionTargets.self, """
+        {"date": "2026-12-22", "dayType": "rest", "energyKJ": 8000, "proteinG": 90,
+         "carbsG": 200, "fatG": 60, "fibreG": 25, "fluidMl": 2100}
+        """)]
+        let context = OnDeviceCoachDataComposer.context(from: data)
+        #expect(context.contains("Today's fuel targets (No plan, base targets with no training added): 8000 kJ"))
+        #expect(context.contains("Planned sessions this week: No plan."))
+        #expect(!context.contains("rest day"))
+    }
+
+    @Test func targetsThatMayUseAWithheldWeightKeepTheirNumbersBack() throws {
+        for sources in [[SourceId.manual], [.appleHealth]] {
+            var data = try makeCoachLocalData(consent: try makeCoachConsent(sources: sources))
+            data.connectedSources = [.withings]
+            let context = OnDeviceCoachDataComposer.context(from: data)
+            #expect(!context.contains("12300 kJ"))
+            #expect(context.contains("amounts not shared"))
+        }
+    }
+
     @Test func missingDataIsSaidPlainly() throws {
         let data = CoachLocalData(
             consent: try makeCoachConsent(),

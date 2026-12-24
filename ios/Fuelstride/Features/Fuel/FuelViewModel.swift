@@ -18,6 +18,7 @@ final class FuelViewModel {
     private var loadedPlan: MealPlan?
     private var loadedTargets: [NutritionTargets] = []
     private var targetsUnavailable = false
+    private var noPlan = false
     private var loadedEnergyUnit: EnergyUnit = .kJ
     private var loadedHouseholdSize = 1
     private var currentStale = false
@@ -50,6 +51,7 @@ final class FuelViewModel {
         loadedPlan = nil
         loadedTargets = []
         targetsUnavailable = false
+        noPlan = false
         currentStale = false
         refreshFailure = nil
 
@@ -93,7 +95,10 @@ final class FuelViewModel {
             services.nutrition.targets(from: plan.weekStart, to: lastDate)
         )
         async let accountTask = settledState(services.account.me())
+        // Not noted as a failed refresh: having no plan is an answer, not a fault.
+        async let trainingPlanTask = settledState(services.trainingPlan.activePlan())
         let (targets, account) = await (targetsTask, accountTask)
+        noPlan = TodayStatement.isNoPlan(await trainingPlanTask.state)
         note(targets.failure)
         note(account.failure)
         let (targetsLoadable, accountLoadable) = (targets.state, account.state)
@@ -235,6 +240,7 @@ final class FuelViewModel {
             meals: meals,
             energyUnit: loadedEnergyUnit,
             tomorrowDayType: tomorrowDayType,
+            noPlan: noPlan,
             startsText: plan.weekStart > today
                 ? "This plan starts \(FuelCalendar.displayDate(plan.weekStart))."
                 : nil

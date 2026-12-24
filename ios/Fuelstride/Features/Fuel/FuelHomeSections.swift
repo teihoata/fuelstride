@@ -29,6 +29,7 @@ struct FuelTargetsSection: View {
                 VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
                     Text(title, role: .titleMedium)
                     Text(explanation, role: .bodyMedium, colorRole: .onSurfaceVariant)
+                    Text(FuelCopy.weightUsed, role: .bodyMedium, colorRole: .onSurfaceVariant)
                 }
                 .accessibilityElement(children: .combine)
             }

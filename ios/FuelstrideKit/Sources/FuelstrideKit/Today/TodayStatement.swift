@@ -50,18 +50,30 @@ public enum TodayStatement {
 
     /// The kind of day: worked out from the active plan's sessions for the date with the same rules
     /// the server uses; with no session, the nutrition target's day type. A date in a plan with
-    /// neither is a rest day.
+    /// neither is a rest day. Without a plan there are no rest days, so a target of rest says nothing.
     public static func dayType(target: DayType?, plan: TrainingPlan?, date: String) -> DayType? {
         let sessions = (plan?.weeks ?? [])
             .flatMap(\.days)
             .filter { $0.date == date && $0.status != .skipped && $0.status != .moved }
         if sessions.isEmpty {
-            return target ?? (plan == nil ? nil : .rest)
+            if plan == nil {
+                return target == .rest ? nil : target
+            }
+            return target ?? .rest
         }
         if sessions.contains(where: { $0.durationMin >= longSessionMinutes }) {
             return .long
         }
         return sessions.contains(where: isHard) ? .hard : .easy
+    }
+
+    /// True once the server has said there is no active plan: not while loading, offline or failing.
+    public static func isNoPlan(_ state: Loadable<TrainingPlan>?) -> Bool {
+        switch state {
+        case .empty?: true
+        case .error(.api(let error))?: error.code == .notFound
+        default: false
+        }
     }
 
     private static func isHard(_ workout: PlannedWorkout) -> Bool {
