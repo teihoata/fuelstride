@@ -1,6 +1,6 @@
 # Play Store submission pack — Android
 
-Everything Google Play Console asks for when submitting Fuelstride 0.3.0 for Android. Each answer
+Everything Google Play Console asks for when submitting Fuelstride 0.4.0 for Android. Each answer
 matches the code, the manifest and the privacy policy draft; if a future change alters what the app
 collects or asks Android for, update this folder too.
 
@@ -17,7 +17,7 @@ collects or asks Android for, update this folder too.
 
 The release build shrinks with R8 and the rules in `android/app/proguard-rules.pro`. It reads the
 version name from `vMAJOR.MINOR.PATCH` git tags and the version code from the commit count
-(`android/scripts/version.sh`); before the first tag it is `0.3.0`.
+(`android/scripts/version.sh`); before the first tag it is `0.4.0`.
 
 Production signing comes from four environment variables and is never committed:
 

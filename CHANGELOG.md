@@ -4,6 +4,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+## [0.4.0] - 25/12/2026
+
 ### Added
 
 - iPhone: edit dietary pattern, allergies, dislikes, cooking skill, weeknight time limit and
@@ -80,6 +82,18 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - Training plan weeks count from 1. Plans and proposals already stored from 0 are served from 1.
 - iPhone: "Generate the week" no longer generates from preferences that couldn't be checked with the
   server, and reviews the week it just made, not an older waiting one.
+
+### Known limits at 0.4.0
+
+- Meal preferences and allergies can be edited on iPhone only; Android has no editor yet. Check
+  ingredients and labels whatever the app says about allergies.
+- A grocery list is a snapshot: after changing household size, or if it was made empty before this
+  release, add the week again.
+- You cannot stop an active training plan or change your goal after setting up, Done and Skip
+  cannot be undone, and accepting next week's meals replaces the current meal plan.
+- The iOS files attached to the GitHub release are unsigned. Apple Health's own permission does not
+  work in LiveContainer.
+- Not tried for real: an Apple Health export from a real phone.
 
 ## [0.3.0] - 23/12/2026
 
@@ -203,5 +217,7 @@ First release.
 - `docs/OWNER_CHECKLIST.md` lists the accounts, keys, approvals, declarations and public pages that
   only the owner can provide before a store release.
 
+[0.4.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.4.0
+[0.3.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.3.0
 [0.2.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.2.0
 [0.1.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.1.0

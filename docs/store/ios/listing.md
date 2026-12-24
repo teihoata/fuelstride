@@ -81,10 +81,11 @@ training plan,running,marathon,meal plan,groceries,nz,receipts,health,workouts,c
 
 (94 characters, comma separated, no spaces.)
 
-## What's new in 0.3.0
+## What's new in 0.4.0
 
-Import your Apple Health export, and connect Garmin with your own Garmin Connect key where the
-server offers it. Steps, energy and sleep from two devices are no longer added together.
+Edit your meal preferences and allergies, and get a grocery list that buys for your household. Days
+without a training plan say No plan. Fixes for the offline message, expired sign-ins and empty
+grocery lists.
 
 ## App Review contact and notes
 
