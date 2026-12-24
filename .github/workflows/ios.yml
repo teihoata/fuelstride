@@ -22,6 +22,10 @@ on:
         description: "Run only the live-server walk: the app against a local server with invented data"
         type: boolean
         default: false
+      live_test:
+        description: "With live: one test method to run, such as testA_TodayAndTrain (empty runs all)"
+        type: string
+        default: ""
 
 # actions: read lets the simulator sweep ask whether an earlier run is over.
 permissions:
@@ -354,8 +358,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash ../.github/workflows/ios-sim.sh sweep
 
+      # Shorter than the job, so a stuck walk still leaves its pictures behind.
       - name: Walk every screen against the local server
+        timeout-minutes: 45
+        env:
+          LIVE_TEST: ${{ inputs.live_test }}
         run: bash ../.github/workflows/ios-live.sh
+
+      - name: Export the pictures
+        if: always()
+        run: |
+          [ ! -d build/Live.xcresult ] || python3 scripts/export-screenshots.py build/Live.xcresult build/live
 
       - name: Upload what was seen
         if: always()

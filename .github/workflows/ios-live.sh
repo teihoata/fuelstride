@@ -38,10 +38,10 @@ TEST_RUNNER_FUELSTRIDE_LIVE_URL="http://127.0.0.1:$port" \
   -project Fuelstride.xcodeproj \
   -scheme Fuelstride \
   -destination "platform=iOS Simulator,id=$device" \
-  -only-testing:FuelstrideUITests/LiveServerUITests \
+  -only-testing:"FuelstrideUITests/LiveServerUITests${LIVE_TEST:+/$LIVE_TEST}" \
+  -test-timeouts-enabled YES \
+  -maximum-test-execution-time-allowance 600 \
   -resultBundlePath build/Live.xcresult \
   API_BASE_URL="http://localhost:$port" \
   CODE_SIGN_IDENTITY="-" || status=$?
-
-python3 scripts/export-screenshots.py build/Live.xcresult build/live || true
 exit "$status"

@@ -103,9 +103,16 @@ class LiveServerTestCase: FuelstrideUITestCase {
     /// Goes through whichever onboarding steps the app shows, keeping a picture of each.
     func onboard(_ world: World) throws {
         try signIn()
+        var seen = ""
+        var unchanged = 0
         for step in 0..<14 {
             if app.tabBars.firstMatch.waitForExistence(timeout: 4) { return }
             shot("onboarding-\(step)")
+            // A step that does not move on will not move on the next time either.
+            let labels = app.staticTexts.allElementsBoundByIndex.prefix(6).map(\.label).joined()
+            unchanged = labels == seen ? unchanged + 1 : 0
+            seen = labels
+            if unchanged == 2 { break }
             let goal = app.textFields["Goal title"]
             if goal.exists, (goal.value as? String ?? "").isEmpty || goal.value as? String == "Goal title" {
                 goal.tap()
@@ -126,7 +133,7 @@ class LiveServerTestCase: FuelstrideUITestCase {
                 _ = app.tabBars.firstMatch.waitForExistence(timeout: 5)
             }
         }
-        XCTAssertTrue(app.tabBars.firstMatch.exists, "Onboarding did not reach the tabs")
+        _ = try XCTUnwrap(app.tabBars.firstMatch.exists ? true : nil, "Onboarding did not reach the tabs")
     }
 
     /// The system's Apple Health permission sheet, when the simulator shows one.
