@@ -68,7 +68,8 @@ class LiveServerTestCase: FuelstrideUITestCase {
             : []
         app.launch()
         let welcome = app.buttons["Get started"]
-        if !welcome.waitForExistence(timeout: 8), Self.signedInWorld != world {
+        // A session from another of the test server's worlds is refused, which shows sign-in.
+        if !welcome.waitForExistence(timeout: 8), !app.textFields["Email"].exists, Self.signedInWorld != world {
             signOut()
         }
         if welcome.waitForExistence(timeout: 5) || app.textFields["Email"].exists {
@@ -232,6 +233,12 @@ class LiveServerTestCase: FuelstrideUITestCase {
 
     /// Leaves the screen on top: a sheet's close button or the navigation bar's back.
     func back() {
+        // The back button first: a sheet's own "Done" would close everything pushed inside it.
+        let pushed = app.navigationBars.buttons["BackButton"].firstMatch
+        if pushed.exists, pushed.isHittable {
+            pushed.tap()
+            return
+        }
         for label in ["Done", "Close", "Cancel"] where app.buttons[label].firstMatch.isHittable {
             app.buttons[label].firstMatch.tap()
             return

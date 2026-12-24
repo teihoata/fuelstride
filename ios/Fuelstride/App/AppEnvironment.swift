@@ -41,6 +41,13 @@ final class AppEnvironment {
         defaults.set(true, forKey: Self.onboardingKey)
     }
 
+    /// The server has ended the session: every screen would only show old data, so go to sign in.
+    func sessionEnded() {
+        guard hasCompletedOnboarding else { return }
+        signOut()
+        UserDefaultsOnboardingProgressStore(defaults: defaults).save(OnboardingProgress(currentStep: .signIn))
+    }
+
     /// Signs out: the next launch starts from a fresh sign-in with no saved onboarding progress.
     func signOut() {
         hasCompletedOnboarding = false

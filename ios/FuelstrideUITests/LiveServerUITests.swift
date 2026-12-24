@@ -312,6 +312,17 @@ extension LiveServerUITests {
         }
     }
 
+    /// A session the server no longer accepts goes back to sign-in, not round and round "Try again".
+    func testL_SessionEnded() throws {
+        try start(.full)
+        try ask("/__live/set?world=weeks")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.textFields["Email"].waitForExistence(timeout: 30), "Sign-in did not come back")
+        shot("session-ended")
+        Self.signedInWorld = nil
+    }
+
     func testK_DeleteAccount() throws {
         try start(.empty)
         press("Settings")

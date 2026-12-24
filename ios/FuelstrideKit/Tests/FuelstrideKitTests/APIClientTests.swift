@@ -57,6 +57,17 @@ private func assertSingleFlightRefresh() async throws {
     #expect(saved.refreshToken == "refresh-2")
 }
 
+private final class EndedSessions: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    var count: Int { lock.withLock { value } }
+
+    func note() {
+        lock.withLock { value += 1 }
+    }
+}
+
 private struct ErrorCodeCase: Sendable {
     let status: Int
     let expected: APIErrorCode
@@ -227,6 +238,27 @@ private func makeRefreshScenario() throws -> RefreshScenario {
         #expect(result.error?.message == "Revoked")
         let cleared = try? await store.loadTokens()
         #expect(cleared == nil)
+    }
+
+    @Test func aRefusedOrMissingSessionIsAnnounced() async throws {
+        let errorJSON = Data(#"{"error":{"code":"unauthorized","message":"Revoked"}}"#.utf8)
+        let transport = StubTransport { request in
+            (errorJSON, try makeHTTPResponse(url: try requireURL(request), status: 401))
+        }
+        let store = InMemoryTokenStore(
+            tokens: AuthTokens(accessToken: "old-access", refreshToken: "refresh-1")
+        )
+        let ended = EndedSessions()
+        let client = APIClient(baseURL: baseURL, transport: transport, tokenStore: store) {
+            false
+        } onFailure: { _ in
+        } onSessionEnded: {
+            ended.note()
+        }
+        _ = await client.getMe()
+        #expect(ended.count == 1)
+        _ = await client.getMe()
+        #expect(ended.count == 2)
     }
 
     @Test func transientRefreshFailureKeepsTokens() async throws {

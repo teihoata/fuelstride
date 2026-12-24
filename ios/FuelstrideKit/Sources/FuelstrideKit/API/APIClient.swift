@@ -20,7 +20,8 @@ public final class APIClient: Sendable {
         transport: any HTTPTransport = URLSessionTransport(),
         tokenStore: any TokenStore = InMemoryTokenStore(),
         hasConnection: @escaping @Sendable () -> Bool = { false },
-        onFailure: @escaping @Sendable (RequestFailure) -> Void = { _ in }
+        onFailure: @escaping @Sendable (RequestFailure) -> Void = { _ in },
+        onSessionEnded: @escaping @Sendable () -> Void = {}
     ) {
         self.hasConnection = hasConnection
         self.onFailure = onFailure
@@ -30,7 +31,8 @@ public final class APIClient: Sendable {
         self.authCoordinator = AuthCoordinator(
             tokenStore: tokenStore,
             transport: transport,
-            baseURL: baseURL
+            baseURL: baseURL,
+            onSessionEnded: onSessionEnded
         )
     }
 
@@ -161,6 +163,7 @@ extension APIClient {
             )
         case .session:
             guard let tokens = await authCoordinator.loadTokens() else {
+                await authCoordinator.reportIfSignedOut()
                 return .failure(APIError(code: .unauthorized, message: "Not signed in"))
             }
             let first: APIResult<Response> = await execute(
