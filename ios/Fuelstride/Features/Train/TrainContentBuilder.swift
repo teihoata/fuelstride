@@ -263,7 +263,7 @@ extension TrainViewModel {
         } else {
             dailyDays = []
         }
-        let volume = buildVolume(workouts: workouts)
+        let volume = buildVolume(workouts: workouts, hasOlder: workoutsContent?.nextCursor != nil)
         let loadTrend = TrainingLoadTrend.fitnessFatigue(from: dailyDays)
         return TrainTrends(
             loadPoints: loadPoints,
@@ -279,7 +279,7 @@ extension TrainViewModel {
         )
     }
 
-    private func buildVolume(workouts: [Workout]) -> (points: [TrendPoint], unit: String) {
+    private func buildVolume(workouts: [Workout], hasOlder: Bool) -> (points: [TrendPoint], unit: String) {
         guard !workouts.isEmpty else { return ([], "km") }
         let hasDistance = workouts.contains { $0.distanceM != nil }
         var byWeek: [String: Double] = [:]
@@ -289,7 +289,9 @@ extension TrainViewModel {
             let amount = hasDistance ? (workout.distanceM ?? 0) / 1000 : workout.durationS / 60
             byWeek[week, default: 0] += amount
         }
-        let points = byWeek.keys.sorted().map { week in
+        // Only the newest workouts are loaded, so the oldest week here may be missing some.
+        let weeks = byWeek.keys.sorted().dropFirst(hasOlder ? 1 : 0)
+        let points = weeks.map { week in
             TrendPoint(label: TrainingFormat.dateText(week), value: byWeek[week] ?? 0)
         }
         return (points, hasDistance ? "km" : "min")
