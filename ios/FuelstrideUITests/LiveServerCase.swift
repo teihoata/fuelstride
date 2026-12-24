@@ -228,12 +228,18 @@ class LiveServerTestCase: FuelstrideUITestCase {
         shots += 1
         let number = String(format: "%02d", min(shots, 99))
         let test = self.name.split(separator: " ").last?.dropLast().prefix(30) ?? "live"
-        capture("\(number)-\(test)-\(name)", app: app)
-        guard tree else { return }
-        let text = XCTAttachment(string: app.debugDescription)
-        text.name = "\(number)-\(test)-\(name).txt"
-        text.lifetime = .keepAlways
-        add(text)
+        // Written straight to the host, so a run cut short still leaves what it saw.
+        guard let folder = ProcessInfo.processInfo.environment["FUELSTRIDE_LIVE_SHOTS"] else { return }
+        let file = URL(fileURLWithPath: folder).appendingPathComponent("\(test)-\(number)-\(name)")
+        do {
+            try app.screenshot().pngRepresentation.write(to: file.appendingPathExtension("png"))
+            if tree {
+                let tree = file.appendingPathExtension("txt")
+                try app.debugDescription.write(to: tree, atomically: true, encoding: .utf8)
+            }
+        } catch {
+            XCTFail("Cannot keep \(name): \(error)")
+        }
     }
 
     /// Pictures of a whole scrolling screen, then back to the top.

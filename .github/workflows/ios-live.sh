@@ -34,6 +34,7 @@ status=0
 rm -rf build/Live.xcresult
 # Signed to run locally, so the Keychain keeps the session as it does on a phone.
 TEST_RUNNER_FUELSTRIDE_LIVE_URL="http://127.0.0.1:$port" \
+TEST_RUNNER_FUELSTRIDE_LIVE_SHOTS="$PWD/build/live" \
   bash ../.github/workflows/ios-sim.sh test "$device" xcodebuild test \
   -project Fuelstride.xcodeproj \
   -scheme Fuelstride \

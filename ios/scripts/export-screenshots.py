@@ -67,12 +67,11 @@ def main() -> int:
                     safe = safe_stem if safe_stem.endswith(".ips") else safe_stem + ".ips"
                     shutil.copy2(source, crash_dir / safe)
                     continue
-                suffix = Path(suggested).suffix.lower()
-                if suffix not in (".png", ".txt"):
+                if not suggested.lower().endswith(".png"):
                     continue
                 if not NAME_PATTERN.match(stem):
                     continue
-                shutil.copy2(source, output / f"{stem}{suffix}")
+                shutil.copy2(source, output / f"{stem}.png")
                 copied += 1
         print(f"Exported {copied} screenshots from {result} into {output}")
     return 0

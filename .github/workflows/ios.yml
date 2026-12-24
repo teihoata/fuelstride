@@ -328,7 +328,7 @@ jobs:
     name: Live server walk
     if: github.event_name == 'workflow_dispatch' && inputs.live
     runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-26"') }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -360,15 +360,10 @@ jobs:
 
       # Shorter than the job, so a stuck walk still leaves its pictures behind.
       - name: Walk every screen against the local server
-        timeout-minutes: 45
+        timeout-minutes: 75
         env:
           LIVE_TEST: ${{ inputs.live_test }}
         run: bash ../.github/workflows/ios-live.sh
-
-      - name: Export the pictures
-        if: always()
-        run: |
-          [ ! -d build/Live.xcresult ] || python3 scripts/export-screenshots.py build/Live.xcresult build/live
 
       - name: Upload what was seen
         if: always()
