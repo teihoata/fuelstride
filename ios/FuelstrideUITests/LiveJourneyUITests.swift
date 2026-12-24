@@ -2,7 +2,7 @@ import XCTest
 
 /// The journeys kept in the `full` job: the app against the local test server, with no canned
 /// responses. Each asserts what a person would see, so a wrong or dead-end screen fails it.
-final class LiveJourneyUITests: LiveServerCase {
+final class LiveJourneyUITests: LiveServerTestCase {
     /// Signing in to an account with history, through its main screens and out again.
     func testExistingAccount() throws {
         try start(.full)

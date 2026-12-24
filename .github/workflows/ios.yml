@@ -248,8 +248,8 @@ jobs:
       - name: Delete the journey simulator
         if: always()
         run: |
-          bash ../.github/workflows/ios-sim.sh delete Live
-          rm -rf build/live build/Live.xcresult ../node_modules ../apps/*/node_modules ../packages/*/node_modules
+          bash ../.github/workflows/ios-sim.sh delete Live || true
+          rm -rf build/live build/export build/Live.xcresult ../node_modules ../apps/*/node_modules ../packages/*/node_modules
 
       - name: Check iPad layout
         run: |
