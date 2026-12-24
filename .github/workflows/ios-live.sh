@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# The live-server walk: builds the API, starts it on this machine with invented data, and runs the
+# Live-server UI tests: builds the API, starts it on this machine with invented data, and runs the
 # UI tests that drive the app against it. It never talks to the deployed server. Runs from ios/ and
 # must work with macOS's bash 3.2.
+#
+#   LIVE_SUITE   LiveServerUITests (the walk that keeps pictures, the default) or
+#                LiveJourneyUITests (the journeys the full job asserts)
+#   LIVE_TESTS   test names to run, comma-separated; empty runs the suite
 set -euo pipefail
 
 port=8787
@@ -29,8 +33,7 @@ for _ in $(seq 1 180); do
   sleep 1
 done
 
-# All the walk tests, or the ones named in LIVE_TESTS.
-suite="FuelstrideUITests/LiveServerUITests"
+suite="FuelstrideUITests/${LIVE_SUITE:-LiveServerUITests}"
 only=()
 for name in $(echo "${LIVE_TESTS:-}" | tr ',' ' '); do
   only+=("-only-testing:$suite/$name")
@@ -38,17 +41,19 @@ done
 [ "${#only[@]}" -gt 0 ] || only=("-only-testing:$suite")
 
 device=$(bash ../.github/workflows/ios-sim.sh create Live iPhone)
-# An invented Apple Health export, about 90 MB, put where the Files picker finds it.
-rm -rf build/export
-(cd ../apps/api && node --import tsx test/realistic/apple-export.ts ../../ios/build/export)
-(cd build/export && zip -qr export.zip apple_health_export)
-files=$(xcrun simctl get_app_container "$device" com.apple.DocumentsApp groups |
-  awk -F'\t' '$1 == "group.com.apple.FileProvider.LocalStorage" { print $2 }')
-if [ -n "$files" ]; then
-  mkdir -p "$files/File Provider Storage"
-  cp build/export/export.zip "$files/File Provider Storage/"
-else
-  echo "::warning::No Files storage on this simulator; the Health import test will fail"
+# The walk imports an invented Apple Health export, about 90 MB, from where the Files picker looks.
+if [ "${LIVE_SUITE:-LiveServerUITests}" = "LiveServerUITests" ]; then
+  rm -rf build/export
+  (cd ../apps/api && node --import tsx test/realistic/apple-export.ts ../../ios/build/export)
+  (cd build/export && zip -qr export.zip apple_health_export)
+  files=$(xcrun simctl get_app_container "$device" com.apple.DocumentsApp groups |
+    awk -F'\t' '$1 == "group.com.apple.FileProvider.LocalStorage" { print $2 }')
+  if [ -n "$files" ]; then
+    mkdir -p "$files/File Provider Storage"
+    cp build/export/export.zip "$files/File Provider Storage/"
+  else
+    echo "::warning::No Files storage on this simulator; the Health import test will fail"
+  fi
 fi
 
 status=0

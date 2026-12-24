@@ -321,17 +321,6 @@ extension LiveServerUITests {
         }
     }
 
-    /// A session the server no longer accepts goes back to sign-in, not round and round "Try again".
-    func testL_SessionEnded() throws {
-        try start(.full)
-        try ask("/__live/set?world=weeks")
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(app.textFields["Email"].waitForExistence(timeout: 30), "Sign-in did not come back")
-        shot("session-ended")
-        Self.signedInWorld = nil
-    }
-
     /// The large Apple Health export the script put in Files, through the system picker.
     func testM_HealthImport() throws {
         try start(.full)

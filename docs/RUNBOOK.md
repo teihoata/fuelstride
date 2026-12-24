@@ -403,7 +403,8 @@ cd apps/api && npx tsx test/realistic/ai-run.ts plan meals coach
 
 ### Walking the iPhone app through it
 
-The `live` dispatch of the iOS workflow runs the app in a simulator on the Mac against a second
+The `full` job runs a few journeys (`LiveJourneyUITests`) against this server and asserts what is on
+screen. The `live` dispatch of the iOS workflow runs the app in a simulator on the Mac against a second
 local server (`apps/api/test/realistic/live.ts`), with no canned responses. The server listens on
 that machine only, holds three invented people (half a year, two weeks, nothing), stands in for the
 AI, and its `/__live` routes hand out sign-in codes and make it fail on request. It lives in `test/`
