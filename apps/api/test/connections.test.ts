@@ -1206,7 +1206,11 @@ describe('connection token encryption and provider registry', () => {
     expect(() => decryptTokens(encrypted.encrypted, 'wrong-key-id', key, aad)).toThrow(
       /different key id/,
     );
-    const tampered = `${encrypted.encrypted.slice(0, -1)}A`;
+    // Flip one bit of the decoded ciphertext: editing the base64url text can leave the bytes as they were.
+    const [iv, tag, ciphertext = ''] = encrypted.encrypted.split('.');
+    const bytes = Buffer.from(ciphertext, 'base64url');
+    bytes.writeUInt8(bytes.readUInt8(0) ^ 1, 0);
+    const tampered = [iv, tag, bytes.toString('base64url')].join('.');
     expect(() => decryptTokens(tampered, encrypted.keyId, key, aad)).toThrow(/decrypted|malformed/);
     expect(() => decryptTokens('only.two', encrypted.keyId, key, aad)).toThrow(/malformed/);
     expect(() => decryptTokens('a.b', encrypted.keyId, key, aad)).toThrow(/malformed/);
