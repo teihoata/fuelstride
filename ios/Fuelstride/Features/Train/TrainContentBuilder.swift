@@ -117,9 +117,13 @@ extension TrainViewModel {
                 loads[day.date] = day.load
             }
         }
+        if let plan, let last = TrainWeek.finishedOn(plan, today: today) {
+            content.heroEyebrow = "Finished \(TrainingFormat.dateText(last))"
+            content.heroStatement = "Plan done. Build the next."
+        }
         content.skyline = TrainSkyline.days(
             today: today,
-            week: week,
+            plan: plan,
             dailyLoads: loads,
             statuses: statusOverrides
         )

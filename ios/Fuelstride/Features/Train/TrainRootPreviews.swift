@@ -58,7 +58,7 @@ enum TrainPreviewData {
     static var noPlanContent: TrainContent {
         var value = noPlan
         value.heroStatement = "No plan yet. Build one."
-        value.skyline = TrainSkyline.days(today: "2026-12-21", week: nil, dailyLoads: [:], statuses: [:])
+        value.skyline = TrainSkyline.days(today: "2026-12-21", plan: nil, dailyLoads: [:], statuses: [:])
         return value
     }
 

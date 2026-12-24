@@ -62,22 +62,30 @@ public enum TrainSkyline {
         }
     }
 
+    /// The calendar week holding `today`. A plan week can start on any weekday, so one calendar
+    /// week may show sessions from two plan weeks, each sharing its own week's load.
     public static func days(
         today: String,
-        week: PlanWeek?,
+        plan: TrainingPlan?,
         dailyLoads: [String: Double],
         statuses: [String: PlannedWorkoutStatus]
     ) -> [SkylineDay] {
-        let sessions = week?.days ?? []
-        let totalEffort = sessions.reduce(0) { $0 + $1.durationMin * effort($1.intensity) }
+        let weeks = plan?.weeks ?? []
         return TrainDates.weekDates(containing: today).map { date in
-            let planned = sessions.filter { $0.date == date }
-            let dayStatuses = planned.map { statuses[$0.id] ?? $0.status }
-            let active = zip(planned, dayStatuses).filter { $0.1 == .planned || $0.1 == .done }
-            let estimate = active.reduce(0.0) { sum, entry in
-                let share = entry.0.durationMin * effort(entry.0.intensity)
-                return sum + (totalEffort > 0 ? (week?.plannedLoad ?? 0) * share / totalEffort : 0)
+            var planned: [PlannedWorkout] = []
+            var estimate = 0.0
+            for week in weeks {
+                let sessions = week.days.filter { $0.date == date }
+                guard !sessions.isEmpty else { continue }
+                planned += sessions
+                let totalEffort = week.days.reduce(0) { $0 + $1.durationMin * effort($1.intensity) }
+                for session in sessions where totalEffort > 0 {
+                    let status = statuses[session.id] ?? session.status
+                    guard status == .planned || status == .done else { continue }
+                    estimate += week.plannedLoad * session.durationMin * effort(session.intensity) / totalEffort
+                }
             }
+            let dayStatuses = planned.map { statuses[$0.id] ?? $0.status }
             let recorded = date <= today ? (dailyLoads[date] ?? 0) : 0
             let load: Double
             if recorded > 0 {

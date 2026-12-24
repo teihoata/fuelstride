@@ -24,11 +24,19 @@ public enum TrainWeek {
     }
 
     /// The week of the plan holding `today`, clamped to the first or last week outside the plan.
+    /// A plan week is the seven days from its start date, whichever weekday that is.
     public static func current(of plan: TrainingPlan, today: String) -> PlanWeek? {
-        let offset = TrainDates.weeks(from: plan.startDate, to: today)
+        let offset = TrainDates.days(from: plan.startDate, to: today) / 7
         let weeks = plan.weeks.sorted { $0.index < $1.index }
         guard !weeks.isEmpty else { return nil }
         return weeks[min(max(offset, 0), weeks.count - 1)]
+    }
+
+    /// The last day of the plan, once `today` is past it.
+    public static func finishedOn(_ plan: TrainingPlan, today: String) -> String? {
+        guard !plan.weeks.isEmpty else { return nil }
+        let last = TrainDates.adding(days: plan.weeks.count * 7 - 1, to: plan.startDate)
+        return today > last ? last : nil
     }
 
     /// The line above the headline, for example "Week 3 of 12 · 21/12 – 27/12".
@@ -80,11 +88,10 @@ public enum TrainDates {
         return (0..<7).map { adding(days: $0, to: start) }
     }
 
-    /// Whole weeks between the weeks holding the two dates.
-    public static func weeks(from start: String, to end: String) -> Int {
-        guard let first = date(monday(of: start)), let last = date(monday(of: end)) else { return 0 }
-        let days = calendar.dateComponents([.day], from: first, to: last).day ?? 0
-        return days / 7
+    /// Days from `start` to `end`, negative when `end` is earlier.
+    public static func days(from start: String, to end: String) -> Int {
+        guard let first = date(start), let last = date(end) else { return 0 }
+        return calendar.dateComponents([.day], from: first, to: last).day ?? 0
     }
 
     /// The short `dd/mm` form.

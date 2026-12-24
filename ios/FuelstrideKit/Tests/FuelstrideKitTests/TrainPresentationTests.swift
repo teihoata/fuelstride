@@ -57,6 +57,22 @@ private func plan(start: String = "2026-12-07", weeks: [Week]) throws -> Trainin
         #expect(TrainWeek.current(of: value, today: "2026-12-16")?.index == 2)
         #expect(TrainWeek.current(of: value, today: "2027-02-01")?.index == 3)
     }
+
+    @Test func aPlanStartingMidweekCountsItsWeeksFromThatDay() throws {
+        let value = try plan(start: "2026-12-24", weeks: [
+            Week(load: 100, days: [session("a", "2026-12-28")]),
+            Week(load: 120, days: [session("b", "2026-12-31")])
+        ])
+        // The Monday after a Thursday start is still in week 1.
+        #expect(TrainWeek.current(of: value, today: "2026-12-28")?.index == 1)
+        #expect(TrainWeek.current(of: value, today: "2026-12-31")?.index == 2)
+        // The calendar week 28/12 to 03/01 shows the sessions of both plan weeks.
+        let days = TrainSkyline.days(today: "2026-12-28", plan: value, dailyLoads: [:], statuses: [:])
+        #expect(days[0].load == 100)
+        #expect(days[3].load == 120)
+        #expect(TrainWeek.finishedOn(value, today: "2027-01-06") == nil)
+        #expect(TrainWeek.finishedOn(value, today: "2027-01-07") == "2027-01-06")
+    }
 }
 
 @Suite struct TrainSkylineTests {
@@ -66,7 +82,7 @@ private func plan(start: String = "2026-12-07", weeks: [Week]) throws -> Trainin
         ])])
         let days = TrainSkyline.days(
             today: "2026-12-22",
-            week: value.weeks.first,
+            plan: value,
             dailyLoads: ["2026-12-21": 85],
             statuses: ["c": .skipped]
         )
@@ -84,13 +100,13 @@ private func plan(start: String = "2026-12-07", weeks: [Week]) throws -> Trainin
 
     @Test func aPastPlannedSessionNotDoneStandsAtZero() throws {
         let value = try plan(start: "2026-12-21", weeks: [Week(load: 100, days: [session("a", "2026-12-21")])])
-        let days = TrainSkyline.days(today: "2026-12-23", week: value.weeks.first, dailyLoads: [:], statuses: [:])
+        let days = TrainSkyline.days(today: "2026-12-23", plan: value, dailyLoads: [:], statuses: [:])
         #expect(days[0].load == 0)
         #expect(!days[0].isRest)
     }
 
     @Test func noPlanLeavesRestDays() {
-        let days = TrainSkyline.days(today: "2026-12-22", week: nil, dailyLoads: [:], statuses: [:])
+        let days = TrainSkyline.days(today: "2026-12-22", plan: nil, dailyLoads: [:], statuses: [:])
         #expect(days.filter(\.isRest).count == 7)
     }
 }
@@ -145,7 +161,7 @@ private func plan(start: String = "2026-12-07", weeks: [Week]) throws -> Trainin
     }
 
     @Test func heroSummaryAndReadingOrder() {
-        let days = TrainSkyline.days(today: "2026-12-22", week: nil, dailyLoads: ["2026-12-21": 40], statuses: [:])
+        let days = TrainSkyline.days(today: "2026-12-22", plan: nil, dailyLoads: ["2026-12-21": 40], statuses: [:])
         let text = HeroReadingOrder.summary(eyebrow: "Week 3 of 12", statement: "Week 3. Build.", days: days)
         #expect(text == "Week 3 of 12. Week 3. Build. 1 training day, 6 rest days.")
         #expect(HeroReadingOrder.eyebrow > HeroReadingOrder.headline)
