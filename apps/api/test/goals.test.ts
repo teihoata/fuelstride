@@ -525,7 +525,7 @@ describe('goals routes', () => {
       expect((await current()).goal?.id).toBe(first.id);
     });
 
-    it('leaves out goals that are not active and other people\'s', async () => {
+    it("leaves out goals that are not active and other people's", async () => {
       const goal = await createGoal(harness, user.accessToken);
       await apiRequest(harness.app, `/v1/goals/${goal.id}`, {
         method: 'PATCH',
