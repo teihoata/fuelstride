@@ -90,7 +90,13 @@ final class FuelViewModel {
     }
 
     private func plan(holding date: String) -> MealPlan? {
-        loadedPlans.first { FuelCalendar.weekDates(from: $0.weekStart).contains(date) }
+        loadedPlans.first { dates(of: $0).contains(date) }
+    }
+
+    /// The days a plan is shown for: an earlier week that started mid-week ends where the next begins.
+    private func dates(of plan: MealPlan) -> [String] {
+        let later = loadedPlans.map(\.weekStart).filter { $0 > plan.weekStart }.min()
+        return FuelCalendar.weekDates(from: plan.weekStart).filter { date in later.map { date < $0 } ?? true }
     }
 
     /// Having no next week is the usual answer, not a fault to report.
@@ -247,7 +253,7 @@ final class FuelViewModel {
     private func makeModel(plan: MealPlan, recipes: [String: Recipe]) -> FuelDayModel {
         let day = plan.days.first { $0.date == selectedDate }
         let meals = makeMeals(day: day, recipes: recipes)
-        let choices = FuelCalendar.weekDates(from: plan.weekStart).map { date in
+        let choices = dates(of: plan).map { date in
             FuelDayChoice(
                 id: date,
                 weekday: FuelCalendar.weekdayShort(date),

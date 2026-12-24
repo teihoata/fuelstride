@@ -328,7 +328,8 @@ internal class TodayViewModel(
         val todayTargets = targetsResponse?.targets?.firstOrNull { it.date == dateKey }
         val mealDay = listOfNotNull(mealPlanValue, b.nextMealPlan)
             .flatMap { it.days }
-            .firstOrNull { it.date == dateKey }
+            // Where two weeks share a day, the later one has taken over.
+            .lastOrNull { it.date == dateKey }
         val recipeTitles = recipeList?.items?.associate { it.id to it.title }.orEmpty()
         val meals = mealDay?.meals?.map { meal ->
             MealUi(

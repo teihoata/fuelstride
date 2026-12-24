@@ -3,6 +3,7 @@
 package nz.fuelstride.app.feature.fuel
 
 import app.cash.turbine.test
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceUntilIdle
 import nz.fuelstride.core.model.EnergyUnit
@@ -343,6 +344,22 @@ class FuelViewModelTest {
         viewModel.addWeekToGroceryList()
         advanceUntilIdle()
         assertEquals(sampleNextMealPlan.id, repository.createListCalls.last().second)
+    }
+
+    @Test
+    fun endsAWeekThatStartedMidWeekWhereTheNextBegins() = runFuelTest {
+        val midWeek = sampleMealPlan.copy(
+            weekStart = "2026-12-24",
+            days = sampleMealPlan.days.take(1).map { it.copy(date = "2026-12-24") }
+        )
+        val repository = FakeFuelRepository().apply {
+            mealPlanValue = Loadable.Content(midWeek, isStale = false)
+            nextMealPlanValue = Loadable.Content(sampleNextMealPlan, isStale = false)
+        }
+        val viewModel = FuelViewModel(repository, today = { LocalDate.parse("2026-12-24") })
+        advanceUntilIdle()
+        val content = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(listOf("2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"), content.days.map { it.date })
     }
 
     @Test

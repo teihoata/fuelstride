@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { currentAndNextWeek, weeksOverlap } from '../src/nutrition/weeks.js';
+import { currentAndNextWeek, sameWeek } from '../src/nutrition/weeks.js';
 
 const week = (weekStart: string) => ({ weekStart });
 const THIS = week('2026-12-21');
@@ -38,11 +38,23 @@ describe('currentAndNextWeek', () => {
   });
 });
 
-describe('weeksOverlap', () => {
-  it('is true only when the seven days share a date', () => {
-    expect(weeksOverlap('2026-12-21', '2026-12-21')).toBe(true);
-    expect(weeksOverlap('2026-12-21', '2026-12-27')).toBe(true);
-    expect(weeksOverlap('2026-12-27', '2026-12-21')).toBe(true);
-    expect(weeksOverlap('2026-12-21', '2026-12-28')).toBe(false);
+describe('a plan that started mid-week', () => {
+  const midweek = week('2026-12-24');
+
+  it('is not the same week as the next Monday, though their days overlap', () => {
+    expect(sameWeek('2026-12-24', '2026-12-28')).toBe(false);
+    expect(sameWeek('2026-12-24', '2026-12-21')).toBe(true);
+    expect(sameWeek('2026-12-21', '2026-12-27')).toBe(true);
+  });
+
+  it('hands over to next week on Monday', () => {
+    expect(currentAndNextWeek([midweek, NEXT], '2026-12-27')).toEqual({
+      current: midweek,
+      next: NEXT,
+    });
+    expect(currentAndNextWeek([midweek, NEXT], '2026-12-28')).toEqual({
+      current: NEXT,
+      next: null,
+    });
   });
 });

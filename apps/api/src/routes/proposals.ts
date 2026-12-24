@@ -13,7 +13,7 @@ import {
   unsuitableMeals,
   type MealPlan,
   Uuid,
-  weeksOverlap,
+  sameWeek,
 } from '@fuelstride/core';
 import { and, asc, desc, eq, inArray, lt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
@@ -88,7 +88,7 @@ async function archiveReplacedWeeks(
     .where(and(eq(mealPlans.userId, userId), eq(mealPlans.status, 'active')));
   const today = localDateInTimeZone(at.toISOString(), await profileTimeZone(db, userId));
   const replaced = active
-    .filter((row) => weeksOverlap(row.weekStart, weekStart) || addDays(row.weekStart, 6) < today)
+    .filter((row) => sameWeek(row.weekStart, weekStart) || addDays(row.weekStart, 6) < today)
     .map((row) => row.id);
   if (replaced.length === 0) return;
   await db

@@ -129,6 +129,14 @@ describe('two weeks of meals', () => {
     });
   });
 
+  it('keeps the rest of a week that started mid-week when next week is accepted', async () => {
+    await start();
+    const midweek = await acceptWeek('2026-12-24');
+    const nextWeek = await acceptWeek(NEXT_WEEK);
+    expect(await read('current')).toEqual(midweek);
+    expect(await read('next')).toEqual(nextWeek);
+  });
+
   it('serves next week as current when it is the only one', async () => {
     await start();
     const nextWeek = await acceptWeek(NEXT_WEEK);

@@ -53,6 +53,12 @@ internal fun weekDates(weekStart: String): List<String> {
     return (0 until DAYS_IN_WEEK).map { offset -> start.plusDays(offset).toString() }
 }
 
+/** The days a plan is shown for: an earlier week that started mid-week ends where the next begins. */
+internal fun shownDates(plan: MealPlan, plans: List<MealPlan>): List<String> {
+    val later = plans.map { it.weekStart }.filter { it > plan.weekStart }.minOrNull()
+    return weekDates(plan.weekStart).filter { later == null || it < later }
+}
+
 /** The Sunday ending the week that starts at [weekStart]. */
 internal fun weekEnd(weekStart: String): String = weekDates(weekStart).last()
 

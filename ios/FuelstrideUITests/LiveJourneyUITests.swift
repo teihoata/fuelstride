@@ -85,6 +85,26 @@ final class LiveJourneyUITests: LiveServerTestCase {
         expect("again")
     }
 
+    /// Accepting next week's meals keeps this week's, and Fuel reaches both.
+    func testNextWeekKeepsThisWeek() throws {
+        try start(.full)
+        tab("Fuel")
+        press("Generate a new week")
+        press("Next week")
+        press("Generate the week")
+        XCTAssertTrue(app.buttons["Accept week"].waitForExistence(timeout: 60), "No week to accept")
+        press("Accept week")
+        expect("take over on that day")
+        press("Done")
+        // Still this week's meals, with next week beside them.
+        XCTAssertTrue(app.buttons["This week"].waitForExistence(timeout: 30), "No week switcher")
+        XCTAssertTrue(app.buttons["This week"].isSelected, "Fuel left this week")
+        expect("per serving")
+        press("Next week")
+        expect("This plan starts")
+        expect("per serving")
+    }
+
     /// A session the server no longer accepts goes back to sign-in, not round and round "Try again".
     func testSessionEnded() throws {
         try start(.full)

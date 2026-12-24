@@ -407,9 +407,9 @@ internal class FuelViewModel(
     ): FuelUiState {
         val plans = listOfNotNull(plan.data, next?.data).filter { week -> week.days.any { it.meals.isNotEmpty() } }
         if (plans.isEmpty()) return FuelUiState.Empty
-        val data = plans.firstOrNull { inputs.selectedDate in weekDates(it.weekStart) } ?: plans.first()
+        val data = plans.firstOrNull { inputs.selectedDate in shownDates(it, plans) } ?: plans.first()
         val plannedDays = data.days.filter { day -> day.meals.isNotEmpty() }
-        val dates = weekDates(data.weekStart)
+        val dates = shownDates(data, plans)
         val date = inputs.selectedDate?.takeIf { dates.contains(it) } ?: openingDate(data)
         val action = inputs.action.takeIf { it.planId == data.id } ?: ActionState()
         val targetsContent = targets as? Loadable.Content

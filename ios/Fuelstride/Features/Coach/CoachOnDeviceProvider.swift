@@ -76,7 +76,7 @@ struct CachedCoachLocalDataProvider: CoachLocalDataProvider {
         let today = FuelCalendar.today(now: now)
         let current = first(entries, where: { $0 == "nutrition.mealPlan.current" }, as: MealPlan.self)
         let next = first(entries, where: { $0 == "nutrition.mealPlan.next" }, as: MealPlan.self)
-        return [current, next].compactMap { $0 }.first { plan in
+        return [next, current].compactMap { $0 }.first { plan in
             plan.days.contains { $0.date == today }
         } ?? current
     }

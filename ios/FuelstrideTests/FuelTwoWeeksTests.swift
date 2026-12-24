@@ -22,6 +22,21 @@ import Testing
         )
     }
 
+    private var midWeekPlan: MealPlan {
+        MealPlan(
+            id: FuelTestData.planId,
+            userId: FuelTestData.userId,
+            weekStart: "2026-12-24",
+            status: .active,
+            days: ["2026-12-24", "2026-12-28"].map { date in
+                MealPlanDay(
+                    date: date,
+                    meals: [MealEntry(slot: .breakfast, recipeId: FuelTestData.recipeId, servings: 1)]
+                )
+            }
+        )
+    }
+
     private func loaded(_ harness: FuelTestHarness, today: String = FuelTestData.today) async -> FuelViewModel {
         let model = FuelViewModel(services: harness.services, today: today)
         await model.load()
@@ -60,6 +75,16 @@ import Testing
         // Reloading, as after a swap, stays on the week that was open.
         await model.load()
         #expect(try content(model).selectedDate == "2026-12-29")
+    }
+
+    @Test func aWeekThatStartedMidWeekEndsWhereTheNextBegins() async throws {
+        let harness = FuelTestHarness()
+        harness.nutrition.planResult = .content(midWeekPlan, isStale: false)
+        harness.nutrition.nextPlanResult = .content(nextPlan, isStale: false)
+        let model = await loaded(harness, today: "2026-12-24")
+        #expect(try content(model).dayChoices.map(\.dayNumber) == [24, 25, 26, 27])
+        await model.selectWeek(nextId)
+        #expect(try content(model).plan.mealPlanId == nextId)
     }
 
     @Test func aNextWeekOnItsOwnIsNamedAsNextWeek() async throws {

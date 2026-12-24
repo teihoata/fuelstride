@@ -639,8 +639,10 @@ The owner chose both after testing with a realistic person.
 - **One accepted plan per week.** Accepting next week's plan archived this week's. The unique index
   is now on `(user_id, week_start)` for active rows. `active` means accepted and not replaced, so
   no status value is added for the installed apps to fail on.
-- **What accepting replaces.** The active plan sharing a day with the new one (the same week; plans
-  normally start on a Monday), and any whose week is over.
+- **What accepting replaces.** The active plan starting in the same Monday-to-Sunday week, and any
+  whose seven days are over. Not merely one sharing a day: a stored plan can start mid-week, and
+  next Monday's must not take the rest of this week from it. Where their days overlap, the later
+  start wins from its first day, and the apps end the earlier week's day strip there.
 - **Which plan is current** is decided on reading, from the date in the person's time zone, so
   Monday needs no job. Covering today, else the next to start, else the last to end. The last case
   keeps the old behaviour: an old week stays on screen until there is a newer one.

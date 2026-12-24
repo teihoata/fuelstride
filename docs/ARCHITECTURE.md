@@ -220,8 +220,8 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
   unknown plan is `not_found`. Apps do it online only and drop their cached plan at once.
 - **Meal weeks** (D-50): `status: 'active'` means accepted and not replaced, one per week, so this
   week's plan and next week's can both be active. Accepting a plan archives the active one that
-  shares a day with it, and any whose week is over. `current` is the plan covering today in the
-  person's time zone, else the next to start, else the last to end; `next` is the first that starts
+  starts in the same Monday-to-Sunday week, and any whose seven days are over. `current` is the
+  latest-starting plan covering today in the person's time zone, else the next to start, else the last to end; `next` is the first that starts
   after `current`, else `not_found`.
 - **Auth**: Google sign-in, or a passwordless email one-time code; a server switches each on by
   configuration and `GET /v1/auth/methods` says which. Access token is a 15-minute JWT (HS256); the refresh

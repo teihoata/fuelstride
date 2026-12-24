@@ -64,7 +64,8 @@ extension TodayViewModel {
         if let nextMealPlan {
             plans.append(nextMealPlan)
         }
-        return plans.lazy.flatMap(\.days).first { $0.date == today }
+        // Where two weeks share a day, the later one has taken over.
+        return plans.reversed().lazy.flatMap(\.days).first { $0.date == today }
     }
 
     private func dayTypeLabel(_ dayType: DayType) -> String {
