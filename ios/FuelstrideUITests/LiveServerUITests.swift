@@ -227,6 +227,15 @@ final class LiveServerUITests: LiveServerTestCase {
 
 /// The looks, the failures and the other two people.
 extension LiveServerUITests {
+    private func chooseAppearance(_ name: String) {
+        tab("Today")
+        guard press("Settings"), press("Appearance") else { return }
+        press(name)
+        shot("appearance-\(name.lowercased())")
+        back()
+        back()
+    }
+
     /// Dark mode and the largest text, over each tab and the settings root.
     private func tour(_ suffix: String) {
         for title in ["Today", "Train", "Fuel", "Shop", "Coach"] {
@@ -241,10 +250,11 @@ extension LiveServerUITests {
     }
 
     func testF_Dark() throws {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
+        // Through the app's own setting: the simulator kept its light appearance when asked.
         try start(.full)
+        chooseAppearance("Dark")
         tour("dark")
+        chooseAppearance("System")
     }
 
     func testG_LargestText() throws {

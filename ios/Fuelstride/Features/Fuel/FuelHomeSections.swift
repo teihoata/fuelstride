@@ -82,6 +82,7 @@ struct FuelMealCardView: View {
                         Text(meal.slotTitle, role: .eyebrow, colorRole: .tertiary)
                         Text(meal.title, role: .headlineSmall)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(details, role: .bodySmall, colorRole: .onSurfaceVariant)
                             .multilineTextAlignment(.leading)
                     }
