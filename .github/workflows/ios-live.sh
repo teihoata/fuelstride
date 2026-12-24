@@ -29,6 +29,14 @@ for _ in $(seq 1 180); do
   sleep 1
 done
 
+# All the walk tests, or the ones named in LIVE_TESTS.
+suite="FuelstrideUITests/LiveServerUITests"
+only=()
+for name in $(echo "${LIVE_TESTS:-}" | tr ',' ' '); do
+  only+=("-only-testing:$suite/$name")
+done
+[ "${#only[@]}" -gt 0 ] || only=("-only-testing:$suite")
+
 device=$(bash ../.github/workflows/ios-sim.sh create Live iPhone)
 status=0
 rm -rf build/Live.xcresult
@@ -39,7 +47,7 @@ TEST_RUNNER_FUELSTRIDE_LIVE_SHOTS="$PWD/build/live" \
   -project Fuelstride.xcodeproj \
   -scheme Fuelstride \
   -destination "platform=iOS Simulator,id=$device" \
-  -only-testing:"FuelstrideUITests/LiveServerUITests${LIVE_TEST:+/$LIVE_TEST}" \
+  "${only[@]}" \
   -test-timeouts-enabled YES \
   -maximum-test-execution-time-allowance 600 \
   -resultBundlePath build/Live.xcresult \

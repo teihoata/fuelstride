@@ -22,8 +22,8 @@ on:
         description: "Run only the live-server walk: the app against a local server with invented data"
         type: boolean
         default: false
-      live_test:
-        description: "With live: one test method to run, such as testA_TodayAndTrain (empty runs all)"
+      live_tests:
+        description: "With live: test methods to run, comma-separated, such as testC_Shop,testD_Coach (empty runs all)"
         type: string
         default: ""
 
@@ -362,7 +362,7 @@ jobs:
       - name: Walk every screen against the local server
         timeout-minutes: 75
         env:
-          LIVE_TEST: ${{ inputs.live_test }}
+          LIVE_TESTS: ${{ inputs.live_tests }}
         run: bash ../.github/workflows/ios-live.sh
 
       - name: Upload what was seen

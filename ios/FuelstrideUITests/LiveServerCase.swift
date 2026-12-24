@@ -19,6 +19,7 @@ class LiveServerTestCase: FuelstrideUITestCase {
 
     var app = XCUIApplication()
     private var shots = 0
+    private var misses = 0
 
     private var server: URL {
         get throws {
@@ -104,38 +105,59 @@ class LiveServerTestCase: FuelstrideUITestCase {
         press("Verify and continue")
     }
 
-    /// Goes through whichever onboarding steps the app shows, keeping a picture of each.
+    /// Goes through whichever onboarding steps the app shows, keeping a picture of each. A step
+    /// that does not move on, or two and a half minutes in all, stops the test there.
     func onboard(_ world: World) throws {
         try signIn()
+        let deadline = Date().addingTimeInterval(150)
         var seen = ""
         var unchanged = 0
-        for step in 0..<14 {
-            if app.tabBars.firstMatch.waitForExistence(timeout: 4) { return }
+        var step = 0
+        while !app.tabBars.firstMatch.waitForExistence(timeout: 4) {
             shot("onboarding-\(step)")
-            // A step that does not move on will not move on the next time either.
+            step += 1
             let labels = app.staticTexts.allElementsBoundByIndex.prefix(6).map(\.label).joined()
             unchanged = labels == seen ? unchanged + 1 : 0
             seen = labels
-            if unchanged == 2 { break }
-            let goal = app.textFields["Goal title"]
-            let typed = goal.exists ? goal.value as? String ?? "" : ""
-            if goal.exists, typed.isEmpty || typed == goal.placeholderValue {
-                goal.tap()
-                goal.typeText("Auckland Half Marathon\n")
+            if unchanged == 2 || Date() > deadline {
+                try stop("Onboarding did not reach the tabs")
             }
-            if press("Generate my plan", optional: true, timeout: 1) {
-                _ = app.buttons["Start using Fuelstride"].waitForExistence(timeout: 30)
-                shot("onboarding-first-plan")
-            }
-            let next = [
-                "Start using Fuelstride", "Turn on AI features", "Continue", "Skip for now",
-                "Continue without syncing", "Maybe later"
-            ]
-            if !next.contains(where: { press($0, optional: true, timeout: 1) }) {
-                _ = app.tabBars.firstMatch.waitForExistence(timeout: 5)
-            }
+            takeOnboardingStep()
         }
-        _ = try XCTUnwrap(app.tabBars.firstMatch.exists ? true : nil, "Onboarding did not reach the tabs")
+    }
+
+    private func takeOnboardingStep() {
+        let goal = app.textFields["Goal title"]
+        let typed = goal.exists ? goal.value as? String ?? "" : ""
+        if goal.exists, typed.isEmpty || typed == goal.placeholderValue {
+            goal.tap()
+            goal.typeText("Auckland Half Marathon\n")
+        }
+        if app.buttons["Generate my plan"].exists {
+            press("Generate my plan", optional: true)
+            _ = app.buttons["Start using Fuelstride"].waitForExistence(timeout: 30)
+            shot("onboarding-first-plan")
+        }
+        // Only buttons that are there are pressed: searching for absent ones is what is slow.
+        let next = [
+            "Start using Fuelstride", "Turn on AI features", "Continue", "Skip for now",
+            "Continue without syncing", "Maybe later"
+        ]
+        if let label = next.first(where: { app.buttons[$0].exists }) {
+            press(label, optional: true, timeout: 1)
+        }
+    }
+
+    /// Ends the test here, with a picture of where it stopped.
+    func stop(_ reason: String) throws -> Never {
+        shot("stopped")
+        continueAfterFailure = false
+        XCTFail(reason)
+        throw Stopped(reason: reason)
+    }
+
+    struct Stopped: Error {
+        let reason: String
     }
 
     /// The system's Apple Health permission sheet, when the simulator shows one.
@@ -186,11 +208,11 @@ class LiveServerTestCase: FuelstrideUITestCase {
         }
         guard element.exists, element.isHittable else {
             if !optional {
-                XCTFail("Cannot press \(label)")
-                shot("missing")
+                missing(label)
             }
             return false
         }
+        misses = 0
         element.tap()
         return true
     }
@@ -201,6 +223,7 @@ class LiveServerTestCase: FuelstrideUITestCase {
             app.swipeDown()
         }
         if button.waitForExistence(timeout: 5) {
+            misses = 0
             button.tap()
         } else {
             press(title)
@@ -220,6 +243,18 @@ class LiveServerTestCase: FuelstrideUITestCase {
         }
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    }
+
+    /// Notes a control that should be there. Signed out, or three in a row, means the test is
+    /// lost, and it ends rather than spending a minute on each control that follows.
+    private func missing(_ label: String) {
+        shot("missing")
+        misses += 1
+        let signedOut = app.buttons["Get started"].exists || app.textFields["Email"].exists
+        if signedOut || misses >= 3 {
+            continueAfterFailure = false
+        }
+        XCTFail(signedOut ? "Signed out before \(label)" : "Cannot press \(label)")
     }
 
     // MARK: Looking
