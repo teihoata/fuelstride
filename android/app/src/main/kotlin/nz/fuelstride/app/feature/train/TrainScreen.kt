@@ -213,6 +213,7 @@ internal fun StopPlanSheet(visible: Boolean, onDismiss: () -> Unit, onConfirm: (
         title = "Stop this plan?",
         message = "Upcoming sessions go. Your recorded training stays, and you can build a new plan.",
         confirmLabel = "Stop plan",
+        dismissLabel = "Keep plan",
         busy = false,
         onDismiss = onDismiss,
         onConfirm = onConfirm
