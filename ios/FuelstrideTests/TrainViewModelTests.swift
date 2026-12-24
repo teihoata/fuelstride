@@ -50,6 +50,10 @@ import Testing
         #expect(content.trends.volumePoints.isEmpty)
     }
 
+    @Test func sleepIsShownToTheMinute() {
+        #expect(TrainingFormat.sleepText(seconds: 27_685) == "7h 41m")
+    }
+
     @Test func startsInLoadingState() {
         let model = TrainViewModel(service: FakeTrainService()) { TestFixtures.now }
         #expect(model.state == .loading)
