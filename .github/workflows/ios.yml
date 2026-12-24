@@ -378,4 +378,4 @@ jobs:
         if: always()
         run: |
           bash ../.github/workflows/ios-sim.sh delete Live
-          rm -rf build/live build/Live.xcresult ../node_modules ../apps/*/node_modules ../packages/*/node_modules
+          rm -rf build/live build/export build/Live.xcresult ../node_modules ../apps/*/node_modules ../packages/*/node_modules

@@ -323,6 +323,42 @@ extension LiveServerUITests {
         Self.signedInWorld = nil
     }
 
+    /// The large Apple Health export the script put in Files, through the system picker.
+    func testM_HealthImport() throws {
+        try start(.full)
+        press("Settings")
+        press("Connections")
+        press("Import Health export")
+        shot("import-start")
+        press("Choose export.zip")
+        let file = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'export'"))
+            .firstMatch
+        if !file.waitForExistence(timeout: 8) {
+            press("Browse", optional: true)
+            press("On My iPhone", optional: true)
+        }
+        shot("import-picker")
+        if !file.waitForExistence(timeout: 8) {
+            try stop("The export is not in the picker")
+        }
+        file.tap()
+        press("Open", optional: true, timeout: 2)
+        XCTAssertTrue(app.buttons["Start import"].waitForExistence(timeout: 30), "The export was not accepted")
+        shot("import-chosen")
+        let started = Date()
+        press("Start import")
+        for step in 0..<3 {
+            sleep(3)
+            shot("import-progress-\(step)", tree: false)
+        }
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 300), "The import did not finish")
+        print("Health import took \(Int(Date().timeIntervalSince(started))) seconds")
+        shot("import-done")
+        press("Done")
+        pages("connections-after-import", limit: 4)
+    }
+
     func testK_DeleteAccount() throws {
         try start(.empty)
         press("Settings")

@@ -38,6 +38,19 @@ done
 [ "${#only[@]}" -gt 0 ] || only=("-only-testing:$suite")
 
 device=$(bash ../.github/workflows/ios-sim.sh create Live iPhone)
+# An invented Apple Health export, about 90 MB, put where the Files picker finds it.
+rm -rf build/export
+(cd ../apps/api && node --import tsx test/realistic/apple-export.ts ../../ios/build/export)
+(cd build/export && zip -qr export.zip apple_health_export)
+files=$(xcrun simctl get_app_container "$device" com.apple.DocumentsApp groups |
+  awk -F'\t' '$1 == "group.com.apple.FileProvider.LocalStorage" { print $2 }')
+if [ -n "$files" ]; then
+  mkdir -p "$files/File Provider Storage"
+  cp build/export/export.zip "$files/File Provider Storage/"
+else
+  echo "::warning::No Files storage on this simulator; the Health import test will fail"
+fi
+
 status=0
 rm -rf build/Live.xcresult
 # Signed to run locally, so the Keychain keeps the session as it does on a phone.
