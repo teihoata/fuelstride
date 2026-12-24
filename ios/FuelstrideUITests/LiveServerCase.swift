@@ -114,7 +114,8 @@ class LiveServerTestCase: FuelstrideUITestCase {
             seen = labels
             if unchanged == 2 { break }
             let goal = app.textFields["Goal title"]
-            if goal.exists, (goal.value as? String ?? "").isEmpty || goal.value as? String == "Goal title" {
+            let typed = goal.exists ? goal.value as? String ?? "" : ""
+            if goal.exists, typed.isEmpty || typed == goal.placeholderValue {
                 goal.tap()
                 goal.typeText("Auckland Half Marathon\n")
             }

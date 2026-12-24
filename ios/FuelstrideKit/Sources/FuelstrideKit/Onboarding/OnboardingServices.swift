@@ -26,6 +26,7 @@ public typealias OnboardingAiKeyService = AiKeyServicing
 
 /// The goal and plan endpoints onboarding uses.
 public protocol OnboardingGoalService: Sendable {
+    func listGoals(query: GoalListQuery) async -> APIResult<GoalListResponse>
     func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal>
     func updateGoal(id: String, _ body: GoalUpdateBody) async -> APIResult<Goal>
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse>

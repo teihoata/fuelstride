@@ -48,6 +48,22 @@ public final class AboutYouViewModel {
         self.weightKg = initialProgress.aboutYou.weightKg
     }
 
+    /// Fills the fields an existing account has already answered. Typed values are kept.
+    public func loadSaved() async {
+        guard birthYear.isEmpty, sex == nil, heightCm.isEmpty, weightKg.isEmpty,
+              case .success(let me) = await account.getMe(),
+              birthYear.isEmpty, sex == nil, heightCm.isEmpty, weightKg.isEmpty
+        else { return }
+        birthYear = me.profile.birthYear.map(String.init) ?? ""
+        sex = me.profile.sex
+        heightCm = me.profile.heightCm.map(Self.fieldText) ?? ""
+        weightKg = me.profile.weightKg.map(Self.fieldText) ?? ""
+    }
+
+    private static func fieldText(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(value)
+    }
+
     /// The error text for a banner, if any.
     public var errorMessage: String? {
         error?.message

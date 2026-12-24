@@ -23,7 +23,7 @@ enum UITestSupport {
             ? AuthTokens(accessToken: "ui-access-token", refreshToken: "ui-refresh-token")
             : nil
     )
-    static let transport = UITestStubTransport(offersGarminKey: offersGarminKey)
+    static let transport = UITestStubTransport(offersGarminKey: offersGarminKey, isNewAccount: !startsOnMain)
 
     static func prepare(defaults: UserDefaults = .standard) {
         guard isActive else { return }
@@ -136,7 +136,11 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
     private let garmin: UITestGarminStub?
     private let profile = UITestProfileStub()
 
-    init(offersGarminKey: Bool = false) {
+    /// An account going through onboarding has no goal yet, so the Goal step starts empty.
+    private let isNewAccount: Bool
+
+    init(offersGarminKey: Bool = false, isNewAccount: Bool = false) {
+        self.isNewAccount = isNewAccount
         garmin = offersGarminKey ? UITestGarminStub() : nil
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -236,7 +240,9 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
         case ("GET", "/v1/connections"):
             return fixture("list-connections.response.json")
         case ("GET", "/v1/goals"):
-            return fixture("list-goals.response.json")
+            return isNewAccount
+                ? (200, Data(#"{"items":[],"nextCursor":null}"#.utf8))
+                : fixture("list-goals.response.json")
         case ("POST", "/v1/goals"):
             return fixture("create-goal.response.json")
         case ("POST", "/v1/plans/generate"):

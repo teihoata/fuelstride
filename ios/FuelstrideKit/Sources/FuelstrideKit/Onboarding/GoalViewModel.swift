@@ -44,6 +44,8 @@ public final class GoalViewModel {
     @ObservationIgnored private let store: any OnboardingProgressStore
     @ObservationIgnored private let initialProgress: OnboardingProgress
     @ObservationIgnored private let now: @Sendable () -> Date
+    /// The account's goal as this step showed it, so an untouched one is left alone.
+    @ObservationIgnored private var saved: (goal: Goal, draft: GoalDraft)?
 
     public init(
         goals: any OnboardingGoalService,
@@ -66,6 +68,31 @@ public final class GoalViewModel {
             self.targetDate = parsed
         } else {
             self.targetDate = now().addingTimeInterval(8 * 7 * 24 * 60 * 60)
+        }
+    }
+
+    /// Shows the goal an existing account already has, instead of asking for a second one.
+    public func loadSaved() async {
+        guard (store.load() ?? initialProgress).goalId == nil, trimmedTitle.isEmpty else { return }
+        let query = GoalListQuery(limit: 1, status: .active)
+        guard case .success(let page) = await goals.listGoals(query: query),
+              let goal = page.items.first,
+              trimmedTitle.isEmpty
+        else { return }
+        kind = goal.kind
+        sport = goal.sport
+        daysPerWeek = goal.availability.daysPerWeek
+        if let minutes = goal.availability.minutesPerDay.first(where: { $0 > 0 }) {
+            minutesPerDay = String(minutes)
+        }
+        if let date = goal.targetDate.flatMap({ OnboardingDates.date(fromLocalDate: $0) }) {
+            usesTargetDate = true
+            targetDate = date
+        }
+        title = goal.title
+        saved = (goal, currentDraft)
+        _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
+            progress.goalId = goal.id
         }
     }
 
@@ -104,7 +131,7 @@ public final class GoalViewModel {
         )
     }
 
-    /// The goal update body for the current values.
+    /// The goal update body for the current values. Constraints are not asked here, so none are sent.
     public func makeUpdateBody() -> GoalUpdateBody {
         GoalUpdateBody(
             kind: kind,
@@ -113,7 +140,7 @@ public final class GoalViewModel {
             targetDate: targetDateValue,
             targetValue: nil,
             availability: availability,
-            constraints: [],
+            constraints: nil,
             status: nil
         )
     }
@@ -122,6 +149,10 @@ public final class GoalViewModel {
     public func submit() async -> Bool {
         guard !isLoading else { return false }
         error = nil
+        if let saved, saved.draft == currentDraft {
+            advance(with: saved.goal)
+            return true
+        }
         guard validate() else { return false }
         persistDraft()
         isLoading = true
@@ -221,8 +252,8 @@ public final class GoalViewModel {
         return nil
     }
 
-    private func persistDraft() {
-        let draft = GoalDraft(
+    private var currentDraft: GoalDraft {
+        GoalDraft(
             kind: kind,
             title: title,
             sport: sport,
@@ -231,6 +262,10 @@ public final class GoalViewModel {
             daysPerWeek: daysPerWeek,
             minutesPerDay: minutesPerDay
         )
+    }
+
+    private func persistDraft() {
+        let draft = currentDraft
         _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
             progress.goal = draft
         }

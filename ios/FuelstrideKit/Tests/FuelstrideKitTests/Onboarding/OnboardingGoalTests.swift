@@ -22,6 +22,35 @@ import Testing
         return (model, progressStore)
     }
 
+    @Test func anExistingGoalIsShownAndLeftAloneWhenUnchanged() async throws {
+        let goal = try goalResponse()
+        let goals = StubGoalService()
+        await goals.setList(.success(GoalListResponse(items: [goal], nextCursor: nil)))
+        let (model, store) = makeModel(goals: goals)
+        await model.loadSaved()
+        #expect(model.title == goal.title)
+        #expect(model.daysPerWeek == goal.availability.daysPerWeek)
+        #expect(await model.submit())
+        #expect(await goals.createBodies.isEmpty)
+        #expect(await goals.updateCalls.isEmpty)
+        #expect(store.load()?.goalId == goal.id)
+        #expect(store.load()?.currentStep == .connectSources)
+    }
+
+    @Test func aChangedExistingGoalIsUpdatedNotDuplicated() async throws {
+        let goal = try goalResponse()
+        let goals = StubGoalService(updateResult: .success(goal))
+        await goals.setList(.success(GoalListResponse(items: [goal], nextCursor: nil)))
+        let (model, _) = makeModel(goals: goals)
+        await model.loadSaved()
+        model.title = "Rotorua Marathon"
+        #expect(await model.submit())
+        #expect(await goals.createBodies.isEmpty)
+        let update = try #require(await goals.updateCalls.first)
+        #expect(update.id == goal.id)
+        #expect(update.body.constraints == nil)
+    }
+
     @Test func validationRequiresATitleMinutesAndAFutureDate() throws {
         let (model, _) = makeModel(goals: StubGoalService())
         #expect(!model.validate())

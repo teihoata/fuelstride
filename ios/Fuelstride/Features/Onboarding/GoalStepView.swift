@@ -19,7 +19,7 @@ struct GoalStepView: View {
     var body: some View {
         OnboardingStepScaffold(
             step: .goal,
-            subtitle: "This shapes your training plan. You can change it later in Train.",
+            subtitle: "This shapes your training plan.",
             canGoBack: canGoBack,
             onBack: onBack
         ) {
@@ -102,5 +102,6 @@ struct GoalStepView: View {
                 OnboardingLoadingRow(message: "Saving your goal")
             }
         }
+        .task { await model.loadSaved() }
     }
 }

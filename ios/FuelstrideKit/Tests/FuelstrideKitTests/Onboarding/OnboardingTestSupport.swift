@@ -223,6 +223,17 @@ actor StubGoalService: OnboardingGoalService {
         self.delayNanoseconds = delayNanoseconds
     }
 
+    var listResult: APIResult<GoalListResponse> = .failure(stubAPIError())
+
+    func listGoals(query: GoalListQuery) async -> APIResult<GoalListResponse> {
+        await sleepIfNeeded()
+        return listResult
+    }
+
+    func setList(_ result: APIResult<GoalListResponse>) {
+        listResult = result
+    }
+
     func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal> {
         await sleepIfNeeded()
         createBodies.append(body)
