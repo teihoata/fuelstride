@@ -5,6 +5,8 @@ import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.model.Consent
 import nz.fuelstride.core.model.FuelstrideJson
+import nz.fuelstride.core.model.Goal
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.GoalListQuery
 import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.ListGoalsRequest
@@ -52,6 +54,22 @@ public class AccountRepository(
             clock = clock,
             fetch = { api.listGoals(ListGoalsRequest(query)) }
         ).observe()
+    }
+
+    /** The goal in use, saved copy first. */
+    public fun currentGoal(): Flow<Loadable<GoalCurrentResponse>> = CachedRead(
+        cache = cache,
+        cacheKey = GOAL_KEY,
+        area = AREA,
+        serializer = GoalCurrentResponse.serializer(),
+        clock = clock,
+        fetch = { api.currentGoal() }
+    ).observe()
+
+    /** Keeps the changed goal and forgets the energy targets worked out from the old one. */
+    public suspend fun goalChanged(goal: Goal) {
+        cache.put(GOAL_KEY, AREA, GoalCurrentResponse(goal), GoalCurrentResponse.serializer(), clock())
+        cache.keysForArea("nutrition").filter { it.startsWith("nutrition:targets:") }.forEach { cache.delete(it) }
     }
 
     public suspend fun updateProfile(request: UpdateMeRequest): ApiResult<MeResponse> {
@@ -139,6 +157,7 @@ public class AccountRepository(
     private companion object {
         private const val AREA = "account"
         private const val ME_KEY = "account:me"
+        private const val GOAL_KEY = "account:goal:current"
         private const val CONSENT_KEY = "account:consent"
     }
 }

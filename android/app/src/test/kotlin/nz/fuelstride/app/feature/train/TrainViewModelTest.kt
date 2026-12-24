@@ -10,7 +10,7 @@ import nz.fuelstride.core.model.ApiError
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GeneratedBy
-import nz.fuelstride.core.model.GoalListResponse
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.JobStatus
@@ -45,7 +45,7 @@ private fun sampleJob(id: String, status: JobStatus, error: ApiError? = null): J
 )
 
 internal class FakeTrainDataSource : TrainDataSource {
-    var goalsFlow: Flow<Loadable<GoalListResponse>> = flowOf(content(SampleData.goals))
+    var goalsFlow: Flow<Loadable<GoalCurrentResponse>> = flowOf(content(SampleData.currentGoal))
     var planFlow: Flow<Loadable<TrainingPlan>> = flowOf(content(SampleData.plan))
     var workoutsFlow: Flow<Loadable<WorkoutListResponse>> = flowOf(content(SampleData.workouts))
     var insightsFlow: Flow<Loadable<TrainingInsightsResponse>> = flowOf(content(SampleData.insights))
@@ -67,7 +67,7 @@ internal class FakeTrainDataSource : TrainDataSource {
     val rejectedProposalIds = mutableListOf<String>()
     var planCalls: Int = 0
 
-    override fun goals(): Flow<Loadable<GoalListResponse>> = goalsFlow
+    override fun currentGoal(): Flow<Loadable<GoalCurrentResponse>> = goalsFlow
 
     override fun activePlan(): Flow<Loadable<TrainingPlan>> {
         planCalls += 1
@@ -148,7 +148,7 @@ internal class FakeTrainDataSource : TrainDataSource {
     }
 
     fun setAllEmpty() {
-        goalsFlow = flowOf(content(GoalListResponse(emptyList(), null)))
+        goalsFlow = flowOf(content(GoalCurrentResponse(null)))
         planFlow = flowOf(Loadable.Loading, Loadable.Error(LoadErrorKind.OFFLINE))
         workoutsFlow = flowOf(content(WorkoutListResponse(emptyList(), null)))
         insightsFlow = flowOf(
@@ -327,7 +327,7 @@ class TrainViewModelTest {
     @Test
     fun startGenerateWithNoGoalShowsNoGoal() {
         val data = FakeTrainDataSource()
-        data.goalsFlow = flowOf(content(GoalListResponse(emptyList(), null)))
+        data.goalsFlow = flowOf(content(GoalCurrentResponse(null)))
         val vm = viewModel(data)
         vm.startGenerate()
         assertEquals(PlanFlowUi.NoGoal, vm.planFlow.value)

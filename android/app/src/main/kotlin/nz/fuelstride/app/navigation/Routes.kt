@@ -4,4 +4,5 @@ package nz.fuelstride.app.navigation
 object Routes {
     const val ONBOARDING: String = "onboarding"
     const val SETTINGS: String = "settings"
+    const val GOAL: String = "goal"
 }

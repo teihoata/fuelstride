@@ -13,6 +13,9 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Added
 
+- See and change your goal after onboarding, from Settings › Account and from Train, on iPhone and
+  Android. Someone without a goal can add one. Saving changes that goal, never makes a second, and
+  offers a new training plan.
 - iPhone: edit dietary pattern, allergies, dislikes, cooking skill, weeknight time limit and
   household size, from "Generate the week" and from Settings › Account.
 - iPhone: plan this week or next week.
@@ -29,6 +32,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- A target date, sport or weight target you remove from a goal is really removed, and changing the
+  goal type drops a weight target left from before.
 - iPhone: when a sign-in expires the app goes back to the sign-in screen, instead of showing saved
   data with a "Try again" that could never work and no way to sign out.
 - iPhone: signing in to an existing account shows your details and goal already filled in, instead

@@ -174,8 +174,26 @@ public data class GoalUpdateBody(
     public val targetValue: Double? = null,
     public val availability: GoalAvailability? = null,
     public val constraints: List<String>? = null,
-    public val status: GoalStatus? = null
+    public val status: GoalStatus? = null,
+    public val clear: List<GoalClearableField>? = null
 )
+
+/** The optional values of a goal that an update can remove. */
+@Serializable
+public enum class GoalClearableField {
+    @SerialName("sport")
+    SPORT,
+
+    @SerialName("targetDate")
+    TARGET_DATE,
+
+    @SerialName("targetValue")
+    TARGET_VALUE
+}
+
+/** The goal targets, meal plans and the coach work from; null when no goal is active. */
+@Serializable
+public data class GoalCurrentResponse(public val goal: Goal?)
 
 @Serializable
 public data class GoalListResponse(public val items: List<Goal>, public val nextCursor: String?)

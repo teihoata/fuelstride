@@ -50,6 +50,7 @@ import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
 import nz.fuelstride.core.model.GetWorkoutRequest
 import nz.fuelstride.core.model.Goal
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.GroceryItem
 import nz.fuelstride.core.model.GroceryList
@@ -193,6 +194,7 @@ object ContractSerializers {
         "GetTrainingPlanRequest" to GetTrainingPlanRequest.serializer(),
         "GetWorkoutRequest" to GetWorkoutRequest.serializer(),
         "Goal" to Goal.serializer(),
+        "GoalCurrentResponse" to GoalCurrentResponse.serializer(),
         "GoalListResponse" to GoalListResponse.serializer(),
         "GroceryItem" to GroceryItem.serializer(),
         "GroceryList" to GroceryList.serializer(),

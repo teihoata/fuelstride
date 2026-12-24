@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import nz.fuelstride.app.feature.goal.GoalRow
 import nz.fuelstride.design.Button
 import nz.fuelstride.design.ButtonStyle
 import nz.fuelstride.design.ErrorState
@@ -24,6 +25,7 @@ internal val SettingsSexOptions: List<String> = listOf("Female", "Male", "Prefer
 internal data class AccountActions(
     val onBack: () -> Unit = {},
     val onEditProfile: () -> Unit = {},
+    val onOpenGoal: () -> Unit = {},
     val onSignOut: () -> Unit = {},
     val onRequestDelete: () -> Unit = {},
     val onDismissDelete: () -> Unit = {},
@@ -32,7 +34,11 @@ internal data class AccountActions(
 )
 
 @Composable
-internal fun AccountScreen(state: AccountUiState, actions: AccountActions = AccountActions()) {
+internal fun AccountScreen(
+    state: AccountUiState,
+    actions: AccountActions = AccountActions(),
+    goalSummary: String = "See or change your goal"
+) {
     val shown = state as? AccountUiState.Content
     SettingsSurface(
         notice = joinNotices(
@@ -60,7 +66,7 @@ internal fun AccountScreen(state: AccountUiState, actions: AccountActions = Acco
                     onRetry = actions.onRetry
                 )
 
-                is AccountUiState.Content -> AccountContentContent(state, actions)
+                is AccountUiState.Content -> AccountContentContent(state, actions, goalSummary)
             }
         }
         val content = state as? AccountUiState.Content
@@ -78,7 +84,7 @@ internal fun AccountScreen(state: AccountUiState, actions: AccountActions = Acco
 }
 
 @Composable
-private fun AccountContentContent(content: AccountUiState.Content, actions: AccountActions) {
+private fun AccountContentContent(content: AccountUiState.Content, actions: AccountActions, goalSummary: String) {
     HeroCard {
         ScallopBadge(
             contentDescription = "",
@@ -102,6 +108,7 @@ private fun AccountContentContent(content: AccountUiState.Content, actions: Acco
             )
         }
     }
+    GoalRow(summary = goalSummary, onClick = actions.onOpenGoal)
     val busy = content.signingOut || content.deleting
     Button(
         text = "Edit profile",

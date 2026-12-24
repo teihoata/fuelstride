@@ -17,8 +17,8 @@ import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GeneratedBy
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.GoalAvailability
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.GoalKind
-import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.GoalStatus
 import nz.fuelstride.core.model.Ingredient
 import nz.fuelstride.core.model.MeResponse
@@ -183,7 +183,7 @@ internal object SampleData {
         status = GoalStatus.ACTIVE
     )
 
-    val goals: GoalListResponse = GoalListResponse(items = listOf(goal), nextCursor = null)
+    val currentGoal: GoalCurrentResponse = GoalCurrentResponse(goal)
 
     val proposal: Proposal = Proposal(
         id = "01936c8e-1c2a-7000-8000-000000000014",

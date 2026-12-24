@@ -90,6 +90,7 @@ import nz.fuelstride.core.model.GetTrainingPlanRequest
 import nz.fuelstride.core.model.GetWorkoutRequest
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.GoalCreateBody
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.GoalKind
 import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.GoalStatus
@@ -332,6 +333,9 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
             serializer = GoalListResponse.serializer()
         )
     }
+
+    public suspend fun currentGoal(): ApiResult<GoalCurrentResponse> =
+        getSession("/v1/goals/current", GoalCurrentResponse.serializer())
 
     public suspend fun createGoal(request: CreateGoalRequest): ApiResult<Goal> = send(
         method = HttpMethod.Post,

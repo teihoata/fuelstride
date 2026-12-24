@@ -7,6 +7,8 @@ import nz.fuelstride.app.feature.coach.CoachLiveService
 import nz.fuelstride.app.feature.coach.CoachServicing
 import nz.fuelstride.app.feature.fuel.CoreFuelRepository
 import nz.fuelstride.app.feature.fuel.FuelRepository
+import nz.fuelstride.app.feature.goal.CoreGoalGateway
+import nz.fuelstride.app.feature.goal.GoalGateway
 import nz.fuelstride.app.feature.onboarding.AppOnboardingGateway
 import nz.fuelstride.app.feature.onboarding.OnboardingDependencies
 import nz.fuelstride.app.feature.onboarding.OnboardingProgressRepository
@@ -49,6 +51,7 @@ interface AppDependencies {
     val coachService: CoachServicing
     val onboardingDependencies: OnboardingDependencies
     val settingsGateway: SettingsGateway
+    val goalGateway: GoalGateway
 }
 
 /**
@@ -95,6 +98,8 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
     override val clock: Clock = Clock.system(ZoneId.of("Pacific/Auckland"))
 
     override val todayDataSource: TodayDataSource by lazy { CoreTodayDataSource(this) }
+
+    override val goalGateway: GoalGateway by lazy { CoreGoalGateway(accountRepository, apiClient) }
 
     override val trainDataSource: TrainDataSource by lazy {
         CoreTrainDataSource(this, clock = clock::millis)

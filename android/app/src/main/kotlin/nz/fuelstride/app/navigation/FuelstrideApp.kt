@@ -32,6 +32,7 @@ import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.R
 import nz.fuelstride.app.feature.coach.coachGraph
 import nz.fuelstride.app.feature.fuel.fuelGraph
+import nz.fuelstride.app.feature.goal.goalGraph
 import nz.fuelstride.app.feature.onboarding.onboardingGraph
 import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.feature.settings.parseConnectionCallback
@@ -140,6 +141,7 @@ fun FuelstrideApp(
                     fuelGraph(navController)
                     shopGraph(navController)
                     coachGraph(navController)
+                    goalGraph(navController) { navController.navigateToTab(TopLevelDestination.Train) }
                     onboardingGraph(onFinished = navController::finishOnboarding)
                     settingsGraph(
                         navController = navController,

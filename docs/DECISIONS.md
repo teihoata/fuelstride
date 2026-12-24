@@ -619,3 +619,17 @@ The owner chose both after testing with a realistic person.
 - The accepted-proposal fallback for plans older than the plan tables applies only to people with no
   stored plan, so it cannot bring a stopped one back.
 - Stopping needs a connection and is never queued. There is no undo.
+
+## D-49 Changing the goal later (24/12/2026)
+
+- **Which goal.** The goal in use is the active goal changed most recently, which targets, meal
+  plans, the coach and MCP already worked from. The list route is newest-made first, so
+  `GET /v1/goals/current` says which one it is. Extra active goals are kept and left alone.
+- **Removing values.** `PATCH /v1/goals/:id` takes an optional `clear` list (`sport`,
+  `targetDate`, `targetValue`): the apps' models leave a missing value out, so `null` could not say
+  it. A change of kind without a new target value drops the old one, for installed apps too.
+- **One form.** Both apps fill onboarding's form from the saved goal and send only what changed, so
+  day lengths the form cannot show stay as they were until the days or minutes change.
+- **Target weight.** Neither app asks for one. A weight goal that has one (made through the API)
+  shows it and can drop it. The safe pace limits in `targets.ts` are unchanged.
+- **Offline.** The saved goal is shown and cannot be changed; a goal change is never queued.
