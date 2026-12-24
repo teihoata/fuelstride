@@ -163,9 +163,12 @@ public enum OnDeviceCoachDataComposer {
 
     private static func mayUseWithheldWeight(_ data: CoachLocalData) -> Bool {
         guard let consent = data.consent else { return true }
-        // Strava sends no weight. This phone's Apple Health weight syncs without a connection.
-        return (data.connectedSources + [.appleHealth]).contains {
-            $0 != .strava && !SourcePolicies.canUseForAi(source: $0, consent: consent)
+        // This phone's Apple Health weight syncs without a connection, and workouts show what
+        // else has sent data. Strava, Oura, WHOOP and Polar send no weight.
+        let seen = data.connectedSources + data.workouts.map(\.source) + [.appleHealth]
+        return seen.contains {
+            ![.strava, .oura, .whoop, .polar].contains($0)
+                && !SourcePolicies.canUseForAi(source: $0, consent: consent)
         }
     }
 

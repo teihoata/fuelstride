@@ -62,6 +62,27 @@ import Testing
         }
     }
 
+    @Test func aWeightSourceSeenOnlyInWorkoutsKeepsTheNumbersBack() throws {
+        var data = try makeCoachLocalData(consent: try makeCoachConsent(sources: [.appleHealth]))
+        data.workouts = [
+            try makeCoachWorkout(
+                id: "w-android",
+                source: .healthConnect,
+                start: "2026-12-21T18:00:00Z",
+                end: "2026-12-21T18:30:00Z"
+            )
+        ]
+        data.connectedSources = []
+        #expect(OnDeviceCoachDataComposer.context(from: data).contains("amounts not shared"))
+    }
+
+    @Test func aSourceThatSendsNoWeightLeavesTheNumbersIn() throws {
+        var data = try makeCoachLocalData(consent: try makeCoachConsent(sources: [.appleHealth]))
+        data.workouts = []
+        data.connectedSources = [.oura]
+        #expect(OnDeviceCoachDataComposer.context(from: data).contains("12300 kJ"))
+    }
+
     @Test func missingDataIsSaidPlainly() throws {
         let data = CoachLocalData(
             consent: try makeCoachConsent(),

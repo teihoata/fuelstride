@@ -196,7 +196,8 @@ struct CachedCoachLocalDataProvider: CoachLocalDataProvider {
                 from: entry.value.data
             ) else { continue }
             for connection in page.items
-                where connection.status == .connected && !connected.contains(connection.provider) {
+                // A connection in error still holds its data, until it is disconnected.
+                where connection.status != .disconnected && !connected.contains(connection.provider) {
                 connected.append(connection.provider)
             }
         }

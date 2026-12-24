@@ -50,11 +50,18 @@ class FuelViewModelTest {
     fun saysThereIsNoPlanOnlyOnceTheServerHasSaidSo() = runFuelTest {
         val noPlan = Loadable.Error(LoadErrorKind.API, ErrorCode.NOT_FOUND)
         val offline = Loadable.Error(LoadErrorKind.OFFLINE)
-        listOf(noPlan to true, Loadable.Loading to false, offline to false).forEach { (plan, expected) ->
+        listOf(noPlan to true, offline to false).forEach { (plan, expected) ->
             val repository = FakeFuelRepository().apply { activePlanValue = plan }
             val viewModel = FuelViewModel(repository, today = { testToday })
             assertEquals(expected, (viewModel.state.value as FuelUiState.Content).content.noPlan)
         }
+    }
+
+    @Test
+    fun waitsForThePlanAnswerBeforeNamingTheDay() = runFuelTest {
+        val repository = FakeFuelRepository().apply { activePlanValue = Loadable.Loading }
+        val viewModel = FuelViewModel(repository, today = { testToday })
+        assertEquals(FuelUiState.Loading, viewModel.state.value)
     }
 
     @Test

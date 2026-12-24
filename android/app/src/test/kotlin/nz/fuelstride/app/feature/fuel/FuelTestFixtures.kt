@@ -304,7 +304,7 @@ internal class FakeFuelRepository : FuelRepository {
         ProposalListResponse(items = listOf(sampleProposal()), nextCursor = null),
         isStale = false
     )
-    var activePlanValue: Loadable<TrainingPlan> = Loadable.Loading
+    var activePlanValue: Loadable<TrainingPlan> = Loadable.Error(LoadErrorKind.OFFLINE)
     var recipeValues: MutableMap<String, Loadable<Recipe>> = mutableMapOf(
         "recipe-oats" to Loadable.Content(oatsRecipe, isStale = false),
         "recipe-toast" to Loadable.Content(toastRecipe, isStale = false),

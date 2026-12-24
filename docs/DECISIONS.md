@@ -590,7 +590,10 @@ The owner chose both after testing with a realistic person.
 - **Withheld sources.** Each caller reads weights through its own policy selector, so AI and MCP
   figures never come from a source not shared with them. They can therefore differ from the app's.
   The on-device coach reads the app's targets, so it leaves their amounts out when a weight could
-  have come from a source not shared with AI.
+  have come from a source not shared with AI. It judges that from Apple Health, the connections
+  not disconnected and the sources of cached workouts; the phone is not told where a weight came
+  from, so weight from a source that left no other trace (Health Connect on another phone with no
+  workouts) is not noticed there. The server coach and MCP have no such gap.
 - **Weight goal near its target.** The pace is now also limited to closing what is left over 4
   weeks. Without this a normal change either side of the goal swung the target between the full
   deficit and the full surplus. The limits on fast loss are unchanged.
