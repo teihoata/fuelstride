@@ -71,10 +71,10 @@ email where the server offers it.
 training plan, running, marathon, meal plan, groceries, nz, receipts, health connect, workouts,
 coach, protein
 
-## What's new in 0.3.0
+## What's new in 0.4.0
 
-Steps, active energy and sleep are no longer added together when two sources report the same day or
-night.
+Grocery lists buy for your household and are no longer empty when you add a week. Days without a
+training plan say No plan.
 
 ## Store listing assets
 

@@ -181,7 +181,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema',
     info: {
       title: 'Fuelstride API',
-      version: '0.3.0',
+      version: '0.4.0',
       description:
         'Fuelstride server API. Error bodies use the shared ErrorBody shape; list responses use cursor pagination.',
     },
