@@ -223,15 +223,15 @@ actor StubGoalService: OnboardingGoalService {
         self.delayNanoseconds = delayNanoseconds
     }
 
-    var listResult: APIResult<GoalListResponse> = .failure(stubAPIError())
+    var currentResult: APIResult<GoalCurrentResponse> = .failure(stubAPIError())
 
-    func listGoals(query: GoalListQuery) async -> APIResult<GoalListResponse> {
+    func currentGoal() async -> APIResult<GoalCurrentResponse> {
         await sleepIfNeeded()
-        return listResult
+        return currentResult
     }
 
-    func setList(_ result: APIResult<GoalListResponse>) {
-        listResult = result
+    func setCurrent(_ result: APIResult<GoalCurrentResponse>) {
+        currentResult = result
     }
 
     func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal> {
@@ -252,8 +252,13 @@ actor StubGoalService: OnboardingGoalService {
         return generateResult
     }
 
-    func set(createResult: APIResult<Goal>? = nil, generateResult: APIResult<JobAcceptedResponse>? = nil) {
+    func set(
+        createResult: APIResult<Goal>? = nil,
+        updateResult: APIResult<Goal>? = nil,
+        generateResult: APIResult<JobAcceptedResponse>? = nil
+    ) {
         if let createResult { self.createResult = createResult }
+        if let updateResult { self.updateResult = updateResult }
         if let generateResult { self.generateResult = generateResult }
     }
 

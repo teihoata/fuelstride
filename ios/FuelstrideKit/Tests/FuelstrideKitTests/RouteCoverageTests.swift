@@ -82,6 +82,9 @@ private let routeCases: [RouteCase] = [
     RouteCase(name: "list-goals", method: "GET", path: "/v1/goals") { client in
         await client.listGoals(query: GoalListQuery(limit: 20)).value != nil
     },
+    RouteCase(name: "current-goal", method: "GET", path: "/v1/goals/current") { client in
+        await client.currentGoal().value != nil
+    },
     RouteCase(name: "create-goal", method: "POST", path: "/v1/goals") { client in
         let body = GoalCreateBody(
             kind: .event,

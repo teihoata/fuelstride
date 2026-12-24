@@ -33,6 +33,10 @@ public final class GoalViewModel {
         didSet { persistDraft() }
     }
 
+    /// Whether a saved weight goal keeps its target weight. The apps do not ask for one, but a goal
+    /// made through the API can have it, and it moves energy targets.
+    public var keepsTargetValue = true
+
     public private(set) var isLoading = false
     public private(set) var error: OnboardingError?
     public private(set) var titleError: String?
@@ -74,11 +78,18 @@ public final class GoalViewModel {
     /// Shows the goal an existing account already has, instead of asking for a second one.
     public func loadSaved() async {
         guard (store.load() ?? initialProgress).goalId == nil, trimmedTitle.isEmpty else { return }
-        let query = GoalListQuery(limit: 1, status: .active)
-        guard case .success(let page) = await goals.listGoals(query: query),
-              let goal = page.items.first,
+        guard case .success(let response) = await goals.currentGoal(),
+              let goal = response.goal,
               trimmedTitle.isEmpty
         else { return }
+        show(goal)
+        _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
+            progress.goalId = goal.id
+        }
+    }
+
+    /// Fills the form with a saved goal; later changes are measured against it.
+    public func show(_ goal: Goal) {
         kind = goal.kind
         sport = goal.sport
         daysPerWeek = goal.availability.daysPerWeek
@@ -88,12 +99,93 @@ public final class GoalViewModel {
         if let date = goal.targetDate.flatMap({ OnboardingDates.date(fromLocalDate: $0) }) {
             usesTargetDate = true
             targetDate = date
+        } else {
+            usesTargetDate = false
         }
         title = goal.title
+        keepsTargetValue = true
+        error = nil
         saved = (goal, currentDraft)
-        _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
-            progress.goalId = goal.id
+    }
+
+    /// The saved weight target, while the form is still on the kind it belongs to.
+    public var targetWeightText: String? {
+        guard let goal = saved?.goal, goal.kind == .weight, kind == .weight,
+              let value = goal.targetValue
+        else { return nil }
+        return "\(value.formatted(.number.precision(.fractionLength(0...1)))) kg"
+    }
+
+    /// Says what the one minutes field cannot show: saved days that differ from each other.
+    public var availabilityNote: String? {
+        guard let minutes = saved?.goal.availability.minutesPerDay,
+              Set(minutes.filter { $0 > 0 }).count > 1
+        else { return nil }
+        let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let days = zip(names, minutes).filter { $0.1 > 0 }.map { "\($0.0) \($0.1) min" }
+        return "Saved days differ: \(days.joined(separator: ", ")). "
+            + "They stay as they are unless you change the days or minutes."
+    }
+
+    /// Only what the form has changed from the saved goal, or nil when nothing has.
+    public func makeChanges() -> GoalUpdateBody? {
+        guard let saved else { return nil }
+        let goal = saved.goal
+        var clear: [GoalClearableField] = []
+        if sport == nil, goal.sport != nil { clear.append(.sport) }
+        if !usesTargetDate, goal.targetDate != nil { clear.append(.targetDate) }
+        // A change of kind drops the target value on the server.
+        if !keepsTargetValue, kind == goal.kind, goal.targetValue != nil { clear.append(.targetValue) }
+        let availabilityChanged = daysPerWeek != saved.draft.daysPerWeek
+            || minutesPerDay != saved.draft.minutesPerDay
+        let body = GoalUpdateBody(
+            kind: kind == goal.kind ? nil : kind,
+            title: title == saved.draft.title || trimmedTitle == goal.title ? nil : trimmedTitle,
+            sport: sport == goal.sport ? nil : sport,
+            targetDate: targetDateValue == goal.targetDate ? nil : targetDateValue,
+            availability: availabilityChanged ? availability : nil,
+            clear: clear.isEmpty ? nil : clear
+        )
+        return body == GoalUpdateBody() ? nil : body
+    }
+
+    /// Saves the form outside onboarding: changes the shown goal, or adds one when there is none.
+    /// Returns the stored goal, or nil with `error` or a field error set.
+    public func save() async -> Goal? {
+        guard !isLoading else { return nil }
+        error = nil
+        if let saved, makeChanges() == nil { return saved.goal }
+        guard validate() else { return nil }
+        isLoading = true
+        defer { isLoading = false }
+        let result: APIResult<Goal>
+        if let saved, let changes = makeChanges() {
+            result = await goals.updateGoal(id: saved.goal.id, changes)
+        } else {
+            // A goal made meanwhile (another phone, or a lost answer) is changed, not doubled.
+            switch await goals.currentGoal() {
+            case .success(let response):
+                if let goal = response.goal {
+                    result = await goals.updateGoal(id: goal.id, makeUpdateBody())
+                } else {
+                    result = await goals.createGoal(makeCreateBody())
+                }
+            case .failure(let apiError):
+                result = .failure(apiError)
+            case .offline:
+                result = .offline
+            }
         }
+        switch result {
+        case .success(let goal):
+            show(goal)
+            return goal
+        case .failure(let apiError):
+            error = .api(apiError.code)
+        case .offline:
+            error = .offline
+        }
+        return nil
     }
 
     /// The error text for a banner, if any.
@@ -131,9 +223,13 @@ public final class GoalViewModel {
         )
     }
 
-    /// The goal update body for the current values. Constraints are not asked here, so none are sent.
+    /// The goal update body for every current value, removing the ones the form leaves empty.
+    /// Constraints are not asked here, so none are sent.
     public func makeUpdateBody() -> GoalUpdateBody {
-        GoalUpdateBody(
+        var clear: [GoalClearableField] = []
+        if sport == nil { clear.append(.sport) }
+        if !usesTargetDate { clear.append(.targetDate) }
+        return GoalUpdateBody(
             kind: kind,
             title: trimmedTitle,
             sport: sport,
@@ -141,7 +237,8 @@ public final class GoalViewModel {
             targetValue: nil,
             availability: availability,
             constraints: nil,
-            status: nil
+            status: nil,
+            clear: clear.isEmpty ? nil : clear
         )
     }
 
@@ -149,7 +246,7 @@ public final class GoalViewModel {
     public func submit() async -> Bool {
         guard !isLoading else { return false }
         error = nil
-        if let saved, saved.draft == currentDraft {
+        if let saved, makeChanges() == nil {
             advance(with: saved.goal)
             return true
         }
@@ -161,7 +258,8 @@ public final class GoalViewModel {
         let existingId = latest.goalId ?? initialProgress.goalId
         let result: APIResult<Goal>
         if let existingId {
-            let updated = await goals.updateGoal(id: existingId, makeUpdateBody())
+            let body = saved.flatMap { $0.goal.id == existingId ? makeChanges() : nil } ?? makeUpdateBody()
+            let updated = await goals.updateGoal(id: existingId, body)
             if case .failure(let apiError) = updated, apiError.code == .notFound {
                 result = await goals.createGoal(makeCreateBody())
             } else {
@@ -244,7 +342,8 @@ public final class GoalViewModel {
     }
 
     private func validateTargetDate() -> String? {
-        guard usesTargetDate else { return nil }
+        // A date already saved stands, even once it has passed.
+        guard usesTargetDate, targetDateString != saved?.goal.targetDate else { return nil }
         let today = OnboardingDates.today(now: now())
         guard targetDateString >= today else {
             return "Choose a target date today or later."
