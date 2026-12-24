@@ -1,5 +1,5 @@
 import Foundation
-import FuelstrideKit
+@testable import FuelstrideKit
 @testable import Fuelstride
 
 struct TodayUpdateCall: Equatable {
