@@ -62,7 +62,7 @@ final class PlanGenerationViewModel {
             return
         }
         var settled = false
-        for await update in service.goals() {
+        for await update in service.currentGoal() {
             if case .loading = update { continue }
             settled = true
             applyGoals(update)
@@ -96,7 +96,7 @@ final class PlanGenerationViewModel {
         await decide(accepted: false)
     }
 
-    private func applyGoals(_ update: Loadable<GoalListResponse>) {
+    private func applyGoals(_ update: Loadable<GoalCurrentResponse>) {
         switch update {
         case .loading, .refreshFailed:
             break
@@ -104,8 +104,8 @@ final class PlanGenerationViewModel {
             state = .empty
         case .error(let error):
             state = .error(error)
-        case .content(let page, _):
-            if let goal = page.items.first(where: { $0.status == .active }) ?? page.items.first {
+        case .content(let response, _):
+            if let goal = response.goal {
                 state = .goal(goalSummary(goal))
             } else {
                 state = .empty

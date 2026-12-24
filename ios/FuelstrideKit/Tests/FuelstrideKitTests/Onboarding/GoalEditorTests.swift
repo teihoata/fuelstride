@@ -40,6 +40,8 @@ import Testing
         _ goals: StubGoalService,
         _ updates: [Loadable<GoalCurrentResponse>]
     ) -> GoalEditorViewModel {
+        // The trailing closure would bind to `onSaved`.
+        // swiftlint:disable:next trailing_closure
         GoalEditorViewModel(goals: goals, current: stream(updates), now: { testNow() })
     }
 

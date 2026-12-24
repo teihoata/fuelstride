@@ -200,6 +200,10 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return fixture("logout.response.json")
         case ("GET", "/v1/connections"):
             return fixture("list-connections.response.json")
+        case ("GET", "/v1/goals/current"):
+            return isNewAccount
+                ? (200, Data(#"{"goal":null}"#.utf8))
+                : fixture("current-goal.response.json")
         case ("GET", "/v1/goals"):
             return isNewAccount
                 ? (200, Data(#"{"items":[],"nextCursor":null}"#.utf8))

@@ -11,8 +11,8 @@ import Testing
             JobAcceptedResponse.self,
             from: "{\"jobId\": \"job-1\"}"
         ))
-        let goals = try TestTrainFixtures.goals()
-        service.goalsStream = TestFixtures.stream([.loading, .content(goals, isStale: false)])
+        let goal = try TestTrainFixtures.currentGoal()
+        service.goalStream = TestFixtures.stream([.loading, .content(goal, isStale: false)])
         let failedJob = try decodeJob(
             status: "failed",
             code: "feature_unavailable",

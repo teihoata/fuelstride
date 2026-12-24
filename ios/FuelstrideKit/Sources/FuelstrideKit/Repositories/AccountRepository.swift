@@ -26,6 +26,12 @@ public struct AccountRepository: Sendable {
         loader.stream(key: "account.consent") { [api] in await api.getConsent() }
     }
 
+    /// The account as last saved on this phone.
+    public func savedMe() async -> MeResponse? {
+        guard let entry = try? await cache.entry(forKey: "account.me") else { return nil }
+        return try? JSONDecoder().decode(MeResponse.self, from: entry.data)
+    }
+
     /// The account from the server, never from the cache.
     public func freshMe() async -> APIResult<MeResponse> {
         await remember(api.getMe())

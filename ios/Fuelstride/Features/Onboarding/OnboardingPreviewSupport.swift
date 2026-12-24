@@ -105,6 +105,10 @@ struct OnboardingPreviewAccountService: OnboardingAccountService {
 struct OnboardingPreviewGoalService: OnboardingGoalService {
     var isOffline = false
 
+    func currentGoal() async -> APIResult<GoalCurrentResponse> {
+        .success(GoalCurrentResponse(goal: nil))
+    }
+
     func listGoals(query: GoalListQuery) async -> APIResult<GoalListResponse> {
         previewFailure(isOffline: isOffline)
     }

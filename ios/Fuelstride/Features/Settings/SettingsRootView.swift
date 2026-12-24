@@ -28,7 +28,9 @@ struct SettingsRootView: View {
                 onSignOut: environment.signOut,
                 // Saving through the repository keeps the Fuel tab's cached profile current.
                 mealPreferences: FuelLiveEnvironment.services(baseURL: baseURL).account
-            )
+            ) {
+                await LiveTrainingStack.shared.service.account.savedMe()
+            }
         }
     }
 }

@@ -37,19 +37,19 @@ public final class GoalViewModel {
     /// made through the API can have it, and it moves energy targets.
     public var keepsTargetValue = true
 
-    public private(set) var isLoading = false
-    public private(set) var error: OnboardingError?
+    public internal(set) var isLoading = false
+    public internal(set) var error: OnboardingError?
     public private(set) var titleError: String?
     public private(set) var daysError: String?
     public private(set) var minutesError: String?
     public private(set) var targetDateError: String?
 
-    @ObservationIgnored private let goals: any OnboardingGoalService
+    @ObservationIgnored let goals: any OnboardingGoalService
     @ObservationIgnored private let store: any OnboardingProgressStore
     @ObservationIgnored private let initialProgress: OnboardingProgress
     @ObservationIgnored private let now: @Sendable () -> Date
     /// The account's goal as this step showed it, so an untouched one is left alone.
-    @ObservationIgnored private var saved: (goal: Goal, draft: GoalDraft)?
+    @ObservationIgnored var saved: (goal: Goal, draft: GoalDraft)?
 
     public init(
         goals: any OnboardingGoalService,
@@ -86,106 +86,6 @@ public final class GoalViewModel {
         _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
             progress.goalId = goal.id
         }
-    }
-
-    /// Fills the form with a saved goal; later changes are measured against it.
-    public func show(_ goal: Goal) {
-        kind = goal.kind
-        sport = goal.sport
-        daysPerWeek = goal.availability.daysPerWeek
-        if let minutes = goal.availability.minutesPerDay.first(where: { $0 > 0 }) {
-            minutesPerDay = String(minutes)
-        }
-        if let date = goal.targetDate.flatMap({ OnboardingDates.date(fromLocalDate: $0) }) {
-            usesTargetDate = true
-            targetDate = date
-        } else {
-            usesTargetDate = false
-        }
-        title = goal.title
-        keepsTargetValue = true
-        error = nil
-        saved = (goal, currentDraft)
-    }
-
-    /// The saved weight target, while the form is still on the kind it belongs to.
-    public var targetWeightText: String? {
-        guard let goal = saved?.goal, goal.kind == .weight, kind == .weight,
-              let value = goal.targetValue
-        else { return nil }
-        return "\(value.formatted(.number.precision(.fractionLength(0...1)))) kg"
-    }
-
-    /// Says what the one minutes field cannot show: saved days that differ from each other.
-    public var availabilityNote: String? {
-        guard let minutes = saved?.goal.availability.minutesPerDay,
-              Set(minutes.filter { $0 > 0 }).count > 1
-        else { return nil }
-        let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        let days = zip(names, minutes).filter { $0.1 > 0 }.map { "\($0.0) \($0.1) min" }
-        return "Saved days differ: \(days.joined(separator: ", ")). "
-            + "They stay as they are unless you change the days or minutes."
-    }
-
-    /// Only what the form has changed from the saved goal, or nil when nothing has.
-    public func makeChanges() -> GoalUpdateBody? {
-        guard let saved else { return nil }
-        let goal = saved.goal
-        var clear: [GoalClearableField] = []
-        if sport == nil, goal.sport != nil { clear.append(.sport) }
-        if !usesTargetDate, goal.targetDate != nil { clear.append(.targetDate) }
-        // A change of kind drops the target value on the server.
-        if !keepsTargetValue, kind == goal.kind, goal.targetValue != nil { clear.append(.targetValue) }
-        let availabilityChanged = daysPerWeek != saved.draft.daysPerWeek
-            || minutesPerDay != saved.draft.minutesPerDay
-        let body = GoalUpdateBody(
-            kind: kind == goal.kind ? nil : kind,
-            title: title == saved.draft.title || trimmedTitle == goal.title ? nil : trimmedTitle,
-            sport: sport == goal.sport ? nil : sport,
-            targetDate: targetDateValue == goal.targetDate ? nil : targetDateValue,
-            availability: availabilityChanged ? availability : nil,
-            clear: clear.isEmpty ? nil : clear
-        )
-        return body == GoalUpdateBody() ? nil : body
-    }
-
-    /// Saves the form outside onboarding: changes the shown goal, or adds one when there is none.
-    /// Returns the stored goal, or nil with `error` or a field error set.
-    public func save() async -> Goal? {
-        guard !isLoading else { return nil }
-        error = nil
-        if let saved, makeChanges() == nil { return saved.goal }
-        guard validate() else { return nil }
-        isLoading = true
-        defer { isLoading = false }
-        let result: APIResult<Goal>
-        if let saved, let changes = makeChanges() {
-            result = await goals.updateGoal(id: saved.goal.id, changes)
-        } else {
-            // A goal made meanwhile (another phone, or a lost answer) is changed, not doubled.
-            switch await goals.currentGoal() {
-            case .success(let response):
-                if let goal = response.goal {
-                    result = await goals.updateGoal(id: goal.id, makeUpdateBody())
-                } else {
-                    result = await goals.createGoal(makeCreateBody())
-                }
-            case .failure(let apiError):
-                result = .failure(apiError)
-            case .offline:
-                result = .offline
-            }
-        }
-        switch result {
-        case .success(let goal):
-            show(goal)
-            return goal
-        case .failure(let apiError):
-            error = .api(apiError.code)
-        case .offline:
-            error = .offline
-        }
-        return nil
     }
 
     /// The error text for a banner, if any.
@@ -300,11 +200,11 @@ public final class GoalViewModel {
         return GoalAvailability(daysPerWeek: daysPerWeek, minutesPerDay: minutes)
     }
 
-    private var trimmedTitle: String {
+    var trimmedTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var targetDateValue: String? {
+    var targetDateValue: String? {
         usesTargetDate ? targetDateString : nil
     }
 
@@ -312,7 +212,7 @@ public final class GoalViewModel {
         Int(minutesPerDay.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    private var availability: GoalAvailability {
+    var availability: GoalAvailability {
         Self.availability(daysPerWeek: daysPerWeek, minutesPerDay: parsedMinutes ?? 1)
     }
 
@@ -351,7 +251,7 @@ public final class GoalViewModel {
         return nil
     }
 
-    private var currentDraft: GoalDraft {
+    var currentDraft: GoalDraft {
         GoalDraft(
             kind: kind,
             title: title,

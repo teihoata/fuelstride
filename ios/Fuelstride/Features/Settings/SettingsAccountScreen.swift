@@ -87,6 +87,7 @@ struct SettingsAccountScreen: View {
     private func contentScreen(_ content: SettingsAccountContent, isStale: Bool) -> some View {
         Screen {
             detailsCard(content)
+            GoalRow()
             profileCard(content)
             mealCard
             if let deleteError = model.deleteError {

@@ -20,5 +20,8 @@ struct FuelRootView: View {
                 guard model.hasLoaded else { return }
                 Task { await model.load() }
             }
+            .onReceive(NotificationCenter.default.publisher(for: .goalChanged)) { _ in
+                Task { await model.load() }
+            }
     }
 }

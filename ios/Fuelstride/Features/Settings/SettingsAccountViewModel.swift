@@ -13,6 +13,7 @@ final class SettingsAccountViewModel {
     @ObservationIgnored private let confirmations: any MealPreferencesConfirmations
     @ObservationIgnored private var hasLoaded: Bool
     @ObservationIgnored private var loadedResponse: MeResponse?
+    @ObservationIgnored private let savedAccount: (@Sendable () async -> MeResponse?)?
 
     private(set) var state: SettingsScreenState<SettingsAccountContent>
     private(set) var isSigningOut = false
@@ -25,8 +26,10 @@ final class SettingsAccountViewModel {
         onSignOut: @escaping @MainActor () -> Void = {},
         initialState: SettingsScreenState<SettingsAccountContent>? = nil,
         mealPreferences: (any MealPreferencesServicing)? = nil,
-        confirmations: any MealPreferencesConfirmations = DefaultsMealPreferencesConfirmations()
+        confirmations: any MealPreferencesConfirmations = DefaultsMealPreferencesConfirmations(),
+        savedAccount: (@Sendable () async -> MeResponse?)? = nil
     ) {
+        self.savedAccount = savedAccount
         self.mealPreferences = mealPreferences ?? SettingsMealPreferencesService(services: services)
         self.confirmations = confirmations
         self.services = services
@@ -54,7 +57,15 @@ final class SettingsAccountViewModel {
         case .failure(let error):
             state = .error(.api(error.code))
         case .offline:
-            state = .error(.offline)
+            // The saved copy stands, so that the saved goal can still be seen.
+            if let response = await savedAccount?() {
+                state = .content(
+                    SettingsAccountContent(user: response.user, profile: response.profile),
+                    isStale: true
+                )
+            } else {
+                state = .error(.offline)
+            }
         }
     }
 
