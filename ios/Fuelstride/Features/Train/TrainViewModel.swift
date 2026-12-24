@@ -22,6 +22,7 @@ final class TrainViewModel {
     var statusOverrides: [String: PlannedWorkoutStatus] = [:]
     var refreshes = RefreshTracker()
     var updatingWorkoutId: String?
+    var isStoppingPlan = false
     var actionError: String?
     var actionNotice: String?
     /// Counts sessions marked done, so the hero field pulses once for each.

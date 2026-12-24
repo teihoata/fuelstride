@@ -74,6 +74,10 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
         await training.generateTrainingPlan(goalId: goalId)
     }
 
+    func stopPlan(id: String) async -> APIResult<OkResponse> {
+        await training.stopPlan(id: id)
+    }
+
     func job(id: String) async -> APIResult<Job> {
         await api.getJob(id: id)
     }

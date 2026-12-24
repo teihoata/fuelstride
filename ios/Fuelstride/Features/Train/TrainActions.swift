@@ -10,6 +10,25 @@ extension TrainViewModel {
         await update(workoutId, to: .skipped)
     }
 
+    /// Stops the plan on screen. Unlike Done and Skip it is never saved for later.
+    func stopPlan() async {
+        guard let service, !isStoppingPlan, case .content(let plan, _)? = planState else { return }
+        actionError = nil
+        actionNotice = nil
+        isStoppingPlan = true
+        let result = await service.stopPlan(id: plan.id)
+        isStoppingPlan = false
+        switch result {
+        case .success:
+            NotificationCenter.default.post(name: AppServices.planStopped, object: nil)
+            await reload()
+        case .offline:
+            actionError = "Couldn't stop the plan: no connection to Fuelstride. Your plan is unchanged."
+        case .failure(let error):
+            actionError = "Couldn't stop the plan: \(TodayRules.sentence(error.message)) Your plan is unchanged."
+        }
+    }
+
     private func update(_ workoutId: String, to status: PlannedWorkoutStatus) async {
         guard let service,
               updatingWorkoutId == nil,

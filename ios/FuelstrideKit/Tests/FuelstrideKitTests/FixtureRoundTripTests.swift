@@ -170,6 +170,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "GetNutritionTargetsRequest": GetNutritionTargetsRequest.self,
         "GetRecipeRequest": GetRecipeRequest.self,
         "GetTrainingPlanRequest": GetTrainingPlanRequest.self,
+        "StopTrainingPlanRequest": StopTrainingPlanRequest.self,
         "GetWorkoutRequest": GetWorkoutRequest.self,
         "Goal": Goal.self,
         "GoalListResponse": GoalListResponse.self,

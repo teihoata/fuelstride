@@ -99,6 +99,7 @@ extension TrainViewModel {
         )
         fillHero(&content, plan: plan, today: today)
         content.proposalFootnote = proposalFootnote(pending, current: plan)
+        content.planId = plan?.id
         return content
     }
 

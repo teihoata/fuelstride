@@ -144,6 +144,9 @@ private let routeCases: [RouteCase] = [
     RouteCase(name: "get-training-plan", method: "GET", path: "/v1/plans/:id") { client in
         await client.getTrainingPlan(id: planId).value != nil
     },
+    RouteCase(name: "stop-training-plan", method: "POST", path: "/v1/plans/:id/stop") { client in
+        await client.stopTrainingPlan(id: planId).value != nil
+    },
     RouteCase(name: "update-planned-workout", method: "PATCH", path: "/v1/plans/:id/workouts/:workoutId") { client in
         let body = UpdatePlannedWorkoutBody(status: .done)
         return await client.updatePlannedWorkout(planId: planId, workoutId: workoutId, body: body).value != nil
@@ -326,7 +329,7 @@ private let routeCases: [RouteCase] = [
                 "Route \(routeCase.name): \(actualPath) does not match \(routeCase.path)"
             )
         }
-        #expect(routeCases.count == 70)
+        #expect(routeCases.count == 71)
     }
 
     private static func matchFixture(

@@ -128,6 +128,17 @@ final class FakeTrainService: TrainServicing, @unchecked Sendable {
         return updateResult
     }
 
+    var stopResult: APIResult<OkResponse> = .success(OkResponse(ok: true))
+    private(set) var stopCalls: [String] = []
+
+    func stopPlan(id: String) async -> APIResult<OkResponse> {
+        stopCalls.append(id)
+        if case .success = stopResult {
+            planStream = TestFixtures.stream([.error(.api(APIError(code: .notFound, message: "No plan.")))])
+        }
+        return stopResult
+    }
+
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> {
         generatedGoalIds.append(goalId)
         return generateResult

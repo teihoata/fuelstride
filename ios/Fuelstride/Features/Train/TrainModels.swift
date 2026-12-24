@@ -16,6 +16,7 @@ protocol TrainServicing: Sendable {
         body: UpdatePlannedWorkoutBody
     ) async -> APIResult<PlannedWorkout>
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse>
+    func stopPlan(id: String) async -> APIResult<OkResponse>
     func job(id: String) async -> APIResult<Job>
     func acceptProposal(id: String) async -> APIResult<Proposal>
     func rejectProposal(id: String) async -> APIResult<Proposal>
@@ -48,6 +49,7 @@ struct TrainContent: Equatable {
     var heroStatement = "Your week."
     var skyline: [SkylineDay] = []
     var proposalFootnote: String?
+    var planId: String?
 }
 
 struct TrainPlannedRow: Equatable, Identifiable {

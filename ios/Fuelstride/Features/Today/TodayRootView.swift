@@ -21,6 +21,9 @@ struct TodayRootView: View {
             onOpenSettings: onOpenSettings,
             onOpenTab: onOpenTab
         )
+        .onReceive(NotificationCenter.default.publisher(for: AppServices.planStopped)) { _ in
+            Task { await model?.reload() }
+        }
         .task {
             if model == nil {
                 model = TodayViewModel(
