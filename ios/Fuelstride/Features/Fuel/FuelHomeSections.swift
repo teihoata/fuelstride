@@ -82,6 +82,7 @@ struct FuelMealCardView: View {
                         Text(meal.slotTitle, role: .eyebrow, colorRole: .tertiary)
                         Text(meal.title, role: .headlineSmall)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(details, role: .bodySmall, colorRole: .onSurfaceVariant)
                             .multilineTextAlignment(.leading)
                     }
@@ -110,10 +111,15 @@ struct FuelMealCardView: View {
         return parts.joined(separator: " · ")
     }
 
+    /// Labelled, as on Android: beside "3 servings" a bare figure reads as the whole meal.
     private func energyFigure(_ energy: FuelMeasure) -> some View {
-        Text("\(energy.value) \(energy.unit)", role: .titleLarge, monospacedDigits: true)
-            .fixedSize()
-            .accessibilityLabel("\(energy.value) \(energy.unit) per serving")
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(energy.value) \(energy.unit)", role: .titleLarge, monospacedDigits: true)
+            Text("per serving", role: .labelSmall, colorRole: .onSurfaceVariant)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(energy.value) \(energy.unit) per serving")
     }
 
     private var swapLink: some View {

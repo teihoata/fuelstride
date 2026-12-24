@@ -260,7 +260,7 @@ final class FuelViewModel {
                 title: recipe.title,
                 timeMinutes: recipe.timeMin,
                 perServing: recipe.perServing,
-                tags: recipe.tags,
+                tags: recipe.tags.map(RecipeTagText.text),
                 ingredients: recipe.ingredients,
                 householdSize: loadedHouseholdSize
             )

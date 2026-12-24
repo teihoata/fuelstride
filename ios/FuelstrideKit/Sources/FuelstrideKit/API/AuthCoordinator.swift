@@ -12,13 +12,20 @@ public actor AuthCoordinator {
     private let encoder = JSONEncoder()
     private let decoder = StrictJSONDecoder()
     private var refreshTask: Task<AuthTokens, Error>?
+    private let onSessionEnded: @Sendable () -> Void
 
     /// Internal state for deterministic single-flight tests.
     var isRefreshing: Bool {
         refreshTask != nil
     }
 
-    init(tokenStore: any TokenStore, transport: any HTTPTransport, baseURL: URL) {
+    init(
+        tokenStore: any TokenStore,
+        transport: any HTTPTransport,
+        baseURL: URL,
+        onSessionEnded: @escaping @Sendable () -> Void = {}
+    ) {
+        self.onSessionEnded = onSessionEnded
         self.tokenStore = tokenStore
         self.transport = transport
         self.baseURL = baseURL
@@ -26,6 +33,16 @@ public actor AuthCoordinator {
 
     func loadTokens() async -> AuthTokens? {
         try? await tokenStore.loadTokens()
+    }
+
+    /// Says the session is over when there is none stored. A store that cannot be read just now,
+    /// as on a locked phone, says nothing.
+    func reportIfSignedOut() async {
+        do {
+            if try await tokenStore.loadTokens() == nil {
+                onSessionEnded()
+            }
+        } catch {}
     }
 
     func saveTokens(_ tokens: AuthTokens) async throws {
@@ -94,14 +111,19 @@ public actor AuthCoordinator {
                 )
             }
         }
-        if let errorBody = try? decoder.decode(APIErrorBody.self, from: responseData) {
-            if errorBody.error.code == .unauthorized || errorBody.error.code == .forbidden {
-                try? await tokenStore.clearTokens()
+        let errorBody = try? decoder.decode(APIErrorBody.self, from: responseData)
+        let refused = errorBody.map { $0.error.code == .unauthorized || $0.error.code == .forbidden }
+            ?? (response.statusCode == 401 || response.statusCode == 403)
+        if refused {
+            // Another holder of this store may have used the token first and saved a new one.
+            if let latest = try? await tokenStore.loadTokens(), latest.refreshToken != current.refreshToken {
+                return latest
             }
-            throw APIError(detail: errorBody.error, statusCode: response.statusCode)
-        }
-        if response.statusCode == 401 || response.statusCode == 403 {
             try? await tokenStore.clearTokens()
+            onSessionEnded()
+        }
+        if let errorBody {
+            throw APIError(detail: errorBody.error, statusCode: response.statusCode)
         }
         throw APIError(
             code: APIError.code(forStatus: response.statusCode),

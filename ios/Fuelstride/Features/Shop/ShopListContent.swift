@@ -222,8 +222,9 @@ struct ShopBottomBar: View {
 
     @ViewBuilder
     private func actions(showsTitles: Bool) -> some View {
-        action("Pantry", symbol: .pantry, variant: .text, showsTitle: showsTitles, perform: onOpenPantry)
-        action("Price book", symbol: .price, variant: .text, showsTitle: showsTitles, perform: onOpenPriceBook)
+        // Each has a fill of its own: bare text on the glass vanished over the white receipt.
+        action("Pantry", symbol: .pantry, variant: .tonal, showsTitle: showsTitles, perform: onOpenPantry)
+        action("Price book", symbol: .price, variant: .tonal, showsTitle: showsTitles, perform: onOpenPriceBook)
         action("Scan receipt", symbol: .receipt, variant: .filled, showsTitle: showsTitles, perform: onScanReceipt)
     }
 

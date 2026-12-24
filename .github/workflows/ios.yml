@@ -18,6 +18,14 @@ on:
         description: "Run the full job: UI tests, screenshots and the unsigned archive"
         type: boolean
         default: false
+      live:
+        description: "Run only the live-server walk: the app against a local server with invented data"
+        type: boolean
+        default: false
+      live_tests:
+        description: "With live: test methods to run, comma-separated, such as testC_Shop,testD_Coach (empty runs all)"
+        type: string
+        default: ""
 
 # actions: read lets the simulator sweep ask whether an earlier run is over.
 permissions:
@@ -35,6 +43,7 @@ defaults:
 jobs:
   build-and-test:
     name: Build and test
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.live) }}
     # The runner is chosen by the repository variable IOS_RUNNER (a JSON value). Unset, the job
     # runs on GitHub's hosted macOS runner. Set to ["self-hosted","macOS","fuelstride"], it runs
     # on the owner's Mac. This workflow must stay push-only (no pull_request trigger), so that
@@ -152,7 +161,7 @@ jobs:
     needs: build-and-test
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.full)
     runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-26"') }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -211,6 +220,8 @@ jobs:
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -only-testing:FuelstrideUITests \
             -skip-testing:FuelstrideUITests/PadLayoutUITests \
+            -skip-testing:FuelstrideUITests/LiveServerUITests \
+            -skip-testing:FuelstrideUITests/LiveJourneyUITests \
             -resultBundlePath build/UITests.xcresult \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
@@ -221,6 +232,24 @@ jobs:
       - name: Delete the iPhone simulator
         if: always()
         run: bash ../.github/workflows/ios-sim.sh delete iPhone
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # The app against a server on this machine holding invented data, with no canned responses.
+      - name: Test the journeys against a local server
+        timeout-minutes: 20
+        env:
+          LIVE_SUITE: LiveJourneyUITests
+        run: bash ../.github/workflows/ios-live.sh
+
+      - name: Delete the journey simulator
+        if: always()
+        run: |
+          bash ../.github/workflows/ios-sim.sh delete Live || true
+          rm -rf build/live build/export build/Live.xcresult ../node_modules ../apps/*/node_modules ../packages/*/node_modules
 
       - name: Check iPad layout
         run: |
@@ -313,3 +342,59 @@ jobs:
           name: ios-unsigned-archive
           path: ios/build/Fuelstride.xcarchive
           if-no-files-found: error
+
+  live:
+    name: Live server walk
+    if: github.event_name == 'workflow_dispatch' && inputs.live
+    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-26"') }}
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode 26.6
+        if: runner.environment == 'github-hosted'
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Put Homebrew on the path
+        if: runner.environment != 'github-hosted'
+        run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Generate the Xcode project
+        run: |
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+
+      - name: Remove leftover simulators
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../.github/workflows/ios-sim.sh sweep
+
+      # Shorter than the job, so a stuck walk still leaves its pictures behind.
+      - name: Walk every screen against the local server
+        timeout-minutes: 75
+        env:
+          LIVE_TESTS: ${{ inputs.live_tests }}
+        run: bash ../.github/workflows/ios-live.sh
+
+      - name: Upload what was seen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-live-screens
+          path: ios/build/live
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Clean up
+        if: always()
+        run: |
+          bash ../.github/workflows/ios-sim.sh delete Live
+          rm -rf build/live build/export build/Live.xcresult ../node_modules ../apps/*/node_modules ../packages/*/node_modules

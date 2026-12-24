@@ -35,6 +35,25 @@ import Testing
         return model
     }
 
+    @Test func weeklyVolumeLeavesOutTheWeekCutOffByPaging() async throws {
+        let service = FakeTrainService()
+        try loadFullData(into: service)
+        let workout = try TestFixtures.workout()
+        service.workoutsStream = TestFixtures.stream([
+            .content(WorkoutListResponse(items: [workout], nextCursor: "older"), isStale: false)
+        ])
+        let model = await loadedModel(service)
+        guard case .content(let content, _) = model.state else {
+            Issue.record("Expected content state")
+            return
+        }
+        #expect(content.trends.volumePoints.isEmpty)
+    }
+
+    @Test func sleepIsShownToTheMinute() {
+        #expect(TrainingFormat.sleepText(seconds: 27_685) == "7h 41m")
+    }
+
     @Test func startsInLoadingState() {
         let model = TrainViewModel(service: FakeTrainService()) { TestFixtures.now }
         #expect(model.state == .loading)

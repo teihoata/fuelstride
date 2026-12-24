@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { uuidv7 } from '../crypto.js';
 import type { Database } from '../db/client.js';
 import { jobs, type JobErrorRow, type JobRow } from '../db/schema.js';
-import { ApiError, errorMessage, errorName } from '../errors.js';
+import { ApiError, errorName } from '../errors.js';
 
 export interface JobContext {
   jobId: string;
@@ -161,11 +161,15 @@ export class JobRunner {
         error: null,
       };
     } catch (error) {
-      const message = errorMessage(error, 'Job failed');
-      const jobError: JobErrorRow = {
-        code: error instanceof ApiError ? error.code : 'internal_error',
-        message,
-      };
+      // The apps show this message, so an unexpected error's own text stays in the log.
+      const jobError: JobErrorRow =
+        error instanceof ApiError
+          ? { code: error.code, message: error.message }
+          : { code: 'internal_error', message: 'Something went wrong. Try again.' };
+      if (!(error instanceof ApiError)) {
+        // The name only: an error's text can carry the data it failed on.
+        this.logger.error({ jobKind: claimed.kind, errorName: errorName(error) }, 'job failed');
+      }
       const finished = this.now();
       if (claimed.attempts >= claimed.maxAttempts) {
         await this.db

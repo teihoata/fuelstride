@@ -22,6 +22,26 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- iPhone: when a sign-in expires the app goes back to the sign-in screen, instead of showing saved
+  data with a "Try again" that could never work and no way to sign out.
+- iPhone: signing in to an existing account shows your details and goal already filled in, instead
+  of asking again and making a second goal.
+- iPhone: the Shop total says how many items have no price, so it is not read as the whole list.
+- iPhone: a training plan that starts mid-week counts its weeks from that day, and a finished plan
+  says it is done.
+- iPhone: weekly volume leaves out a week that is only partly loaded, readiness shows sleep to the
+  minute, the plan proposal on Today ends its sentence, and changing supermarket no longer leaves a
+  "Searching at" message over the list.
+- iPhone: Today no longer says "Set a goal" to someone who has one, a new account shows "No data yet"
+  in place of flat zero charts, and recipe tags read as words ("contains tree nuts").
+- iPhone: long meal names wrap instead of being cut off.
+- iPhone: a meal card's kilojoules say they are per serving.
+- "Add week to grocery list" on both apps made an empty list, so Shop said there was none. The
+  server now builds it from the stored meal plan.
+- iPhone: scrolling in Coach puts the keyboard away, so you can leave the tab again, and going back
+  to the "System" appearance no longer leaves a white title on a light screen.
+- iPhone: "Pantry" and "Price book" on Shop could not be read in dark mode.
+- A plan or meal week that fails unexpectedly no longer shows the server's own error text.
 - Grocery lists show what the recipes need (1 tsp, 2 tbsp, 15 g) instead of rounding everything up
   to 100 ml or 50 g. Estimates still buy whole packs.
 - Without a training plan, days say "No plan" instead of "Rest day", and the coach no longer advises

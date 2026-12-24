@@ -24,13 +24,27 @@ enum AppServices {
             )
         }
         #endif
-        return APIClient(
+        // One client per server, so the whole app refreshes a session once between them.
+        if let client = liveClients[baseURL] {
+            return client
+        }
+        let client = APIClient(
             baseURL: baseURL,
             tokenStore: KeychainTokenStore(),
             hasConnection: { DeviceNetwork.shared.hasConnection },
-            onFailure: { DeviceNetwork.shared.log($0) }
+            onFailure: { DeviceNetwork.shared.log($0) },
+            onSessionEnded: {
+                NotificationCenter.default.post(name: AppServices.sessionEnded, object: nil)
+            }
         )
+        liveClients[baseURL] = client
+        return client
     }
+
+    /// Posted when the server no longer accepts the stored session, or there is none.
+    nonisolated static let sessionEnded = Notification.Name("nz.fuelstride.sessionEnded")
+
+    private static var liveClients: [URL: APIClient] = [:]
 
     static func healthSource() -> any HealthSource {
         #if DEBUG

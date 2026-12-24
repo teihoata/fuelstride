@@ -28,7 +28,7 @@ import Testing
         #expect(text(day: .hard, readiness: nil) == "Hard day. Eat for it.")
         #expect(text(day: .long, readiness: 80) == "Hard day. Eat for it.")
         #expect(text(day: .easy, readiness: 10) == "Easy day. Keep it easy.")
-        #expect(text(day: nil, plan: false) == "No plan yet. Set a goal.")
+        #expect(text(day: nil, plan: false) == "No plan yet. Build one.")
         #expect(text(day: nil, plan: true) == "Ready when you are.")
     }
 
@@ -71,7 +71,7 @@ import Testing
     }
 
     @Test func restReadsAsRestOnlyInsideAPlan() {
-        #expect(text(day: .rest, plan: false) == "No plan yet. Set a goal.")
+        #expect(text(day: .rest, plan: false) == "No plan yet. Build one.")
     }
 
     @Test func aRaceIsAHardDay() throws {

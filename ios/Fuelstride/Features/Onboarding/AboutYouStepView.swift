@@ -75,5 +75,6 @@ struct AboutYouStepView: View {
             }
             .disabled(model.isLoading)
         }
+        .task { await model.loadSaved() }
     }
 }

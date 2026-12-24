@@ -182,6 +182,7 @@ struct FuelRecipeOptionRow: View {
                         Text("Current recipe", role: .eyebrow, colorRole: .tertiary)
                     }
                     Text(option.title, role: .headlineSmall)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                     Text(details, role: .bodySmall, colorRole: .onSurfaceVariant)
                         .multilineTextAlignment(.leading)

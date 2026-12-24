@@ -8,6 +8,16 @@ import Testing
         try onboardingFixture("get-me.response.json", as: MeResponse.self)
     }
 
+    @Test func anExistingProfileFillsTheFields() async throws {
+        let me = try onboardingFixture("get-me.response.json", as: MeResponse.self)
+        let account = StubAccountService(meResult: .success(me))
+        let model = AboutYouViewModel(account: account, store: InMemoryOnboardingProgressStore())
+        await model.loadSaved()
+        #expect(model.birthYear == me.profile.birthYear.map(String.init) ?? "")
+        #expect(model.sex == me.profile.sex)
+        #expect(!model.heightCm.isEmpty)
+    }
+
     @Test func emptyFieldsAreValidAndSkipTheNetworkCall() async throws {
         let account = StubAccountService()
         let store = InMemoryOnboardingProgressStore()

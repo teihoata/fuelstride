@@ -159,7 +159,7 @@ describe('job runner', () => {
     expect(invalid?.error?.code).toBe('internal_error');
     const unknown = await runner.processNext();
     expect(unknown?.status).toBe('failed');
-    expect(unknown?.error?.message).toContain('No job handler is registered for kind "unknown"');
+    expect(unknown?.error?.message).toBe('Something went wrong. Try again.');
   });
 
   it('does not claim the same job twice while its handler is running', async () => {
@@ -187,6 +187,24 @@ describe('job runner', () => {
     expect(finished?.status).toBe('succeeded');
   });
 
+  it('keeps the text of an unexpected error away from the apps', async () => {
+    const handler = defineJobHandler(z.strictObject({}), async () => {
+      await Promise.resolve();
+      throw new Error('Failed query: insert into "profiles" params: 1992-05-14');
+    });
+    const runner = makeRunner(createJobHandlers({ broken: handler }));
+    await enqueueJob(
+      harness.db,
+      { kind: 'broken', payload: {}, maxAttempts: 1 },
+      harness.clock.now(),
+    );
+    const row = await runner.processNext();
+    expect(row?.error).toEqual({
+      code: 'internal_error',
+      message: 'Something went wrong. Try again.',
+    });
+  });
+
   it('maps a non-error throw to a generic failure message', async () => {
     const nonError: unknown = 'plain failure';
     const handler = defineJobHandler(z.strictObject({}), async () => {
@@ -197,7 +215,10 @@ describe('job runner', () => {
     await enqueueJob(harness.db, { kind: 'bad', payload: {}, maxAttempts: 1 }, harness.clock.now());
     const row = await runner.processNext();
     expect(row?.status).toBe('failed');
-    expect(row?.error).toEqual({ code: 'internal_error', message: 'Job failed' });
+    expect(row?.error).toEqual({
+      code: 'internal_error',
+      message: 'Something went wrong. Try again.',
+    });
   });
 
   it('rejects a non-positive maxAttempts', async () => {

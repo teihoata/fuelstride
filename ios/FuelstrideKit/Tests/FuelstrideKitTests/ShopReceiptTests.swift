@@ -9,6 +9,12 @@ import Testing
         ShopReceiptEntry(id: "bananas", aisle: .produce, isTicked: true)
     ]
 
+    @Test func unpricedItemsAreNamedUnderTheTotal() {
+        #expect(ShopReceipt.unpricedNote(0) == nil)
+        #expect(ShopReceipt.unpricedNote(1) == "Not counted: 1 item has no price")
+        #expect(ShopReceipt.unpricedNote(56) == "Not counted: 56 items have no price")
+    }
+
     @Test func voiceOverReadsAislesInStoreOrderThenTheTrolley() {
         let groups = ShopReceipt.groups(entries)
         #expect(groups.map(\.id) == ["produce", "pantry", "trolley"])

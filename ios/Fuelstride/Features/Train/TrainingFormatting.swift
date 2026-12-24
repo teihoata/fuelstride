@@ -183,8 +183,10 @@ enum TrainingFormat {
         (try? Formatters.formatEnergy(kilojoules: kilojoules, unit: unit)) ?? "\(Int(kilojoules)) kJ"
     }
 
+    /// Sleep to the nearest minute, as the hero shows it: nobody measures it to the second.
     static func sleepText(seconds: Double) -> String {
-        (try? Formatters.formatDuration(seconds)) ?? "\(Int(seconds))s"
+        let minutes = (seconds / 60).rounded() * 60
+        return (try? Formatters.formatDuration(minutes)) ?? "\(Int(seconds))s"
     }
 
     static func number(_ value: Double) -> String {

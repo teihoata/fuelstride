@@ -136,7 +136,7 @@ final class FuelSwapMealViewModel {
                     title: recipe.title,
                     timeMinutes: recipe.timeMin,
                     energyKJ: recipe.perServing.energyKJ,
-                    tags: recipe.tags,
+                    tags: recipe.tags.map(RecipeTagText.text),
                     isCurrent: recipe.id == currentRecipeId,
                     ingredients: recipe.ingredients
                 )

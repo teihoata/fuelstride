@@ -35,7 +35,7 @@ public enum TodayStatement {
         switch input.dayType {
         case .rest:
             // A day only reads as rest inside an active plan.
-            return input.hasActivePlan ? "Rest. You earned it." : "No plan yet. Set a goal."
+            return input.hasActivePlan ? "Rest. You earned it." : "No plan yet. Build one."
         case .hard, .long:
             if let readiness = input.readiness, readiness < goByFeelBelow {
                 return "Hard day planned. Go by feel."
@@ -44,7 +44,7 @@ public enum TodayStatement {
         case .easy:
             return "Easy day. Keep it easy."
         case nil:
-            return input.hasActivePlan ? "Ready when you are." : "No plan yet. Set a goal."
+            return input.hasActivePlan ? "Ready when you are." : "No plan yet. Build one."
         }
     }
 
@@ -122,6 +122,12 @@ public enum TodayRules {
     }
 
     /// Last night's sleep for the hero, such as "7 h 42".
+    /// Ends text that is about to be followed by another sentence.
+    public static func sentence(_ text: String) -> String {
+        let ends = text.last.map { ".!?".contains($0) } ?? true
+        return ends ? text : "\(text)."
+    }
+
     public static func sleepReading(seconds: Double) -> HeroReading {
         let total = Int((seconds / 60).rounded())
         let hours = total / 60

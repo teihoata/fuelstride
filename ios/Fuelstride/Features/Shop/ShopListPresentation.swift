@@ -45,6 +45,15 @@ extension ShopListViewModel {
         )
     }
 
+    /// Items still to buy that the total says nothing about.
+    var unpricedCount: Int {
+        let estimates = estimatesByItem
+        return receiptEntries.filter { entry in
+            let basis = estimates[entry.id]?.basis
+            return !entry.isTicked && (basis == nil || basis == PriceEstimateBasis.none)
+        }.count
+    }
+
     var priceLegend: [String] {
         ShopReceipt.legend(estimatesByItem.values.map(\.basis))
     }

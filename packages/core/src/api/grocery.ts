@@ -25,9 +25,8 @@ export const GroceryListCreateBodySchema = z.strictObject({
   mealPlanId: Uuid.optional(),
   retailer: RetailerSchema.optional(),
   /**
-   * The meal plan to build the list from. Until the nutrition API owns meal
-   * plan storage, the caller passes the active plan and its recipes here and
-   * the server builds the list with the core grocery engine.
+   * A meal plan and its recipes to build the list from. Without them the list is built from the
+   * stored plan that `mealPlanId` names, which is what the apps send.
    */
   mealPlan: MealPlanSchema.optional(),
   recipes: z.array(RecipeSchema).optional(),
