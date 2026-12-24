@@ -16,7 +16,7 @@ extension FuelServices {
             account: AccountRepository(api: api, cache: cache),
             jobs: api,
             confirmations: DefaultsMealPreferencesConfirmations(),
-            trainingPlan: TrainingRepository(api: api, cache: cache)
+            trainingPlan: TrainingRepository(api: api, cache: cache, outbox: outbox)
         )
     }
 }
