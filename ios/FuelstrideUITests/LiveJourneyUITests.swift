@@ -44,6 +44,7 @@ final class LiveJourneyUITests: LiveServerTestCase {
         press("Stop plan")
         let confirm = app.alerts.buttons["Stop plan"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), "No confirmation")
+        shot("stop-confirm")
         confirm.tap()
         expect("No plan yet")
         tab("Today")

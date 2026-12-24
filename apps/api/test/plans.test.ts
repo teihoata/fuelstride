@@ -994,11 +994,8 @@ describe('POST /v1/plans/:id/stop', () => {
     await harness.close().catch(() => undefined);
   });
 
-  const stop = (planId: string, token: string | undefined = user.accessToken) =>
-    apiRequest(harness.app, `/v1/plans/${planId}/stop`, {
-      method: 'POST',
-      ...(token === undefined ? {} : { token }),
-    });
+  const stop = (planId: string, token = user.accessToken) =>
+    apiRequest(harness.app, `/v1/plans/${planId}/stop`, { method: 'POST', token });
 
   async function insertProposal(
     kind: 'plan_adjustment' | 'meal_plan',
