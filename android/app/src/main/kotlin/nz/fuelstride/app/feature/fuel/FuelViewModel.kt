@@ -218,6 +218,10 @@ internal class FuelViewModel(
         refreshTrigger.update { it + 1 }
     }
 
+    init {
+        viewModelScope.launch { repository.planStops().collect { refresh() } }
+    }
+
     fun retryRecipe() {
         recipeReload.update { it + 1 }
     }

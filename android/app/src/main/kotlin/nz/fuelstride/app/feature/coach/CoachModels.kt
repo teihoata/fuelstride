@@ -1,6 +1,7 @@
 package nz.fuelstride.app.feature.coach
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import nz.fuelstride.core.model.CoachMessage
 import nz.fuelstride.core.model.CoachMessageRole
 import nz.fuelstride.core.model.CoachStreamEvent
@@ -165,6 +166,9 @@ interface CoachServicing {
     fun thread(id: String): Flow<Loadable<CoachThreadDetail>>
 
     fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
+
+    /** Emits after the training plan is stopped. */
+    fun planStops(): Flow<Unit> = emptyFlow()
 
     suspend fun createThread(body: CoachThreadCreateBody): ApiResult<CoachThread>
 

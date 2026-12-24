@@ -19,10 +19,16 @@ import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.AccountRepository
 import nz.fuelstride.core.repository.CoachRepository
 import nz.fuelstride.core.repository.Loadable
+import nz.fuelstride.core.repository.TrainingRepository
 
 /** The live service: cached-first repositories over the session API client. */
-internal class CoachLiveService(private val coach: CoachRepository, private val account: AccountRepository) :
-    CoachServicing {
+internal class CoachLiveService(
+    private val coach: CoachRepository,
+    private val account: AccountRepository,
+    private val training: TrainingRepository
+) : CoachServicing {
+    override fun planStops(): Flow<Unit> = training.planStops
+
     override fun consent(): Flow<Loadable<Consent>> = account.consent()
 
     override fun threads(): Flow<Loadable<CoachThreadListResponse>> = coach.threads()

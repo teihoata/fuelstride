@@ -1,6 +1,7 @@
 package nz.fuelstride.app.feature.fuel
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import nz.fuelstride.core.model.AcceptProposalRequest
 import nz.fuelstride.core.model.CreateGroceryListRequest
 import nz.fuelstride.core.model.GenerateMealPlanBody
@@ -52,6 +53,9 @@ interface FuelRepository {
 
     fun activePlan(): Flow<Loadable<TrainingPlan>>
 
+    /** Emits after the training plan is stopped. */
+    fun planStops(): Flow<Unit> = emptyFlow()
+
     fun recipe(id: String): Flow<Loadable<Recipe>>
 
     fun recipes(): Flow<Loadable<RecipeListResponse>>
@@ -94,6 +98,8 @@ internal class CoreFuelRepository(
         nutrition.targets(from, to)
 
     override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
+
+    override fun planStops(): Flow<Unit> = training.planStops
 
     override fun recipe(id: String): Flow<Loadable<Recipe>> = nutrition.recipe(id)
 
