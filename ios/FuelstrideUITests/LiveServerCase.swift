@@ -201,7 +201,7 @@ class LiveServerTestCase: FuelstrideUITestCase {
             element = control(label)
         }
         if !element.exists || !element.isHittable {
-            for _ in 0..<swipes * 3 {
+            for _ in 0..<swipes * 4 {
                 scrollBack()
                 element = control(label)
                 if element.exists, element.isHittable { break }
@@ -299,7 +299,7 @@ class LiveServerTestCase: FuelstrideUITestCase {
             page += 1
         }
         // The last swipe moved nothing. One swipe too many would pull a sheet shut.
-        for _ in 0..<max(page - 1, 0) * 3 {
+        for _ in 0..<max(page - 1, 0) * 4 {
             scrollBack()
         }
     }

@@ -176,6 +176,10 @@ final class LiveServerUITests: LiveServerTestCase {
         }
         if press("Connections") {
             pages("connections", limit: 6)
+            if press("Manage key") {
+                pages("garmin-key", limit: 3)
+                back()
+            }
             back()
         }
         if press("AI") {

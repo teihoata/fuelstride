@@ -35,6 +35,7 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - iPhone: Today no longer says "Set a goal" to someone who has one, a new account shows "No data yet"
   in place of flat zero charts, and recipe tags read as words ("contains tree nuts").
 - iPhone: long meal names wrap instead of being cut off.
+- iPhone: a meal card's kilojoules say they are per serving.
 - A plan or meal week that fails unexpectedly no longer shows the server's own error text.
 - Grocery lists show what the recipes need (1 tsp, 2 tbsp, 15 g) instead of rounding everything up
   to 100 ml or 50 g. Estimates still buy whole packs.
