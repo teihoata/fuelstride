@@ -18,7 +18,8 @@ import Testing
         #expect(model.selectedRetailer == .newWorld)
         #expect(model.state.value?.retailer == .newWorld)
         #expect(model.retailerDisplayName == "New World")
-        #expect(model.notice?.kind == .success)
+        // No toast: the chosen chip and the new total say it, and a stuck one hid the list.
+        #expect(model.notice == nil)
         #expect(stub.updateListCalls.count == 1)
         let url = model.searchURL(for: ShopPreviewData.oats)
         #expect(url?.absoluteString.contains("newworld.co.nz") == true)
