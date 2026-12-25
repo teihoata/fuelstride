@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MATCH_CONFIDENCE,
   matchName,
+  matchNationalAverageName,
   matchObservation,
+  NATIONAL_AVERAGE_ALIAS_CONFIDENCE,
+  NATIONAL_AVERAGE_ALIASES,
   normalizeNameTokens,
 } from '../src/grocery/matching.js';
 
@@ -77,5 +80,72 @@ describe('matchName', () => {
     });
     expect(result.confidence).toBe(1);
     expect(DEFAULT_MATCH_CONFIDENCE).toBe(0.5);
+  });
+});
+
+describe('matchNationalAverageName', () => {
+  it('matches singular, plural and case differences with confidence 1', () => {
+    for (const [ingredient, average] of [
+      ['Apple', 'Apples'],
+      ['Avocado', 'Avocados'],
+      ['Banana', 'Bananas'],
+      ['Broccoli', 'Broccoli'],
+      ['Courgette', 'Courgettes'],
+      ['Cucumber', 'Cucumber'],
+      ['Egg', 'Eggs'],
+      ['Kumara', 'Kumara'],
+      ['Tomato', 'Tomatoes'],
+      ['Canned tomatoes', 'Canned tomatoes'],
+    ]) {
+      const match = matchNationalAverageName(ingredient ?? '', average ?? '');
+      expect(match?.confidence, `${ingredient ?? ''} -> ${average ?? ''}`).toBe(1);
+    }
+  });
+
+  it('refuses loose subset matches that would price the wrong product', () => {
+    for (const [ingredient, average] of [
+      ['Tomato', 'Canned tomato sauce'],
+      ['Tomato', 'Tomato based pasta sauces'],
+      ['Tomato', 'Canned tomatoes'],
+      ['Apple', 'Apple based fruit juice'],
+      ['Water', 'Soft drink'],
+      ['Water', 'Bottled water'],
+      ['Butter', 'Peanut butter'],
+      ['Cream cheese', 'Cream'],
+      ['Spaghetti', 'Canned spaghetti'],
+      ['Black beans', 'Beans'],
+      ['Kumara', 'Beans'],
+      ['Milk', 'Coconut milk'],
+      ['Pumpkin seeds', 'Pumpkin'],
+      ['Chives', 'Fresh herbs (packaged and chilled)'],
+    ]) {
+      expect(
+        matchNationalAverageName(ingredient ?? '', average ?? ''),
+        `${ingredient ?? ''} -> ${average ?? ''}`,
+      ).toBeUndefined();
+    }
+  });
+
+  it('uses the small explicit alias table where the Stats NZ name differs', () => {
+    expect(NATIONAL_AVERAGE_ALIASES.length).toBeLessThanOrEqual(15);
+    for (const alias of NATIONAL_AVERAGE_ALIASES) {
+      expect(
+        matchNationalAverageName(alias.ingredient, alias.average)?.confidence,
+        `${alias.ingredient} -> ${alias.average}`,
+      ).toBe(NATIONAL_AVERAGE_ALIAS_CONFIDENCE);
+    }
+    expect(matchNationalAverageName('Butter', 'Salted butter')?.confidence).toBe(0.9);
+    expect(matchNationalAverageName('Milk', 'Standard homogenised milk')?.confidence).toBe(0.9);
+    expect(
+      matchNationalAverageName('Wholegrain bread', 'Sliced wholegrain bread')?.confidence,
+    ).toBe(0.9);
+    expect(matchNationalAverageName('Red capsicum', 'Capsicum')?.confidence).toBe(0.9);
+    expect(matchNationalAverageName('Mixed berries', 'Frozen berries')?.confidence).toBe(0.9);
+    expect(NATIONAL_AVERAGE_ALIAS_CONFIDENCE).toBe(0.9);
+  });
+
+  it('returns undefined for empty names', () => {
+    expect(matchNationalAverageName('   ', 'Apples')).toBeUndefined();
+    expect(matchNationalAverageName('Apple', '   ')).toBeUndefined();
   });
 });

@@ -171,7 +171,9 @@ There is **no scraping**. NZ supermarkets offer no data access and sit behind bo
 (receipts they scan and prices they enter), a licensed feed if the operator configures one
 (`PriceFeed` interface, off by default), then Stats NZ national average prices as a labelled
 estimate. Hand-off to a retailer is a search deep link per item, plus share and copy. Every estimate
-shows its basis and age.
+shows its basis and age. National averages match ingredient names only by the same normalised name
+or a small explicit alias table, never by a loose partial overlap, so a wrong product's price is
+never used.
 
 ## 4. API (`apps/api`)
 

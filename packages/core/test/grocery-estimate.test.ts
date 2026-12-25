@@ -353,19 +353,72 @@ describe('estimateItem', () => {
     });
   });
 
-  it('filters by name match confidence', () => {
-    const milkAverage = average('Coconut milk', 100, 'l', '2026-11-25T00:00:00Z');
+  it('refuses loose national average matches that would price the wrong product', () => {
+    expect(
+      estimateItem(
+        { name: 'Milk', quantity: 500, unit: 'ml' },
+        [],
+        [average('Coconut milk', 100, 'l', '2026-11-25T00:00:00Z')],
+      ),
+    ).toEqual({ cents: 0, basis: 'none' });
+    expect(
+      estimateItem(
+        { name: 'Tomato', quantity: 2, unit: 'each', grams: 200 },
+        [],
+        [average('Canned tomato sauce', 371, 'kg', '2026-11-25T00:00:00Z')],
+      ),
+    ).toEqual({ cents: 0, basis: 'none' });
+    expect(
+      estimateItem(
+        { name: 'Apple', quantity: 1, unit: 'each', grams: 150 },
+        [],
+        [average('Apple based fruit juice', 350, 'l', '2026-11-25T00:00:00Z')],
+      ),
+    ).toEqual({ cents: 0, basis: 'none' });
+    expect(
+      estimateItem(
+        { name: 'Water', quantity: 1000, unit: 'ml' },
+        [],
+        [average('Soft drink', 200, 'l', '2026-11-25T00:00:00Z')],
+      ),
+    ).toEqual({ cents: 0, basis: 'none' });
+  });
+
+  it('filters alias matches by name match confidence', () => {
+    const milkAverage = average('Standard homogenised milk', 240, 'l', '2026-11-25T00:00:00Z');
     const milkItem: EstimateItemInput = { name: 'Milk', quantity: 500, unit: 'ml' };
     expect(estimateItem(milkItem, [], [milkAverage])).toEqual(
-      expect.objectContaining({ cents: 50, basis: 'national_average' }),
+      expect.objectContaining({ cents: 120, basis: 'national_average' }),
     );
-    expect(estimateItem(milkItem, [], [milkAverage], { minConfidence: 0.6 })).toEqual({
+    expect(estimateItem(milkItem, [], [milkAverage], { minConfidence: 0.95 })).toEqual({
       cents: 0,
       basis: 'none',
     });
     expect(estimateItem(milkItem, [], [milkAverage], { minConfidence: 0.5 })).toEqual(
-      expect.objectContaining({ cents: 50 }),
+      expect.objectContaining({ cents: 120 }),
     );
+  });
+
+  it('prices counted items sold by weight using the item grams', () => {
+    const appleAverage = average('Apples', 450, 'kg', '2026-06-01T00:00:00Z');
+    expect(
+      estimateItem({ name: 'Apple', quantity: 2, unit: 'each', grams: 300 }, [], [appleAverage]),
+    ).toEqual({
+      cents: 135,
+      basis: 'national_average',
+      observedAt: appleAverage.observedAt,
+    });
+    expect(
+      estimateItem(
+        { name: 'Cucumber', quantity: 1, unit: 'each', grams: 200 },
+        [],
+        [average('Cucumber', 1200, 'kg')],
+      ),
+    ).toEqual(expect.objectContaining({ cents: 240, basis: 'national_average' }));
+    expect(estimateItem({ name: 'Apple', quantity: 2, unit: 'each' }, [], [appleAverage])).toEqual({
+      cents: 0,
+      basis: 'none',
+    });
   });
 
   it('prefers newer national averages when the price matches', () => {

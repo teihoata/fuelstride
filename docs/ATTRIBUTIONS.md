@@ -41,9 +41,11 @@ and references are listed in `packages/core/src/nutrition/README.md`.
 ## Grocery prices: Stats NZ
 
 National average grocery prices can be imported by the operator from Stats NZ's Food Price Index
-“Selected Monthly Weighted Average Prices” table with `apps/api/scripts/import-stats-nz-prices.ts`.
-No Stats NZ dataset is committed to this repository; the CSV in `apps/api/test/fixtures` is an
-invented test sample.
+“Selected Monthly Weighted Average Prices” table, including Figure.NZ's mirror of it, with the
+importer in `apps/api/src/statsNzPrices.ts` (documented in `apps/api/scripts/README.md`). Each
+item's newest month with a value is stored as a price per kg, per litre or each, and shown only as
+a labelled `national_average` estimate with that month and its age. No Stats NZ dataset is
+committed to this repository; the CSVs in `apps/api/test/fixtures` are invented test samples.
 
 - **Source:** [Stats NZ Food price index](https://www.stats.govt.nz/topics/food-price-index) and
   Infoshare (<https://infoshare.stats.govt.nz/>). A Figure.NZ mirror is at

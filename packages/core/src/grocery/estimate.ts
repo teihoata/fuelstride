@@ -7,7 +7,12 @@ import type {
 } from '../schemas/grocery.js';
 import { RETAILERS } from '../schemas/grocery.js';
 import type { QuantityUnit } from '../schemas/primitives.js';
-import { DEFAULT_MATCH_CONFIDENCE, matchName, normalizeNameTokens } from './matching.js';
+import {
+  DEFAULT_MATCH_CONFIDENCE,
+  matchName,
+  matchNationalAverageName,
+  normalizeNameTokens,
+} from './matching.js';
 import type { BestPrice } from './pricing.js';
 import { bestPriceForQuantity, parsePackQuantity } from './pricing.js';
 import type { CanonicalQuantity } from './units.js';
@@ -28,7 +33,10 @@ export interface EstimateOptions {
   retailer?: Retailer;
   /** Local date `YYYY-MM-DD` used to check observation validity windows. */
   asOf?: string;
-  /** Minimum name match confidence, greater than 0 and at most 1. Default 0.5. */
+  /**
+   * Minimum name match confidence, greater than 0 and at most 1. Default 0.5. National average
+   * matches are 1 for the same normalised name and 0.9 for an explicit alias.
+   */
   minConfidence?: number;
   /** Retailers to total in `estimateList`; defaults to every retailer. */
   retailers?: readonly Retailer[];
@@ -203,7 +211,6 @@ function selectPriceObservation(
 
 interface AverageCandidate {
   name: string;
-  brand?: string;
   unitPriceCents: number;
   unitPriceBasis: UnitPriceBasis;
   observedAt?: string;
@@ -282,7 +289,6 @@ function estimateFromAverages(
     }
     candidates.push({
       name: observation.name,
-      ...(observation.brand === undefined ? {} : { brand: observation.brand }),
       unitPriceCents: observation.unitPriceCents,
       unitPriceBasis: observation.unitPriceBasis,
       observedAt: observation.observedAt,
@@ -291,13 +297,13 @@ function estimateFromAverages(
 
   let best: ScoredAverage | undefined;
   for (const candidate of candidates) {
-    const confidence = matchName(item.name, {
-      name: candidate.name,
-      ...(candidate.brand === undefined ? {} : { brand: candidate.brand }),
-    }).confidence;
-    if (confidence < minConfidence) {
+    // National averages use exact normalised names or explicit aliases only; a loose fuzzy match
+    // could price tomatoes from tomato sauce or water from soft drink.
+    const match = matchNationalAverageName(item.name, candidate.name);
+    if (match === undefined || match.confidence < minConfidence) {
       continue;
     }
+    const { confidence } = match;
     const cents = averageCostCents(candidate, required);
     if (cents === undefined) {
       continue;

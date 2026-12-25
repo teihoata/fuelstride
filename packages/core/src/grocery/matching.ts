@@ -96,6 +96,51 @@ export function normalizeNameTokens(name: string, brand?: string): string[] {
   return tokens;
 }
 
+/**
+ * Small explicit aliases between a catalogue ingredient (or a grocery item) and a Stats NZ
+ * national average item whose name differs. National averages only match by normalised name or
+ * through this table; loose fuzzy matches are refused because a wrong item's price is worse than
+ * no estimate (for example, Butter must not take Peanut butter's price, or Tomato a pasta sauce).
+ */
+export interface NationalAverageAlias {
+  ingredient: string;
+  average: string;
+}
+
+export const NATIONAL_AVERAGE_ALIASES: readonly NationalAverageAlias[] = [
+  { ingredient: 'Butter', average: 'Salted butter' },
+  { ingredient: 'Green beans', average: 'Beans' },
+  { ingredient: 'Hummus', average: 'Hummus dip' },
+  { ingredient: 'Milk', average: 'Standard homogenised milk' },
+  { ingredient: 'Mixed berries', average: 'Frozen berries' },
+  { ingredient: 'Peas', average: 'Frozen peas' },
+  { ingredient: 'Pork sausages', average: 'Sausages' },
+  { ingredient: 'Prawns', average: 'Frozen prawns' },
+  { ingredient: 'Red capsicum', average: 'Capsicum' },
+  { ingredient: 'Spaghetti', average: 'Dried pasta' },
+  { ingredient: 'Wholegrain bread', average: 'Sliced wholegrain bread' },
+];
+
+/** Confidence returned when an average matches through the explicit alias table. */
+export const NATIONAL_AVERAGE_ALIAS_CONFIDENCE = 0.9;
+
+function tokensKey(tokens: readonly string[]): string {
+  return [...tokens].sort().join(' ');
+}
+
+const ALIAS_KEYS: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+  const map = new Map<string, Set<string>>();
+  for (const alias of NATIONAL_AVERAGE_ALIASES) {
+    const from = tokensKey(normalizeNameTokens(alias.ingredient));
+    const to = tokensKey(normalizeNameTokens(alias.average));
+    if (from.length === 0 || to.length === 0) continue;
+    const targets = map.get(from) ?? new Set<string>();
+    targets.add(to);
+    map.set(from, targets);
+  }
+  return map;
+})();
+
 export interface MatchableName {
   name: string;
   brand?: string | undefined;
@@ -130,6 +175,31 @@ export function matchName(ingredientName: string, observation: MatchableName): N
     ingredientTokens,
     observationTokens,
     matchedTokens,
+  };
+}
+
+/**
+ * Match an ingredient name against a national average item name. Only the same normalised tokens
+ * (ignoring case, plurals, sizes and packaging words) or an explicit alias in
+ * `NATIONAL_AVERAGE_ALIASES` match. Returns undefined for anything looser.
+ */
+export function matchNationalAverageName(
+  ingredientName: string,
+  averageName: string,
+): NameMatch | undefined {
+  const ingredientTokens = normalizeNameTokens(ingredientName);
+  const observationTokens = normalizeNameTokens(averageName);
+  if (ingredientTokens.length === 0 || observationTokens.length === 0) return undefined;
+  const ingredientKey = tokensKey(ingredientTokens);
+  const observationKey = tokensKey(observationTokens);
+  const exact = ingredientKey === observationKey;
+  const aliased = ALIAS_KEYS.get(ingredientKey)?.has(observationKey) === true;
+  if (!exact && !aliased) return undefined;
+  return {
+    confidence: exact ? 1 : NATIONAL_AVERAGE_ALIAS_CONFIDENCE,
+    ingredientTokens,
+    observationTokens,
+    matchedTokens: ingredientTokens.filter((token) => observationTokens.includes(token)),
   };
 }
 

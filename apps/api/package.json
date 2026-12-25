@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "demo": "tsx test/realistic/server.ts",
     "seed:recipes": "tsx src/jobs/meals/seed-cli.ts",
-    "prices:import": "tsx scripts/import-stats-nz-prices.ts"
+    "prices:import": "tsx scripts/import-stats-nz-prices.ts",
+    "prices:report": "tsx scripts/report-stats-nz-coverage.ts"
   },
   "dependencies": {
     "@fuelstride/ai": "*",

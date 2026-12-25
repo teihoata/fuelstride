@@ -650,3 +650,28 @@ The owner chose both after testing with a realistic person.
   rejects unknown fields. That app keeps showing this week after accepting next week's.
 - **Migration.** Every user had at most one active plan, so the new index holds for existing rows
   and no data changes.
+
+## D-51 Load real grocery prices (25/12/2026)
+
+- **Figure.NZ format.** The importer reads the `Month, Item, Quantity, Measure, Value` CSV directly
+  (as well as the older Infoshare and normalised shapes). For each item it takes the newest month
+  that has a value; blank newer values fall back to the last month with a value. Quantities turn
+  into prices per kg, per litre or each (`1 dozen` = 12 each, `6 pack` = 6 each, a pack of six
+  150 g pottles = 900 g, `250ml, 6 pack` = 1500 ml). Takeaway and restaurant rows, quantity ranges,
+  sizeless multipacks, chicken size numbers and duplicate pack sizes (the larger pack is used) are
+  skipped and reported. Running the import again upserts by `(name, unit_price_basis)` so it is
+  idempotent, and `--dry-run` parses and reports without connecting to the database.
+- **Strict matching.** National averages match an ingredient only by the same normalised tokens or
+  a small explicit alias table (`packages/core/src/grocery/matching.ts`). Loose Jaccard matches are
+  refused for national averages: a wrong product's price is worse than no estimate (Tomato never
+  takes tomato sauce, Apple never apple juice, Water never soft drink, Butter never peanut butter,
+  Cream cheese never cream). Aliases cover clear name differences such as Butter → Salted butter,
+  Milk → Standard homogenised milk, Spaghetti → Dried pasta and Wholegrain bread → Sliced
+  wholegrain bread. Counted items sold by weight use their `grams`.
+- **One production command.** The importer lives in `apps/api/src/statsNzPrices.ts` and
+  `apps/api/src/cli/import-stats-nz-prices.ts`, so `npm run build` emits it into `apps/api/dist`
+  and the production image runs it with node and no TypeScript tools:
+  `docker compose exec -T api node apps/api/dist/cli/import-stats-nz-prices.js - < file.csv`
+  (documented in `apps/api/scripts/README.md`). No response shape or enum changes; month is stored
+  as `observedAt`, labelled `national_average` with the Stats NZ attribution in
+  `docs/ATTRIBUTIONS.md`. The real CSV is never committed.
