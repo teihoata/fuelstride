@@ -133,6 +133,7 @@ same priority, with overlaps within that source counted once. Naps that do not o
 - `PlannedWorkout { id, date, sport, title, purpose, durationMin, intensity: 'recovery'|'easy'|'steady'|'tempo'|'threshold'|'vo2'|'strength', steps: WorkoutStep[], status: 'planned'|'done'|'skipped'|'moved', completedWorkoutId? }`
 - `NutritionTargets { date, dayType: 'rest'|'easy'|'hard'|'long', energyKJ, proteinG, carbsG, fatG, fibreG, fluidMl }`
 - `RefuelGuidance { workoutId, sport, durationMin, effort: 'easy'|'moderate'|'hard', finishedAt, eatBy, amounts?: { carbsG, proteinG, fluidMl }, weightKnown, anotherSessionToday, nextMeal?: { slot, recipeId, title, servings, carbsG, proteinG }, nextMealCovers }`
+- `WeeklyReview { weekStart, weekEnd, previousWeekStart?, nextWeekStart?, quiet, findings: ReviewFinding[1..4], suggestion?: { action: 'plan_meals'|'ask_coach', title, detail, weekStart, message? }, training, fitness?, readiness?, weight?, meals, groceries?, loadWeeks[≤6], readinessDays[≤7] }`, with `ReviewFinding { rule, area: 'training'|'recovery'|'food', title, detail, figure?: { value, unit, outOf? } }`. The first finding is the headline. `rule` is an open string, so a new rule never breaks an installed app
   is **derived** when read, never stored (D-52). No `amounts` means the next meal covers it. A
   meal's amounts count its servings.
 - `Recipe { id, title, servings, timeMin, ingredients: Ingredient[], steps: string[], perServing: Nutrition, tags: string[], origin: 'ai'|'library'|'user' }`
@@ -191,7 +192,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | Account | `GET/PATCH /v1/me`, `GET/PUT /v1/me/consent`, `GET /v1/me/export`, `DELETE /v1/me` |
 | Goals | `GET/POST /v1/goals`, `GET /v1/goals/current`, `PATCH/DELETE /v1/goals/:id` |
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
-| Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training` |
+| Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training`, `GET /v1/insights/weekly-review?weekStart` |
 | Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
 | Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `POST /v1/plans/:id/stop`, `PATCH /v1/plans/:id/workouts/:workoutId` |
 | Nutrition | `GET /v1/nutrition/targets?from&to`, `GET /v1/nutrition/refuel`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `GET /v1/meal-plans/next`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
@@ -228,6 +229,12 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
   planned meals. `not_found` when nothing needs it: no workout, its window (`eatBy`) has passed, or
   the person is under 18. The apps only put the numbers into words. Whether the person has eaten is
   kept on the phone.
+- **Weekly review** (D-53): one finished Monday-to-Sunday week in the person's time zone, worked out
+  on each read by `packages/core/src/review/weekly.ts` from data already held, so a late sync counts.
+  Without `weekStart` it is the newest finished week, and only that one has a `suggestion`.
+  `weekStart` must be a Monday (`validation_error`). `not_found` for a week still going, or before
+  the person's first record. The server writes the sentences; the apps only format the numbers.
+  Which week was last opened is kept on the phone.
 - **Meal weeks** (D-50): `status: 'active'` means accepted and not replaced, one per week, so this
   week's plan and next week's can both be active. Accepting a plan archives the active one that
   starts in the same Monday-to-Sunday week, and any whose seven days are over. `current` is the
@@ -353,8 +360,8 @@ stays in Fuelstride's database and is sent to the model only per request (decisi
   (`apps/api/src/ai/service.ts`): the person's key and provider first, then the operator's key for
   `FUELSTRIDE_AI_PROVIDER`, otherwise unavailable. Consent still comes first: a stored key does
   nothing without `consents.aiProcessing`.
-- **Coach** (`coach/`): the stable system prompt and the same thirteen tools
-  (`get_profile_and_goal`, `get_training_summary`, `list_workouts`, `get_recovery_trend`,
+- **Coach** (`coach/`): the stable system prompt and the same fourteen tools
+  (`get_profile_and_goal`, `get_training_summary`, `get_weekly_review`, `list_workouts`, `get_recovery_trend`,
   `get_active_plan`, `get_nutrition_targets`, `get_refuel`, `get_meal_plan`, `get_grocery_list`, `get_pantry`,
   `propose_plan_adjustment`, `propose_meal_swap`, `propose_grocery_change`) are used for both
   providers. Write tools only create proposals. Claude streams through

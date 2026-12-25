@@ -9,6 +9,10 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - After a workout, Today says what to eat and drink and by when, in amounts, and whether your next
   planned meal covers it. It steps down once the time passes or you say you have eaten. The coach
   and connected agents can read the same numbers.
+- A review of each finished week: the headline, up to three more findings with their numbers, and one
+  suggestion for the week ahead that opens meal planning or the coach. It waits on Today until you
+  open it, then lives in Train, where you can go back through earlier weeks. The coach and connected
+  agents can read it too.
 - Today picks up a new workout as soon as it has synced, and when you come back to the app.
 
 ### Fixed

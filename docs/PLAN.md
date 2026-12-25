@@ -119,6 +119,7 @@ After Release 0.1.0:
 - [x] Garmin key screen on iPhone (D-43)
 - [x] Import Apple Health export (iPhone, D-44)
 - [x] Refuel card after a workout, on both apps, the coach and MCP (D-52)
+- [x] Weekly review, on both apps, the coach and MCP (D-53)
 
 ## Screen specifications
 

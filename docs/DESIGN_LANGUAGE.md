@@ -294,6 +294,9 @@ the platform wins. Its data is invented.
   `titleMedium`, then the reason. Actions: "I've eaten" filled, and "See meals", or "Ask the coach"
   when no planned meal covers it. After a light session a headline, "Your next meal covers it",
   replaces the numbers. The three tiles follow below.
+- **After a week ends** a card under the readiness tiles gives last week's headline from the weekly
+  review, with "See your week" as a tonal button, until the review is opened. It never replaces the
+  day's obvious thing. Then the review lives in Train (§9.7).
 - The `Statement`, first match wins, the same on both apps: refuel card with amounts "Done.
   Refuel."; refuel card after a light session "Done. Eat as usual."; training done "Done. Recover
   well."; then by the day. Training is done when any workout finished today, planned or not, or a
@@ -307,6 +310,7 @@ the platform wins. Its data is invented.
 - The selected day's workout as a hero card: an intensity edge (a 6 dp bar in the zone colour of
   its target), the name, the duration as `heroSmall`, the purpose in one line, Done and Skip.
 - Proposals: `Ticket`s that open a sheet of swipeable week cards, each showing before and after.
+- "Your week", a row above the trends, opens the weekly review (§9.7) at any time.
 - Trends: `TrendChart` cards. History: rows with a sport glyph on a Stride scallop, distance or
   duration as the bold part, source as an `eyebrow`.
 - Workout detail: hero with the main number (`hero`: distance or duration), then `ZoneBar`, splits
@@ -363,6 +367,20 @@ the platform wins. Its data is invented.
   and a small preview of Today.
 - Loading: skeletons in the shape of the real content, including the hero. Empty and error states
   as in §8. Offline: a glass toast, never a banner that pushes content.
+
+### 9.7 Weekly review
+
+- Energy: the headline finding's (training Stride, recovery Dusk, food Fuel). Obvious thing: the
+  headline finding.
+- Hero: "Week of 14/12/2026" as an `eyebrow`, the finding's figure as `hero` with its unit beside
+  it, the finding as a `Statement`, one sentence. A finding with no figure leaves the number out.
+- Then up to three findings, each a card with its figure as `displayMedium` in its own energy.
+- Then "Next": the one suggestion, solid in Fuel (plan meals) or Dusk (ask the coach) with the hero
+  card's corners and the screen's only filled button. An earlier week has none.
+- Then small tiles, two to a row, for the numbers no finding gave; a zero is left out, never shown.
+  `TrendChart`s of training load by week and readiness by day follow, with three points or more.
+- "Week before" and "Week after" are tonal buttons at the end.
+- A quiet week is one kind sentence and the suggestion. No empty tiles, no missed count, no streak.
 
 ## 10. Accessibility (unchanged, and it outranks everything above)
 
