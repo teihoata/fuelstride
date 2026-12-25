@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import FuelstrideKit
 @testable import Fuelstride
@@ -50,6 +51,19 @@ import Testing
             throw LoadError.offline
         }
         return content
+    }
+
+    /// The card never grows past the width it is given, which would cut its words off at the edge.
+    @Test(arguments: PreviewMode.allCases, [CGFloat(280), 350])
+    func theCardKeepsToItsWidth(mode: PreviewMode, width: CGFloat) throws {
+        for content in [TodayPreviewData.refuel, TodayPreviewData.refuelShort, TodayPreviewData.refuelLight] {
+            let card = TodayRefuelCard(card: try #require(content.refuel), onEaten: {}, onOpenTab: { _ in })
+                .fuelstrideScheme(mode.scheme)
+                .dynamicTypeSize(mode.dynamicTypeSize)
+                .designFrozen()
+            let size = UIHostingController(rootView: card).sizeThatFits(in: CGSize(width: width, height: 10_000))
+            #expect(size.width <= width + 0.5, "\(content.statement) is \(size.width) wide")
+        }
     }
 
     @Test func aFinishedWorkoutWithoutAPlanIsDone() async throws {

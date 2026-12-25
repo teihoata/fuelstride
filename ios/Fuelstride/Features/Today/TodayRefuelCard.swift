@@ -65,6 +65,7 @@ struct TodayRefuelCard: View {
         .accessibilityLabel(card.spokenAmounts ?? "")
     }
 
+    /// At the largest text sizes the number shrinks to the card's width.
     private func carbs(_ amounts: RefuelCard.Amounts) -> some View {
         HeroNumber(
             value: Double(amounts.carbsG),
@@ -72,13 +73,18 @@ struct TodayRefuelCard: View {
             role: .heroSmall,
             colorRole: .onTertiaryContainer
         )
-        .fixedSize()
     }
 
     private func others(_ amounts: RefuelCard.Amounts) -> some View {
-        HStack(alignment: .lastTextBaseline, spacing: GeneratedTokens.Spacing.lg) {
-            second("Protein", "\(amounts.proteinG) g")
-            second("Fluid", amounts.fluid)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .lastTextBaseline, spacing: GeneratedTokens.Spacing.lg) {
+                second("Protein", "\(amounts.proteinG) g")
+                second("Fluid", amounts.fluid)
+            }
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) {
+                second("Protein", "\(amounts.proteinG) g")
+                second("Fluid", amounts.fluid)
+            }
         }
     }
 
