@@ -36,10 +36,20 @@ extension TodayViewModel {
         }
     }
 
+    /// A health sync has put new workouts on the server. A first read still under way may have asked
+    /// before they arrived, so the refresh then follows it.
+    func trainingUploaded() async {
+        if activeStreams > 0 {
+            isRefreshDue = true
+        } else {
+            await refreshTraining()
+        }
+    }
+
     /// Reads what a new workout changes again, behind what is on screen: after a health sync, and
     /// when the person comes back to the app, as Garmin and Strava workouts reach the server first.
     func refreshTraining() async {
-        // The first read is still under way and will bring the same answer.
+        // Coming back to the app during the first read adds nothing to it.
         guard let service, hasLoaded, activeStreams == 0 else { return }
         let today = TrainingFormat.todayLocalDate(now: now())
         await withTaskGroup(of: Void.self) { group in

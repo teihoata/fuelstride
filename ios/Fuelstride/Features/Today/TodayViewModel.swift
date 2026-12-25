@@ -22,6 +22,8 @@ final class TodayViewModel {
     let now: () -> Date
     var hasLoaded = false
     var activeStreams = 0
+    /// A health sync finished during the first read, so the training is read again after it.
+    var isRefreshDue = false
     var dailyState: Loadable<DailyResponse>?
     var planState: Loadable<TrainingPlan>?
     var workoutsState: Loadable<WorkoutListResponse>?
@@ -340,5 +342,9 @@ extension TodayViewModel {
     private func finishStream() {
         activeStreams = max(0, activeStreams - 1)
         recomputeState()
+        if activeStreams == 0, isRefreshDue {
+            isRefreshDue = false
+            Task { await refreshTraining() }
+        }
     }
 }

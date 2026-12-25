@@ -102,6 +102,25 @@ import Testing
         #expect(try shown(model).refuel == nil)
     }
 
+    @Test func aSyncDuringTheFirstReadIsReadAfterIt() async throws {
+        let service = try makeService()
+        let (daily, feed) = AsyncStream.makeStream(of: Loadable<DailyResponse>.self)
+        service.dailyStream = daily
+        let model = TodayViewModel(service: service, refuelMarks: FakeRefuelMarks()) { TestFixtures.now }
+        let loading = Task { await model.loadIfNeeded() }
+        while model.activeStreams != 1 { await Task.yield() }
+
+        await model.trainingUploaded()
+        service.refuelStream = TestFixtures.stream([.content(try makeGuidance(), isStale: false)])
+        service.dailyStream = TestFixtures.stream([.empty])
+        feed.finish()
+        await loading.value
+        for _ in 0..<200 where model.refuelGuidance == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(try shown(model).statement == "Done. Refuel.")
+    }
+
     @Test func aHealthSyncBringsTheCardWithoutLoadingAgain() async throws {
         let service = FakeTodayService()
         service.planStream = TestFixtures.stream([

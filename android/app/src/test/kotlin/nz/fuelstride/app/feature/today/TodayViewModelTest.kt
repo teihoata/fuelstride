@@ -597,6 +597,18 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun aSyncDuringTheFirstReadIsReadAfterIt() = runTest {
+        val first = MutableSharedFlow<Loadable<RefuelGuidance>>()
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = first }
+        val vm = viewModel(data)
+
+        data.uploads.emit(Unit)
+        data.refuelFlow = flowOf(content(SampleData.refuel))
+        first.emit(Loadable.Empty)
+        assertEquals("Done. Refuel.", contentOf(vm).statement)
+    }
+
+    @Test
     fun aQuietReadKeepsASessionMarkedOffline() {
         val data = FakeTodayDataSource().apply { updateResult = ApiResult.Offline }
         val vm = viewModel(data)

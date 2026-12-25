@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nz.fuelstride.app.feature.train.errorMessage
@@ -201,7 +202,7 @@ internal class TodayViewModel(
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
         viewModelScope.launch { data.planStops().collect { refresh() } }
-        viewModelScope.launch { data.healthUploads().collect { refreshTraining() } }
+        viewModelScope.launch { data.healthUploads().collect { refreshTraining(afterFirstRead = true) } }
         viewModelScope.launch {
             // The card steps down by itself when its window passes while the screen is open.
             refuel.collectLatest { value ->
@@ -258,11 +259,13 @@ internal class TodayViewModel(
      * Reads what a new workout changes again, without the loading state: after a health sync, and
      * when the person comes back to the app, as Garmin and Strava workouts reach the server first.
      */
-    fun refreshTraining() {
-        readAgain(workouts) { data.workouts() }
-        readAgain(refuel) { data.refuel() }
-        readAgain(activePlan) { data.activePlan().map(::keepSavedOffline) }
-        readAgain(daily) { data.daily(today().toString()) }
+    fun refreshTraining() = refreshTraining(afterFirstRead = false)
+
+    private fun refreshTraining(afterFirstRead: Boolean) {
+        readAgain(workouts, afterFirstRead) { data.workouts() }
+        readAgain(refuel, afterFirstRead) { data.refuel() }
+        readAgain(activePlan, afterFirstRead) { data.activePlan().map(::keepSavedOffline) }
+        readAgain(daily, afterFirstRead) { data.daily(today().toString()) }
     }
 
     /** The person has eaten: the refuel card steps down and stays down for this workout. */
@@ -336,11 +339,19 @@ internal class TodayViewModel(
         return content.copy(data = content.data.copy(weeks = weeks))
     }
 
-    /** Reads [source] again behind what is on screen, which stays until there is an answer. */
-    private fun <T> readAgain(target: MutableStateFlow<Loadable<T>>, source: () -> Flow<Loadable<T>>) {
-        // The first read is still under way and will bring the same answer.
-        if (target.value is Loadable.Loading) return
+    /**
+     * Reads [source] again behind what is on screen, which stays until there is an answer. During
+     * the first read this does nothing, or with [afterFirstRead] waits for it: that read may have
+     * asked before a sync's workouts arrived.
+     */
+    private fun <T> readAgain(
+        target: MutableStateFlow<Loadable<T>>,
+        afterFirstRead: Boolean,
+        source: () -> Flow<Loadable<T>>
+    ) {
+        if (target.value is Loadable.Loading && !afterFirstRead) return
         viewModelScope.launch {
+            target.first { it !is Loadable.Loading }
             source().collect { value ->
                 val isAnswer = value is Loadable.Empty || (value is Loadable.Content && !value.isStale)
                 if (isAnswer) target.value = value

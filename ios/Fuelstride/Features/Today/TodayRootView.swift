@@ -29,7 +29,7 @@ struct TodayRootView: View {
             Task { await model?.reload() }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppServices.healthUploaded)) { _ in
-            Task { await model?.refreshTraining() }
+            Task { await model?.trainingUploaded() }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
