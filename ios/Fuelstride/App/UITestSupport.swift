@@ -226,6 +226,9 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return fixture("get-nutrition-targets.response.json")
         case ("GET", "/v1/meal-plans/current"):
             return fixture("get-current-meal-plan.response.json")
+        case ("GET", "/v1/nutrition/refuel"):
+            // The fixture's workout ended long ago, so there is nothing to refuel after.
+            return (404, Data(#"{"error":{"code":"not_found","message":"Nothing to refuel after right now."}}"#.utf8))
         case ("GET", "/v1/meal-plans/next"):
             return fixture("get-next-meal-plan.response.json")
         case ("POST", "/v1/meal-plans/generate"):

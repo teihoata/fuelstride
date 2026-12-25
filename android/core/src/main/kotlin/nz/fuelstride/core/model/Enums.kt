@@ -345,6 +345,18 @@ public enum class PlannedWorkoutStatus {
 }
 
 @Serializable
+public enum class RefuelEffort {
+    @SerialName("easy")
+    EASY,
+
+    @SerialName("moderate")
+    MODERATE,
+
+    @SerialName("hard")
+    HARD
+}
+
+@Serializable
 public enum class DayType {
     @SerialName("rest")
     REST,

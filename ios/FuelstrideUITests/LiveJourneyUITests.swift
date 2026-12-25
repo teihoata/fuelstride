@@ -48,13 +48,8 @@ final class LiveJourneyUITests: LiveServerTestCase {
         confirm.tap()
         expect("No plan yet")
         tab("Today")
-        // Once the day's workout is done, Today speaks of the day's training instead of no plan.
-        expect(anyOf: [
-            "No plan",
-            "Easy day. Keep it easy.",
-            "Hard day. Eat for it.",
-            "Hard day planned. Go by feel."
-        ])
+        // Once the day's workout is done, planned or not, Today says so instead of no plan.
+        expect(anyOf: ["No plan", "Done."])
     }
 
     /// Changing the goal from Settings keeps it one goal, and what the form shows is what is stored.

@@ -43,14 +43,33 @@ public fun todayDayType(targetDayType: DayType?, planned: PlannedWorkout?, hasPl
     }
 }
 
+/** What the refuel card is saying: nothing, amounts to eat, or that the next meal covers it. */
+public enum class RefuelStage { NONE, AMOUNTS, NEXT_MEAL }
+
+/**
+ * Whether today's training is done: a session marked done, or any finished workout, planned or
+ * not. A session still to come today means it is not.
+ */
+public fun isTodayDone(plannedToday: List<PlannedWorkout>, hasFinishedWorkout: Boolean): Boolean =
+    plannedToday.none { it.status == PlannedWorkoutStatus.PLANNED } &&
+        (hasFinishedWorkout || plannedToday.any { it.status == PlannedWorkoutStatus.DONE })
+
 /**
  * The headline on Today (docs/DESIGN_LANGUAGE.md §9.1), shared with iOS as one table where the
  * first match wins. A long day counts as hard. Rest only reads as rest inside an active plan.
  */
-public fun todayStatement(doneToday: Boolean, dayType: DayType?, hasPlan: Boolean, readiness: Int?): String {
+public fun todayStatement(
+    doneToday: Boolean,
+    dayType: DayType?,
+    hasPlan: Boolean,
+    readiness: Int?,
+    refuel: RefuelStage = RefuelStage.NONE
+): String {
     val hard = dayType == DayType.HARD || dayType == DayType.LONG
     return when {
-        doneToday -> "Done. Refuel."
+        refuel == RefuelStage.AMOUNTS -> "Done. Refuel."
+        refuel == RefuelStage.NEXT_MEAL -> "Done. Eat as usual."
+        doneToday -> "Done. Recover well."
         dayType == DayType.REST && hasPlan -> "Rest. You earned it."
         hard && readiness != null && readiness < LOW_READINESS -> "Hard day planned. Go by feel."
         hard -> "Hard day. Eat for it."

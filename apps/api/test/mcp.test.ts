@@ -373,6 +373,7 @@ describe('MCP server', () => {
           'get_recovery_trend',
           'get_active_plan',
           'get_nutrition_targets',
+          'get_refuel',
           'get_meal_plan',
           'get_grocery_list',
         ].sort(),

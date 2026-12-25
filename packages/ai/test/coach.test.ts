@@ -202,6 +202,7 @@ function portWith(overrides: Partial<CoachDataPort> = {}): CoachDataPort {
     listWorkouts: () => Promise.resolve([workout]),
     getRecoveryTrend: () => Promise.resolve(recoveryDays),
     getActivePlan: () => Promise.resolve(activePlan),
+    getRefuel: () => Promise.resolve({ guidance: null, timeZone: 'Pacific/Auckland' }),
     getMealPlan: () => Promise.resolve(mealPlan),
     getNextMealPlan: () => Promise.resolve(null),
     getGroceryList: () => Promise.resolve(groceryList),

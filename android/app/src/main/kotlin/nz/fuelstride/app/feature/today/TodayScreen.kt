@@ -70,7 +70,8 @@ private fun TodayRoute(navigation: TodayNavigation) {
                     data = container.todayDataSource,
                     zone = clock.zone,
                     today = { LocalDate.now(clock) },
-                    hour = { LocalTime.now(clock).hour }
+                    hour = { LocalTime.now(clock).hour },
+                    now = clock::instant
                 ) as T
             }
         }
@@ -80,6 +81,7 @@ private fun TodayRoute(navigation: TodayNavigation) {
     OnGoalSaved(viewModel::refresh)
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshShop()
+        viewModel.refreshTraining()
         onPauseOrDispose {}
     }
     TodayScreen(
@@ -91,6 +93,8 @@ private fun TodayRoute(navigation: TodayNavigation) {
             onDismissNotice = viewModel::dismissNotice,
             onOpenTrain = { navigation.openTab(TopLevelDestination.Train) },
             onOpenFuel = { navigation.openTab(TopLevelDestination.Fuel) },
+            onOpenCoach = { navigation.openTab(TopLevelDestination.Coach) },
+            onRefuelEaten = viewModel::markRefuelEaten,
             onOpenShop = { navigation.openTab(TopLevelDestination.Shop) },
             onOpenSettings = navigation.openSettings
         )

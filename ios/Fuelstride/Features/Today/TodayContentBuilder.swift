@@ -84,19 +84,23 @@ extension TodayViewModel {
         if case .scored(let value, _) = readiness {
             score = value
         }
+        let isDone = isTodayDone(today: today)
+        let refuel = refuelCard
         let dayType = TodayStatement.dayType(target: target(today)?.dayType, plan: activePlan(), date: today)
         let statement = TodayStatement.text(for: TodayStatementInput(
-            isWorkoutDone: workout?.isDone == true,
+            isWorkoutDone: isDone,
             dayType: dayType,
             readiness: score,
-            hasActivePlan: hasActivePlan
+            hasActivePlan: hasActivePlan,
+            refuel: refuel?.stage
         ))
         return TodayContent(
             dateText: TrainingFormat.dateText(today),
             eyebrowDate: TodayText.eyebrowDate(today),
             initials: TodayRules.initials(profileName()),
             statement: statement,
-            heroEnergy: TodayText.heroEnergy(dayType),
+            // Effort done in Stride, so the Fuel card stands out against it on any day.
+            heroEnergy: refuel == nil ? TodayText.heroEnergy(dayType) : .stride,
             readiness: readiness,
             heroStats: buildHeroStats(),
             workout: workout,
@@ -105,7 +109,9 @@ extension TodayViewModel {
             pendingProposalMessage: pendingProposalMessage(for: pending),
             proposalTab: TodayText.tab(for: pending.first?.kind),
             shop: buildShop(),
-            syncText: syncText()
+            syncText: syncText(),
+            refuel: refuel,
+            isDone: isDone
         )
     }
 
@@ -216,6 +222,19 @@ extension TodayViewModel {
         statusOverrides[workout.id] ?? workout.status
     }
 
+    /// Any finished workout counts, planned or not, unless a session is still to come today.
+    private func isTodayDone(today: String) -> Bool {
+        let planned = (activePlan()?.weeks ?? []).flatMap(\.days).filter { $0.date == today }
+        var hasFinished = false
+        if case .content(let page, _)? = workoutsState {
+            hasFinished = page.items.contains { TrainingFormat.localDate(fromISO: $0.startTime) == today }
+        }
+        return TodayStatement.isDone(
+            plannedToday: planned.map(effectiveStatus),
+            hasFinishedWorkout: hasFinished
+        )
+    }
+
     private func buildWorkout(today: String) -> TodayWorkout? {
         let workouts: [Workout]
         if case .content(let page, _)? = workoutsState {
@@ -236,7 +255,7 @@ extension TodayViewModel {
                 subtitle: workoutSummary(workout),
                 durationMinutes: Int((workout.durationS / 60).rounded()),
                 kindText: TodayText.finishedLine(sport: workout.sport, meters: workout.distanceM),
-                isDone: false,
+                isDone: true,
                 statusLabel: "Completed",
                 sourceAttribution: TrainingFormat.attribution(for: workout),
                 canMarkDone: false,

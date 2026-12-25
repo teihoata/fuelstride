@@ -148,6 +148,7 @@ import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.model.RecipeListResponse
 import nz.fuelstride.core.model.RefreshTokenBody
 import nz.fuelstride.core.model.RefreshTokenRequest
+import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.RejectProposalBody
 import nz.fuelstride.core.model.RejectProposalRequest
 import nz.fuelstride.core.model.RequestOtpBody
@@ -514,6 +515,9 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
             auth = AuthMode.SESSION,
             serializer = NutritionTargetsResponse.serializer()
         )
+
+    public suspend fun getRefuel(): ApiResult<RefuelGuidance> =
+        getSession("/v1/nutrition/refuel", RefuelGuidance.serializer())
 
     public suspend fun generateMealPlan(request: GenerateMealPlanRequest): ApiResult<JobAcceptedResponse> = send(
         method = HttpMethod.Post,

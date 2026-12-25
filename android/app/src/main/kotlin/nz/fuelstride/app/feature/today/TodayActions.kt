@@ -9,6 +9,8 @@ internal data class TodayActions(
     val onDismissNotice: () -> Unit = {},
     val onOpenTrain: () -> Unit = {},
     val onOpenFuel: () -> Unit = {},
+    val onOpenCoach: () -> Unit = {},
+    val onRefuelEaten: () -> Unit = {},
     val onOpenShop: () -> Unit = {},
     val onOpenSettings: () -> Unit = {}
 )

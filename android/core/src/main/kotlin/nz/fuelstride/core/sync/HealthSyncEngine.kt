@@ -15,6 +15,9 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -68,6 +71,10 @@ public class HealthSyncEngine(
 ) {
     private val recordIndex: HealthRecordIndex = HealthRecordIndex(cursorStore)
     private val syncMutex: Mutex = Mutex()
+    private val mutableUploads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits when a sync has put new health data on the server. */
+    public val uploads: SharedFlow<Unit> = mutableUploads.asSharedFlow()
 
     public suspend fun syncNow(): HealthSyncResult = syncMutex.withLock {
         try {
@@ -118,6 +125,7 @@ public class HealthSyncEngine(
         recordIndex.save(indexEntries)
         cursorStore.set(CURSOR_KEY, outcome.nextToken)
         val upload = uploadPending()
+        if (upload.uploaded > 0) mutableUploads.tryEmit(Unit)
         return HealthSyncResult(
             status = upload.status,
             recordsRead = mapped.total,

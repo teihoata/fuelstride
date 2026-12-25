@@ -1,0 +1,24 @@
+{
+  "workoutId": "01936c8e-1c2a-7000-8000-000000000003",
+  "sport": "run",
+  "durationMin": 52,
+  "effort": "moderate",
+  "finishedAt": "2026-12-20T06:52:00Z",
+  "eatBy": "2026-12-20T08:52:00Z",
+  "amounts": {
+    "carbsG": 50,
+    "proteinG": 20,
+    "fluidMl": 450
+  },
+  "weightKnown": true,
+  "anotherSessionToday": false,
+  "nextMeal": {
+    "slot": "dinner",
+    "recipeId": "01936c8e-1c2a-7000-8000-000000000008",
+    "title": "Chicken rice bowl",
+    "servings": 1,
+    "carbsG": 82,
+    "proteinG": 38
+  },
+  "nextMealCovers": true
+}

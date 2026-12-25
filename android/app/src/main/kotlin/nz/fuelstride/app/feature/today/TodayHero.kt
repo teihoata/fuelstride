@@ -30,7 +30,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 import nz.fuelstride.app.feature.train.formatDateLabel
 import nz.fuelstride.core.model.DayType
-import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.design.Energy
 import nz.fuelstride.design.EnergyField
 import nz.fuelstride.design.GlassTopBarDefaults
@@ -42,6 +41,9 @@ import nz.fuelstride.design.fieldScrim
 
 /** The hero fills about this much of the first screen. */
 private const val HERO_SHARE: Float = 0.55f
+
+/** With the refuel card below, the hero makes room for it. */
+private const val REFUEL_HERO_SHARE: Float = 0.3f
 
 /** A tall window does not stretch the hero past this. */
 private val HERO_MAX_HEIGHT = 520.dp
@@ -60,7 +62,7 @@ internal fun heroSummary(content: TodayContent): String {
         is ReadinessUi.Ready -> "Readiness ${value.score} out of 100."
         is ReadinessUi.NotEnough -> "Readiness: ${notEnoughText(value)}"
     }
-    val done = if (content.workout.planned?.status == PlannedWorkoutStatus.DONE) " Workout done." else ""
+    val done = if (content.isDone) " Workout done." else ""
     val stats = content.heroStats.joinToString("") { " ${it.spoken}" }
     return "$readiness ${content.statement}$done$stats ${dateLine(content)}."
 }
@@ -95,6 +97,7 @@ internal fun HeroFrame(
     screenHeight: Dp,
     modifier: Modifier = Modifier,
     pulse: Int = 0,
+    share: Float = HERO_SHARE,
     content: @Composable () -> Unit
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
@@ -102,7 +105,7 @@ internal fun HeroFrame(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = (screenHeight * HERO_SHARE).coerceAtMost(HERO_MAX_HEIGHT))
+                .heightIn(min = (screenHeight * share).coerceAtMost(HERO_MAX_HEIGHT))
                 .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
             verticalArrangement = Arrangement.SpaceBetween
         ) { content() }
@@ -112,11 +115,14 @@ internal fun HeroFrame(
 /** The full-bleed hero: date, readiness arc and the day's statement. */
 @Composable
 internal fun TodayHero(content: TodayContent, screenHeight: Dp) {
-    val done = content.workout.planned?.status == PlannedWorkoutStatus.DONE
+    val done = content.isDone
+    val refuelling = content.refuel != null
     val summary = heroSummary(content)
     HeroFrame(
-        energy = dayEnergy(content.dayType),
+        // Effort done in Stride, so the Fuel card stands out against it on any day.
+        energy = if (refuelling) Energy.Stride else dayEnergy(content.dayType),
         screenHeight = screenHeight,
+        share = if (refuelling) REFUEL_HERO_SHARE else HERO_SHARE,
         pulse = donePulse(done),
         modifier = Modifier
             .testTag(TODAY_HERO_TAG)
@@ -134,7 +140,7 @@ internal fun TodayHero(content: TodayContent, screenHeight: Dp) {
             ) {
                 Text(text = dateLine(content), role = TextRole.Eyebrow, colorRole = Role.OnField)
             }
-            GaugeRow(content, done)
+            if (refuelling) HeroStatsRow(content) else GaugeRow(content, done)
         }
         HeroStatement(content)
     }
@@ -150,7 +156,7 @@ private fun HeroStatement(content: TodayContent) {
     ) {
         Statement(text = content.statement, colorRole = Role.OnField, textAlign = TextAlign.Start)
         val readiness = content.readiness
-        if (readiness is ReadinessUi.NotEnough) {
+        if (readiness is ReadinessUi.NotEnough && content.refuel == null) {
             Text(
                 text = notEnoughText(readiness),
                 modifier = Modifier.padding(top = 8.dp),

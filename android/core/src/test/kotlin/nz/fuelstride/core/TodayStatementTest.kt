@@ -6,7 +6,9 @@ import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.Sport
 import nz.fuelstride.core.model.WorkoutIntensity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TodayStatementTest {
@@ -28,8 +30,27 @@ class TodayStatementTest {
 
     @Test
     fun doneWinsOverEverything() {
-        assertEquals("Done. Refuel.", todayStatement(true, DayType.REST, true, 10))
-        assertEquals("Done. Refuel.", todayStatement(true, DayType.HARD, false, 10))
+        assertEquals("Done. Recover well.", todayStatement(true, DayType.REST, true, 10))
+        assertEquals("Done. Recover well.", todayStatement(true, DayType.HARD, false, 10))
+    }
+
+    @Test
+    fun refuellingWinsWhileItsCardIsShown() {
+        assertEquals("Done. Refuel.", todayStatement(true, DayType.HARD, true, 10, RefuelStage.AMOUNTS))
+        // A second session is still to come, so the day is not done.
+        assertEquals("Done. Refuel.", todayStatement(false, DayType.HARD, true, 80, RefuelStage.AMOUNTS))
+        assertEquals("Done. Eat as usual.", todayStatement(true, null, false, null, RefuelStage.NEXT_MEAL))
+    }
+
+    @Test
+    fun anyFinishedWorkoutIsDoneUnlessASessionIsStillToCome() {
+        assertTrue(isTodayDone(emptyList(), hasFinishedWorkout = true))
+        assertFalse(isTodayDone(emptyList(), hasFinishedWorkout = false))
+        assertTrue(isTodayDone(listOf(planned(status = PlannedWorkoutStatus.DONE)), hasFinishedWorkout = false))
+        assertTrue(isTodayDone(listOf(planned(status = PlannedWorkoutStatus.SKIPPED)), hasFinishedWorkout = true))
+        assertFalse(isTodayDone(listOf(planned(status = PlannedWorkoutStatus.SKIPPED)), hasFinishedWorkout = false))
+        val twoADay = listOf(planned(status = PlannedWorkoutStatus.DONE), planned())
+        assertFalse(isTodayDone(twoADay, hasFinishedWorkout = true))
     }
 
     @Test

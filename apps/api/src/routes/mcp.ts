@@ -12,6 +12,7 @@ import {
   McpRequestSchema,
   NO_PLAN_NOTE,
   nutritionDayKind,
+  refuelForAgents,
   weekdayMondayZero,
   type AccessTokenScope,
   type DailyLoad,
@@ -45,6 +46,7 @@ import {
   loadRecipes,
   loadWeightedProfile,
 } from '../jobs/meals/data.js';
+import { loadRefuel } from '../jobs/meals/refuel.js';
 import { authenticateAccessToken, type AccessTokenIdentity } from './accessTokens.js';
 import { toGroceryList, toMealPlan } from './mappers.js';
 
@@ -453,6 +455,28 @@ function buildServer(context: ToolContext): McpServer {
               dayType: nutritionDayKind(target.dayType, plan !== null),
             })),
           });
+        },
+      ),
+    get_refuel: () =>
+      server.registerTool(
+        'get_refuel',
+        {
+          description:
+            'Read what to eat and drink after the workout just finished: carbohydrate, protein, fluid, by when, and whether the next planned meal covers it. Null when nothing needs refuelling now.',
+          inputSchema: EmptyInputSchema,
+        },
+        async () => {
+          requireScope(scopes, 'read:nutrition', 'get_refuel');
+          // It names the workout, so it needs the training scope too.
+          requireScope(scopes, 'read:training', 'get_refuel');
+          const { guidance, timeZone } = await loadRefuel(
+            db,
+            userId,
+            selectForExternalAgents,
+            () => deps.readActivePlan(userId),
+            now,
+          );
+          return textResult(refuelForAgents(guidance, timeZone));
         },
       ),
     get_meal_plan: () =>

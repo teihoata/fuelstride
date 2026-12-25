@@ -7,18 +7,36 @@ import Testing
         done: Bool = false,
         day: DayType? = .easy,
         readiness: Int? = 70,
-        plan: Bool = true
+        plan: Bool = true,
+        refuel: RefuelStage? = nil
     ) -> String {
         TodayStatement.text(for: TodayStatementInput(
             isWorkoutDone: done,
             dayType: day,
             readiness: readiness,
-            hasActivePlan: plan
+            hasActivePlan: plan,
+            refuel: refuel
         ))
     }
 
     @Test func aDoneWorkoutWinsOverEverything() {
-        #expect(text(done: true, day: .rest, readiness: 10, plan: false) == "Done. Refuel.")
+        #expect(text(done: true, day: .rest, readiness: 10, plan: false) == "Done. Recover well.")
+    }
+
+    @Test func refuellingWinsWhileItsCardIsShown() {
+        #expect(text(done: true, day: .hard, refuel: .amounts) == "Done. Refuel.")
+        // A second session is still to come, so the day is not done.
+        #expect(text(done: false, day: .hard, refuel: .amounts) == "Done. Refuel.")
+        #expect(text(done: true, day: nil, plan: false, refuel: .nextMeal) == "Done. Eat as usual.")
+    }
+
+    @Test func anyFinishedWorkoutIsDoneUnlessASessionIsStillToCome() {
+        #expect(TodayStatement.isDone(plannedToday: [], hasFinishedWorkout: true))
+        #expect(!TodayStatement.isDone(plannedToday: [], hasFinishedWorkout: false))
+        #expect(TodayStatement.isDone(plannedToday: [.done], hasFinishedWorkout: false))
+        #expect(TodayStatement.isDone(plannedToday: [.skipped], hasFinishedWorkout: true))
+        #expect(!TodayStatement.isDone(plannedToday: [.skipped], hasFinishedWorkout: false))
+        #expect(!TodayStatement.isDone(plannedToday: [.done, .planned], hasFinishedWorkout: true))
     }
 
     @Test func theTableInOrder() {

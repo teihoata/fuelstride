@@ -64,6 +64,19 @@ export function localDateInTimeZone(instant: string, timeZone: string): string {
   return `${year.padStart(4, '0')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
+/** The time of day of an ISO 8601 instant in `timeZone`, as minutes since midnight on the clock. */
+export function localMinutesInTimeZone(instant: string, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-NZ', {
+    timeZone,
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(instant));
+  const value = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return value('hour') * 60 + value('minute');
+}
+
 /**
  * The instant (ISO 8601, UTC) at which the calendar day `date` starts in `timeZone`, including
  * across daylight-saving changes.

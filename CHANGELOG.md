@@ -4,6 +4,17 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+### Added
+
+- After a workout, Today says what to eat and drink and by when, in amounts, and whether your next
+  planned meal covers it. It steps down once the time passes or you say you have eaten. The coach
+  and connected agents can read the same numbers.
+- Today picks up a new workout as soon as it has synced, and when you come back to the app.
+
+### Fixed
+
+- A workout that was not in your plan now counts as done on Today.
+
 ## [0.5.0] - 25/12/2026
 
 ### Added

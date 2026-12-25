@@ -678,3 +678,39 @@ The owner chose both after testing with a realistic person.
   (documented in `apps/api/scripts/README.md`). No response shape or enum changes; month is stored
   as `observedAt`, labelled `national_average` with the Stats NZ attribution in
   `docs/ATTRIBUTIONS.md`. The real CSV is never committed.
+
+## D-52 Refuelling after a workout (25/12/2026)
+
+- **What it says.** For two hours after a workout: carbohydrate, protein, fluid and a time to eat
+  by. One hour when another demanding session is planned the same day. The engine is pure and in
+  `packages/core/src/nutrition/refuel.ts`, so the apps, the coach and MCP give the same numbers.
+- **From the sources.** Joint position of the Academy of Nutrition and Dietetics, Dietitians of
+  Canada and ACSM (2016): with under 8 hours between sessions, 1 to 1.2 g/kg of carbohydrate an
+  hour; 0.25 to 0.3 g/kg of protein in the first two hours, with no gain shown above 40 g; fluid at
+  0.4 to 0.8 L an hour of exercise. ISSN position stand on nutrient timing (2017): 20 to 40 g of
+  protein a serving.
+- **Our own choices, inside those ranges.** Carbohydrate of 0.5, 0.75 or 1 g/kg for an easy,
+  moderate or hard session, 0.5 for lifting, 0.2 more from 90 minutes, and 1.2 with a second
+  session. Protein 0.3 g/kg. Fluid 400, 500 or 700 ml an hour. Floors of 25 g, 20 g and 250 ml, caps
+  of 120 g, 40 g and 1 L, and never above a third of the day's target. With a day to recover the
+  sources put the day's total first, so these are a good start to it and not a rule.
+- **Light sessions** (easy under 60 minutes, moderate under 45, hard under 20) need nothing special:
+  "your next meal covers it", with no amounts.
+- **Effort** comes from load an hour, so heart rate or a rating decides. With neither, the sport
+  does, and an unmeasured run counts as moderate.
+- **Weight not known.** The amounts use 65 kg and the card says so. Under 18 there is no guidance, as
+  for targets. Nothing in it is medical advice, and it gives no amount for sweat lost.
+- **The next meal** is judged by its usual time of day, since a plan has no clock times. It covers
+  the refuel at 90% of the carbohydrate and protein. A meal that falls short, or none in time, offers
+  the coach.
+- **A new route, `GET /v1/nutrition/refuel`,** rather than fields on an existing answer, because the
+  installed iPhone app rejects unknown fields.
+- **"I've eaten" stays on the phone.** Neither the server nor the apps record meals eaten, and one
+  tap is no reason to start. It is a time, not a workout id, so it holds when two records of a
+  workout are merged. A second phone still shows the card until the window passes.
+- **MCP** needs both `read:nutrition` and `read:training`, because the answer names the workout. The
+  coach and MCP read workouts through their own source policies, so neither hears about a Strava one.
+- **Done means done.** Any finished workout counts on Today, planned or not, unless a session is
+  still to come. "Done. Refuel." is now said only while there is something to refuel with.
+- **Not covered.** A session marked done with no recorded workout has no finish time, so it gets no
+  card. The on-device iPhone coach does not read the refuel numbers.

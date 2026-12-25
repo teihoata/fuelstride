@@ -53,7 +53,19 @@ internal fun TodayContentColumn(content: TodayContent, isStale: Boolean, screenH
     val toasts = listOfNotNull(content.notice, isStale.takeIf { it }).size
     Column(modifier = Modifier.fillMaxWidth()) {
         TodayHero(content, screenHeight)
-        TodayTiles(content, actions, Modifier.overlapUp(HERO_OVERLAP))
+        val refuel = content.refuel
+        if (refuel == null) {
+            TodayTiles(content, actions, Modifier.overlapUp(HERO_OVERLAP))
+        } else {
+            TodayRefuelCard(
+                refuel,
+                actions,
+                Modifier
+                    .padding(horizontal = GUTTER)
+                    .overlapUp(HERO_OVERLAP)
+            )
+            TodayTiles(content, actions, Modifier.padding(top = GAP))
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()

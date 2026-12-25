@@ -22,9 +22,13 @@ struct TodayHero: View {
                 // Keeps the date clear of the avatar beside it.
                 .padding(.trailing, 56)
                 .frame(minHeight: 44)
-            gaugeAndStats
+            if content.refuel == nil {
+                gaugeAndStats
+            } else {
+                statsRow
+            }
             Statement(content.statement)
-                .padding(.top, -GeneratedTokens.Spacing.xl)
+                .padding(.top, content.refuel == nil ? -GeneratedTokens.Spacing.xl : 0)
         }
         // VoiceOver reads the cover as one sentence: date, readiness, statement.
         .accessibilityElement(children: .ignore)
@@ -34,7 +38,7 @@ struct TodayHero: View {
         .padding(.top, topInset)
         // Room for the tiles to overlap the bottom edge by 24.
         .padding(.bottom, GeneratedTokens.Spacing.xl + GeneratedTokens.Spacing.xl)
-        .frame(maxWidth: .infinity, minHeight: 464, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: content.refuel == nil ? 464 : nil, alignment: .topLeading)
         .onFieldContent()
         .background {
             EnergyField(content.heroEnergy, showsScrim: true, pulse: pulse)
@@ -65,6 +69,19 @@ struct TodayHero: View {
                     .padding(.top, GeneratedTokens.Spacing.xl)
                 }
                 stacked
+            }
+        }
+    }
+
+    /// Readiness with sleep and HRV in one row: the hero's smaller form above the refuel card.
+    @ViewBuilder
+    private var statsRow: some View {
+        if !dynamicTypeSize.isAccessibilitySize {
+            HStack(alignment: .top, spacing: GeneratedTokens.Spacing.xl) {
+                if case .scored(let score, _) = content.readiness {
+                    stat(TodayHeroStat(title: "Readiness", value: "\(score)", spoken: ""), alignment: .leading)
+                }
+                ForEach(content.heroStats) { stat($0, alignment: .leading) }
             }
         }
     }

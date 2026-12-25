@@ -1,8 +1,14 @@
 import Foundation
 
+/// What the refuel card is saying: amounts to eat, or that the next meal covers it.
+public enum RefuelStage: Equatable, Sendable {
+    case amounts
+    case nextMeal
+}
+
 /// What Today knows about the day when it picks its spoken headline.
 public struct TodayStatementInput: Equatable, Sendable {
-    /// Whether today's planned workout is marked done.
+    /// Whether today's training is done, planned or not.
     public let isWorkoutDone: Bool
     /// The kind of day, or nil when neither a nutrition target nor a plan says.
     public let dayType: DayType?
@@ -10,8 +16,17 @@ public struct TodayStatementInput: Equatable, Sendable {
     public let readiness: Int?
     /// Whether there is an active training plan.
     public let hasActivePlan: Bool
+    /// What the refuel card is saying, or nil while there is none.
+    public let refuel: RefuelStage?
 
-    public init(isWorkoutDone: Bool, dayType: DayType?, readiness: Int?, hasActivePlan: Bool) {
+    public init(
+        isWorkoutDone: Bool,
+        dayType: DayType?,
+        readiness: Int?,
+        hasActivePlan: Bool,
+        refuel: RefuelStage? = nil
+    ) {
+        self.refuel = refuel
         self.isWorkoutDone = isWorkoutDone
         self.dayType = dayType
         self.readiness = readiness
@@ -29,8 +44,13 @@ public enum TodayStatement {
     public static let longSessionMinutes = 90.0
 
     public static func text(for input: TodayStatementInput) -> String {
+        switch input.refuel {
+        case .amounts?: return "Done. Refuel."
+        case .nextMeal?: return "Done. Eat as usual."
+        case nil: break
+        }
         if input.isWorkoutDone {
-            return "Done. Refuel."
+            return "Done. Recover well."
         }
         switch input.dayType {
         case .rest:
@@ -46,6 +66,12 @@ public enum TodayStatement {
         case nil:
             return input.hasActivePlan ? "Ready when you are." : "No plan yet. Build one."
         }
+    }
+
+    /// Whether today's training is done: a session marked done, or any finished workout, planned or
+    /// not. A session still to come today means it is not.
+    public static func isDone(plannedToday: [PlannedWorkoutStatus], hasFinishedWorkout: Bool) -> Bool {
+        !plannedToday.contains(.planned) && (hasFinishedWorkout || plannedToday.contains(.done))
     }
 
     /// The kind of day: worked out from the active plan's sessions for the date with the same rules

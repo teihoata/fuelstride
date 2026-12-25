@@ -6,7 +6,12 @@ import {
   workoutExample,
 } from '../examples/health.js';
 import { plannedWorkoutExample, trainingPlanExample } from '../examples/training.js';
-import { mealPlanExample, nutritionTargetsExample, recipeExample } from '../examples/nutrition.js';
+import {
+  mealPlanExample,
+  nutritionTargetsExample,
+  recipeExample,
+  refuelGuidanceExample,
+} from '../examples/nutrition.js';
 import {
   groceryItemExample,
   groceryListExample,
@@ -390,6 +395,7 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     response: jobAccepted,
   },
   'get-current-meal-plan': { response: mealPlanExample },
+  'get-refuel': { response: refuelGuidanceExample },
   'get-next-meal-plan': {
     response: {
       ...mealPlanExample,

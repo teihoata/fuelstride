@@ -20,6 +20,7 @@ import nz.fuelstride.app.feature.settings.SettingsGateway
 import nz.fuelstride.app.feature.shop.CoreShopGateway
 import nz.fuelstride.app.feature.shop.ShopGateway
 import nz.fuelstride.app.feature.today.CoreTodayDataSource
+import nz.fuelstride.app.feature.today.RefuelMarkStore
 import nz.fuelstride.app.feature.today.TodayDataSource
 import nz.fuelstride.app.feature.train.CoreTrainDataSource
 import nz.fuelstride.app.feature.train.TrainDataSource
@@ -96,6 +97,8 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
     val healthSyncScheduler: HealthSyncScheduler = core.healthSyncScheduler
 
     override val clock: Clock = Clock.system(ZoneId.of("Pacific/Auckland"))
+
+    val refuelMarks: RefuelMarkStore = RefuelMarkStore(appContext)
 
     override val todayDataSource: TodayDataSource by lazy { CoreTodayDataSource(this) }
 

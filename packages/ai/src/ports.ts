@@ -11,6 +11,7 @@ import type {
   ProposalKind,
   Readiness,
   Recipe,
+  RefuelGuidance,
   TrainingPlan,
   Workout,
 } from '@fuelstride/core';
@@ -35,6 +36,8 @@ export interface CoachDataPort {
   getRecoveryTrend(range: CoachDataRange): Promise<readonly DailySummary[]>;
   getActivePlan(): Promise<TrainingPlan | null>;
   getNutritionTargets(range: CoachDataRange): Promise<readonly NutritionTargets[]>;
+  /** What to eat and drink after the workout just finished; null when none needs it now. */
+  getRefuel(): Promise<{ guidance: RefuelGuidance | null; timeZone: string }>;
   getMealPlan(): Promise<MealPlan | null>;
   /** The accepted plan for the week after the one `getMealPlan` returns. */
   getNextMealPlan(): Promise<MealPlan | null>;

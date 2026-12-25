@@ -91,6 +91,7 @@ import nz.fuelstride.core.model.ReadyResponse
 import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.model.RecipeListResponse
 import nz.fuelstride.core.model.RefreshTokenRequest
+import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.RejectProposalRequest
 import nz.fuelstride.core.model.RequestOtpRequest
 import nz.fuelstride.core.model.RetailerListResponse
@@ -233,6 +234,7 @@ object ContractSerializers {
         "ProviderWebhookRequest" to ProviderWebhookRequest.serializer(),
         "ReadyResponse" to ReadyResponse.serializer(),
         "Recipe" to Recipe.serializer(),
+        "RefuelGuidance" to RefuelGuidance.serializer(),
         "RecipeListResponse" to RecipeListResponse.serializer(),
         "RefreshTokenRequest" to RefreshTokenRequest.serializer(),
         "RejectProposalRequest" to RejectProposalRequest.serializer(),

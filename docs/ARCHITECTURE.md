@@ -132,6 +132,9 @@ same priority, with overlaps within that source counted once. Naps that do not o
 - `PlanWeek { index, focus, plannedLoad, days: PlannedWorkout[] }`
 - `PlannedWorkout { id, date, sport, title, purpose, durationMin, intensity: 'recovery'|'easy'|'steady'|'tempo'|'threshold'|'vo2'|'strength', steps: WorkoutStep[], status: 'planned'|'done'|'skipped'|'moved', completedWorkoutId? }`
 - `NutritionTargets { date, dayType: 'rest'|'easy'|'hard'|'long', energyKJ, proteinG, carbsG, fatG, fibreG, fluidMl }`
+- `RefuelGuidance { workoutId, sport, durationMin, effort: 'easy'|'moderate'|'hard', finishedAt, eatBy, amounts?: { carbsG, proteinG, fluidMl }, weightKnown, anotherSessionToday, nextMeal?: { slot, recipeId, title, servings, carbsG, proteinG }, nextMealCovers }`
+  is **derived** when read, never stored (D-52). No `amounts` means the next meal covers it. A
+  meal's amounts count its servings.
 - `Recipe { id, title, servings, timeMin, ingredients: Ingredient[], steps: string[], perServing: Nutrition, tags: string[], origin: 'ai'|'library'|'user' }`
 - `Ingredient { name, quantity, unit: 'g'|'ml'|'each'|'tsp'|'tbsp'|'cup', grams, category: Aisle, foodId? }`
 - `MealPlan { id, userId, weekStart, status: 'proposed'|'active'|'archived', days: { date, meals: { slot: 'breakfast'|'lunch'|'dinner'|'snack', recipeId, servings }[] }[] }`
@@ -191,7 +194,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training` |
 | Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
 | Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `POST /v1/plans/:id/stop`, `PATCH /v1/plans/:id/workouts/:workoutId` |
-| Nutrition | `GET /v1/nutrition/targets?from&to`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `GET /v1/meal-plans/next`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
+| Nutrition | `GET /v1/nutrition/targets?from&to`, `GET /v1/nutrition/refuel`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `GET /v1/meal-plans/next`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
 | Grocery | `GET/POST /v1/grocery-lists`, `GET/PATCH /v1/grocery-lists/:id`, `PATCH /v1/grocery-lists/:id/items/:itemId`, `GET /v1/grocery-lists/:id/estimate`, `GET/POST /v1/pantry`, `PATCH/DELETE /v1/pantry/:id`, `POST /v1/prices`, `POST /v1/receipts`, `GET /v1/retailers` |
 | Coach | `GET/POST /v1/coach/threads`, `GET /v1/coach/threads/:id`, `POST /v1/coach/threads/:id/messages` (SSE), `GET /v1/proposals`, `POST /v1/proposals/:id/accept`, `POST /v1/proposals/:id/reject` |
 | Agents | `GET/POST /v1/access-tokens`, `DELETE /v1/access-tokens/:id`, `POST /mcp` |
@@ -220,6 +223,11 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 - **Stopping a plan** (`POST /v1/plans/:id/stop`) archives the person's active plan and rejects its
   pending adjustments. Nothing is deleted. Stopping an archived plan succeeds; another person's or an
   unknown plan is `not_found`. Apps do it online only and drop their cached plan at once.
+- **Refuel** (D-52): what to eat and drink after the workout just finished, worked out by
+  `packages/core/src/nutrition/refuel.ts` from the workout, weight, today's targets and today's
+  planned meals. `not_found` when nothing needs it: no workout, its window (`eatBy`) has passed, or
+  the person is under 18. The apps only put the numbers into words. Whether the person has eaten is
+  kept on the phone.
 - **Meal weeks** (D-50): `status: 'active'` means accepted and not replaced, one per week, so this
   week's plan and next week's can both be active. Accepting a plan archives the active one that
   starts in the same Monday-to-Sunday week, and any whose seven days are over. `current` is the
@@ -345,9 +353,9 @@ stays in Fuelstride's database and is sent to the model only per request (decisi
   (`apps/api/src/ai/service.ts`): the person's key and provider first, then the operator's key for
   `FUELSTRIDE_AI_PROVIDER`, otherwise unavailable. Consent still comes first: a stored key does
   nothing without `consents.aiProcessing`.
-- **Coach** (`coach/`): the stable system prompt and the same twelve tools
+- **Coach** (`coach/`): the stable system prompt and the same thirteen tools
   (`get_profile_and_goal`, `get_training_summary`, `list_workouts`, `get_recovery_trend`,
-  `get_active_plan`, `get_nutrition_targets`, `get_meal_plan`, `get_grocery_list`, `get_pantry`,
+  `get_active_plan`, `get_nutrition_targets`, `get_refuel`, `get_meal_plan`, `get_grocery_list`, `get_pantry`,
   `propose_plan_adjustment`, `propose_meal_swap`, `propose_grocery_change`) are used for both
   providers. Write tools only create proposals. Claude streams through
   `client.beta.messages.toolRunner` with `betaZodTool`; Gemini runs an app-hosted loop over

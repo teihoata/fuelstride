@@ -24,6 +24,10 @@ extension APIClient {
         await perform(.get, path: "/v1/meal-plans/current")
     }
 
+    public func getRefuel() async -> APIResult<RefuelGuidance> {
+        await perform(.get, path: "/v1/nutrition/refuel")
+    }
+
     public func getNextMealPlan() async -> APIResult<MealPlan> {
         await perform(.get, path: "/v1/meal-plans/next")
     }

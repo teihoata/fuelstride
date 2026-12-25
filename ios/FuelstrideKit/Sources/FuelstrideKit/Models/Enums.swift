@@ -134,6 +134,12 @@ public enum PlannedWorkoutStatus: String, Codable, CaseIterable, Sendable {
     case moved
 }
 
+public enum RefuelEffort: String, Codable, CaseIterable, Sendable {
+    case easy
+    case moderate
+    case hard
+}
+
 public enum DayType: String, Codable, CaseIterable, Sendable {
     case rest
     case easy

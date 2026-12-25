@@ -130,6 +130,32 @@ class TodayScreenshotTest {
     fun doneDark() = capture("done-dark", content(TodaySamples.done), dark = true)
 
     @Test
+    fun refuelLight() = capture("refuel-light", content(TodaySamples.refuel))
+
+    @Test
+    fun refuelDark() = capture("refuel-dark", content(TodaySamples.refuel), dark = true)
+
+    @Test
+    fun refuelShortLight() = capture("refuel-short-light", content(TodaySamples.refuelShort))
+
+    @Test
+    fun refuelShortDark() = capture("refuel-short-dark", content(TodaySamples.refuelShort), dark = true)
+
+    @Test
+    fun refuelEasySessionLight() = capture("refuel-easy-session-light", content(TodaySamples.refuelLight))
+
+    @Test
+    fun refuelEasySessionDark() = capture("refuel-easy-session-dark", content(TodaySamples.refuelLight), dark = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun refuelFont200() = capture("refuel-font200", content(TodaySamples.refuelShort), fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun refuelFont200Dark() = capture("refuel-font200-dark", content(TodaySamples.refuelShort), true, 2f)
+
+    @Test
     @Config(qualifiers = TALL)
     fun nothingYetLight() = capture("nothing-yet-light", content(TodaySamples.nothingYet))
 

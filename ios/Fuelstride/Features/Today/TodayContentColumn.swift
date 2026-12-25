@@ -32,8 +32,16 @@ struct TodayContentColumn: View {
                 pulse: pulse,
                 onOpenSettings: onOpenSettings
             )
-            rising(0) {
-                TodayTiles(model: model, content: content, onOpenTab: onOpenTab)
+            VStack(spacing: GeneratedTokens.Spacing.md) {
+                if let refuel = content.refuel {
+                    rising(0) {
+                        TodayRefuelCard(card: refuel, onEaten: model.markRefuelEaten, onOpenTab: onOpenTab)
+                            .padding(.horizontal, GeneratedTokens.Spacing.screenGutter)
+                    }
+                }
+                rising(content.refuel == nil ? 0 : 1) {
+                    TodayTiles(model: model, content: content, onOpenTab: onOpenTab)
+                }
             }
             .padding(.top, -GeneratedTokens.Spacing.xl)
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
@@ -52,9 +60,10 @@ struct TodayContentColumn: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { hasArrived = true }
-        .onChange(of: content.workout?.isDone) { old, new in
+        .task(id: content.refuel) { await model.stepDownRefuel(after: content.refuel) }
+        .onChange(of: content.isDone) { _, isDone in
             // Done: one pulse through the hero field.
-            if old == false, new == true {
+            if isDone {
                 pulse += 1
             }
         }

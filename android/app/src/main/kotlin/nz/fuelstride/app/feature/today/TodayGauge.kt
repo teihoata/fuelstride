@@ -57,6 +57,28 @@ internal fun GaugeRow(content: TodayContent, done: Boolean) {
     }
 }
 
+/** Readiness with sleep and HRV in one row: the hero's smaller form above the refuel card. */
+@Composable
+internal fun HeroStatsRow(content: TodayContent) {
+    if (LocalDensity.current.fontScale > STATS_MAX_FONT_SCALE) return
+    val score = (content.readiness as? ReadinessUi.Ready)?.score
+    val readiness = score?.let { HeroStat("Readiness", it.toString(), "") }
+    Row(
+        modifier = Modifier.padding(horizontal = HERO_GUTTER, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        (listOfNotNull(readiness) + content.heroStats).forEach { HeroStatText(it, Alignment.Start) }
+    }
+}
+
+@Composable
+private fun HeroStatText(stat: HeroStat, alignment: Alignment.Horizontal) {
+    Column(horizontalAlignment = alignment) {
+        Text(text = stat.label, role = TextRole.Eyebrow, colorRole = Role.OnField)
+        Text(text = stat.value, role = TextRole.HeadlineMedium, colorRole = Role.OnField)
+    }
+}
+
 @Composable
 private fun SideStats(stats: List<HeroStat>) {
     Column(
@@ -64,12 +86,7 @@ private fun SideStats(stats: List<HeroStat>) {
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        stats.forEach { stat ->
-            Column(horizontalAlignment = Alignment.End) {
-                Text(text = stat.label, role = TextRole.Eyebrow, colorRole = Role.OnField)
-                Text(text = stat.value, role = TextRole.HeadlineMedium, colorRole = Role.OnField)
-            }
-        }
+        stats.forEach { HeroStatText(it, Alignment.End) }
     }
 }
 

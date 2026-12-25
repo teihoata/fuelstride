@@ -1,9 +1,15 @@
 package nz.fuelstride.app.feature.today
 
+import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import nz.fuelstride.app.feature.shop.sampleEstimateResponse
 import nz.fuelstride.app.feature.shop.sampleItem
 import nz.fuelstride.app.feature.shop.sampleList
@@ -24,6 +30,8 @@ import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.Readiness
 import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.RefuelEffort
+import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.WorkoutListResponse
@@ -46,6 +54,9 @@ internal class FakeTodayDataSource : TodayDataSource {
     var targetsFlow: Flow<Loadable<NutritionTargetsResponse>> = flowOf(content(SampleData.targets))
     var mealPlanFlow: Flow<Loadable<MealPlan>> = flowOf(content(SampleData.mealPlan))
     var nextMealPlanFlow: Flow<Loadable<MealPlan>> = flowOf(Loadable.Empty)
+    var refuelFlow: Flow<Loadable<RefuelGuidance>> = flowOf(Loadable.Empty)
+    var eatenAt: Instant? = null
+    val uploads = MutableSharedFlow<Unit>()
     var recipesFlow: Flow<Loadable<RecipeListResponse>> = flowOf(content(SampleData.recipes))
     var proposalsFlow: Flow<Loadable<ProposalListResponse>> = flowOf(content(SampleData.proposals))
     var connectionsFlow: Flow<Loadable<ConnectionListResponse>> = flowOf(content(SampleData.connections))
@@ -73,6 +84,16 @@ internal class FakeTodayDataSource : TodayDataSource {
     override fun currentMealPlan(): Flow<Loadable<MealPlan>> = mealPlanFlow
 
     override fun nextMealPlan(): Flow<Loadable<MealPlan>> = nextMealPlanFlow
+
+    override fun healthUploads(): Flow<Unit> = uploads
+
+    override fun refuel(): Flow<Loadable<RefuelGuidance>> = refuelFlow
+
+    override fun refuelEatenAt(): Instant? = eatenAt
+
+    override fun markRefuelEaten(at: Instant) {
+        eatenAt = at
+    }
 
     override fun recipes(): Flow<Loadable<RecipeListResponse>> = recipesFlow
 
@@ -163,12 +184,16 @@ class TodayViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    /** 9:00 am, 68 minutes after the sample run ended. */
+    private var clock: Instant = Instant.parse("2026-12-20T20:00:00Z")
+
     private val today = LocalDate.of(2026, 12, 21)
 
     private fun viewModel(data: FakeTodayDataSource, hour: Int = 9): TodayViewModel = TodayViewModel(
         data = data,
         today = { today },
-        hour = { hour }
+        hour = { hour },
+        now = { clock }
     )
 
     @Test
@@ -474,13 +499,141 @@ class TodayViewModelTest {
     fun markingDoneChangesTheStatement() {
         val vm = viewModel(FakeTodayDataSource())
         vm.markDone(SampleData.plannedToday.id)
+        assertEquals("Done. Recover well.", contentOf(vm).statement)
+    }
+
+    private fun withWorkoutAndNoPlan() = FakeTodayDataSource().apply { planFlow = flowOf(Loadable.Empty) }
+
+    @Test
+    fun aFinishedWorkoutWithoutAPlanIsDone() {
+        val content = contentOf(viewModel(withWorkoutAndNoPlan()))
+        assertTrue(content.isDone)
+        assertEquals("Done. Recover well.", content.statement)
+    }
+
+    @Test
+    fun theRefuelCardFollowsAWorkoutAndFormatsTheServersNumbers() {
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = flowOf(content(SampleData.refuel)) }
+        val content = contentOf(viewModel(data))
+        assertEquals("Done. Refuel.", content.statement)
+        assertEquals(TodaySamples.refuel.refuel, content.refuel)
+    }
+
+    @Test
+    fun theRefuelCardSaysWhatIsMissing() {
+        val guidance = SampleData.refuel.copy(
+            durationMin = 130.0,
+            anotherSessionToday = true,
+            weightKnown = false,
+            nextMeal = SampleData.refuel.nextMeal?.copy(servings = 0.5, carbsG = 39.0, proteinG = 12.0),
+            nextMealCovers = false
+        )
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = flowOf(content(guidance)) }
+        val card = contentOf(viewModel(data)).refuel!!
+        assertEquals("After your hard 2 h 10 min run. You train again today, so eat soon.", card.reason)
+        assertEquals(
+            "Breakfast falls short: 0.5 servings of Overnight oats with berries has 39 g carbs and 12 g protein.",
+            card.mealLine
+        )
+        assertEquals("Based on a typical weight. Add yours in Settings.", card.weightLine)
+        assertEquals(RefuelStep.ASK_COACH, card.step)
+
+        data.refuelFlow = flowOf(content(guidance.copy(nextMeal = null)))
+        assertEquals(
+            "No planned meal in time. The coach can suggest something.",
+            contentOf(viewModel(data)).refuel?.mealLine
+        )
+    }
+
+    @Test
+    fun aLightSessionLeavesItToTheNextMeal() {
+        val light = SampleData.refuel.copy(amounts = null, effort = RefuelEffort.EASY, nextMeal = null)
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = flowOf(content(light)) }
+        val content = contentOf(viewModel(data))
+        assertEquals("Done. Eat as usual.", content.statement)
+        assertNull(content.refuel?.amounts)
+        assertEquals(RefuelStep.OPEN_FUEL, content.refuel?.step)
+    }
+
+    @Test
+    fun theRefuelCardStepsDownWhenTheWindowPasses() {
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = flowOf(content(SampleData.refuel, isStale = true)) }
+        clock = Instant.parse(SampleData.refuel.eatBy)
+        val content = contentOf(viewModel(data))
+        assertNull(content.refuel)
+        assertEquals("Done. Recover well.", content.statement)
+    }
+
+    @Test
+    fun havingEatenStepsTheCardDownUntilTheNextWorkout() {
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = flowOf(content(SampleData.refuel)) }
+        val vm = viewModel(data)
+        vm.markRefuelEaten()
+        assertNull(contentOf(vm).refuel)
+        assertEquals("Done. Recover well.", contentOf(vm).statement)
+
+        clock = Instant.parse("2026-12-20T23:10:00Z")
+        val later = SampleData.refuel.copy(finishedAt = "2026-12-20T23:00:00Z", eatBy = "2026-12-21T01:00:00Z")
+        data.refuelFlow = flowOf(content(later))
+        assertEquals("Eat by 2:00 pm", contentOf(viewModel(data)).refuel?.eyebrow)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aHealthSyncBringsTheCardWithoutLoadingAgain() = runTest {
+        val data = withWorkoutAndNoPlan().apply {
+            workoutsFlow = flowOf(content(WorkoutListResponse(emptyList(), null)))
+        }
+        val vm = viewModel(data)
+        assertNull(contentOf(vm).refuel)
+
+        data.workoutsFlow = flowOf(Loadable.Loading, content(SampleData.workouts))
+        data.refuelFlow = flowOf(Loadable.Loading, content(SampleData.refuel))
+        val seen = mutableListOf<TodayUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { seen += it } }
+        data.uploads.emit(Unit)
         assertEquals("Done. Refuel.", contentOf(vm).statement)
+        assertTrue(seen.none { it == TodayUiState.Loading })
+    }
+
+    @Test
+    fun aSyncDuringTheFirstReadIsReadAfterIt() = runTest {
+        val first = MutableSharedFlow<Loadable<RefuelGuidance>>()
+        val data = withWorkoutAndNoPlan().apply { refuelFlow = first }
+        val vm = viewModel(data)
+
+        data.uploads.emit(Unit)
+        data.refuelFlow = flowOf(content(SampleData.refuel))
+        first.emit(Loadable.Empty)
+        assertEquals("Done. Refuel.", contentOf(vm).statement)
+    }
+
+    @Test
+    fun aQuietReadKeepsASessionMarkedOffline() {
+        val data = FakeTodayDataSource().apply { updateResult = ApiResult.Offline }
+        val vm = viewModel(data)
+        vm.markDone(SampleData.plannedToday.id)
+        vm.refreshTraining()
+        assertEquals(PlannedWorkoutStatus.DONE, contentOf(vm).workout.planned?.status)
+    }
+
+    @Test
+    fun ofTwoSessionsTheOneStillToDoIsShown() {
+        val first = SampleData.plannedToday.copy(id = "first", status = PlannedWorkoutStatus.DONE)
+        val week = SampleData.plan.weeks.first().copy(days = listOf(first, SampleData.plannedToday))
+        val data = FakeTodayDataSource().apply {
+            planFlow = flowOf(content(SampleData.plan.copy(weeks = listOf(week))))
+        }
+        val content = contentOf(viewModel(data))
+        assertEquals(SampleData.plannedToday.id, content.workout.planned?.id)
+        assertEquals("Easy day. Keep it easy.", content.statement)
     }
 
     @Test
     fun noPlanSaysSo() {
         val data = FakeTodayDataSource()
         data.planFlow = flowOf(Loadable.Empty)
+        data.workoutsFlow = flowOf(content(WorkoutListResponse(emptyList(), null)))
         data.targetsFlow = flowOf(
             content(NutritionTargetsResponse(SampleData.TODAY, SampleData.TODAY, emptyList()))
         )

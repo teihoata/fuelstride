@@ -39,6 +39,7 @@ extension NutritionTargets: FixtureRoundTrip {}
 extension Nutrition: FixtureRoundTrip {}
 extension Ingredient: FixtureRoundTrip {}
 extension Recipe: FixtureRoundTrip {}
+extension RefuelGuidance: FixtureRoundTrip {}
 extension MealEntry: FixtureRoundTrip {}
 extension MealPlanDay: FixtureRoundTrip {}
 extension MealPlan: FixtureRoundTrip {}
@@ -213,6 +214,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "ProviderWebhookRequest": ProviderWebhookRequest.self,
         "ReadyResponse": ReadyResponse.self,
         "Recipe": Recipe.self,
+        "RefuelGuidance": RefuelGuidance.self,
         "RecipeListResponse": RecipeListResponse.self,
         "RefreshTokenRequest": RefreshTokenRequest.self,
         "RejectProposalRequest": RejectProposalRequest.self,

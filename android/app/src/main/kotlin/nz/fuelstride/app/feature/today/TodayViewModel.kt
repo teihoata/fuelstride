@@ -2,6 +2,7 @@ package nz.fuelstride.app.feature.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -9,19 +10,24 @@ import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nz.fuelstride.app.feature.train.errorMessage
 import nz.fuelstride.app.feature.train.formatDateTime
 import nz.fuelstride.app.feature.train.mealSlotLabel
 import nz.fuelstride.app.feature.train.parseLocalDate
 import nz.fuelstride.app.feature.train.workoutLocalDate
+import nz.fuelstride.core.RefuelStage
 import nz.fuelstride.core.isNoPlan
+import nz.fuelstride.core.isTodayDone
 import nz.fuelstride.core.model.ConnectionListResponse
 import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.DailySummary
@@ -42,6 +48,7 @@ import nz.fuelstride.core.model.Readiness
 import nz.fuelstride.core.model.ReadinessDriver
 import nz.fuelstride.core.model.ReadinessDriverKey
 import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
@@ -109,7 +116,11 @@ internal data class TodayContent(
     val waitingProposals: List<Proposal>,
     val lastSyncLabel: String,
     val notice: String?,
-    val heroStats: List<HeroStat> = emptyList()
+    val heroStats: List<HeroStat> = emptyList(),
+    /** Today's training is done, planned or not. */
+    val isDone: Boolean = false,
+    /** What to eat after it, until the window passes or the person says they have eaten. */
+    val refuel: RefuelUi? = null
 )
 
 internal sealed interface TodayUiState {
@@ -133,6 +144,7 @@ private data class TodayGroupA(
 private data class TodayGroupB(
     val mealPlan: Loadable<MealPlan>,
     val nextMealPlan: MealPlan?,
+    val refuel: RefuelGuidance?,
     val recipes: Loadable<RecipeListResponse>,
     val proposals: Loadable<ProposalListResponse>,
     val connections: Loadable<ConnectionListResponse>
@@ -143,7 +155,8 @@ internal class TodayViewModel(
     private val data: TodayDataSource,
     private val zone: ZoneId = ZoneId.of("Pacific/Auckland"),
     private val today: () -> LocalDate = { LocalDate.now(zone) },
-    private val hour: () -> Int = { LocalTime.now(zone).hour }
+    private val hour: () -> Int = { LocalTime.now(zone).hour },
+    private val now: () -> Instant = Instant::now
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
     private val me = MutableStateFlow<Loadable<MeResponse>>(Loadable.Loading)
@@ -156,6 +169,10 @@ internal class TodayViewModel(
     // Next week's plan holds today's meals if this phone last heard from the server before Monday.
     // Like the shop, it never holds back the screen.
     private val nextMealPlan = MutableStateFlow<Loadable<MealPlan>>(Loadable.Loading)
+
+    // Usually there is nothing to refuel after, so this never holds back the screen either.
+    private val refuel = MutableStateFlow<Loadable<RefuelGuidance>>(Loadable.Loading)
+    private val refuelCheck = MutableStateFlow(0)
     private val recipes = MutableStateFlow<Loadable<RecipeListResponse>>(Loadable.Loading)
     private val proposals = MutableStateFlow<Loadable<ProposalListResponse>>(Loadable.Loading)
     private val connections = MutableStateFlow<Loadable<ConnectionListResponse>>(Loadable.Loading)
@@ -165,6 +182,9 @@ internal class TodayViewModel(
     // The Shop tile never holds back the screen: it says there is no list until one arrives.
     private val shop = MutableStateFlow<ShopSnapshot?>(null)
     private val shopReload = MutableStateFlow(0)
+
+    // Sessions marked while offline: a quiet read must not undo them before they are sent.
+    private val savedOffline = mutableMapOf<String, PlannedWorkoutStatus>()
 
     private val _uiState = MutableStateFlow<TodayUiState>(TodayUiState.Loading)
     val uiState: StateFlow<TodayUiState> = _uiState.asStateFlow()
@@ -177,10 +197,20 @@ internal class TodayViewModel(
         collectOnReload(targets) { data.targets(today().toString()) }
         collectOnReload(mealPlan) { data.currentMealPlan() }
         collectOnReload(nextMealPlan) { data.nextMealPlan() }
+        collectOnReload(refuel) { data.refuel() }
         collectOnReload(recipes) { data.recipes() }
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
         viewModelScope.launch { data.planStops().collect { refresh() } }
+        viewModelScope.launch { data.healthUploads().collect { refreshTraining(afterFirstRead = true) } }
+        viewModelScope.launch {
+            // The card steps down by itself when its window passes while the screen is open.
+            refuel.collectLatest { value ->
+                val eatBy = value.contentOrNull()?.eatByInstant() ?: return@collectLatest
+                delay(Duration.between(now(), eatBy).toMillis().coerceAtLeast(0))
+                refuelCheck.value += 1
+            }
+        }
         viewModelScope.launch {
             combine(reload, shopReload) { all, own -> all to own }
                 .collectLatest { data.shop().collect { value -> shop.value = value } }
@@ -196,10 +226,19 @@ internal class TodayViewModel(
                     ->
                     TodayGroupA(meState, dailyState, plan, workoutList, targetState)
                 }
-            val weeks = combine(mealPlan, nextMealPlan) { current, next -> current to next.contentOrNull() }
+            val meals = combine(mealPlan, nextMealPlan, refuel, refuelCheck) { current, next, guidance, _ ->
+                Triple(current, next.contentOrNull(), guidance.contentOrNull())
+            }
             val groupB =
-                combine(weeks, recipes, proposals, connections) { plans, recipeList, proposalsState, connectionList ->
-                    TodayGroupB(plans.first, plans.second, recipeList, proposalsState, connectionList)
+                combine(meals, recipes, proposals, connections) { plans, recipeList, proposalsState, connectionList ->
+                    TodayGroupB(
+                        plans.first,
+                        plans.second,
+                        plans.third,
+                        recipeList,
+                        proposalsState,
+                        connectionList
+                    )
                 }
             combine(groupA, groupB, notice, submittingWorkoutId, shop) { a, b, noticeValue, submitting, list ->
                 buildState(a, b, noticeValue, submitting, list)
@@ -214,6 +253,25 @@ internal class TodayViewModel(
     /** Reads the grocery list again, so ticks made in Shop show when the person comes back. */
     fun refreshShop() {
         shopReload.value += 1
+    }
+
+    /**
+     * Reads what a new workout changes again, without the loading state: after a health sync, and
+     * when the person comes back to the app, as Garmin and Strava workouts reach the server first.
+     */
+    fun refreshTraining() = refreshTraining(afterFirstRead = false)
+
+    private fun refreshTraining(afterFirstRead: Boolean) {
+        readAgain(workouts, afterFirstRead) { data.workouts() }
+        readAgain(refuel, afterFirstRead) { data.refuel() }
+        readAgain(activePlan, afterFirstRead) { data.activePlan().map(::keepSavedOffline) }
+        readAgain(daily, afterFirstRead) { data.daily(today().toString()) }
+    }
+
+    /** The person has eaten: the refuel card steps down and stays down for this workout. */
+    fun markRefuelEaten() {
+        data.markRefuelEaten(now())
+        refuelCheck.value += 1
     }
 
     fun dismissNotice() {
@@ -244,6 +302,7 @@ internal class TodayViewModel(
                 }
 
                 is ApiResult.Offline -> {
+                    savedOffline[workoutId] = status
                     applyPlanUpdate(workoutId) { existing -> existing.copy(status = status) }
                     notice.value = "Saved offline. It will sync when you're back online."
                 }
@@ -270,6 +329,34 @@ internal class TodayViewModel(
             }
         )
         activePlan.value = Loadable.Content(updated, isStale = current.isStale)
+    }
+
+    private fun keepSavedOffline(value: Loadable<TrainingPlan>): Loadable<TrainingPlan> {
+        val content = value as? Loadable.Content ?: return value
+        val weeks = content.data.weeks.map { week ->
+            week.copy(days = week.days.map { it.copy(status = savedOffline[it.id] ?: it.status) })
+        }
+        return content.copy(data = content.data.copy(weeks = weeks))
+    }
+
+    /**
+     * Reads [source] again behind what is on screen, which stays until there is an answer. During
+     * the first read this does nothing, or with [afterFirstRead] waits for it: that read may have
+     * asked before a sync's workouts arrived.
+     */
+    private fun <T> readAgain(
+        target: MutableStateFlow<Loadable<T>>,
+        afterFirstRead: Boolean,
+        source: () -> Flow<Loadable<T>>
+    ) {
+        if (target.value is Loadable.Loading && !afterFirstRead) return
+        viewModelScope.launch {
+            target.first { it !is Loadable.Loading }
+            source().collect { value ->
+                val isAnswer = value is Loadable.Empty || (value is Loadable.Content && !value.isStale)
+                if (isAnswer) target.value = value
+            }
+        }
     }
 
     private fun <T> collectOnReload(target: MutableStateFlow<Loadable<T>>, source: () -> Flow<Loadable<T>>) {
@@ -316,7 +403,10 @@ internal class TodayViewModel(
         val connectionList = b.connections.contentOrNull()
 
         val daySummary = dailyResponse?.days?.firstOrNull { it.date == dateKey }
-        val plannedWorkout = plan?.weeks?.flatMap { it.days }?.firstOrNull { it.date == dateKey }
+        val plannedToday = plan?.weeks?.flatMap { it.days }?.filter { it.date == dateKey }.orEmpty()
+        // Of two sessions in a day, the one still to do, as on iOS.
+        val plannedWorkout = plannedToday.firstOrNull { it.status == PlannedWorkoutStatus.PLANNED }
+            ?: plannedToday.firstOrNull()
         val completedToday = workoutList?.items?.filter { workoutLocalDate(it, zone) == date }.orEmpty()
         val matchedWorkout = plannedWorkout?.completedWorkoutId?.let { id ->
             workoutList?.items?.firstOrNull { it.id == id }
@@ -339,19 +429,27 @@ internal class TodayViewModel(
             )
         }.orEmpty()
         val waiting = proposalList?.items?.filter { it.status == ProposalStatus.PENDING }.orEmpty()
-        val hasAnyData = daySummary != null || plannedWorkout != null || completedToday.isNotEmpty() ||
-            todayTargets != null || mealDay != null || waiting.isNotEmpty()
+        val refuelCard = refuelUi(b.refuel, now(), data.refuelEatenAt(), zone)
+        val hasAnyData =
+            refuelCard != null || daySummary != null || plannedWorkout != null || completedToday.isNotEmpty() ||
+                todayTargets != null || mealDay != null || waiting.isNotEmpty()
         if (!hasAnyData) return TodayUiState.Empty
         val dayType = todayDayType(todayTargets?.dayType, plannedWorkout, plan != null)
         val readinessUi = readiness(daySummary)
+        val isDone = isTodayDone(plannedToday, completedToday.isNotEmpty())
         val content = TodayContent(
             date = date,
             initials = initials(meResponse?.profile?.displayName),
             statement = todayStatement(
-                doneToday = plannedWorkout?.status == PlannedWorkoutStatus.DONE,
+                doneToday = isDone,
                 dayType = dayType,
                 hasPlan = plan != null,
-                readiness = (readinessUi as? ReadinessUi.Ready)?.score
+                readiness = (readinessUi as? ReadinessUi.Ready)?.score,
+                refuel = when {
+                    refuelCard == null -> RefuelStage.NONE
+                    refuelCard.amounts == null -> RefuelStage.NEXT_MEAL
+                    else -> RefuelStage.AMOUNTS
+                }
             ),
             dayType = dayType,
             shop = shopSnapshot?.let(::shopUi),
@@ -375,7 +473,9 @@ internal class TodayViewModel(
             waitingProposals = waiting,
             lastSyncLabel = lastSyncLabel(connectionList),
             notice = noticeValue,
-            heroStats = heroStats(daySummary, dailyResponse?.days.orEmpty())
+            heroStats = heroStats(daySummary, dailyResponse?.days.orEmpty()),
+            isDone = isDone,
+            refuel = refuelCard
         )
         return TodayUiState.Content(content, isStale)
     }
