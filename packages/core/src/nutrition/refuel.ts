@@ -12,7 +12,7 @@ import { dedupeWorkouts } from '../training/dedupe.js';
 import { sessionLoad, type SessionLoadContext } from '../training/load.js';
 
 /**
- * What to eat and drink after a workout, and by when (docs/DECISIONS.md D-51).
+ * What to eat and drink after a workout, and by when (docs/DECISIONS.md D-52).
  *
  * Sources: the Academy of Nutrition and Dietetics, Dietitians of Canada and ACSM joint position,
  * _Nutrition and Athletic Performance_ (2016), called "joint position" below, and the ISSN

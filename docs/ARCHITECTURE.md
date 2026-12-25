@@ -133,7 +133,7 @@ same priority, with overlaps within that source counted once. Naps that do not o
 - `PlannedWorkout { id, date, sport, title, purpose, durationMin, intensity: 'recovery'|'easy'|'steady'|'tempo'|'threshold'|'vo2'|'strength', steps: WorkoutStep[], status: 'planned'|'done'|'skipped'|'moved', completedWorkoutId? }`
 - `NutritionTargets { date, dayType: 'rest'|'easy'|'hard'|'long', energyKJ, proteinG, carbsG, fatG, fibreG, fluidMl }`
 - `RefuelGuidance { workoutId, sport, durationMin, effort: 'easy'|'moderate'|'hard', finishedAt, eatBy, amounts?: { carbsG, proteinG, fluidMl }, weightKnown, anotherSessionToday, nextMeal?: { slot, recipeId, title, servings, carbsG, proteinG }, nextMealCovers }`
-  is **derived** when read, never stored (D-51). No `amounts` means the next meal covers it. A
+  is **derived** when read, never stored (D-52). No `amounts` means the next meal covers it. A
   meal's amounts count its servings.
 - `Recipe { id, title, servings, timeMin, ingredients: Ingredient[], steps: string[], perServing: Nutrition, tags: string[], origin: 'ai'|'library'|'user' }`
 - `Ingredient { name, quantity, unit: 'g'|'ml'|'each'|'tsp'|'tbsp'|'cup', grams, category: Aisle, foodId? }`
@@ -223,7 +223,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 - **Stopping a plan** (`POST /v1/plans/:id/stop`) archives the person's active plan and rejects its
   pending adjustments. Nothing is deleted. Stopping an archived plan succeeds; another person's or an
   unknown plan is `not_found`. Apps do it online only and drop their cached plan at once.
-- **Refuel** (D-51): what to eat and drink after the workout just finished, worked out by
+- **Refuel** (D-52): what to eat and drink after the workout just finished, worked out by
   `packages/core/src/nutrition/refuel.ts` from the workout, weight, today's targets and today's
   planned meals. `not_found` when nothing needs it: no workout, its window (`eatBy`) has passed, or
   the person is under 18. The apps only put the numbers into words. Whether the person has eaten is

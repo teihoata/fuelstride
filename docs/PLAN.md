@@ -118,7 +118,7 @@ After Release 0.1.0:
 - [x] Garmin key on the server (the person's own Personal API key, D-42)
 - [x] Garmin key screen on iPhone (D-43)
 - [x] Import Apple Health export (iPhone, D-44)
-- [x] Refuel card after a workout, on both apps, the coach and MCP (D-51)
+- [x] Refuel card after a workout, on both apps, the coach and MCP (D-52)
 
 ## Screen specifications
 
