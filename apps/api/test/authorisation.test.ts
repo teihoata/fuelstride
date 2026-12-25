@@ -215,6 +215,7 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
   },
 
   // Nutrition
+  'get-weekly-review': { path: () => '/v1/insights/weekly-review' },
   'get-nutrition-targets': {
     path: () => '/v1/nutrition/targets?from=2026-12-21&to=2026-12-22',
   },

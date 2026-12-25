@@ -19,6 +19,7 @@ import {
   type Proposal,
   type Recipe,
   type TrainingPlan,
+  type WeeklyReview,
   type Workout,
 } from '@fuelstride/core';
 import { asc, desc, eq } from 'drizzle-orm';
@@ -27,6 +28,7 @@ import { uuidv7 } from '../crypto.js';
 import { loadContextFor } from '../data/loadContext.js';
 import { selectForAi } from '../data/policy.js';
 import { loadMealWeeks } from '../data/mealPlans.js';
+import { loadWeeklyReview } from '../data/weeklyReview.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
 import { groceryItems, groceryLists, pantryItems, profiles, proposals } from '../db/schema.js';
@@ -136,6 +138,10 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     return loadRefuel(db, userId, selectForAi, () => loadActiveTrainingPlan(db, userId), now());
   }
 
+  async function getWeeklyReview(weekStart?: string): Promise<WeeklyReview | null> {
+    return loadWeeklyReview(db, userId, selectForAi, now(), weekStart);
+  }
+
   async function getMealPlan(): Promise<MealPlan | null> {
     const { current } = await loadMealWeeks(db, userId, now());
     return current === null ? null : toMealPlan(current);
@@ -205,6 +211,7 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     getActivePlan,
     getNutritionTargets,
     getRefuel,
+    getWeeklyReview,
     getMealPlan,
     getNextMealPlan,
     getGroceryList,

@@ -9,21 +9,19 @@ import {
   Uuid,
   buildGroceryList,
   estimateAgeDays,
-  estimateList,
   type EstimatedItem,
 } from '@fuelstride/core';
-import { and, asc, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
 import { uuidv7 } from '../crypto.js';
+import { estimateGroceryItems } from '../data/groceryEstimate.js';
 import {
   groceryItems,
   groceryLists,
   mealPlans,
-  nationalAveragePrices,
   pantryItems,
-  priceObservations,
   profiles,
   type GroceryItemRow,
   type GroceryListRow,
@@ -34,13 +32,7 @@ import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
 import { sessionUser } from '../http/session.js';
-import {
-  toGroceryItem,
-  toGroceryList,
-  toMealPlan,
-  toPantryItem,
-  toPriceObservation,
-} from './mappers.js';
+import { toGroceryItem, toGroceryList, toMealPlan, toPantryItem } from './mappers.js';
 
 export type GroceryListCreateBody = z.infer<typeof GroceryListCreateBodySchema>;
 export type GroceryListUpdateBody = z.infer<typeof GroceryListUpdateBodySchema>;
@@ -332,35 +324,10 @@ export function registerGroceryRoutes(
           .where(eq(profiles.userId, user.id))
           .limit(1);
         const timeZone = profileRows[0]?.timeZone ?? DEFAULT_TIME_ZONE;
-        const observations = await db
-          .select()
-          .from(priceObservations)
-          .where(or(eq(priceObservations.userId, user.id), isNull(priceObservations.userId)));
-        const averages = await db.select().from(nationalAveragePrices);
-        const estimateItems = items.map((item) => ({
-          id: item.id,
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit,
-          ...(item.grams === null ? {} : { grams: item.grams }),
-        }));
-        const result = estimateList(
-          estimateItems,
-          observations.map(toPriceObservation),
-          averages.map((average) => ({
-            name: average.name,
-            unitPriceCents: average.unitPriceCents,
-            unitPriceBasis: average.unitPriceBasis,
-            ...(average.observedAt === null
-              ? {}
-              : { observedAt: average.observedAt.toISOString() }),
-          })),
-          {
-            asOf: localDate(at, timeZone),
-            memberRetailers: [],
-            ...(query.retailer === undefined ? {} : { retailer: query.retailer }),
-          },
-        );
+        const result = await estimateGroceryItems(db, user.id, items, {
+          asOf: localDate(at, timeZone),
+          ...(query.retailer === undefined ? {} : { retailer: query.retailer }),
+        });
         const atIso = at.toISOString();
         const toResponseItems = (estimated: readonly EstimatedItem[]) =>
           estimated.map((item) => {

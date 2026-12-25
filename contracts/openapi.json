@@ -3219,6 +3219,94 @@
         }
       }
     },
+    "/v1/insights/weekly-review": {
+      "get": {
+        "operationId": "get-weekly-review",
+        "tags": [
+          "Data"
+        ],
+        "summary": "A finished week in up to four findings, with one suggestion on the newest; not_found when that week has no review",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A finished week in up to four findings, with one suggestion on the newest; not_found when that week has no review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error: validation_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "weekStart",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ]
+      }
+    },
     "/v1/jobs/{id}": {
       "get": {
         "operationId": "get-job",
@@ -9999,6 +10087,303 @@
         ],
         "additionalProperties": false
       },
+      "ReviewFigure": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "sessions",
+              "percent_change",
+              "points",
+              "kg_change",
+              "days",
+              "cents"
+            ]
+          },
+          "outOf": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewFinding": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "training",
+              "recovery",
+              "food"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          },
+          "figure": {
+            "$ref": "#/components/schemas/ReviewFigure"
+          }
+        },
+        "required": [
+          "rule",
+          "area",
+          "title",
+          "detail"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewFitness": {
+        "type": "object",
+        "properties": {
+          "fitness": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fitnessChange": {
+            "type": "number"
+          },
+          "fatigue": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "fitness",
+          "fitnessChange",
+          "fatigue"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewGroceries": {
+        "type": "object",
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "receipts",
+              "estimate"
+            ]
+          },
+          "cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "unpricedItems": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "budgetCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "basis",
+          "cents",
+          "unpricedItems"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewLoadWeek": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "load": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "weekStart",
+          "load"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewMeals": {
+        "type": "object",
+        "properties": {
+          "plannedMeals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "plannedDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          }
+        },
+        "required": [
+          "plannedMeals",
+          "plannedDays"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewReadiness": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          }
+        },
+        "required": [
+          "average",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewReadinessDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "date",
+          "score"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewSuggestion": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "plan_meals",
+              "ask_coach"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weekStart": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "action",
+          "title",
+          "detail",
+          "weekStart"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewTraining": {
+        "type": "object",
+        "properties": {
+          "plannedSessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "doneSessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "recordedSessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "load": {
+            "type": "number",
+            "minimum": 0
+          },
+          "usualLoad": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "loadChangePct": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "plannedSessions",
+          "doneSessions",
+          "recordedSessions",
+          "minutes",
+          "load"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewWeight": {
+        "type": "object",
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "changeKg": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "weightKg",
+          "changeKg"
+        ],
+        "additionalProperties": false
+      },
       "SendCoachMessageBody": {
         "type": "object",
         "properties": {
@@ -10516,6 +10901,88 @@
         "additionalProperties": {
           "$ref": "#/components/schemas/__shared/$defs/schema5"
         }
+      },
+      "WeeklyReview": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "weekEnd": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "previousWeekStart": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "nextWeekStart": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "quiet": {
+            "type": "boolean"
+          },
+          "findings": {
+            "minItems": 1,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewFinding"
+            }
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/ReviewSuggestion"
+          },
+          "training": {
+            "$ref": "#/components/schemas/ReviewTraining"
+          },
+          "fitness": {
+            "$ref": "#/components/schemas/ReviewFitness"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ReviewReadiness"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/ReviewWeight"
+          },
+          "meals": {
+            "$ref": "#/components/schemas/ReviewMeals"
+          },
+          "groceries": {
+            "$ref": "#/components/schemas/ReviewGroceries"
+          },
+          "loadWeeks": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewLoadWeek"
+            }
+          },
+          "readinessDays": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewReadinessDay"
+            }
+          }
+        },
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "quiet",
+          "findings",
+          "training",
+          "meals",
+          "loadWeeks",
+          "readinessDays"
+        ],
+        "additionalProperties": false
       },
       "Workout": {
         "type": "object",

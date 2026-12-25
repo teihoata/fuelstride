@@ -5,6 +5,7 @@ import { ConsentSchema, GoalSchema } from '../schemas/identity.js';
 import { WorkoutSchema } from '../schemas/health.js';
 import { PlannedWorkoutSchema, TrainingPlanSchema } from '../schemas/training.js';
 import { MealPlanSchema, RecipeSchema, RefuelGuidanceSchema } from '../schemas/nutrition.js';
+import { WeeklyReviewSchema } from '../schemas/review.js';
 import {
   GroceryItemSchema,
   GroceryListSchema,
@@ -49,6 +50,7 @@ import {
   DailyQuerySchema,
   DailyResponseSchema,
   TrainingInsightsResponseSchema,
+  WeeklyReviewQuerySchema,
   WorkoutListQuerySchema,
   WorkoutListResponseSchema,
 } from './data.js';
@@ -564,6 +566,22 @@ export const ROUTES: readonly RouteDefinition[] = [
       schema: TrainingInsightsResponseSchema,
     },
     errors: SESSION_ERRORS,
+  },
+
+  {
+    name: 'get-weekly-review',
+    tag: 'Data',
+    method: 'GET',
+    path: '/v1/insights/weekly-review',
+    auth: 'session',
+    request: { query: WeeklyReviewQuerySchema },
+    response: {
+      status: 200,
+      description:
+        'A finished week in up to four findings, with one suggestion on the newest; not_found when that week has no review',
+      schema: WeeklyReviewSchema,
+    },
+    errors: WRITE_ERRORS,
   },
 
   // Connections
