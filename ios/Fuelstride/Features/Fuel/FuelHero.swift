@@ -11,6 +11,8 @@ struct FuelHero: View {
 
     @Environment(\.heroTopInset) private var topInset
 
+    @Environment(\.scheme) private var scheme
+
     var body: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             if day.weeks.count > 1 {
@@ -46,6 +48,8 @@ struct FuelHero: View {
             day.weeks.first { $0.id == id }?.title ?? ""
         }
         .onFieldContent(false)
+        // The system control is see-through: on the field its unchosen week cannot be read.
+        .background(scheme.color(.surfaceContainer), in: Capsule())
     }
 
     private var weekStrip: some View {
