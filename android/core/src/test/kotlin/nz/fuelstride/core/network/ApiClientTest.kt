@@ -73,6 +73,7 @@ import nz.fuelstride.core.model.SendCoachMessageRequest
 import nz.fuelstride.core.model.SetConnectionKeyRequest
 import nz.fuelstride.core.model.StartConnectionRequest
 import nz.fuelstride.core.model.StartGoogleSignInRequest
+import nz.fuelstride.core.model.StopTrainingPlanRequest
 import nz.fuelstride.core.model.UpdateAiSettingsRequest
 import nz.fuelstride.core.model.UpdateConsentRequest
 import nz.fuelstride.core.model.UpdateGoalRequest
@@ -663,6 +664,8 @@ class ApiClientTest {
             api.generateTrainingPlan(decodeRequest<GenerateTrainingPlanRequest>(requestText))
 
         "get-active-plan" -> api.getActivePlan()
+
+        "stop-training-plan" -> api.stopTrainingPlan(decodeRequest<StopTrainingPlanRequest>(requestText))
 
         "get-training-plan" -> api.getTrainingPlan(decodeRequest<GetTrainingPlanRequest>(requestText))
 

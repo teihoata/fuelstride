@@ -97,6 +97,19 @@ public struct TrainingRepository: Sendable {
         await api.generateTrainingPlan(goalId: goalId)
     }
 
+    /// Stops the plan on the server, then drops every saved answer that described it, so none of
+    /// them can come back while offline. It needs a connection and is never queued.
+    public func stopPlan(id: String) async -> APIResult<OkResponse> {
+        let result = await api.stopTrainingPlan(id: id)
+        guard case .success = result else { return result }
+        let saved = (try? await cache.allEntries()) ?? [:]
+        let prefixes = ["training.plan.", "nutrition.targets", "coach.proposals"]
+        for key in saved.keys where prefixes.contains(where: key.hasPrefix) {
+            try? await cache.remove(forKey: key)
+        }
+        return result
+    }
+
     public func updatePlannedWorkout(
         planId: String,
         workoutId: String,

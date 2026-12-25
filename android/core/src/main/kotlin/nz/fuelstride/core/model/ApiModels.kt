@@ -651,6 +651,9 @@ public data class GenerateTrainingPlanRequest(public val body: GeneratePlanBody)
 public data class GetTrainingPlanRequest(public val params: TrainingPlanParams)
 
 @Serializable
+public data class StopTrainingPlanRequest(public val params: TrainingPlanParams)
+
+@Serializable
 public data class UpdatePlannedWorkoutRequest(
     public val params: PlannedWorkoutParams,
     public val body: UpdatePlannedWorkoutBody

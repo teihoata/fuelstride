@@ -268,6 +268,7 @@ internal fun PlanCalendar(weekWorkouts: List<PlannedWorkout>, hasPlan: Boolean, 
                 style = ButtonStyle.Tonal,
                 symbol = FuelstrideSymbols.Refresh
             )
+            Button(text = "Stop plan", onClick = actions.onStopPlan, style = ButtonStyle.Text)
         }
     }
 }

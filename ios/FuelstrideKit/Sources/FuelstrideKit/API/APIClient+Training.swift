@@ -17,6 +17,10 @@ extension APIClient {
         await perform(.get, path: "/v1/plans/\(id)")
     }
 
+    public func stopTrainingPlan(id: String) async -> APIResult<OkResponse> {
+        await perform(.post, path: "/v1/plans/\(id)/stop")
+    }
+
     public func updatePlannedWorkout(
         planId: String,
         workoutId: String,

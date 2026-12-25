@@ -4,11 +4,18 @@ import {
   TrainingPlanParamsSchema,
   UpdatePlannedWorkoutBodySchema,
 } from '@fuelstride/core';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
-import { consents, plannedWorkouts, trainingPlans, workouts } from '../db/schema.js';
+import {
+  consents,
+  plannedWorkouts,
+  proposals,
+  trainingPlans,
+  users,
+  workouts,
+} from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
@@ -93,6 +100,45 @@ export function registerPlanRoutes(
       const plan = await loadTrainingPlan(db, user.id, params.id);
       if (plan === null) throw new ApiError('not_found', 'Training plan not found.');
       return { status: 200, body: plan };
+    }),
+  );
+
+  app.post(
+    '/v1/plans/:id/stop',
+    guard,
+    defineRoute<TrainingPlanParams>('stop-training-plan', async ({ c, params }) => {
+      const user = sessionUser(c);
+      const at = now();
+      await db.transaction(async (tx) => {
+        // The same lock as accepting a proposal, so the two cannot interleave.
+        await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for('update');
+        const rows = await tx
+          .select({ status: trainingPlans.status })
+          .from(trainingPlans)
+          .where(and(eq(trainingPlans.id, params.id), eq(trainingPlans.userId, user.id)))
+          .limit(1)
+          .for('update');
+        const plan = rows[0];
+        if (plan === undefined) throw new ApiError('not_found', 'Training plan not found.');
+        if (plan.status !== 'active') return;
+        await tx
+          .update(trainingPlans)
+          .set({ status: 'archived', updatedAt: at })
+          .where(and(eq(trainingPlans.id, params.id), eq(trainingPlans.userId, user.id)));
+        // Changes suggested for this plan can no longer be applied, so they stop being offered.
+        await tx
+          .update(proposals)
+          .set({ status: 'rejected', updatedAt: at })
+          .where(
+            and(
+              eq(proposals.userId, user.id),
+              eq(proposals.kind, 'plan_adjustment'),
+              eq(proposals.status, 'pending'),
+              sql`${proposals.payload} ->> 'planId' = ${params.id}`,
+            ),
+          );
+      });
+      return { status: 200, body: { ok: true as const } };
     }),
   );
 

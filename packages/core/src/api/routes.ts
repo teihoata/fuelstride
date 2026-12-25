@@ -700,6 +700,20 @@ export const ROUTES: readonly RouteDefinition[] = [
     errors: WRITE_ERRORS,
   },
   {
+    name: 'stop-training-plan',
+    tag: 'Training',
+    method: 'POST',
+    path: '/v1/plans/:id/stop',
+    auth: 'session',
+    request: { params: TrainingPlanParamsSchema },
+    response: {
+      status: 200,
+      description: 'The plan is archived; recorded training is kept',
+      schema: OkResponseSchema,
+    },
+    errors: WRITE_ERRORS,
+  },
+  {
     name: 'update-planned-workout',
     tag: 'Training',
     method: 'PATCH',

@@ -42,6 +42,9 @@ enum AppServices {
     }
 
     /// Posted when the server no longer accepts the stored session, or there is none.
+    /// The training plan was stopped, so screens holding it must load again.
+    nonisolated static let planStopped = Notification.Name("nz.fuelstride.planStopped")
+
     nonisolated static let sessionEnded = Notification.Name("nz.fuelstride.sessionEnded")
 
     private static var liveClients: [URL: APIClient] = [:]

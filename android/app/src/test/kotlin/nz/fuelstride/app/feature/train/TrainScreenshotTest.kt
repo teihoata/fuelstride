@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
@@ -168,6 +169,21 @@ class TrainScreenshotTest {
             state = TrainUiState.Content(sampleContent(), isStale = false),
             actions = TrainActions()
         )
+    }
+
+    @Test
+    fun stopPlanConfirmation() {
+        composeRule.setContent {
+            FuelstrideTheme(
+                settings = ThemeSettings(appearance = Appearance.Light, dynamicColor = false),
+                reduceMotion = true,
+                reduceTransparency = true
+            ) {
+                StopPlanSheet(visible = true, onDismiss = {}, onConfirm = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(isDialog()).captureRoboImage("src/test/screenshots/train-stop-confirm-light.png")
     }
 
     @Test

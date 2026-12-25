@@ -10,6 +10,7 @@ struct TrainContentColumn: View {
     let onGenerate: (Proposal?) -> Void
 
     @Namespace private var namespace
+    @State private var isConfirmingStop = false
     @Environment(\.scheme) private var scheme
 
     var body: some View {
@@ -28,6 +29,14 @@ struct TrainContentColumn: View {
             notices
         }
         .fuelstrideSensoryFeedback(.selection, trigger: content.selectedDate)
+        .alert("Stop this plan?", isPresented: $isConfirmingStop) {
+            SwiftUI.Button("Stop plan", role: .destructive) {
+                Task { await model.stopPlan() }
+            }
+            SwiftUI.Button("Keep plan", role: .cancel) {}
+        } message: {
+            SwiftUI.Text("Upcoming sessions go. Your recorded training stays, and you can build a new plan.")
+        }
     }
 
     private var selectedDaySection: some View {
@@ -85,6 +94,10 @@ struct TrainContentColumn: View {
                 Button(content.generateButtonTitle, variant: .tonal, fillsWidth: true) {
                     onGenerate(nil)
                 }
+                Button("Stop plan", variant: .text, fillsWidth: true) {
+                    isConfirmingStop = true
+                }
+                .disabled(model.isStoppingPlan)
             }
         }
     }

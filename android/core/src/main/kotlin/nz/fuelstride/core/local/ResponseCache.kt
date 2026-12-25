@@ -39,6 +39,11 @@ public class ResponseCache(private val dao: ResponseCacheDao) {
         dao.delete(cacheKey)
     }
 
+    /** Deletes every saved answer whose key starts with [prefix]. */
+    public suspend fun deleteByPrefix(prefix: String) {
+        dao.deleteByPrefix(prefix)
+    }
+
     public suspend fun clearArea(area: String) {
         dao.deleteByArea(area)
     }

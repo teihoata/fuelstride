@@ -121,7 +121,7 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
     }
 
     override val coachService: CoachServicing by lazy {
-        CoachLiveService(coach = coachRepository, account = accountRepository)
+        CoachLiveService(coach = coachRepository, account = accountRepository, training = trainingRepository)
     }
 
     override val onboardingDependencies: OnboardingDependencies by lazy {

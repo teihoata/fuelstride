@@ -36,6 +36,21 @@ final class LiveJourneyUITests: LiveServerTestCase {
         XCTAssertTrue(app.buttons["Get started"].exists, "Signing out did not return to the start")
     }
 
+    /// Stopping the plan leaves Train and Today saying there is none.
+    func testStopPlan() throws {
+        try start(.full)
+        tab("Train")
+        expect("Week 1")
+        press("Stop plan")
+        let confirm = app.alerts.buttons["Stop plan"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "No confirmation")
+        shot("stop-confirm")
+        confirm.tap()
+        expect("No plan yet")
+        tab("Today")
+        expect("No plan")
+    }
+
     /// A session the server no longer accepts goes back to sign-in, not round and round "Try again".
     func testSessionEnded() throws {
         try start(.full)

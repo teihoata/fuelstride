@@ -13,6 +13,7 @@ import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.ListProposalsRequest
 import nz.fuelstride.core.model.ListWorkoutsRequest
+import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalKind
@@ -37,6 +38,7 @@ interface TrainDataSource {
     fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
     suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout>
     suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse>
+    suspend fun stopPlan(planId: String): ApiResult<OkResponse>
     suspend fun getJob(jobId: String): ApiResult<Job>
     suspend fun pendingTrainingPlanProposals(): ApiResult<List<Proposal>>
     suspend fun acceptProposal(proposalId: String): ApiResult<Proposal>
@@ -82,6 +84,8 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
 
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> =
         api.generateTrainingPlan(GenerateTrainingPlanRequest(GeneratePlanBody(goalId)))
+
+    override suspend fun stopPlan(planId: String): ApiResult<OkResponse> = training.stopPlan(planId)
 
     override suspend fun getJob(jobId: String): ApiResult<Job> = api.getJob(GetJobRequest(IdParams(jobId)))
 

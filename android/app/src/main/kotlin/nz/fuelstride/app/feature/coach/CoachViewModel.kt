@@ -11,6 +11,7 @@
 package nz.fuelstride.app.feature.coach
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.launch
 import nz.fuelstride.core.model.CoachMessageRole
 import nz.fuelstride.core.model.CoachStreamEvent
 import nz.fuelstride.core.model.CoachThreadCreateBody
@@ -64,6 +66,10 @@ internal class CoachViewModel(
     private val mutableState = MutableStateFlow(CoachUiState())
     val state: StateFlow<CoachUiState> = mutableState.asStateFlow()
     private var hasStarted: Boolean = false
+
+    init {
+        viewModelScope.launch { service.planStops().collect { if (hasStarted) refresh() } }
+    }
 
     fun onInputChange(value: String) {
         update { it.copy(input = value) }

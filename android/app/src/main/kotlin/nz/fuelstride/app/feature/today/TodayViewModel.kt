@@ -174,6 +174,7 @@ internal class TodayViewModel(
         collectOnReload(recipes) { data.recipes() }
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
+        viewModelScope.launch { data.planStops().collect { refresh() } }
         viewModelScope.launch {
             combine(reload, shopReload) { all, own -> all to own }
                 .collectLatest { data.shop().collect { value -> shop.value = value } }

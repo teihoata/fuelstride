@@ -14,6 +14,7 @@ import nz.fuelstride.core.model.GoalListResponse
 import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.JobStatus
+import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.Proposal
@@ -91,6 +92,17 @@ internal class FakeTrainDataSource : TrainDataSource {
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> {
         generatedGoalIds += goalId
         return generateResult
+    }
+
+    var stopResult: ApiResult<OkResponse> = ApiResult.Success(OkResponse(ok = true))
+    val stoppedPlanIds = mutableListOf<String>()
+
+    override suspend fun stopPlan(planId: String): ApiResult<OkResponse> {
+        stoppedPlanIds += planId
+        if (stopResult is ApiResult.Success) {
+            planFlow = flowOf(Loadable.Error(LoadErrorKind.API, ErrorCode.NOT_FOUND, "No plan"))
+        }
+        return stopResult
     }
 
     override suspend fun getJob(jobId: String): ApiResult<Job> {
@@ -178,6 +190,39 @@ class TrainViewModelTest {
         val content = (viewModel.uiState.value as TrainUiState.Content).data
         assertEquals(PlannedWorkoutStatus.SKIPPED, content.selectedDayWorkouts.single().status)
         assertEquals("Saved offline. It will sync when you're back online.", content.notice)
+    }
+
+    @Test
+    fun stoppingThePlanLeavesNoPlan() {
+        val data = FakeTrainDataSource()
+        val viewModel = viewModel(data)
+        viewModel.stopPlan()
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(listOf(SampleData.plan.id), data.stoppedPlanIds)
+        assertNull(content.plan)
+        assertNull(content.notice)
+    }
+
+    @Test
+    fun stoppingOfflineSaysSoAndKeepsThePlan() {
+        val data = FakeTrainDataSource().apply { stopResult = ApiResult.Offline }
+        val viewModel = viewModel(data)
+        viewModel.stopPlan()
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(SampleData.plan.id, content.plan?.id)
+        assertEquals("Couldn't stop the plan: no connection to Fuelstride. Your plan is unchanged.", content.notice)
+    }
+
+    @Test
+    fun aRefusedStopKeepsThePlan() {
+        val data = FakeTrainDataSource().apply {
+            stopResult = ApiResult.Error(ErrorCode.INTERNAL_ERROR, "Server error")
+        }
+        val viewModel = viewModel(data)
+        viewModel.stopPlan()
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(SampleData.plan.id, content.plan?.id)
+        assertTrue(content.notice.orEmpty().endsWith("Your plan is unchanged."))
     }
 
     private fun viewModel(data: FakeTrainDataSource): TrainViewModel = TrainViewModel(

@@ -68,6 +68,8 @@ import nz.fuelstride.core.testing.FakeAuthSession
 import nz.fuelstride.core.testing.assertJsonEquivalent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -508,6 +510,41 @@ class RepositoryTest {
             )
         } finally {
             client.close()
+        }
+    }
+
+    @Test
+    fun stoppingAPlanDropsEverythingSavedAboutIt() = runTest {
+        val plan = FuelstrideJson.decodeFromString<TrainingPlan>(
+            ContractFixtures.text("get-active-plan.response.json")
+        )
+        val planKey = "training:plan:${plan.id}"
+        val saved = listOf("training:active-plan", planKey, "nutrition:targets:a", "coach:proposals:b")
+        (saved + "nutrition:recipes:c").forEach { cache.put(it, "any", plan, TrainingPlan.serializer(), 10L) }
+
+        val offline = HttpClient(MockEngine { throw IOException("no network") }) { expectSuccess = false }
+        val online = HttpClient(
+            MockEngine {
+                respond(
+                    content = """{"ok":true}""",
+                    headers = headersOf(HttpHeaders.ContentType, "application/json")
+                )
+            }
+        ) { expectSuccess = false }
+        try {
+            val session = FakeAuthSession("test-access")
+            val refused = TrainingRepository(ApiClient(offline, BASE_URL, session), cache, outbox)
+            assertEquals(ApiResult.Offline, refused.stopPlan(plan.id))
+            saved.forEach { assertNotNull(cache.get(it, TrainingPlan.serializer())) }
+            assertTrue(outbox.pending().isEmpty())
+
+            val repository = TrainingRepository(ApiClient(online, BASE_URL, session), cache, outbox)
+            assertTrue(repository.stopPlan(plan.id) is ApiResult.Success)
+            saved.forEach { assertNull(cache.get(it, TrainingPlan.serializer())) }
+            assertNotNull(cache.get("nutrition:recipes:c", TrainingPlan.serializer()))
+        } finally {
+            offline.close()
+            online.close()
         }
     }
 

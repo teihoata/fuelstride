@@ -269,6 +269,7 @@ public typealias GetJobRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetNutritionTargetsRequest = RouteRequest<Empty, NutritionTargetsQuery, Empty>
 public typealias GetRecipeRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetTrainingPlanRequest = RouteRequest<IdParams, Empty, Empty>
+public typealias StopTrainingPlanRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetWorkoutRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias ImportFileRequest = RouteRequest<Empty, Empty, ImportFileBody>
 public typealias IngestBatchRequest = RouteRequest<Empty, Empty, IngestBatchBody>

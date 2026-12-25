@@ -164,7 +164,8 @@ internal fun SettingsConfirmSheet(
     busy: Boolean = false,
     error: String? = null,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
+    dismissLabel: String = "Cancel"
 ) {
     val haptics = rememberFuelstrideHaptics()
     Sheet(visible = visible, onDismissRequest = onDismiss, title = title) {
@@ -190,7 +191,7 @@ internal fun SettingsConfirmSheet(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Button(
-            text = "Cancel",
+            text = dismissLabel,
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
             style = ButtonStyle.Outlined,

@@ -4,6 +4,11 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+### Added
+
+- Stop a training plan you no longer want, from Train on both apps. Upcoming sessions go, and
+  completed, skipped and recorded training stays.
+
 ## [0.4.0] - 25/12/2026
 
 ### Added

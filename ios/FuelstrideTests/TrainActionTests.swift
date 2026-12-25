@@ -59,6 +59,31 @@ import Testing
         #expect(model.actionError == "Could not update the workout: No.")
     }
 
+    @Test func stoppingThePlanShowsNoPlan() async throws {
+        let (model, service) = try await loaded(result: .offline)
+        let planId = try #require(try content(model).planId)
+        await model.stopPlan()
+        #expect(service.stopCalls == [planId])
+        #expect(model.actionError == nil)
+        #expect(model.state == .empty)
+    }
+
+    @Test func stoppingOfflineSaysSoAndKeepsThePlan() async throws {
+        let (model, service) = try await loaded(result: .offline)
+        service.stopResult = .offline
+        await model.stopPlan()
+        #expect(try content(model).hasPlan)
+        #expect(model.actionError == "Couldn't stop the plan: no connection to Fuelstride. Your plan is unchanged.")
+    }
+
+    @Test func aRefusedStopKeepsThePlan() async throws {
+        let (model, service) = try await loaded(result: .offline)
+        service.stopResult = .failure(APIError(code: .internalError, message: "Server trouble"))
+        await model.stopPlan()
+        #expect(try content(model).hasPlan)
+        #expect(model.actionError == "Couldn't stop the plan: Server trouble. Your plan is unchanged.")
+    }
+
     @Test func voiceOverReadsTheHeroTopDown() throws {
         let value = TrainPreviewData.content
         #expect(HeroReadingOrder.eyebrow > HeroReadingOrder.headline)
