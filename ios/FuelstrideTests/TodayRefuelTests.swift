@@ -7,7 +7,7 @@ import Testing
 @MainActor
 @Suite struct TodayRefuelTests {
     /// The run ended half an hour ago, at 7:30 am.
-    private func guidance(amounts: Bool = true) throws -> RefuelGuidance {
+    private func makeGuidance(amounts: Bool = true) throws -> RefuelGuidance {
         try TestFixtures.decode(RefuelGuidance.self, from: """
         {
           "workoutId": "workout-1",
@@ -24,7 +24,7 @@ import Testing
         """)
     }
 
-    private func service(refuel: RefuelGuidance? = nil) throws -> FakeTodayService {
+    private func makeService(refuel: RefuelGuidance? = nil) throws -> FakeTodayService {
         let service = FakeTodayService()
         let page = WorkoutListResponse(items: [try TestFixtures.workout()], nextCursor: nil)
         service.workoutsStream = TestFixtures.stream([.content(page, isStale: false)])
@@ -44,7 +44,7 @@ import Testing
         return model
     }
 
-    private func content(_ model: TodayViewModel) throws -> TodayContent {
+    private func shown(_ model: TodayViewModel) throws -> TodayContent {
         guard case .content(let content, _) = model.state else {
             Issue.record("Expected content state")
             throw LoadError.offline
@@ -53,7 +53,7 @@ import Testing
     }
 
     @Test func aFinishedWorkoutWithoutAPlanIsDone() async throws {
-        let content = try content(await load(service()))
+        let content = try shown(await load(makeService()))
         #expect(content.isDone)
         #expect(content.workout?.isDone == true)
         #expect(content.statement == "Done. Recover well.")
@@ -61,13 +61,13 @@ import Testing
     }
 
     @Test func aSessionStillToComeMeansTheDayIsNotDone() async throws {
-        let service = try service()
+        let service = try makeService()
         service.planStream = TestFixtures.stream([.content(try TestFixtures.plan(), isStale: false)])
-        #expect(try !content(await load(service)).isDone)
+        #expect(try !shown(await load(service)).isDone)
     }
 
     @Test func theCardFollowsAWorkoutOnTheStrideHero() async throws {
-        let content = try content(await load(service(refuel: guidance())))
+        let content = try shown(await load(makeService(refuel: makeGuidance())))
         #expect(content.statement == "Done. Refuel.")
         #expect(content.heroEnergy == .stride)
         #expect(content.refuel?.eyebrow == "Eat by 9:30 am")
@@ -76,30 +76,30 @@ import Testing
     }
 
     @Test func aLightSessionLeavesItToTheNextMeal() async throws {
-        let content = try content(await load(service(refuel: guidance(amounts: false))))
+        let content = try shown(await load(makeService(refuel: makeGuidance(amounts: false))))
         #expect(content.statement == "Done. Eat as usual.")
         #expect(content.refuel?.amounts == nil)
     }
 
     @Test func theCardStepsDownWhenThePersonHasEaten() async throws {
         let marks = FakeRefuelMarks()
-        let model = await load(try service(refuel: guidance()), marks: marks)
+        let model = await load(try makeService(refuel: makeGuidance()), marks: marks)
         model.markRefuelEaten()
-        #expect(try content(model).refuel == nil)
-        #expect(try content(model).statement == "Done. Recover well.")
+        #expect(try shown(model).refuel == nil)
+        #expect(try shown(model).statement == "Done. Recover well.")
         #expect(marks.eatenAt() == TestFixtures.now)
     }
 
     @Test func theCardStepsDownByItselfWhenItsWindowPasses() async throws {
-        let guidance = try guidance()
+        let guidance = try makeGuidance()
         let end = try #require(Formatters.parseISODateTime(guidance.eatBy))
         var now = end.addingTimeInterval(-0.05)
-        let model = await load(try service(refuel: guidance)) { now }
-        let card = try content(model).refuel
+        let model = await load(try makeService(refuel: guidance)) { now }
+        let card = try shown(model).refuel
         #expect(card != nil)
         now = end
         await model.stepDownRefuel(after: card)
-        #expect(try content(model).refuel == nil)
+        #expect(try shown(model).refuel == nil)
     }
 
     @Test func aHealthSyncBringsTheCardWithoutLoadingAgain() async throws {
@@ -108,7 +108,7 @@ import Testing
             .content(try TestFixtures.plan(status: "skipped"), isStale: false)
         ])
         let model = await load(service)
-        #expect(try content(model).refuel == nil)
+        #expect(try shown(model).refuel == nil)
 
         let page = WorkoutListResponse(items: [try TestFixtures.workout()], nextCursor: nil)
         // Saved data is skipped, so the offline notice does not flash on every return to the app.
@@ -116,10 +116,10 @@ import Testing
             .content(WorkoutListResponse(items: [], nextCursor: nil), isStale: true),
             .content(page, isStale: false)
         ])
-        service.refuelStream = TestFixtures.stream([.content(try guidance(), isStale: false)])
+        service.refuelStream = TestFixtures.stream([.content(try makeGuidance(), isStale: false)])
         service.planStream = TestFixtures.stream([.error(.offline)])
         await model.refreshTraining()
-        #expect(try content(model).isDone)
-        #expect(try content(model).statement == "Done. Refuel.")
+        #expect(try shown(model).isDone)
+        #expect(try shown(model).statement == "Done. Refuel.")
     }
 }

@@ -48,15 +48,27 @@ extension TodayViewModel {
             }
             group.addTask {
                 let query = WorkoutListQuery(from: today, to: today)
-                await self.readAgain(service.workouts(query: query)) { self.workoutsState = $0 }
+                await self.refreshWorkouts(service.workouts(query: query))
             }
             group.addTask {
-                await self.readAgain(service.activePlan()) { self.planState = $0 }
+                await self.refreshPlan(service.activePlan())
             }
             group.addTask {
-                await self.readAgain(service.daily(from: today, to: today)) { self.dailyState = $0 }
+                await self.refreshDaily(service.daily(from: today, to: today))
             }
         }
+    }
+
+    private func refreshWorkouts(_ stream: AsyncStream<Loadable<WorkoutListResponse>>) async {
+        await readAgain(stream) { workoutsState = $0 }
+    }
+
+    private func refreshPlan(_ stream: AsyncStream<Loadable<TrainingPlan>>) async {
+        await readAgain(stream) { planState = $0 }
+    }
+
+    private func refreshDaily(_ stream: AsyncStream<Loadable<DailyResponse>>) async {
+        await readAgain(stream) { dailyState = $0 }
     }
 
     /// Takes only fresh answers, so saved data and failures never replace what is shown.
