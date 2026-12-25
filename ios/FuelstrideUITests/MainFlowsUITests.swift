@@ -112,7 +112,11 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         }
         ask.tap()
         // The coach opens with the question waiting to be sent.
-        waitFor(app.textViews.matching(NSPredicate(format: "value BEGINSWITH 'How was my week'")).firstMatch)
+        let composer = app.textFields["Message the coach"].firstMatch
+        waitFor(composer)
+        capture("27-coach-question", app: app)
+        let isFilled = NSPredicate(format: "value BEGINSWITH 'How was my week'")
+        wait(for: [XCTNSPredicateExpectation(predicate: isFilled, object: composer)], timeout: 10)
     }
 
     func testFuelFlow() {

@@ -7,9 +7,12 @@ final class CoachDraft {
     static let shared = CoachDraft()
 
     private(set) var text: String?
+    /// Counts the asks, so asking the same question again still opens the coach.
+    private(set) var asks = 0
 
     func ask(_ question: String) {
         text = question
+        asks += 1
     }
 
     /// The waiting question, once.

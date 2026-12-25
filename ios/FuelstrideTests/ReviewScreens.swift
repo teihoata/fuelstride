@@ -119,7 +119,10 @@ enum ReviewScreens {
     }
 
     @Test func theCoachTakesAWaitingQuestionOnce() {
+        let before = CoachDraft.shared.asks
         CoachDraft.shared.ask("How was my week?")
+        CoachDraft.shared.ask("How was my week?")
+        #expect(CoachDraft.shared.asks == before + 2)
         #expect(CoachDraft.shared.take() == "How was my week?")
         #expect(CoachDraft.shared.take() == nil)
     }
