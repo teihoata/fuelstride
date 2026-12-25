@@ -378,6 +378,7 @@ the platform wins. Its data is invented.
 - Then "Next": the one suggestion, solid in Fuel (plan meals) or Dusk (ask the coach) with the hero
   card's corners and the screen's only filled button. An earlier week has none.
 - Then small tiles, two to a row, for the numbers no finding gave; a zero is left out, never shown.
+  The groceries tile says "estimate" or "receipts", since many foods have no price.
   `TrendChart`s of training load by week and readiness by day follow, with three points or more.
 - "Week before" and "Week after" are tonal buttons at the end.
 - A quiet week is one kind sentence and the suggestion. No empty tiles, no missed count, no streak.

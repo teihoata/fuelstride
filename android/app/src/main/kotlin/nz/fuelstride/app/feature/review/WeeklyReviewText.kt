@@ -9,6 +9,7 @@ import nz.fuelstride.core.formatDuration
 import nz.fuelstride.core.formatDurationSpoken
 import nz.fuelstride.core.model.ReviewArea
 import nz.fuelstride.core.model.ReviewFigure
+import nz.fuelstride.core.model.ReviewGroceryBasis
 import nz.fuelstride.core.model.ReviewUnit
 import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.design.Energy
@@ -105,7 +106,9 @@ internal fun reviewTiles(review: WeeklyReview): List<ReviewTileUi> {
         }
         review.groceries?.takeIf { ReviewUnit.CENTS !in told }?.let {
             val dollars = wholeDollars(it.cents)
-            add(ReviewTileUi("Groceries", dollars, Energy.Fuel, "Groceries about $dollars"))
+            // Many foods have no price, so the tile says where its number comes from.
+            val basis = if (it.basis == ReviewGroceryBasis.RECEIPTS) "receipts" else "estimate"
+            add(ReviewTileUi("Groceries, $basis", dollars, Energy.Fuel, "Groceries, $basis, about $dollars"))
         }
     }
 }

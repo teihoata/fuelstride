@@ -4,6 +4,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.flowOf
 import nz.fuelstride.app.feature.train.MainDispatcherRule
 import nz.fuelstride.core.model.ReviewFigure
+import nz.fuelstride.core.model.ReviewGroceryBasis
 import nz.fuelstride.core.model.ReviewUnit
 import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -81,9 +82,17 @@ class WeeklyReviewViewModelTest {
     }
 
     @Test
+    fun theGroceriesTileSaysWhereItsNumberComesFrom() {
+        val estimate = ReviewSamples.great
+        val receipts = estimate.copy(groceries = estimate.groceries?.copy(basis = ReviewGroceryBasis.RECEIPTS))
+        assertEquals("Groceries, estimate, about $143", reviewTiles(estimate).last().spoken)
+        assertEquals("Groceries, receipts", reviewTiles(receipts).last().label)
+    }
+
+    @Test
     fun tilesHoldWhatTheFindingsHaveNotSaid() {
         assertEquals(
-            listOf("Time", "Fitness", "Fatigue", "Weight", "Groceries"),
+            listOf("Time", "Fitness", "Fatigue", "Weight", "Groceries, estimate"),
             reviewTiles(ReviewSamples.great).map { it.label }
         )
         // A week with nothing recorded shows no row of zeros.
