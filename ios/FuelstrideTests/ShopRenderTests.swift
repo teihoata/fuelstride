@@ -355,8 +355,8 @@ private enum ShopRenderData {
 
     /// A week's shop with no prices at all, so the hero must show words rather than $0.00.
     static let unpricedList: ShopListData = {
-        var list = list(ticked: [])
-        list.items = rows.map { row in
+        var week = list(ticked: [])
+        week.items = rows.map { row in
             ShopItem(
                 id: row.id,
                 name: row.name,
@@ -367,7 +367,7 @@ private enum ShopRenderData {
                 checked: false
             )
         }
-        return list
+        return week
     }()
 
     static let unpricedEstimate = ShopEstimateData(
