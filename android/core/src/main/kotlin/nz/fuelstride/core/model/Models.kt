@@ -207,6 +207,36 @@ public data class NutritionTargets(
     public val fluidMl: Double
 )
 
+/** One of today's planned meals as one person eats it: every amount counts [servings]. */
+@Serializable
+public data class RefuelMeal(
+    public val slot: MealSlot,
+    public val recipeId: String,
+    public val title: String,
+    public val servings: Double,
+    public val carbsG: Double,
+    public val proteinG: Double
+)
+
+@Serializable
+public data class RefuelAmounts(public val carbsG: Double, public val proteinG: Double, public val fluidMl: Double)
+
+/** What to eat and drink after the workout just finished. No [amounts] means the next meal covers it. */
+@Serializable
+public data class RefuelGuidance(
+    public val workoutId: String,
+    public val sport: Sport,
+    public val durationMin: Double,
+    public val effort: RefuelEffort,
+    public val finishedAt: String,
+    public val eatBy: String,
+    public val amounts: RefuelAmounts? = null,
+    public val weightKnown: Boolean,
+    public val anotherSessionToday: Boolean,
+    public val nextMeal: RefuelMeal? = null,
+    public val nextMealCovers: Boolean
+)
+
 @Serializable
 public data class Nutrition(
     public val energyKJ: Double,

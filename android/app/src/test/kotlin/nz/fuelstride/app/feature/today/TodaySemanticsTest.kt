@@ -46,6 +46,8 @@ class TodaySemanticsTest {
                         onSkip = { events += "skip $it" },
                         onOpenTrain = { events += "train" },
                         onOpenFuel = { events += "fuel" },
+                        onOpenCoach = { events += "coach" },
+                        onRefuelEaten = { events += "eaten" },
                         onOpenShop = { events += "shop" },
                         onOpenSettings = { events += "settings" }
                     )
@@ -68,6 +70,24 @@ class TodaySemanticsTest {
         assertEquals(1f, bar.config.getOrNull(SemanticsProperties.TraversalIndex))
         val hero = composeRule.onNodeWithTag(TODAY_HERO_TAG).fetchSemanticsNode()
         assertEquals(null, hero.config.getOrNull(SemanticsProperties.TraversalIndex))
+    }
+
+    @Test
+    fun theRefuelCardReadsAsOneSentenceAndItsActionsWork() {
+        show(TodaySamples.refuel)
+        composeRule.onNodeWithContentDescription(
+            "Eat by 9:52 am: 75 grams of carbs, 20 grams of protein and 600 ml of fluid."
+        ).assertExists()
+        composeRule.onNodeWithText("I've eaten").performScrollTo().performClick()
+        composeRule.onNodeWithText("See meals").performScrollTo().performClick()
+        assertEquals(listOf("eaten", "fuel"), events)
+    }
+
+    @Test
+    fun theRefuelCardOffersTheCoachWhenNoMealCoversIt() {
+        show(TodaySamples.refuelShort)
+        composeRule.onNodeWithText("Ask the coach").performScrollTo().performClick()
+        assertEquals(listOf("coach"), events)
     }
 
     @Test

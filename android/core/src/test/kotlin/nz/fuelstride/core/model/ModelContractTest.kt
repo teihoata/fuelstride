@@ -100,6 +100,7 @@ class ModelContractTest {
         "ProviderWebhookRequest" to ProviderWebhookRequest.serializer(),
         "ReadyResponse" to ReadyResponse.serializer(),
         "Recipe" to Recipe.serializer(),
+        "RefuelGuidance" to RefuelGuidance.serializer(),
         "RecipeListResponse" to RecipeListResponse.serializer(),
         "RefreshTokenRequest" to RefreshTokenRequest.serializer(),
         "RejectProposalRequest" to RejectProposalRequest.serializer(),

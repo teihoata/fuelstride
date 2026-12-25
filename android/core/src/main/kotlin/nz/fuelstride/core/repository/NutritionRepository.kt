@@ -16,6 +16,7 @@ import nz.fuelstride.core.model.NutritionTargetsResponse
 import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.model.RecipeListQuery
 import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.UpdateMealPlanBody
 import nz.fuelstride.core.model.UpdateMealPlanRequest
 import nz.fuelstride.core.network.ApiClient
@@ -35,6 +36,16 @@ public class NutritionRepository(
         serializer = MealPlan.serializer(),
         clock = clock,
         fetch = { api.getCurrentMealPlan() }
+    ).observe()
+
+    /** What to eat and drink after the workout just finished; [Loadable.Empty] when nothing is due. */
+    public fun refuel(): Flow<Loadable<RefuelGuidance>> = CachedRead(
+        cache = cache,
+        cacheKey = REFUEL_KEY,
+        area = AREA,
+        serializer = RefuelGuidance.serializer(),
+        clock = clock,
+        fetch = { api.getRefuel() }
     ).observe()
 
     /** The accepted plan for the week after the current one; [Loadable.Empty] when there is none. */
@@ -168,6 +179,7 @@ public class NutritionRepository(
     private companion object {
         private const val AREA = "nutrition"
         private const val CURRENT_MEAL_PLAN_KEY = "nutrition:current-meal-plan"
+        private const val REFUEL_KEY = "nutrition:refuel"
         private const val NEXT_MEAL_PLAN_KEY = "nutrition:next-meal-plan"
     }
 }

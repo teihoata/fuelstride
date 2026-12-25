@@ -93,7 +93,8 @@ internal object TodaySamples {
     )
 
     val done: TodayContent = hardDay.copy(
-        statement = "Done. Refuel.",
+        statement = "Done. Recover well.",
+        isDone = true,
         workout = TodayWorkoutUi(
             planId = SampleData.plan.id,
             planned = threshold.copy(
@@ -106,6 +107,48 @@ internal object TodaySamples {
         ),
         waitingProposals = emptyList(),
         notice = "Workout marked done."
+    )
+
+    /** Straight after the session, with breakfast planned that covers it. */
+    val refuel: TodayContent = done.copy(
+        statement = "Done. Refuel.",
+        notice = null,
+        nextMeal = MealUi(MealSlot.BREAKFAST, "Overnight oats with berries", 1.0),
+        refuel = RefuelUi(
+            eyebrow = "Eat by 9:52 am",
+            amounts = RefuelAmountsUi(carbsG = 75, proteinG = 20, fluid = "600 ml"),
+            reason = "After your hard 52 min run.",
+            mealLine = "Breakfast covers it: Overnight oats with berries.",
+            weightLine = null,
+            step = RefuelStep.OPEN_FUEL
+        )
+    )
+
+    /** The longest card: a second session today, a meal that falls short and no weight. */
+    val refuelShort: TodayContent = refuel.copy(
+        nextMeal = MealUi(MealSlot.LUNCH, "Tuna and bean salad", 1.0),
+        refuel = RefuelUi(
+            eyebrow = "Eat by 12:15 pm",
+            amounts = RefuelAmountsUi(carbsG = 120, proteinG = 40, fluid = "1.0 L"),
+            reason = "After your hard 2 h 10 min ride. You train again today, so eat soon.",
+            mealLine = "Lunch falls short: Tuna and bean salad has 45 g carbs and 32 g protein.",
+            weightLine = "Based on a typical weight. Add yours in Settings.",
+            step = RefuelStep.ASK_COACH
+        )
+    )
+
+    /** A short easy session. */
+    val refuelLight: TodayContent = refuel.copy(
+        statement = "Done. Eat as usual.",
+        nextMeal = oats,
+        refuel = RefuelUi(
+            eyebrow = "Refuel",
+            amounts = null,
+            reason = "After your easy 30 min run.",
+            mealLine = "Next: lunch, Chicken rice bowl.",
+            weightLine = null,
+            step = RefuelStep.OPEN_FUEL
+        )
     )
 
     val nothingYet: TodayContent = hardDay.copy(

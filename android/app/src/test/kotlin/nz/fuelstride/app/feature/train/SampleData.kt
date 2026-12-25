@@ -46,6 +46,10 @@ import nz.fuelstride.core.model.ReadinessDriverKey
 import nz.fuelstride.core.model.Recipe
 import nz.fuelstride.core.model.RecipeListResponse
 import nz.fuelstride.core.model.RecipeOrigin
+import nz.fuelstride.core.model.RefuelAmounts
+import nz.fuelstride.core.model.RefuelEffort
+import nz.fuelstride.core.model.RefuelGuidance
+import nz.fuelstride.core.model.RefuelMeal
 import nz.fuelstride.core.model.SourceId
 import nz.fuelstride.core.model.Sport
 import nz.fuelstride.core.model.TrainingInsightWeek
@@ -111,6 +115,28 @@ internal object SampleData {
         rpe = 6,
         load = 85.0,
         notes = "Felt strong on the hills."
+    )
+
+    /** [workout] ended at 7:52 am, so its window closes at 9:52 am. */
+    val refuel: RefuelGuidance = RefuelGuidance(
+        workoutId = workout.id,
+        sport = Sport.RUN,
+        durationMin = 52.0,
+        effort = RefuelEffort.HARD,
+        finishedAt = "2026-12-20T18:52:00Z",
+        eatBy = "2026-12-20T20:52:00Z",
+        amounts = RefuelAmounts(carbsG = 75.0, proteinG = 20.0, fluidMl = 600.0),
+        weightKnown = true,
+        anotherSessionToday = false,
+        nextMeal = RefuelMeal(
+            slot = MealSlot.BREAKFAST,
+            recipeId = "01936c8e-1c2a-7000-8000-000000000009",
+            title = "Overnight oats with berries",
+            servings = 1.0,
+            carbsG = 78.0,
+            proteinG = 24.0
+        ),
+        nextMealCovers = true
     )
 
     val plannedToday: PlannedWorkout = PlannedWorkout(

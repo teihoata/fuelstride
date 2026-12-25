@@ -1,5 +1,6 @@
 package nz.fuelstride.app.feature.today
 
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,7 @@ import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.ProposalStatus
 import nz.fuelstride.core.model.RecipeListQuery
 import nz.fuelstride.core.model.RecipeListResponse
+import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.WorkoutListResponse
@@ -42,12 +44,22 @@ interface TodayDataSource {
 
     /** Emits after the training plan is stopped. */
     fun planStops(): Flow<Unit> = emptyFlow()
+
+    /** Emits when a health sync has put new workouts on the server. */
+    fun healthUploads(): Flow<Unit> = emptyFlow()
     fun daily(date: String): Flow<Loadable<DailyResponse>>
     fun activePlan(): Flow<Loadable<TrainingPlan>>
     fun workouts(): Flow<Loadable<WorkoutListResponse>>
     fun targets(date: String): Flow<Loadable<NutritionTargetsResponse>>
     fun currentMealPlan(): Flow<Loadable<MealPlan>>
     fun nextMealPlan(): Flow<Loadable<MealPlan>>
+
+    /** What to eat and drink after the workout just finished. */
+    fun refuel(): Flow<Loadable<RefuelGuidance>>
+
+    /** When the person last said they had eaten after a workout, kept on this phone. */
+    fun refuelEatenAt(): Instant?
+    fun markRefuelEaten(at: Instant)
     fun recipes(): Flow<Loadable<RecipeListResponse>>
     fun proposals(): Flow<Loadable<ProposalListResponse>>
     fun connections(): Flow<Loadable<ConnectionListResponse>>
@@ -67,11 +79,15 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     private val connections = container.connectionsRepository
     private val api = container.apiClient
     private val cache = container.responseCache
+    private val healthSync = container.healthSyncEngine
+    private val refuelMarks = container.refuelMarks
     private val shopGateway = container.shopGateway
 
     override fun me(): Flow<Loadable<MeResponse>> = account.me()
 
     override fun planStops(): Flow<Unit> = training.planStops
+
+    override fun healthUploads(): Flow<Unit> = healthSync.uploads
 
     // The days before today are the baseline the hero compares HRV with.
     override fun daily(date: String): Flow<Loadable<DailyResponse>> =
@@ -87,6 +103,12 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     override fun currentMealPlan(): Flow<Loadable<MealPlan>> = nutrition.currentMealPlan()
 
     override fun nextMealPlan(): Flow<Loadable<MealPlan>> = nutrition.nextMealPlan()
+
+    override fun refuel(): Flow<Loadable<RefuelGuidance>> = nutrition.refuel()
+
+    override fun refuelEatenAt(): Instant? = refuelMarks.eatenAt()
+
+    override fun markRefuelEaten(at: Instant) = refuelMarks.markEaten(at)
 
     override fun recipes(): Flow<Loadable<RecipeListResponse>> =
         nutrition.recipes(RecipeListQuery(limit = RECIPE_PAGE_SIZE))

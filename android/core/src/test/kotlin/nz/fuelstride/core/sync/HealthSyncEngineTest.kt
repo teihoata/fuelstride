@@ -20,12 +20,15 @@ import io.ktor.http.headersOf
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import nz.fuelstride.core.health.HealthChange
@@ -242,6 +245,7 @@ private class Fixture {
 }
 
 class HealthSyncEngineTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun initialSyncReadsWindowQueuesOneBatchAndUploadsIt() = runTest {
         val fixture = Fixture()
@@ -251,7 +255,14 @@ class HealthSyncEngineTest {
             sleepRecord("hc-sleep-1")
         )
 
+        val uploads = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            fixture.engine.uploads.collect { uploads += it }
+        }
+
         val result = fixture.engine.syncNow()
+
+        assertEquals("Today reads its data again after an upload", 1, uploads.size)
 
         assertEquals(HealthSyncStatus.COMPLETED, result.status)
         assertEquals(3, result.recordsRead)
