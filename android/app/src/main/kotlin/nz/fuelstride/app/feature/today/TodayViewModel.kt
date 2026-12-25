@@ -94,11 +94,12 @@ internal data class TodayShopUi(val itemsLeft: Int, val totalCents: Long?)
 /** The count and the total cover what is still to buy: unticked items only. */
 private fun shopUi(snapshot: ShopSnapshot): TodayShopUi {
     val left = snapshot.list.items.filterNot { it.checked }.map { it.id }.toSet()
-    val hasPrices = snapshot.estimate?.items?.any { it.estimate.basis != PriceEstimateBasis.NONE } == true
+    val estimate = snapshot.estimate
+    val hasPrices = estimate != null && estimate.items.any { it.estimate.basis != PriceEstimateBasis.NONE }
     return TodayShopUi(
         itemsLeft = left.size,
-        totalCents = if (hasPrices) {
-            snapshot.estimate?.items?.filter { it.itemId in left }?.sumOf { it.estimate.cents }
+        totalCents = if (estimate != null && hasPrices) {
+            estimate.items.filter { it.itemId in left }.sumOf { it.estimate.cents }
         } else {
             null
         }
