@@ -285,6 +285,19 @@ the platform wins. Its data is invented.
 - Then the readiness breakdown as four small tiles (HRV, resting heart rate, sleep, load), each a
   signed number in the energy it belongs to, and a waiting proposal as a `Ticket` if there is one.
 - "Last synced" is an `eyebrow` at the very bottom.
+- **After a workout** the refuel card is the obvious thing, until its window passes or "I've eaten"
+  is pressed. The hero shrinks to the date, one row of stats (readiness joins sleep and HRV, no
+  gauge) and the `Statement`, always on `field.stride`: effort done. The card overlaps the hero's
+  bottom edge by 24 where the tiles did, full width, in the Fuel container with the hero card's
+  corners: "Eat by 6:40 pm" as an `eyebrow`, carbs as `heroSmall`, protein and fluid as
+  `headlineSmall` beside it (below it when there is no room), the planned meal that covers it as
+  `titleMedium`, then the reason. Actions: "I've eaten" filled, and "See meals", or "Ask the coach"
+  when no planned meal covers it. After a light session a headline, "Your next meal covers it",
+  replaces the numbers. The three tiles follow below.
+- The `Statement`, first match wins, the same on both apps: refuel card with amounts "Done.
+  Refuel."; refuel card after a light session "Done. Eat as usual."; training done "Done. Recover
+  well."; then by the day. Training is done when any workout finished today, planned or not, or a
+  session is marked done, and no session is still to come.
 
 ### 9.2 Train
 
