@@ -335,7 +335,7 @@ private let routeCases: [RouteCase] = [
                 "Route \(routeCase.name): \(actualPath) does not match \(routeCase.path)"
             )
         }
-        #expect(routeCases.count == 72)
+        #expect(routeCases.count == 73)
     }
 
     private static func matchFixture(
