@@ -94,6 +94,7 @@ struct UITestSettingsHealthService: SettingsHealthService {
 /// so the Today, Train and Fuel screens show content whichever day the tests run.
 final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
     private let today: String
+    private let nextWeek: String
     private let garmin: UITestGarminStub?
     private let profile = UITestProfileStub()
 
@@ -109,6 +110,7 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
         today = formatter.string(from: Date())
+        nextWeek = formatter.string(from: Date().addingTimeInterval(7 * 24 * 60 * 60))
     }
 
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -224,6 +226,8 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
             return fixture("get-nutrition-targets.response.json")
         case ("GET", "/v1/meal-plans/current"):
             return fixture("get-current-meal-plan.response.json")
+        case ("GET", "/v1/meal-plans/next"):
+            return fixture("get-next-meal-plan.response.json")
         case ("POST", "/v1/meal-plans/generate"):
             return fixture("generate-meal-plan.response.json")
         case ("GET", "/v1/recipes"):
@@ -359,7 +363,11 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
         guard let raw = UITestFixtures.responses[name] else {
             return (500, Data(#"{"error":{"code":"internal_error","message":"Missing fixture"}}"#.utf8))
         }
-        let rewritten = raw
+        // Next week's plan stays a week after this one, so both can be told apart on any day.
+        let dated = name == "get-next-meal-plan.response.json"
+            ? raw.replacingOccurrences(of: "2026-12-28", with: nextWeek)
+            : raw
+        let rewritten = dated
             .replacingOccurrences(of: "2026-12-22", with: today)
             .replacingOccurrences(of: "2026-12-21", with: today)
             .replacingOccurrences(of: "2026-12-20", with: today)

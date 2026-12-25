@@ -24,6 +24,10 @@ extension APIClient {
         await perform(.get, path: "/v1/meal-plans/current")
     }
 
+    public func getNextMealPlan() async -> APIResult<MealPlan> {
+        await perform(.get, path: "/v1/meal-plans/next")
+    }
+
     public func updateMealPlan(id: String, body: UpdateMealPlanBody) async -> APIResult<MealPlan> {
         await perform(.patch, path: "/v1/meal-plans/\(id)/meals", bodyData: encodeBody(body))
     }

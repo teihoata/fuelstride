@@ -256,6 +256,7 @@ export function fakePort(overrides: Partial<CoachDataPort> = {}): CoachDataPort 
     getActivePlan: () => Promise.resolve(null),
     getNutritionTargets: () => Promise.resolve(dailyTargets),
     getMealPlan: () => Promise.resolve(null),
+    getNextMealPlan: () => Promise.resolve(null),
     getGroceryList: () => Promise.resolve(null),
     getPantry: () => Promise.resolve([]),
     listRecipes: () => Promise.resolve([recipe]),

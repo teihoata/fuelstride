@@ -43,6 +43,12 @@ final class FakeTodayService: TodayServicing, @unchecked Sendable {
         targetsStream
     }
 
+    var nextMealPlanStream: AsyncStream<Loadable<MealPlan>> = TestFixtures.stream([.empty])
+
+    func nextMealPlan() -> AsyncStream<Loadable<MealPlan>> {
+        nextMealPlanStream
+    }
+
     func currentMealPlan() -> AsyncStream<Loadable<MealPlan>> {
         mealPlanStream
     }

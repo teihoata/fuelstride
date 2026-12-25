@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -34,6 +35,9 @@ import nz.fuelstride.core.repository.Loadable
 
 private const val DEFAULT_PLAN_ERROR = "Could not load your meal plan. Try again."
 private const val DEFAULT_RECIPE_ERROR = "Could not load recipes. Try again."
+
+/** An accepted week the Fuel screen can show: this week's, or a later one. */
+internal data class FuelWeek(val planId: String, val label: String)
 
 internal data class FuelDay(val date: String, val dayLabel: String, val dateLabel: String, val hasMeals: Boolean)
 
@@ -77,7 +81,9 @@ internal data class FuelContent(
     val messageIsError: Boolean = false,
     val tomorrowType: DayType? = null,
     /** There is no active training plan, so a day without training is not a rest day. */
-    val noPlan: Boolean = false
+    val noPlan: Boolean = false,
+    /** The accepted weeks; more than one puts a week switcher over the day strip. */
+    val weeks: List<FuelWeek> = emptyList()
 )
 
 internal sealed interface FuelUiState {
@@ -139,7 +145,9 @@ internal sealed interface SwapUiState {
 private data class ActionState(
     val grocery: GroceryAction = GroceryAction.Idle,
     val message: String? = null,
-    val messageIsError: Boolean = false
+    val messageIsError: Boolean = false,
+    /** The week it was done on: it says nothing about the other one. */
+    val planId: String? = null
 )
 
 private data class UiInputs(val selectedDate: String?, val action: ActionState, val noPlan: Boolean)
@@ -163,21 +171,29 @@ internal class FuelViewModel(
         refreshTrigger.flatMapLatest { repository.mealPlan() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, Loadable.Loading)
 
-    private val targetsFlow: Flow<Loadable<NutritionTargetsResponse>> = planFlow.flatMapLatest { plan ->
-        if (plan is Loadable.Content) {
-            repository.targets(plan.data.weekStart, weekEnd(plan.data.weekStart))
-        } else {
+    // Having no next week is the usual answer, so it never holds back or fails the screen.
+    private val nextPlanFlow: StateFlow<Loadable<MealPlan>> =
+        refreshTrigger.flatMapLatest { repository.nextMealPlan() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, Loadable.Loading)
+
+    private val plansFlow: Flow<List<MealPlan>> = combine(planFlow, nextPlanFlow) { current, next ->
+        listOfNotNull((current as? Loadable.Content)?.data, (next as? Loadable.Content)?.data)
+    }.distinctUntilChanged()
+
+    private val targetsFlow: Flow<Loadable<NutritionTargetsResponse>> = plansFlow.flatMapLatest { plans ->
+        if (plans.isEmpty()) {
             flowOf(Loadable.Loading)
+        } else {
+            repository.targets(plans.first().weekStart, weekEnd(plans.last().weekStart))
         }
     }
 
     private val recipesFlow: Flow<Map<String, Loadable<Recipe>>> =
-        combine(planFlow, recipeReload) { plan, _ -> plan }.flatMapLatest { plan ->
-            val ids = (plan as? Loadable.Content)?.data?.days
-                ?.flatMap { day -> day.meals }
-                ?.map { meal -> meal.recipeId }
-                ?.distinct()
-                .orEmpty()
+        combine(plansFlow, recipeReload) { plans, _ -> plans }.flatMapLatest { plans ->
+            val ids = plans.flatMap { plan -> plan.days }
+                .flatMap { day -> day.meals }
+                .map { meal -> meal.recipeId }
+                .distinct()
             if (ids.isEmpty()) {
                 flowOf(emptyMap())
             } else {
@@ -197,14 +213,16 @@ internal class FuelViewModel(
         UiInputs(date, action, noPlan)
     }
 
+    private val weeksFlow = combine(planFlow, nextPlanFlow) { current, next -> current to next }
+
     val state: StateFlow<FuelUiState> = combine(
-        planFlow,
+        weeksFlow,
         targetsFlow,
         recipesFlow,
         repository.profile(),
         inputsFlow
-    ) { plan, targets, recipes, profile, inputs ->
-        buildState(plan, targets, recipes, profile, inputs)
+    ) { (plan, next), targets, recipes, profile, inputs ->
+        buildState(plan, next, targets, recipes, profile, inputs)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FuelUiState.Loading)
 
     private fun recipeEntry(id: String): Flow<Pair<String, Loadable<Recipe>>> =
@@ -212,6 +230,20 @@ internal class FuelViewModel(
 
     fun selectDate(date: String) {
         selectedDate.value = date
+    }
+
+    /** Turns the day strip to another accepted week, on today or its first day with meals. */
+    fun selectWeek(planId: String) {
+        val plans = listOf(planFlow.value, nextPlanFlow.value).mapNotNull { (it as? Loadable.Content)?.data }
+        val plan = plans.firstOrNull { it.id == planId } ?: return
+        selectedDate.value = openingDate(plan, plans)
+    }
+
+    /** Only days the week is shown for: a date it shares with the next week belongs to that one. */
+    private fun openingDate(plan: MealPlan, plans: List<MealPlan>): String {
+        val shown = shownDates(plan, plans)
+        val planned = plan.days.filter { it.meals.isNotEmpty() && it.date in shown }.map { it.date }.sorted()
+        return today().toString().takeIf { it in planned } ?: planned.firstOrNull() ?: plan.weekStart
     }
 
     fun refresh() {
@@ -233,23 +265,26 @@ internal class FuelViewModel(
             action is GroceryAction.Success ||
             action is GroceryAction.SavedOffline
         if (alreadyHandled) return
-        actionState.value = ActionState(grocery = GroceryAction.Submitting)
+        val planId = current.planId
+        actionState.value = ActionState(grocery = GroceryAction.Submitting, planId = planId)
         viewModelScope.launch {
             val result = repository.createGroceryList(groceryListTitle(current.weekStart), current.planId)
             actionState.value = when (result) {
                 is ApiResult.Success -> ActionState(
+                    planId = planId,
                     grocery = GroceryAction.Success(result.data.title),
                     message = "Added this week to your grocery list.",
                     messageIsError = false
                 )
 
                 is ApiResult.Offline -> ActionState(
+                    planId = planId,
                     grocery = GroceryAction.SavedOffline,
                     message = "Saved offline. Your grocery list will sync when you're back online.",
                     messageIsError = false
                 )
 
-                is ApiResult.Error -> ActionState(message = result.message, messageIsError = true)
+                is ApiResult.Error -> ActionState(message = result.message, messageIsError = true, planId = planId)
             }
         }
     }
@@ -307,7 +342,8 @@ internal class FuelViewModel(
     private fun finishSwap(message: String) {
         swapJob = null
         _swap.value = null
-        actionState.value = ActionState(message = message)
+        val planId = (state.value as? FuelUiState.Content)?.content?.planId
+        actionState.value = ActionState(message = message, planId = planId)
         refreshTrigger.update { it + 1 }
     }
 
@@ -340,8 +376,10 @@ internal class FuelViewModel(
         }
     }
 
+    @Suppress("LongParameterList")
     private fun buildState(
         plan: Loadable<MealPlan>,
+        next: Loadable<MealPlan>,
         targets: Loadable<NutritionTargetsResponse>,
         recipes: Map<String, Loadable<Recipe>>,
         profile: Loadable<MeResponse>,
@@ -357,23 +395,27 @@ internal class FuelViewModel(
             FuelUiState.Error(plan.message ?: DEFAULT_PLAN_ERROR)
         }
 
-        is Loadable.Content -> contentState(plan, targets, recipes, profile, inputs)
+        is Loadable.Content -> contentState(plan, next as? Loadable.Content, targets, recipes, profile, inputs)
     }
 
     private fun contentState(
         plan: Loadable.Content<MealPlan>,
+        next: Loadable.Content<MealPlan>?,
         targets: Loadable<NutritionTargetsResponse>,
         recipes: Map<String, Loadable<Recipe>>,
         profile: Loadable<MeResponse>,
         inputs: UiInputs
     ): FuelUiState {
-        val data = plan.data
+        val plans = listOfNotNull(plan.data, next?.data).filter { week -> week.days.any { it.meals.isNotEmpty() } }
+        if (plans.isEmpty()) return FuelUiState.Empty
+        // Offline after Monday, the saved "next" week is the one that holds today.
+        val data = plans.firstOrNull { inputs.selectedDate in shownDates(it, plans) }
+            ?: plans.firstOrNull { today().toString() in shownDates(it, plans) }
+            ?: plans.first()
         val plannedDays = data.days.filter { day -> day.meals.isNotEmpty() }
-        if (plannedDays.isEmpty()) return FuelUiState.Empty
-        val dates = weekDates(data.weekStart)
-        val date = inputs.selectedDate?.takeIf { dates.contains(it) }
-            ?: today().toString().takeIf { candidate -> plannedDays.any { it.date == candidate } }
-            ?: plannedDays.first().date
+        val dates = shownDates(data, plans)
+        val date = inputs.selectedDate?.takeIf { dates.contains(it) } ?: openingDate(data, plans)
+        val action = inputs.action.takeIf { it.planId == data.id } ?: ActionState()
         val targetsContent = targets as? Loadable.Content
         val dayTargets = targetsContent?.data?.targets?.firstOrNull { it.date == date }
         val tomorrow = LocalDate.parse(date).plusDays(1).toString()
@@ -394,13 +436,14 @@ internal class FuelViewModel(
             targets = dayTargets,
             meals = mealsFor(data, date, recipes, (profile as? Loadable.Content)?.data?.profile?.householdSize ?: 1),
             energyUnit = energyUnit,
-            groceryAction = inputs.action.grocery,
-            message = inputs.action.message,
-            messageIsError = inputs.action.messageIsError,
+            groceryAction = action.grocery,
+            message = action.message,
+            messageIsError = action.messageIsError,
+            weeks = plans.map { FuelWeek(it.id, weekLabel(it.weekStart, today())) },
             tomorrowType = tomorrowType,
             noPlan = inputs.noPlan
         )
-        val isStale = plan.isStale || targetsContent?.isStale == true
+        val isStale = plan.isStale || next?.isStale == true || targetsContent?.isStale == true
         return FuelUiState.Content(content, isStale)
     }
 

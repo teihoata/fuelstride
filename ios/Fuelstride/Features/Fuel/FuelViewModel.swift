@@ -2,7 +2,7 @@ import Foundation
 import FuelstrideKit
 import Observation
 
-/// Loads the active meal plan and nutrition targets for the Fuel home screen.
+/// Loads the accepted meal plans and nutrition targets for the Fuel home screen.
 @MainActor
 @Observable
 final class FuelViewModel {
@@ -15,7 +15,8 @@ final class FuelViewModel {
     /// Why some of what is on screen is saved data that could not be refreshed.
     private(set) var refreshFailure: LoadError?
 
-    private var loadedPlan: MealPlan?
+    /// This week's plan, then next week's when one is accepted.
+    private var loadedPlans: [MealPlan] = []
     private var loadedTargets: [NutritionTargets] = []
     private var targetsUnavailable = false
     private var noPlan = false
@@ -48,7 +49,7 @@ final class FuelViewModel {
     func load() async {
         hasLoaded = true
         state = .loading
-        loadedPlan = nil
+        loadedPlans = []
         loadedTargets = []
         targetsUnavailable = false
         noPlan = false
@@ -64,35 +65,65 @@ final class FuelViewModel {
         case .error(let error):
             state = .error(error)
         case .content(let plan, let planStale):
-            guard plan.days.contains(where: { !$0.meals.isEmpty }) else {
+            let (next, nextStale) = await loadNextPlan()
+            let plans = ([plan] + [next].compactMap { $0 }).filter { plan in
+                plan.days.contains { !$0.meals.isEmpty }
+            }
+            guard !plans.isEmpty else {
                 state = .empty
                 return
             }
-            await loadContent(for: plan, planStale: planStale)
+            await loadContent(for: plans, planStale: planStale || nextStale)
         }
     }
 
     func selectDay(_ date: String) async {
-        guard let plan = loadedPlan, date != selectedDate else { return }
+        guard date != selectedDate, let plan = plan(holding: date) else { return }
         selectedDate = date
-        let day = plan.days.first { $0.date == date }
-        let ids = day?.meals.map(\.recipeId) ?? []
-        let result = await loadRecipes(ids: ids)
-        if let error = result.error {
-            state = .error(error)
-            return
-        }
-        let model = makeModel(plan: plan, recipes: result.recipes)
-        state = .content(model, isStale: currentStale || result.isStale)
+        await showSelectedDay(of: plan)
     }
 
-    private func loadContent(for plan: MealPlan, planStale: Bool) async {
-        loadedPlan = plan
+    /// Turns the day strip to another accepted week, on today or its first day with meals.
+    func selectWeek(_ mealPlanId: String) async {
+        guard let plan = loadedPlans.first(where: { $0.id == mealPlanId }) else { return }
+        await selectDay(initialDate(in: plan))
+    }
+
+    private func plan(holding date: String) -> MealPlan? {
+        loadedPlans.first { dates(of: $0).contains(date) }
+    }
+
+    /// The days a plan is shown for: an earlier week that started mid-week ends where the next begins.
+    private func dates(of plan: MealPlan) -> [String] {
+        let later = loadedPlans.map(\.weekStart).filter { $0 > plan.weekStart }.min()
+        return FuelCalendar.weekDates(from: plan.weekStart).filter { date in later.map { date < $0 } ?? true }
+    }
+
+    /// Having no next week is the usual answer, not a fault to report.
+    private func loadNextPlan() async -> (MealPlan?, Bool) {
+        let settled = await settledState(services.nutrition.nextMealPlan())
+        if let failure = settled.failure {
+            note(failure)
+        }
+        switch settled.state {
+        case .content(let plan, let isStale):
+            return (plan, isStale)
+        case .error(let error) where !FuelScreenError.isNotFound(error):
+            note(error)
+            return (nil, false)
+        case .loading, .refreshFailed, .empty, .error:
+            return (nil, false)
+        }
+    }
+
+    private func loadContent(for plans: [MealPlan], planStale: Bool) async {
+        loadedPlans = plans
         currentStale = planStale
-        // One day past the week, so Sunday's headline knows about Monday's session.
-        let lastDate = FuelCalendar.addDays(7, to: plan.weekStart)
+        let first = plans[0]
+        // One day past the last week, so its Sunday's headline knows about Monday's session.
+        let lastDate = FuelCalendar.addDays(7, to: plans.last?.weekStart ?? first.weekStart)
         async let targetsTask = settledState(
-            services.nutrition.targets(from: plan.weekStart, to: lastDate)
+            services.nutrition.targets(from: first.weekStart, to: lastDate)
         )
         async let accountTask = settledState(services.account.me())
         // Not noted as a failed refresh: having no plan is an answer, not a fault.
@@ -104,7 +135,17 @@ final class FuelViewModel {
         let (targetsLoadable, accountLoadable) = (targets.state, account.state)
         applyTargets(targetsLoadable)
         applyAccount(accountLoadable)
-        selectedDate = initialDate(in: plan)
+        // A reload after a swap or a new week stays on the day that was open.
+        let kept = plan(holding: selectedDate)
+        // Offline after Monday, the saved "next" week is the one that holds today.
+        let opening = kept ?? plan(holding: today) ?? first
+        if kept == nil {
+            selectedDate = initialDate(in: opening)
+        }
+        await showSelectedDay(of: opening)
+    }
+
+    private func showSelectedDay(of plan: MealPlan) async {
         let day = plan.days.first { $0.date == selectedDate }
         let ids = day?.meals.map(\.recipeId) ?? []
         let result = await loadRecipes(ids: ids)
@@ -157,12 +198,14 @@ final class FuelViewModel {
     }
 
     private func initialDate(in plan: MealPlan) -> String {
-        if let todayPlan = plan.days.first(where: { $0.date == today && !$0.meals.isEmpty }) {
-            return todayPlan.date
+        // Only days this week is shown for: a date it shares with the next week belongs to that one.
+        let shown = Set(dates(of: plan))
+        let planned = plan.days.filter { shown.contains($0.date) && !$0.meals.isEmpty }.map(\.date).sorted()
+        if planned.contains(today) {
+            return today
         }
-        let sorted = plan.days.sorted { $0.date < $1.date }
-        if let firstWithMeals = sorted.first(where: { !$0.meals.isEmpty }) {
-            return firstWithMeals.date
+        if let first = planned.first {
+            return first
         }
         return plan.weekStart
     }
@@ -214,7 +257,7 @@ final class FuelViewModel {
     private func makeModel(plan: MealPlan, recipes: [String: Recipe]) -> FuelDayModel {
         let day = plan.days.first { $0.date == selectedDate }
         let meals = makeMeals(day: day, recipes: recipes)
-        let choices = FuelCalendar.weekDates(from: plan.weekStart).map { date in
+        let choices = dates(of: plan).map { date in
             FuelDayChoice(
                 id: date,
                 weekday: FuelCalendar.weekdayShort(date),
@@ -243,8 +286,17 @@ final class FuelViewModel {
             noPlan: noPlan,
             startsText: plan.weekStart > today
                 ? "This plan starts \(FuelCalendar.displayDate(plan.weekStart))."
-                : nil
+                : nil,
+            weeks: loadedPlans.map { FuelWeekChoice(id: $0.id, title: weekTitle($0.weekStart)) }
         )
+    }
+
+    private func weekTitle(_ weekStart: String) -> String {
+        let thisMonday = FuelCalendar.weekStart(for: today)
+        let monday = FuelCalendar.weekStart(for: weekStart)
+        if monday == thisMonday { return "This week" }
+        if monday == FuelCalendar.addDays(7, to: thisMonday) { return "Next week" }
+        return "From \(FuelCalendar.displayDate(weekStart))"
     }
 
     private func makeMeals(day: MealPlanDay?, recipes: [String: Recipe]) -> [FuelMealCard] {

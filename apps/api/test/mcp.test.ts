@@ -460,6 +460,20 @@ describe('MCP server', () => {
       };
       expect(mealPlanBody.id).toBe(seeded.mealPlanId);
       expect(mealPlanBody.days[0]?.meals[0]?.recipeTitle).toBe('Test overnight oats');
+      expect(mealPlan).not.toHaveProperty('nextMealPlan');
+
+      await harness.db.insert(mealPlans).values({
+        id: id(611),
+        userId: user.userId,
+        weekStart: '2026-12-28',
+        status: 'active',
+        days: [{ date: '2026-12-28', meals: [] }],
+        createdAt: harness.clock.now(),
+        updatedAt: harness.clock.now(),
+      });
+      const both = await callJson(client, 'get_meal_plan');
+      expect(both.mealPlan).toMatchObject({ id: seeded.mealPlanId });
+      expect(both.nextMealPlan).toMatchObject({ id: id(611) });
 
       const groceryList = await callJson(client, 'get_grocery_list');
       const groceryListBody = groceryList.groceryList as {

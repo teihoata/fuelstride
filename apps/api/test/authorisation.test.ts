@@ -223,6 +223,7 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
     body: () => ({ weekStart: '2026-12-21' }),
   },
   'get-current-meal-plan': { path: () => '/v1/meal-plans/current' },
+  'get-next-meal-plan': { path: () => '/v1/meal-plans/next' },
   'update-meal-plan': {
     path: (r) => `/v1/meal-plans/${r.mealPlanId}/meals`,
     body: () => ({ date: '2026-12-21', slot: 'breakfast', servings: 2 }),

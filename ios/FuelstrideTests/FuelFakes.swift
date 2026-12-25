@@ -8,6 +8,7 @@ final class FakeFuelNutrition: FuelNutritionServing, @unchecked Sendable {
         isStale: false
     )
     var planResult: Loadable<MealPlan> = .content(FuelTestData.mealPlan, isStale: false)
+    var nextPlanResult: Loadable<MealPlan> = .error(.api(APIError(code: .notFound, message: "No next week")))
     var recipeResults: [String: Loadable<Recipe>] = [
         FuelTestData.recipeId: .content(FuelTestData.oats, isStale: false),
         FuelTestData.secondRecipeId: .content(FuelTestData.beans, isStale: false)
@@ -36,6 +37,10 @@ final class FakeFuelNutrition: FuelNutritionServing, @unchecked Sendable {
     func currentMealPlan() -> AsyncStream<Loadable<MealPlan>> {
         planCallCount += 1
         return fuelStream(planResult)
+    }
+
+    func nextMealPlan() -> AsyncStream<Loadable<MealPlan>> {
+        fuelStream(nextPlanResult)
     }
 
     func recipe(id: String) -> AsyncStream<Loadable<Recipe>> {

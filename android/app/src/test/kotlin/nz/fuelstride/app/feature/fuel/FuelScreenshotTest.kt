@@ -100,6 +100,11 @@ private val preferencesState = GenerateWeekUiState.Preferences(
     weekEnd = "2026-12-27"
 )
 
+private val twoWeeks = listOf(
+    FuelWeek(sampleContent.planId, "This week"),
+    FuelWeek("plan-2", "Next week")
+)
+
 private val allShots: List<FuelShot> = listOf(
     FuelShot("fuel-loading") { FuelScreen(FuelUiState.Loading, null, FuelActions()) },
     FuelShot("fuel-empty") { FuelScreen(FuelUiState.Empty, null, FuelActions()) },
@@ -109,6 +114,13 @@ private val allShots: List<FuelShot> = listOf(
     FuelShot("fuel-offline") { FuelScreen(FuelUiState.Offline, null, FuelActions()) },
     FuelShot("fuel-content") {
         FuelScreen(FuelUiState.Content(sampleContent, isStale = false), null, FuelActions())
+    },
+    FuelShot("fuel-two-weeks") {
+        FuelScreen(
+            FuelUiState.Content(sampleContent.copy(weeks = twoWeeks), isStale = false),
+            null,
+            FuelActions()
+        )
     },
     FuelShot("fuel-no-plan") {
         FuelScreen(
@@ -259,7 +271,7 @@ private val allShots: List<FuelShot> = listOf(
 )
 
 private val font200Shots = allShots.filter { shot ->
-    shot.name in setOf("fuel-content", "recipe-content", "generate-review")
+    shot.name in setOf("fuel-content", "fuel-two-weeks", "recipe-content", "generate-review")
 }
 
 @RunWith(AndroidJUnit4::class)

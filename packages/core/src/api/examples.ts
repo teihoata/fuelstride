@@ -390,6 +390,14 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     response: jobAccepted,
   },
   'get-current-meal-plan': { response: mealPlanExample },
+  'get-next-meal-plan': {
+    response: {
+      ...mealPlanExample,
+      id: '01936c8e-1c2a-7000-8000-000000000019',
+      weekStart: '2026-12-28',
+      days: mealPlanExample.days.map((day) => ({ ...day, date: '2026-12-28' })),
+    },
+  },
   'update-meal-plan': {
     request: {
       params: { id: mealPlanExample.id },

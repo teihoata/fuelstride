@@ -37,6 +37,16 @@ public class NutritionRepository(
         fetch = { api.getCurrentMealPlan() }
     ).observe()
 
+    /** The accepted plan for the week after the current one; [Loadable.Empty] when there is none. */
+    public fun nextMealPlan(): Flow<Loadable<MealPlan>> = CachedRead(
+        cache = cache,
+        cacheKey = NEXT_MEAL_PLAN_KEY,
+        area = AREA,
+        serializer = MealPlan.serializer(),
+        clock = clock,
+        fetch = { api.getNextMealPlan() }
+    ).observe()
+
     public fun targets(from: String, to: String): Flow<Loadable<NutritionTargetsResponse>> = CachedRead(
         cache = cache,
         cacheKey = "nutrition:targets:$from:$to",
@@ -76,7 +86,7 @@ public class NutritionRepository(
         val result = api.updateMealPlan(request)
         when (result) {
             is ApiResult.Success -> cache.put(
-                CURRENT_MEAL_PLAN_KEY,
+                cacheKeyFor(result.data.id),
                 AREA,
                 result.data,
                 MealPlan.serializer(),
@@ -84,7 +94,7 @@ public class NutritionRepository(
             )
 
             is ApiResult.Offline -> {
-                patchCachedMealPlan(request.body)
+                patchCachedMealPlan(request.params.id, request.body)
                 outbox.enqueue(
                     area = AREA,
                     operation = "update-meal-plan",
@@ -99,11 +109,19 @@ public class NutritionRepository(
         return result
     }
 
-    private suspend fun patchCachedMealPlan(body: UpdateMealPlanBody) {
-        val cached = cache.get(CURRENT_MEAL_PLAN_KEY, MealPlan.serializer()) ?: return
-        val plan = cached.data
+    /** Which saved week a plan is: a change to next week's must not replace this week's. */
+    private suspend fun cacheKeyFor(planId: String): String =
+        if (cache.get(NEXT_MEAL_PLAN_KEY, MealPlan.serializer())?.data?.id == planId) {
+            NEXT_MEAL_PLAN_KEY
+        } else {
+            CURRENT_MEAL_PLAN_KEY
+        }
+
+    private suspend fun patchCachedMealPlan(planId: String, body: UpdateMealPlanBody) {
+        val key = cacheKeyFor(planId)
+        val plan = cache.get(key, MealPlan.serializer())?.data?.takeIf { it.id == planId } ?: return
         val updated = plan.copy(days = applyMealUpdate(plan.days, body))
-        cache.put(CURRENT_MEAL_PLAN_KEY, AREA, updated, MealPlan.serializer(), clock())
+        cache.put(key, AREA, updated, MealPlan.serializer(), clock())
     }
 
     private fun applyMealUpdate(days: List<MealPlanDay>, body: UpdateMealPlanBody): List<MealPlanDay> {
@@ -150,5 +168,6 @@ public class NutritionRepository(
     private companion object {
         private const val AREA = "nutrition"
         private const val CURRENT_MEAL_PLAN_KEY = "nutrition:current-meal-plan"
+        private const val NEXT_MEAL_PLAN_KEY = "nutrition:next-meal-plan"
     }
 }

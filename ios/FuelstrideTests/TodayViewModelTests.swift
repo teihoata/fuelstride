@@ -1,5 +1,5 @@
 import Foundation
-import FuelstrideKit
+@testable import FuelstrideKit
 import Testing
 @testable import Fuelstride
 
@@ -43,6 +43,29 @@ import Testing
         let model = TodayViewModel(service: service) { TestFixtures.now }
         await model.loadIfNeeded()
         return model
+    }
+
+    /// Offline on Monday, the saved "current" week is last week's: today's meals are in next week's.
+    @Test func mealsComeFromNextWeekOnceTheSavedWeekIsOver() async throws {
+        let service = FakeTodayService()
+        try loadFullData(into: service)
+        let saved = try TestTrainFixtures.mealPlan()
+        let lastWeek = MealPlan(
+            id: "meal-plan-0",
+            userId: saved.userId,
+            weekStart: "2026-12-14",
+            status: .active,
+            days: [MealPlanDay(date: "2026-12-14", meals: saved.days[0].meals)]
+        )
+        service.mealPlanStream = TestFixtures.stream([.content(lastWeek, isStale: true)])
+        service.nextMealPlanStream = TestFixtures.stream([.content(saved, isStale: true)])
+        let model = await loadedModel(service)
+        guard case .content(let content, _) = model.state else {
+            Issue.record("Expected content state")
+            return
+        }
+        #expect(content.fuel?.meals.count == 2)
+        #expect(content.fuel?.meals.first?.title == "Overnight oats with berries")
     }
 
     @Test func startsInLoadingState() {

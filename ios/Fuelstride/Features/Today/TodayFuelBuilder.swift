@@ -11,11 +11,10 @@ extension TodayViewModel {
         if case .content(let mealPlan, _)? = mealPlanState {
             hasMealPlan = true
             startsOn = mealPlan.weekStart > today ? mealPlan.weekStart : nil
-            mealPlanDay = mealPlan.days.first { $0.date == today }
         } else {
             hasMealPlan = false
-            mealPlanDay = nil
         }
+        mealPlanDay = mealDay(today)
         let meals = (mealPlanDay?.meals ?? []).map { entry in
             mealPresentation(entry, energyUnit: unit)
         }
@@ -54,6 +53,19 @@ extension TodayViewModel {
             nil
         }
         return TodayFuel(targets: targets, meals: meals, mealsMessage: mealsMessage, nextMealText: nextMealText)
+    }
+
+    /// Today's meals, from whichever accepted week holds today.
+    func mealDay(_ today: String) -> MealPlanDay? {
+        var plans: [MealPlan] = []
+        if case .content(let current, _)? = mealPlanState {
+            plans.append(current)
+        }
+        if let nextMealPlan {
+            plans.append(nextMealPlan)
+        }
+        // Where two weeks share a day, the later one has taken over.
+        return plans.reversed().lazy.flatMap(\.days).first { $0.date == today }
     }
 
     private func dayTypeLabel(_ dayType: DayType) -> String {

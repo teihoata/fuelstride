@@ -39,6 +39,24 @@ enum FuelScreenCatalog {
         )
     }
 
+    static var twoWeeksDay: FuelDayModel {
+        let day = FuelPreviewData.dayModel
+        return FuelDayModel(
+            plan: day.plan,
+            selectedDate: day.selectedDate,
+            dayChoices: day.dayChoices,
+            targets: day.targets,
+            targetsUnavailable: false,
+            meals: day.meals,
+            energyUnit: day.energyUnit,
+            tomorrowDayType: day.tomorrowDayType,
+            weeks: [
+                FuelWeekChoice(id: day.plan.mealPlanId, title: "This week"),
+                FuelWeekChoice(id: "next-week", title: "Next week")
+            ]
+        )
+    }
+
     static func home(_ state: FuelScreenState<FuelDayModel>) -> some View {
         FuelHomeView(model: FuelPreviewData.home(state))
     }
@@ -69,6 +87,7 @@ enum FuelScreenCatalog {
 
     private static func registerHome() {
         add("content") { home(.content(FuelPreviewData.dayModel, isStale: false)) }
+        add("two-weeks") { home(.content(twoWeeksDay, isStale: false)) }
         add("no-plan") { home(.content(noPlanDay, isStale: false)) }
         add("offline-saved") { home(.content(FuelPreviewData.dayModel, isStale: true)) }
         add("loading") { home(.loading) }

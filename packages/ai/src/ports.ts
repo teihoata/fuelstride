@@ -36,6 +36,8 @@ export interface CoachDataPort {
   getActivePlan(): Promise<TrainingPlan | null>;
   getNutritionTargets(range: CoachDataRange): Promise<readonly NutritionTargets[]>;
   getMealPlan(): Promise<MealPlan | null>;
+  /** The accepted plan for the week after the one `getMealPlan` returns. */
+  getNextMealPlan(): Promise<MealPlan | null>;
   getGroceryList(): Promise<GroceryList | null>;
   getPantry(): Promise<readonly PantryItem[]>;
   /** Candidate recipes for meal-plan generation (the recipe library plus the user's own). */

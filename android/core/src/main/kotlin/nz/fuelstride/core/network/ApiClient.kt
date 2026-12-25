@@ -526,6 +526,8 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
     public suspend fun getCurrentMealPlan(): ApiResult<MealPlan> =
         getSession("/v1/meal-plans/current", MealPlan.serializer())
 
+    public suspend fun getNextMealPlan(): ApiResult<MealPlan> = getSession("/v1/meal-plans/next", MealPlan.serializer())
+
     public suspend fun updateMealPlan(request: UpdateMealPlanRequest): ApiResult<MealPlan> = send(
         method = HttpMethod.Patch,
         path = path("v1", "meal-plans", request.params.id, "meals"),

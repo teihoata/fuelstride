@@ -21,21 +21,15 @@ import {
   type TrainingPlan,
   type Workout,
 } from '@fuelstride/core';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 
 import { uuidv7 } from '../crypto.js';
 import { loadContextFor } from '../data/loadContext.js';
 import { selectForAi } from '../data/policy.js';
+import { loadMealWeeks } from '../data/mealPlans.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
-import {
-  groceryItems,
-  groceryLists,
-  mealPlans,
-  pantryItems,
-  profiles,
-  proposals,
-} from '../db/schema.js';
+import { groceryItems, groceryLists, pantryItems, profiles, proposals } from '../db/schema.js';
 import {
   buildNutritionTargets,
   loadActiveGoal,
@@ -138,14 +132,13 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
   }
 
   async function getMealPlan(): Promise<MealPlan | null> {
-    const rows = await db
-      .select()
-      .from(mealPlans)
-      .where(and(eq(mealPlans.userId, userId), eq(mealPlans.status, 'active')))
-      .orderBy(desc(mealPlans.createdAt), desc(mealPlans.id))
-      .limit(1);
-    const row = rows[0];
-    return row === undefined ? null : toMealPlan(row);
+    const { current } = await loadMealWeeks(db, userId, now());
+    return current === null ? null : toMealPlan(current);
+  }
+
+  async function getNextMealPlan(): Promise<MealPlan | null> {
+    const { next } = await loadMealWeeks(db, userId, now());
+    return next === null ? null : toMealPlan(next);
   }
 
   async function getGroceryList(): Promise<GroceryList | null> {
@@ -207,6 +200,7 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     getActivePlan,
     getNutritionTargets,
     getMealPlan,
+    getNextMealPlan,
     getGroceryList,
     getPantry,
     listRecipes,

@@ -1,0 +1,2 @@
+DROP INDEX "meal_plans_one_active_per_user_idx";--> statement-breakpoint
+CREATE UNIQUE INDEX "meal_plans_one_active_per_week_idx" ON "meal_plans" USING btree ("user_id","week_start") WHERE status = 'active';

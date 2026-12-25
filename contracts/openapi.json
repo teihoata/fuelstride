@@ -3676,7 +3676,7 @@
         "tags": [
           "Nutrition"
         ],
-        "summary": "The active meal plan",
+        "summary": "The accepted plan covering today, else the next to start, else the latest one past",
         "security": [
           {
             "sessionAuth": []
@@ -3684,7 +3684,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The active meal plan",
+            "description": "The accepted plan covering today, else the next to start, else the latest one past",
             "content": {
               "application/json": {
                 "schema": {
@@ -3826,6 +3826,72 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GenerateMealPlanBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/next": {
+      "get": {
+        "operationId": "get-next-meal-plan",
+        "tags": [
+          "Nutrition"
+        ],
+        "summary": "The accepted plan for a week after the current one",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The accepted plan for a week after the current one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
               }
             }
           }

@@ -143,7 +143,7 @@ struct FuelGenerateWeekSheet: View {
             note += " " + passed
         }
         if preferences.week == .nextWeek {
-            note += " Accepting it replaces your current meal plan."
+            note += " This week's meals stay until then."
         }
         return note
     }
@@ -245,11 +245,18 @@ struct FuelGenerateWeekSheet: View {
     private func acceptedView(_ plan: MealPlan) -> some View {
         EmptyState(
             title: "Week accepted",
-            message: "The meals starting \(FuelCalendar.displayDate(plan.weekStart)) are now your active plan.",
+            message: acceptedMessage(plan),
             systemImage: .success,
             actionTitle: "Done",
             action: onClose
         )
+    }
+
+    private func acceptedMessage(_ plan: MealPlan) -> String {
+        let date = FuelCalendar.displayDate(plan.weekStart)
+        return plan.weekStart > FuelCalendar.today()
+            ? "Your meals from \(date) are in Fuel. They take over on that day."
+            : "The meals starting \(date) are now your plan for this week."
     }
 
     private var rejectedView: some View {

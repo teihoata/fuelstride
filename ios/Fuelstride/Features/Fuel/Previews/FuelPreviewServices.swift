@@ -31,6 +31,10 @@ private struct PreviewFuelNutrition: FuelNutritionServing {
         previewStream()
     }
 
+    func nextMealPlan() -> AsyncStream<Loadable<MealPlan>> {
+        previewStream()
+    }
+
     func recipe(id: String) -> AsyncStream<Loadable<Recipe>> {
         previewStream()
     }

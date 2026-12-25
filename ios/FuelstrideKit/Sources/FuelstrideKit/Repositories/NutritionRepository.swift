@@ -33,6 +33,13 @@ public struct NutritionRepository: Sendable {
         }
     }
 
+    /// The accepted plan for the week after the current one; `not_found` when there is none.
+    public func nextMealPlan() -> AsyncStream<Loadable<MealPlan>> {
+        loader.stream(key: "nutrition.mealPlan.next") { [api] in
+            await api.getNextMealPlan()
+        }
+    }
+
     public func recipe(id: String) -> AsyncStream<Loadable<Recipe>> {
         loader.stream(key: "nutrition.recipe.\(id)") { [api] in
             await api.getRecipe(id: id)

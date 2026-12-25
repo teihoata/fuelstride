@@ -135,6 +135,7 @@ import Testing
             ("get-active-plan.response.json", "/v1/plans/active"),
             ("get-nutrition-targets.response.json", "/v1/nutrition/targets"),
             ("get-current-meal-plan.response.json", "/v1/meal-plans/current"),
+            ("get-next-meal-plan.response.json", "/v1/meal-plans/next"),
             ("get-recipe.response.json", "/v1/recipes/01936c8e-1c2a-7000-8000-000000000008"),
             ("get-grocery-list.response.json", "/v1/grocery-lists/01936c8e-1c2a-7000-8000-000000000010"),
             ("get-grocery-estimate.response.json", "/v1/grocery-lists/01936c8e-1c2a-7000-8000-000000000010/estimate"),
@@ -171,6 +172,7 @@ import Testing
         #expect(hasContent(targets))
         let mealPlan = await collectStates(nutrition.currentMealPlan())
         #expect(hasContent(mealPlan))
+        #expect(hasContent(await collectStates(nutrition.nextMealPlan())))
         let recipe = await collectStates(nutrition.recipe(id: "01936c8e-1c2a-7000-8000-000000000008"))
         #expect(hasContent(recipe))
         let listId = "01936c8e-1c2a-7000-8000-000000000010"

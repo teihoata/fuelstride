@@ -3,6 +3,7 @@
 package nz.fuelstride.app.feature.fuel
 
 import app.cash.turbine.test
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceUntilIdle
 import nz.fuelstride.core.model.EnergyUnit
@@ -315,6 +316,72 @@ class FuelViewModelTest {
         assertEquals(GroceryAction.Idle, content.groceryAction)
         assertEquals("A list with that name already exists.", content.message)
         assertTrue(content.messageIsError)
+    }
+
+    @Test
+    fun turnsToNextWeekAndAddsThatWeeksList() = runFuelTest {
+        val repository = FakeFuelRepository().apply {
+            nextMealPlanValue = Loadable.Content(sampleNextMealPlan, isStale = false)
+        }
+        val viewModel = FuelViewModel(repository, today = { testToday })
+        advanceUntilIdle()
+        viewModel.addWeekToGroceryList()
+        advanceUntilIdle()
+        assertEquals(
+            listOf("This week", "Next week"),
+            (viewModel.state.value as FuelUiState.Content).content.weeks.map { it.label }
+        )
+
+        viewModel.selectWeek(sampleNextMealPlan.id)
+        advanceUntilIdle()
+        val next = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(sampleNextMealPlan.id, next.planId)
+        assertEquals("2026-12-29", next.selectedDate)
+        assertEquals("2026-12-28", next.days.first().date)
+        assertEquals(listOf(MealSlot.DINNER), next.meals.map { it.slot })
+        // Adding this week says nothing about next week's list.
+        assertEquals(GroceryAction.Idle, next.groceryAction)
+        viewModel.addWeekToGroceryList()
+        advanceUntilIdle()
+        assertEquals(sampleNextMealPlan.id, repository.createListCalls.last().second)
+    }
+
+    @Test
+    fun endsAWeekThatStartedMidWeekWhereTheNextBegins() = runFuelTest {
+        val midWeek = sampleMealPlan.copy(
+            weekStart = "2026-12-24",
+            days = sampleMealPlan.days.take(1).map { it.copy(date = "2026-12-24") }
+        )
+        val repository = FakeFuelRepository().apply {
+            mealPlanValue = Loadable.Content(midWeek, isStale = false)
+            nextMealPlanValue = Loadable.Content(sampleNextMealPlan, isStale = false)
+        }
+        val viewModel = FuelViewModel(repository, today = { LocalDate.parse("2026-12-24") })
+        advanceUntilIdle()
+        val content = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(listOf("2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"), content.days.map { it.date })
+    }
+
+    @Test
+    fun opensTheEarlierWeekOnItsOwnDayWhenBothHaveMealsOnTheHandover() = runFuelTest {
+        val midWeek = sampleMealPlan.copy(
+            weekStart = "2026-12-24",
+            days = listOf("2026-12-24", "2026-12-28").map { sampleMealPlan.days.first().copy(date = it) }
+        )
+        val next = sampleNextMealPlan.copy(
+            days = sampleNextMealPlan.days.map { it.copy(date = "2026-12-28") }
+        )
+        val repository = FakeFuelRepository().apply {
+            mealPlanValue = Loadable.Content(midWeek, isStale = false)
+            nextMealPlanValue = Loadable.Content(next, isStale = false)
+        }
+        val viewModel = FuelViewModel(repository, today = { LocalDate.parse("2026-12-28") })
+        advanceUntilIdle()
+        viewModel.selectWeek(midWeek.id)
+        advanceUntilIdle()
+        val content = (viewModel.state.value as FuelUiState.Content).content
+        assertEquals(midWeek.id, content.planId)
+        assertEquals("2026-12-24", content.selectedDate)
     }
 
     @Test

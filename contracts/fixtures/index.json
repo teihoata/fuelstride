@@ -346,6 +346,14 @@
       "schema": "MeResponse"
     },
     {
+      "file": "get-next-meal-plan.response.json",
+      "route": "get-next-meal-plan",
+      "method": "GET",
+      "path": "/v1/meal-plans/next",
+      "kind": "response",
+      "schema": "MealPlan"
+    },
+    {
       "file": "get-nutrition-targets.request.json",
       "route": "get-nutrition-targets",
       "method": "GET",

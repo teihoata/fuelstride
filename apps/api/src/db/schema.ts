@@ -319,8 +319,9 @@ export const mealPlans = pgTable(
   },
   (table) => [
     index('meal_plans_user_status_idx').on(table.userId, table.status),
-    uniqueIndex('meal_plans_one_active_per_user_idx')
-      .on(table.userId)
+    // Active means accepted and not replaced: this week's plan and next week's can both be.
+    uniqueIndex('meal_plans_one_active_per_week_idx')
+      .on(table.userId, table.weekStart)
       .where(sql`status = 'active'`),
   ],
 );
