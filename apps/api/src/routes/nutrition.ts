@@ -15,6 +15,7 @@ import {
   loadCompletedTraining,
   loadWeightedProfile,
 } from '../jobs/meals/data.js';
+import { loadRefuel } from '../jobs/meals/refuel.js';
 
 export type NutritionTargetsQuery = z.infer<typeof NutritionTargetsQuerySchema>;
 
@@ -53,6 +54,18 @@ export function registerNutritionRoutes(
         status: 200,
         body: { from: query.from, to: query.to, targets },
       };
+    }),
+  );
+
+  app.get(
+    '/v1/nutrition/refuel',
+    guard,
+    defineRoute('get-refuel', async ({ c }) => {
+      const user = sessionUser(c);
+      const plan = () => readActivePlan(user.id);
+      const { guidance } = await loadRefuel(db, user.id, selectForDisplay, plan, now());
+      if (guidance === null) throw new ApiError('not_found', 'Nothing to refuel after right now.');
+      return { status: 200, body: guidance };
     }),
   );
 }

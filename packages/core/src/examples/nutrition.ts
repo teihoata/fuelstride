@@ -4,7 +4,9 @@ import type {
   Nutrition,
   NutritionTargets,
   Recipe,
+  RefuelGuidance,
 } from '../schemas/nutrition.js';
+import { workoutExample } from './health.js';
 import { userExample } from './identity.js';
 
 export const nutritionTargetsExample = {
@@ -62,3 +64,24 @@ export const mealPlanExample = {
     },
   ],
 } satisfies MealPlan;
+
+export const refuelGuidanceExample = {
+  workoutId: workoutExample.id,
+  sport: 'run',
+  durationMin: 52,
+  effort: 'moderate',
+  finishedAt: '2026-12-20T06:52:00Z',
+  eatBy: '2026-12-20T08:52:00Z',
+  amounts: { carbsG: 50, proteinG: 20, fluidMl: 450 },
+  weightKnown: true,
+  anotherSessionToday: false,
+  nextMeal: {
+    slot: 'dinner',
+    recipeId: recipeExample.id,
+    title: 'Chicken rice bowl',
+    servings: 1,
+    carbsG: 82,
+    proteinG: 38,
+  },
+  nextMealCovers: true,
+} satisfies RefuelGuidance;

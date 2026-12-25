@@ -38,6 +38,7 @@ import {
   loadRecipes,
   loadWeightedProfile,
 } from '../jobs/meals/data.js';
+import { loadRefuel } from '../jobs/meals/refuel.js';
 import { loadActiveTrainingPlan } from '../jobs/plans/store.js';
 import { toGroceryList, toMealPlan, toPantryItem, toProposal } from '../routes/mappers.js';
 
@@ -131,6 +132,10 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     return buildNutritionTargets(profile, goal, plan, range.from, range.to, completed);
   }
 
+  async function getRefuel() {
+    return loadRefuel(db, userId, selectForAi, () => loadActiveTrainingPlan(db, userId), now());
+  }
+
   async function getMealPlan(): Promise<MealPlan | null> {
     const { current } = await loadMealWeeks(db, userId, now());
     return current === null ? null : toMealPlan(current);
@@ -199,6 +204,7 @@ export function createCoachDataPort(db: Database, userId: string, now: () => Dat
     getRecoveryTrend,
     getActivePlan,
     getNutritionTargets,
+    getRefuel,
     getMealPlan,
     getNextMealPlan,
     getGroceryList,

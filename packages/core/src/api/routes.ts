@@ -4,7 +4,7 @@ import type { ErrorCode } from '../errors.js';
 import { ConsentSchema, GoalSchema } from '../schemas/identity.js';
 import { WorkoutSchema } from '../schemas/health.js';
 import { PlannedWorkoutSchema, TrainingPlanSchema } from '../schemas/training.js';
-import { MealPlanSchema, RecipeSchema } from '../schemas/nutrition.js';
+import { MealPlanSchema, RecipeSchema, RefuelGuidanceSchema } from '../schemas/nutrition.js';
 import {
   GroceryItemSchema,
   GroceryListSchema,
@@ -760,6 +760,21 @@ export const ROUTES: readonly RouteDefinition[] = [
       schema: NutritionTargetsResponseSchema,
     },
     errors: READ_ERRORS,
+  },
+  {
+    name: 'get-refuel',
+    tag: 'Nutrition',
+    method: 'GET',
+    path: '/v1/nutrition/refuel',
+    auth: 'session',
+    request: NONE,
+    response: {
+      status: 200,
+      description:
+        'What to eat and drink after the workout just finished; not_found when none needs it now',
+      schema: RefuelGuidanceSchema,
+    },
+    errors: ['rate_limited', 'unauthorized', 'not_found', 'internal_error'],
   },
   {
     name: 'generate-meal-plan',

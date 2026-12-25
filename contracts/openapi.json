@@ -3996,6 +3996,72 @@
         }
       }
     },
+    "/v1/nutrition/refuel": {
+      "get": {
+        "operationId": "get-refuel",
+        "tags": [
+          "Nutrition"
+        ],
+        "summary": "What to eat and drink after the workout just finished; not_found when none needs it now",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What to eat and drink after the workout just finished; not_found when none needs it now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefuelGuidance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/nutrition/targets": {
       "get": {
         "operationId": "get-nutrition-targets",
@@ -9579,6 +9645,155 @@
         },
         "required": [
           "refreshToken"
+        ],
+        "additionalProperties": false
+      },
+      "RefuelAmounts": {
+        "type": "object",
+        "properties": {
+          "carbsG": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "proteinG": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fluidMl": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "carbsG",
+          "proteinG",
+          "fluidMl"
+        ],
+        "additionalProperties": false
+      },
+      "RefuelGuidance": {
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "run",
+              "trail_run",
+              "ride",
+              "virtual_ride",
+              "swim",
+              "open_water_swim",
+              "walk",
+              "hike",
+              "row",
+              "strength",
+              "yoga",
+              "pilates",
+              "hiit",
+              "ski",
+              "paddle",
+              "team_sport",
+              "other"
+            ]
+          },
+          "durationMin": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "moderate",
+              "hard"
+            ]
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "eatBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "amounts": {
+            "$ref": "#/components/schemas/RefuelAmounts"
+          },
+          "weightKnown": {
+            "type": "boolean"
+          },
+          "anotherSessionToday": {
+            "type": "boolean"
+          },
+          "nextMeal": {
+            "$ref": "#/components/schemas/RefuelMeal"
+          },
+          "nextMealCovers": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "workoutId",
+          "sport",
+          "durationMin",
+          "effort",
+          "finishedAt",
+          "eatBy",
+          "weightKnown",
+          "anotherSessionToday",
+          "nextMealCovers"
+        ],
+        "additionalProperties": false
+      },
+      "RefuelMeal": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "servings": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "carbsG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "proteinG": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "slot",
+          "recipeId",
+          "title",
+          "servings",
+          "carbsG",
+          "proteinG"
         ],
         "additionalProperties": false
       },

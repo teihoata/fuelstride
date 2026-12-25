@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  IsoDateTime,
   LocalDate,
   NonEmptyString,
   NonNegativeNumber,
@@ -9,6 +10,7 @@ import {
   Uuid,
 } from './primitives.js';
 import { AisleSchema } from './grocery.js';
+import { SportSchema } from './health.js';
 
 export const DAY_TYPES = ['rest', 'easy', 'hard', 'long'] as const;
 export const DayTypeSchema = z.enum(DAY_TYPES);
@@ -91,3 +93,48 @@ export const MealPlanSchema = z.strictObject({
     .min(1),
 });
 export type MealPlan = z.infer<typeof MealPlanSchema>;
+
+export const REFUEL_EFFORTS = ['easy', 'moderate', 'hard'] as const;
+export const RefuelEffortSchema = z.enum(REFUEL_EFFORTS);
+export type RefuelEffort = z.infer<typeof RefuelEffortSchema>;
+
+/** A planned meal as one person eats it: `perServing` times the meal's servings. */
+export const RefuelMealSchema = z.strictObject({
+  slot: MealSlotSchema,
+  recipeId: Uuid,
+  title: NonEmptyString,
+  servings: PositiveNumber,
+  carbsG: NonNegativeNumber,
+  proteinG: NonNegativeNumber,
+});
+export type RefuelMeal = z.infer<typeof RefuelMealSchema>;
+
+export const RefuelAmountsSchema = z.strictObject({
+  carbsG: PositiveNumber,
+  proteinG: PositiveNumber,
+  fluidMl: PositiveNumber,
+});
+export type RefuelAmounts = z.infer<typeof RefuelAmountsSchema>;
+
+/** What to eat and drink after a finished workout, and by when (`nutrition/refuel.ts`). */
+export const RefuelGuidanceSchema = z.strictObject({
+  /** The session refuelled after; the longest one when several ran together. */
+  workoutId: Uuid,
+  sport: SportSchema,
+  durationMin: z.int().min(1),
+  effort: RefuelEffortSchema,
+  finishedAt: IsoDateTime,
+  /** The end of the window. After it there is nothing left to say. */
+  eatBy: IsoDateTime,
+  /** Absent for a light session: the next meal covers it. */
+  amounts: RefuelAmountsSchema.optional(),
+  /** False when the amounts are for a typical weight because none is known. */
+  weightKnown: z.boolean(),
+  /** Another demanding session is planned today, so the amounts are higher and the window shorter. */
+  anotherSessionToday: z.boolean(),
+  /** The next planned meal, when it falls inside the window or the session was light. */
+  nextMeal: RefuelMealSchema.optional(),
+  /** Whether the next meal is enough. Always true for a light session. */
+  nextMealCovers: z.boolean(),
+});
+export type RefuelGuidance = z.infer<typeof RefuelGuidanceSchema>;

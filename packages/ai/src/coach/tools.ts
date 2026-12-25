@@ -13,6 +13,7 @@ import {
   nutritionDayKind,
   PlanAdjustmentPayloadSchema,
   PositiveNumber,
+  refuelForAgents,
   unsuitableMeals,
   ProposalSchema,
   Uuid,
@@ -520,6 +521,19 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
             })),
           }),
         };
+      },
+    },
+    {
+      name: 'get_refuel',
+      description:
+        'Read what to eat and drink after the workout just finished: carbohydrate, protein, fluid, by when, and whether the next planned meal covers it. These are the numbers the app shows. Null when nothing needs refuelling now.',
+      inputSchema: EmptyInputSchema,
+      started: 'Looking at your refuel',
+      completed: 'Read your refuel',
+      failed: 'Could not read your refuel',
+      async run() {
+        const { guidance, timeZone } = await context.port.getRefuel();
+        return { content: compact(refuelForAgents(guidance, timeZone)) };
       },
     },
     {
