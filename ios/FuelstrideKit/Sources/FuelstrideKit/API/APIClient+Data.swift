@@ -38,4 +38,13 @@ extension APIClient {
     public func getTrainingInsights() async -> APIResult<TrainingInsightsResponse> {
         await perform(.get, path: "/v1/insights/training")
     }
+
+    /// The newest finished week, or the one starting on the Monday `weekStart`.
+    public func getWeeklyReview(weekStart: String? = nil) async -> APIResult<WeeklyReview> {
+        await perform(
+            .get,
+            path: "/v1/insights/weekly-review",
+            queryItems: queryItems(WeeklyReviewQuery(weekStart: weekStart))
+        )
+    }
 }

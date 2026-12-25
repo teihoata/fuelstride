@@ -40,6 +40,7 @@ extension Nutrition: FixtureRoundTrip {}
 extension Ingredient: FixtureRoundTrip {}
 extension Recipe: FixtureRoundTrip {}
 extension RefuelGuidance: FixtureRoundTrip {}
+extension WeeklyReview: FixtureRoundTrip {}
 extension MealEntry: FixtureRoundTrip {}
 extension MealPlanDay: FixtureRoundTrip {}
 extension MealPlan: FixtureRoundTrip {}
@@ -166,6 +167,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "GenerateTrainingPlanRequest": GenerateTrainingPlanRequest.self,
         "GetCoachThreadRequest": GetCoachThreadRequest.self,
         "GetDailyRequest": GetDailyRequest.self,
+        "GetWeeklyReviewRequest": GetWeeklyReviewRequest.self,
         "GetGroceryEstimateRequest": GetGroceryEstimateRequest.self,
         "GetGroceryListRequest": GetGroceryListRequest.self,
         "GetJobRequest": GetJobRequest.self,
@@ -215,6 +217,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "ReadyResponse": ReadyResponse.self,
         "Recipe": Recipe.self,
         "RefuelGuidance": RefuelGuidance.self,
+        "WeeklyReview": WeeklyReview.self,
         "RecipeListResponse": RecipeListResponse.self,
         "RefreshTokenRequest": RefreshTokenRequest.self,
         "RejectProposalRequest": RejectProposalRequest.self,

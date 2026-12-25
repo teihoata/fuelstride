@@ -1,0 +1,144 @@
+{
+  "weekStart": "2026-12-14",
+  "weekEnd": "2026-12-20",
+  "previousWeekStart": "2026-12-07",
+  "quiet": false,
+  "findings": [
+    {
+      "rule": "all_sessions_done",
+      "area": "training",
+      "title": "Every session done.",
+      "detail": "4 planned sessions, done. 3 h 25 min recorded in all.",
+      "figure": {
+        "value": 4,
+        "unit": "sessions",
+        "outOf": 4
+      }
+    },
+    {
+      "rule": "readiness_good",
+      "area": "recovery",
+      "title": "You recovered well.",
+      "detail": "Readiness averaged 74 out of 100 over 7 days.",
+      "figure": {
+        "value": 74,
+        "unit": "points"
+      }
+    },
+    {
+      "rule": "load_steady",
+      "area": "training",
+      "title": "Steady training.",
+      "detail": "Your training load was close to your recent weeks.",
+      "figure": {
+        "value": 7,
+        "unit": "percent_change"
+      }
+    },
+    {
+      "rule": "meals_planned",
+      "area": "food",
+      "title": "Meals were sorted.",
+      "detail": "21 meals planned across 7 days.",
+      "figure": {
+        "value": 7,
+        "unit": "days"
+      }
+    }
+  ],
+  "suggestion": {
+    "action": "ask_coach",
+    "title": "Talk through this week.",
+    "detail": "Your training and meals are planned. The coach can check they still fit.",
+    "weekStart": "2026-12-21",
+    "message": "How was my week, and should anything in this week’s plan change?"
+  },
+  "training": {
+    "plannedSessions": 4,
+    "doneSessions": 4,
+    "recordedSessions": 5,
+    "minutes": 205,
+    "load": 320,
+    "usualLoad": 300,
+    "loadChangePct": 7
+  },
+  "fitness": {
+    "fitness": 41.2,
+    "fitnessChange": 0.8,
+    "fatigue": 45.6
+  },
+  "readiness": {
+    "average": 74,
+    "days": 7
+  },
+  "weight": {
+    "weightKg": 72.4,
+    "changeKg": -0.3
+  },
+  "meals": {
+    "plannedMeals": 21,
+    "plannedDays": 7
+  },
+  "groceries": {
+    "basis": "estimate",
+    "cents": 14250,
+    "unpricedItems": 2,
+    "budgetCents": 18000
+  },
+  "loadWeeks": [
+    {
+      "weekStart": "2026-11-09",
+      "load": 260
+    },
+    {
+      "weekStart": "2026-11-16",
+      "load": 285
+    },
+    {
+      "weekStart": "2026-11-23",
+      "load": 310
+    },
+    {
+      "weekStart": "2026-11-30",
+      "load": 280
+    },
+    {
+      "weekStart": "2026-12-07",
+      "load": 325
+    },
+    {
+      "weekStart": "2026-12-14",
+      "load": 320
+    }
+  ],
+  "readinessDays": [
+    {
+      "date": "2026-12-14",
+      "score": 71
+    },
+    {
+      "date": "2026-12-15",
+      "score": 76
+    },
+    {
+      "date": "2026-12-16",
+      "score": 68
+    },
+    {
+      "date": "2026-12-17",
+      "score": 74
+    },
+    {
+      "date": "2026-12-18",
+      "score": 77
+    },
+    {
+      "date": "2026-12-19",
+      "score": 72
+    },
+    {
+      "date": "2026-12-20",
+      "score": 80
+    }
+  ]
+}

@@ -426,6 +426,22 @@
       "schema": "TrainingPlan"
     },
     {
+      "file": "get-weekly-review.request.json",
+      "route": "get-weekly-review",
+      "method": "GET",
+      "path": "/v1/insights/weekly-review",
+      "kind": "request",
+      "schema": "GetWeeklyReviewRequest"
+    },
+    {
+      "file": "get-weekly-review.response.json",
+      "route": "get-weekly-review",
+      "method": "GET",
+      "path": "/v1/insights/weekly-review",
+      "kind": "response",
+      "schema": "WeeklyReview"
+    },
+    {
       "file": "get-workout.request.json",
       "route": "get-workout",
       "method": "GET",

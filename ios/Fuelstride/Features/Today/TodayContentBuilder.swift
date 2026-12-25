@@ -21,6 +21,7 @@ extension TodayViewModel {
     }
 
     private var hasVisibleContent: Bool {
+        if reviewCard != nil { return true }
         if case .content(let daily, _)? = dailyState, !daily.days.isEmpty {
             return true
         }
@@ -111,7 +112,8 @@ extension TodayViewModel {
             shop: buildShop(),
             syncText: syncText(),
             refuel: refuel,
-            isDone: isDone
+            isDone: isDone,
+            review: reviewCard
         )
     }
 

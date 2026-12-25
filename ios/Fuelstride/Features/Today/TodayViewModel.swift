@@ -19,6 +19,7 @@ final class TodayViewModel {
     /// HRV readings before today, which the hero compares today's with.
     var earlierHrv: [Double] = []
     let refuelMarks: any RefuelMarks
+    let reviewMarks: any ReviewMarks
     let now: () -> Date
     var hasLoaded = false
     var activeStreams = 0
@@ -35,6 +36,8 @@ final class TodayViewModel {
     var nextMealPlan: MealPlan?
     /// What to eat after the workout just finished; usually there is nothing.
     var refuelGuidance: RefuelGuidance?
+    /// The newest finished week; its card leaves once it is opened.
+    var weeklyReview: WeeklyReview?
     var profileState: Loadable<MeResponse>?
     var connectionsState: Loadable<ConnectionListResponse>?
     var recipes: [String: Recipe] = [:]
@@ -50,11 +53,13 @@ final class TodayViewModel {
         service: any TodayServicing,
         shop: (any ShopService)? = nil,
         refuelMarks: any RefuelMarks = DefaultsRefuelMarks(),
+        reviewMarks: any ReviewMarks = DefaultsReviewMarks(),
         now: @escaping () -> Date = { Date() }
     ) {
         self.service = service
         self.shop = shop
         self.refuelMarks = refuelMarks
+        self.reviewMarks = reviewMarks
         self.now = now
         self.state = .loading
     }
@@ -67,6 +72,7 @@ final class TodayViewModel {
         self.service = nil
         self.shop = nil
         self.refuelMarks = DefaultsRefuelMarks()
+        self.reviewMarks = DefaultsReviewMarks()
         self.now = { Date(timeIntervalSince1970: 1_797_719_600) }
         self.state = previewState
         self.hasLoaded = true
@@ -88,7 +94,7 @@ final class TodayViewModel {
         planState = nil
         (workoutsState, proposalsState) = (nil, nil)
         targetsState = nil
-        (mealPlanState, nextMealPlan, refuelGuidance) = (nil, nil, nil)
+        (mealPlanState, nextMealPlan, refuelGuidance, weeklyReview) = (nil, nil, nil, nil)
         profileState = nil
         connectionsState = nil
         recipes = [:]
@@ -124,6 +130,7 @@ final class TodayViewModel {
                 await self.consumeNextMealPlan(service.nextMealPlan())
             }
             group.addTask { await self.consumeRefuel(service.refuel()) }
+            group.addTask { await self.consumeReview(service.weeklyReview(weekStart: nil)) }
             group.addTask {
                 await self.consumeProfile(service.profile())
             }
