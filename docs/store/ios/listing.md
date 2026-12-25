@@ -81,11 +81,10 @@ training plan,running,marathon,meal plan,groceries,nz,receipts,health,workouts,c
 
 (94 characters, comma separated, no spaces.)
 
-## What's new in 0.4.0
+## What's new in 0.5.0
 
-Edit your meal preferences and allergies, and get a grocery list that buys for your household. Days
-without a training plan say No plan. Fixes for the offline message, expired sign-ins and empty
-grocery lists.
+Stop a training plan, change your goal from Settings or Train, and see next week's meals beside this
+week's. Accepting next week no longer replaces the rest of this week.
 
 ## App Review contact and notes
 
