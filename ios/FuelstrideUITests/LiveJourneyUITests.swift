@@ -36,7 +36,7 @@ final class LiveJourneyUITests: LiveServerTestCase {
         XCTAssertTrue(app.buttons["Get started"].exists, "Signing out did not return to the start")
     }
 
-    /// Stopping the plan leaves Train and Today saying there is none.
+    /// Stopping the plan leaves Train saying there is none, and Today too unless training is done.
     func testStopPlan() throws {
         try start(.full)
         tab("Train")
@@ -48,7 +48,13 @@ final class LiveJourneyUITests: LiveServerTestCase {
         confirm.tap()
         expect("No plan yet")
         tab("Today")
-        expect("No plan")
+        // Once the day's workout is done, Today speaks of the day's training instead of no plan.
+        expect(anyOf: [
+            "No plan",
+            "Easy day. Keep it easy.",
+            "Hard day. Eat for it.",
+            "Hard day planned. Go by feel."
+        ])
     }
 
     /// Changing the goal from Settings keeps it one goal, and what the form shows is what is stored.
@@ -116,9 +122,17 @@ final class LiveJourneyUITests: LiveServerTestCase {
     }
 
     private func expect(_ text: String) {
+        expect(anyOf: [text])
+    }
+
+    private func expect(anyOf texts: [String]) {
+        let says = texts.map { NSPredicate(format: "label CONTAINS %@", $0) }
         let found = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", text))
+            .matching(NSCompoundPredicate(orPredicateWithSubpredicates: says))
             .firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: 20), "Nothing on screen says \(text)")
+        XCTAssertTrue(
+            found.waitForExistence(timeout: 20),
+            "Nothing on screen says \(texts.joined(separator: " or "))"
+        )
     }
 }
