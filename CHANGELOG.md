@@ -8,6 +8,14 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 - Stop a training plan you no longer want, from Train on both apps. Upcoming sessions go, and
   completed, skipped and recorded training stays.
+- See and change your goal after onboarding, from Settings › Account and from Train, on iPhone and
+  Android. Someone without a goal can add one. Saving changes that goal, never makes a second, and
+  offers a new training plan.
+
+### Fixed
+
+- A target date, sport or weight target you remove from a goal is really removed, and changing the
+  goal type drops a weight target left from before.
 
 ## [0.4.0] - 25/12/2026
 

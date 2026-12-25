@@ -122,7 +122,8 @@ let settingsRenderCases: [SettingsRenderCase] = SettingsRenderScreen.allCases.fl
         case .account:
             AnyView(SettingsAccountScreen(
                 model: SettingsPreviewData.account(state(renderState, SettingsPreviewData.accountContent))
-            ))
+            )
+            .environment(\.previewGoalState, .goal(GoalRenderData.goal)))
         case .connections:
             AnyView(SettingsConnectionsScreen(
                 model: SettingsPreviewData.connections(state(renderState, SettingsPreviewData.connections))

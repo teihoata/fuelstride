@@ -6,7 +6,7 @@ protocol TrainServicing: Sendable {
     func activePlan() -> AsyncStream<Loadable<TrainingPlan>>
     func workouts(query: WorkoutListQuery) -> AsyncStream<Loadable<WorkoutListResponse>>
     func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>>
-    func goals() -> AsyncStream<Loadable<GoalListResponse>>
+    func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>>
     func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>>
     func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>>
     func workout(id: String) -> AsyncStream<Loadable<Workout>>

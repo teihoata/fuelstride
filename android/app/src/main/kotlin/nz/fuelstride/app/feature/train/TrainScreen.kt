@@ -44,9 +44,14 @@ import androidx.navigation.compose.composable
 import java.time.LocalDate
 import java.time.ZoneId
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.goal.GoalRow
+import nz.fuelstride.app.feature.goal.GoalSignals
+import nz.fuelstride.app.feature.goal.OnGoalSaved
+import nz.fuelstride.app.feature.goal.goalSummaryText
 import nz.fuelstride.app.feature.settings.SettingsConfirmSheet
 import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.HeroUnderTopBar
+import nz.fuelstride.app.navigation.Routes
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -65,6 +70,7 @@ import nz.fuelstride.design.chromeInsets
 fun NavGraphBuilder.trainGraph(navController: NavHostController) {
     composable(TopLevelDestination.Train.route) {
         TrainRoute(
+            onOpenGoal = { navController.navigate(Routes.GOAL) { launchSingleTop = true } },
             onConnectAi = {
                 navController.navigate(SettingsRoutes.AI) { launchSingleTop = true }
             }
@@ -74,7 +80,7 @@ fun NavGraphBuilder.trainGraph(navController: NavHostController) {
 
 @Suppress("LongMethod")
 @Composable
-private fun TrainRoute(onConnectAi: () -> Unit = {}) {
+private fun TrainRoute(onConnectAi: () -> Unit = {}, onOpenGoal: () -> Unit = {}) {
     val container = (LocalContext.current.applicationContext as FuelstrideApplication).container
     val factory = remember(container) {
         object : ViewModelProvider.Factory {
@@ -90,7 +96,15 @@ private fun TrainRoute(onConnectAi: () -> Unit = {}) {
         }
     }
     val viewModel: TrainViewModel = viewModel(factory = factory)
-    TrainHost(viewModel = viewModel, zone = container.clock.zone, onConnectAi = onConnectAi)
+    OnGoalSaved(viewModel::refresh)
+    val planRequested by GoalSignals.planRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(planRequested) {
+        if (planRequested) {
+            GoalSignals.planRequested.value = false
+            viewModel.generateForNewGoal()
+        }
+    }
+    TrainHost(viewModel = viewModel, zone = container.clock.zone, onConnectAi = onConnectAi, onOpenGoal = onOpenGoal)
 }
 
 /** The detail on screen: a planned session or a completed workout, and the shape it opened from. */
@@ -99,7 +113,12 @@ private data class Opened(val planned: String? = null, val workout: String? = nu
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
-private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -> Unit = {}) {
+private fun TrainHost(
+    viewModel: TrainViewModel,
+    zone: ZoneId,
+    onConnectAi: () -> Unit = {},
+    onOpenGoal: () -> Unit = {}
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val flow by viewModel.planFlow.collectAsStateWithLifecycle()
     var selectedPlannedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -146,6 +165,7 @@ private fun TrainHost(viewModel: TrainViewModel, zone: ZoneId, onConnectAi: () -
         },
         onStartGenerate = viewModel::startGenerate,
         onStopPlan = { confirmingStop = true },
+        onOpenGoal = onOpenGoal,
         onDismissNotice = viewModel::dismissNotice,
         onDone = { id ->
             pulse += 1
@@ -232,7 +252,7 @@ internal fun TrainScreen(
     Screen(modifier = modifier) {
         when (state) {
             TrainUiState.Loading -> TrainLoading()
-            TrainUiState.Empty -> TrainEmpty(onStartGenerate = actions.onStartGenerate)
+            TrainUiState.Empty -> TrainEmpty(actions)
             is TrainUiState.Error -> TrainError(state = state, onRetry = actions.onRetry)
             is TrainUiState.Content -> TrainContentScreen(state, actions, zone, listState, pulse)
         }
@@ -263,17 +283,20 @@ private fun TrainLoading() {
 }
 
 @Composable
-private fun TrainEmpty(onStartGenerate: () -> Unit) {
+private fun TrainEmpty(actions: TrainActions) {
     val chrome = chromeInsets()
-    EmptyState(
-        title = "No training yet.",
-        message = "Generate a plan from your goal or connect a source to see your training.",
-        actionLabel = "Generate a plan",
-        onAction = onStartGenerate,
-        energy = Energy.Stride,
-        shape = StateShape.Chevron,
-        modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)
-    )
+    Column(modifier = Modifier.padding(top = chrome.top, bottom = chrome.bottom)) {
+        EmptyState(
+            title = "No training yet.",
+            message = "Generate a plan from your goal or connect a source to see your training.",
+            actionLabel = "Generate a plan",
+            onAction = actions.onStartGenerate,
+            energy = Energy.Stride,
+            shape = StateShape.Chevron,
+            modifier = Modifier.weight(1f)
+        )
+        Gutter { GoalRow(summary = "See or change your goal", onClick = actions.onOpenGoal) }
+    }
 }
 
 @Composable
@@ -323,7 +346,10 @@ private fun TrainContentScreen(
                 }
             }
             item(key = "calendar") {
-                Gutter { PlanCalendar(content.weekWorkouts, content.plan != null, actions) }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Gutter { GoalRow(summary = goalSummaryText(content.goal), onClick = actions.onOpenGoal) }
+                    Gutter { PlanCalendar(content.weekWorkouts, content.plan != null, actions) }
+                }
             }
             item(key = "trends") { Gutter { TrendsSection(content) } }
             item(key = "history") { Gutter { HistorySection(content.workouts, zone, actions) } }

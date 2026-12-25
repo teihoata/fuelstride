@@ -41,12 +41,47 @@ fun GoalScreen(
         subtitle = "What are you working towards? You can change this later.",
         onBack = onBack
     ) {
+        GoalFormFields(
+            state = state,
+            actions = GoalFormActions(
+                onKindChange = onKindChange,
+                onTitleChange = onTitleChange,
+                onSportChange = onSportChange,
+                onTargetDateSelected = onTargetDateSelected,
+                onDayToggled = onDayToggled,
+                onMinutesChange = onMinutesChange
+            ),
+            enabled = !state.isLoading
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            text = if (state.isLoading) "Saving…" else "Continue",
+            onClick = onSubmit,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isLoading
+        )
+    }
+}
+
+internal data class GoalFormActions(
+    val onKindChange: (Int) -> Unit = {},
+    val onTitleChange: (String) -> Unit = {},
+    val onSportChange: (Int) -> Unit = {},
+    val onTargetDateSelected: (Long?) -> Unit = {},
+    val onDayToggled: (Int) -> Unit = {},
+    val onMinutesChange: (String) -> Unit = {}
+)
+
+/** The goal's fields, the same in onboarding and afterwards. */
+@Composable
+internal fun GoalFormFields(state: GoalUiState, actions: GoalFormActions, enabled: Boolean) {
+    with(actions) {
         Picker(
             options = GoalKindLabels,
             selectedIndex = state.kindIndex,
             onSelect = onKindChange,
             label = "Goal type",
-            enabled = !state.isLoading
+            enabled = enabled
         )
         Spacer(modifier = Modifier.height(12.dp))
         TextField(
@@ -55,7 +90,7 @@ fun GoalScreen(
             label = "Title",
             placeholder = "e.g. Auckland Half Marathon",
             errorMessage = state.titleError,
-            enabled = !state.isLoading
+            enabled = enabled
         )
         Spacer(modifier = Modifier.height(12.dp))
         Picker(
@@ -63,14 +98,14 @@ fun GoalScreen(
             selectedIndex = state.sportIndex.coerceIn(GoalSportLabels.indices),
             onSelect = onSportChange,
             label = "Sport (optional)",
-            enabled = !state.isLoading
+            enabled = enabled
         )
         Spacer(modifier = Modifier.height(12.dp))
         DatePicker(
             selectedDateMillis = state.targetDateMillis,
             onDateSelected = onTargetDateSelected,
             label = "Target date (optional)",
-            enabled = !state.isLoading
+            enabled = enabled
         )
         FieldError(state.targetDateError)
         Spacer(modifier = Modifier.height(16.dp))
@@ -86,7 +121,7 @@ fun GoalScreen(
                     label = day,
                     onClick = { onDayToggled(index) },
                     selected = index in state.selectedDays,
-                    enabled = !state.isLoading
+                    enabled = enabled
                 )
             }
         }
@@ -99,14 +134,7 @@ fun GoalScreen(
             placeholder = "45",
             supportingText = "We'll shape sessions around this many minutes on the days you pick.",
             errorMessage = state.minutesError,
-            enabled = !state.isLoading
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(
-            text = if (state.isLoading) "Saving…" else "Continue",
-            onClick = onSubmit,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isLoading
+            enabled = enabled
         )
     }
 }

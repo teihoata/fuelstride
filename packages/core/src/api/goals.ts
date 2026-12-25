@@ -17,6 +17,11 @@ export const GoalCreateBodySchema = z.strictObject({
   constraints: z.array(NonEmptyString),
 });
 
+/** The optional values of a goal that an update can remove. */
+export const GOAL_CLEARABLE_FIELDS = ['sport', 'targetDate', 'targetValue'] as const;
+export const GoalClearableFieldSchema = z.enum(GOAL_CLEARABLE_FIELDS);
+export type GoalClearableField = z.infer<typeof GoalClearableFieldSchema>;
+
 export const GoalUpdateBodySchema = z
   .strictObject({
     kind: GoalKindSchema.optional(),
@@ -27,9 +32,14 @@ export const GoalUpdateBodySchema = z
     availability: GoalAvailabilitySchema.optional(),
     constraints: z.array(NonEmptyString).optional(),
     status: GoalStatusSchema.optional(),
+    clear: z.array(GoalClearableFieldSchema).min(1).optional(),
   })
   .refine((update) => Object.keys(update).length > 0, {
     error: 'At least one goal field is required',
+  })
+  .refine((update) => (update.clear ?? []).every((field) => update[field] === undefined), {
+    error: 'A goal field cannot be both set and cleared',
+    path: ['clear'],
   });
 
 export const GoalListQuerySchema = z.strictObject({
@@ -39,5 +49,8 @@ export const GoalListQuerySchema = z.strictObject({
 });
 
 export const GoalListResponseSchema = pageOf(GoalSchema);
+
+/** The goal targets, meal plans and the coach work from; null when no goal is active. */
+export const GoalCurrentResponseSchema = z.strictObject({ goal: GoalSchema.nullable() });
 
 export const GoalParamsSchema = z.strictObject({ id: Uuid });

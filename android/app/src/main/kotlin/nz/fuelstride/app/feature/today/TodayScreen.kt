@@ -37,6 +37,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.R
+import nz.fuelstride.app.feature.goal.OnGoalSaved
 import nz.fuelstride.app.navigation.HeroUnderTopBar
 import nz.fuelstride.app.navigation.TopLevelDestination
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -76,6 +77,7 @@ private fun TodayRoute(navigation: TodayNavigation) {
     }
     val viewModel: TodayViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnGoalSaved(viewModel::refresh)
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshShop()
         onPauseOrDispose {}

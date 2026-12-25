@@ -25,7 +25,7 @@ import Testing
     @Test func anExistingGoalIsShownAndLeftAloneWhenUnchanged() async throws {
         let goal = try goalResponse()
         let goals = StubGoalService()
-        await goals.setList(.success(GoalListResponse(items: [goal], nextCursor: nil)))
+        await goals.setCurrent(.success(GoalCurrentResponse(goal: goal)))
         let (model, store) = makeModel(goals: goals)
         await model.loadSaved()
         #expect(model.title == goal.title)
@@ -40,7 +40,7 @@ import Testing
     @Test func aChangedExistingGoalIsUpdatedNotDuplicated() async throws {
         let goal = try goalResponse()
         let goals = StubGoalService(updateResult: .success(goal))
-        await goals.setList(.success(GoalListResponse(items: [goal], nextCursor: nil)))
+        await goals.setCurrent(.success(GoalCurrentResponse(goal: goal)))
         let (model, _) = makeModel(goals: goals)
         await model.loadSaved()
         model.title = "Rotorua Marathon"

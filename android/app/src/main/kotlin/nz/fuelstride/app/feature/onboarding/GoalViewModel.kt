@@ -4,17 +4,12 @@ package nz.fuelstride.app.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import nz.fuelstride.core.model.GoalAvailability
-import nz.fuelstride.core.model.GoalCreateBody
-import nz.fuelstride.core.model.GoalKind
 import nz.fuelstride.core.model.Sport
 import nz.fuelstride.core.network.ApiResult
 
@@ -91,41 +86,12 @@ class GoalViewModel(
     fun submit() {
         val current = mutableState.value
         if (current.isLoading) return
-        val validated = validated(current)
-        val errors = listOf(
-            validated.titleError,
-            validated.daysError,
-            validated.minutesError,
-            validated.targetDateError
-        )
-        if (errors.any { it != null }) {
+        val validated = validateGoal(current, today())
+        if (validated.hasErrors()) {
             mutableState.value = validated
             return
         }
-        val title = validated.title.trim()
-        val minutes = validated.minutesPerDay.trim().toIntOrNull() ?: 0
-        val targetDate = validated.targetDateMillis?.let { millis ->
-            Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-        }
-        val kind = GoalKind.entries[validated.kindIndex.coerceIn(GoalKind.entries.indices)]
-        val sport = if (validated.sportIndex == 0) {
-            null
-        } else {
-            Sport.entries.getOrNull(validated.sportIndex - 1)
-        }
-        val body = GoalCreateBody(
-            kind = kind,
-            title = title,
-            sport = sport,
-            targetDate = targetDate?.toString(),
-            availability = GoalAvailability(
-                daysPerWeek = validated.selectedDays.size,
-                minutesPerDay = WeekdayLabels.indices.map { day ->
-                    if (day in validated.selectedDays) minutes else 0
-                }
-            ),
-            constraints = emptyList()
-        )
+        val body = goalCreateBody(validated)
         mutableState.value = validated.copy(isLoading = true, errorMessage = null)
         viewModelScope.launch {
             when (val result = gateway.createGoal(body)) {
@@ -155,40 +121,5 @@ class GoalViewModel(
             selectedDays = progress.goalDays.filter { it in WeekdayLabels.indices }.toSet(),
             minutesPerDay = progress.goalMinutes
         )
-    }
-
-    private fun validated(current: GoalUiState): GoalUiState {
-        val title = current.title.trim()
-        val titleError = when {
-            title.length < 2 -> "Give your goal a short title."
-            title.length > 80 -> "Keep the title under 80 characters."
-            else -> null
-        }
-        val daysError = if (current.selectedDays.isEmpty()) "Pick at least one day a week." else null
-        val minutes = current.minutesPerDay.trim().toIntOrNull()
-        val minutesError = if (minutes == null || minutes !in MIN_MINUTES..MAX_MINUTES) {
-            "Enter minutes per day between $MIN_MINUTES and $MAX_MINUTES."
-        } else {
-            null
-        }
-        val targetDate = current.targetDateMillis?.let { millis ->
-            Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-        }
-        val targetDateError = if (targetDate != null && !targetDate.isAfter(today())) {
-            "Choose a date in the future."
-        } else {
-            null
-        }
-        return current.copy(
-            titleError = titleError,
-            daysError = daysError,
-            minutesError = minutesError,
-            targetDateError = targetDateError
-        )
-    }
-
-    private companion object {
-        const val MIN_MINUTES: Int = 10
-        const val MAX_MINUTES: Int = 300
     }
 }

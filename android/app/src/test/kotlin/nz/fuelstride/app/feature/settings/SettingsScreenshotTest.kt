@@ -189,7 +189,10 @@ private fun allShots(): List<SettingsShot> = listOf(
     },
     SettingsShot("account-loading") { AccountScreen(AccountUiState.Loading) },
     SettingsShot("account-content") {
-        AccountScreen(AccountUiState.Content("alex.tane@example.test", "Alex Tane", isStale = false))
+        AccountScreen(
+            AccountUiState.Content("alex.tane@example.test", "Alex Tane", isStale = false),
+            goalSummary = "Auckland Half Marathon · 18/04/2027"
+        )
     },
     SettingsShot("account-delete-confirm", dialog = true) {
         AccountScreen(

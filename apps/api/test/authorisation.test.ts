@@ -132,6 +132,7 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
 
   // Goals
   'list-goals': { path: () => '/v1/goals' },
+  'current-goal': { path: () => '/v1/goals/current' },
   'create-goal': { path: () => '/v1/goals', body: () => GOAL_BODY },
   'update-goal': {
     path: (r) => `/v1/goals/${r.goalId}`,

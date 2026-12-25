@@ -35,8 +35,8 @@ final class PlanStateRecorder: @unchecked Sendable {
         _ service: FakeTrainService,
         maxPollAttempts: Int = 5
     ) async throws -> PlanGenerationViewModel {
-        let goals = try TestTrainFixtures.goals()
-        service.goalsStream = TestFixtures.stream([.loading, .content(goals, isStale: false)])
+        let goal = try TestTrainFixtures.currentGoal()
+        service.goalStream = TestFixtures.stream([.loading, .content(goal, isStale: false)])
         let model = PlanGenerationViewModel(service: service, maxPollAttempts: maxPollAttempts) {}
         await model.loadIfNeeded()
         return model
@@ -77,8 +77,8 @@ final class PlanStateRecorder: @unchecked Sendable {
 
     @Test func emptyWhenThereAreNoGoals() async {
         let service = FakeTrainService()
-        let empty = GoalListResponse(items: [], nextCursor: nil)
-        service.goalsStream = TestFixtures.stream([.content(empty, isStale: false)])
+        let empty = GoalCurrentResponse(goal: nil)
+        service.goalStream = TestFixtures.stream([.content(empty, isStale: false)])
         let model = PlanGenerationViewModel(service: service)
         await model.loadIfNeeded()
         #expect(model.state == .empty)
@@ -86,7 +86,7 @@ final class PlanStateRecorder: @unchecked Sendable {
 
     @Test func offlineErrorLoadingGoals() async {
         let service = FakeTrainService()
-        service.goalsStream = TestFixtures.stream([.error(.offline)])
+        service.goalStream = TestFixtures.stream([.error(.offline)])
         let model = PlanGenerationViewModel(service: service)
         await model.loadIfNeeded()
         #expect(model.state == .error(.offline))
@@ -95,7 +95,7 @@ final class PlanStateRecorder: @unchecked Sendable {
     @Test func apiErrorLoadingGoals() async {
         let service = FakeTrainService()
         let error = APIError(code: .internalError, message: "Server is unavailable")
-        service.goalsStream = TestFixtures.stream([.error(.api(error))])
+        service.goalStream = TestFixtures.stream([.error(.api(error))])
         let model = PlanGenerationViewModel(service: service)
         await model.loadIfNeeded()
         #expect(model.state == .error(.api(error)))

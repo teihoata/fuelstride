@@ -20,6 +20,7 @@ enum TrainScreens {
     private static func root(_ name: String, _ state: TrainScreenState, fullHeight: Bool = false) {
         ScreenGallery.registerScreen("train-\(name)", fullHeight: fullHeight) {
             TrainScreen(model: TrainViewModel(previewState: state)) { _ in }
+                .environment(\.previewGoalState, .goal(GoalRenderData.goal))
         }
     }
 
@@ -33,6 +34,7 @@ enum TrainScreens {
             let model = TrainViewModel(previewState: content)
             model.refreshes = RefreshTracker(failure: .api(APIError(code: .internalError, message: "Broke")))
             return TrainScreen(model: model) { _ in }
+                .environment(\.previewGoalState, .goal(GoalRenderData.goal))
         }
         root("loading", .loading)
         root("empty", .empty)

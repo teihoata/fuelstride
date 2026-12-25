@@ -25,6 +25,9 @@ struct TrainRootView: View {
                 TrainScreen(model: TrainViewModel(previewState: .loading)) { _ in }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .goalChanged)) { _ in
+            Task { await model?.reload() }
+        }
         .task {
             if model == nil {
                 model = TrainViewModel(service: LiveTrainingStack.shared.service)

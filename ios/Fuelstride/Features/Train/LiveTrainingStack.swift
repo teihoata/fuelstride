@@ -26,8 +26,8 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
         training.insights()
     }
 
-    func goals() -> AsyncStream<Loadable<GoalListResponse>> {
-        training.goals(query: GoalListQuery(status: .active))
+    func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>> {
+        training.currentGoal()
     }
 
     func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>> {

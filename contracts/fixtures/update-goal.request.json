@@ -4,6 +4,9 @@
   },
   "body": {
     "title": "Auckland Half Marathon",
-    "status": "achieved"
+    "status": "achieved",
+    "clear": [
+      "targetDate"
+    ]
   }
 }

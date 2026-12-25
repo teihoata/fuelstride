@@ -77,6 +77,7 @@ struct TrainContentColumn: View {
     private var planCalendarSection: some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
             TrainSectionTitle("Plan calendar")
+            GoalRow()
             if content.planWeeks.isEmpty {
                 Card {
                     Text(

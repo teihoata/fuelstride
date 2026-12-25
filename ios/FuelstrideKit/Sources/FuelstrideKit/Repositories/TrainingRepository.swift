@@ -30,6 +30,24 @@ public struct TrainingRepository: Sendable {
         )
     }
 
+    /// The goal in use, saved copy first.
+    public func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>> {
+        loader.stream(key: "training.goal.current") { [api] in
+            await api.currentGoal()
+        }
+    }
+
+    /// Keeps the changed goal and forgets what was worked out from the old one.
+    public func goalChanged(to goal: Goal) async {
+        if let data = try? JSONEncoder().encode(GoalCurrentResponse(goal: goal)) {
+            try? await cache.set(CachedEntry(data: data, fetchedAt: Date()), forKey: "training.goal.current")
+        }
+        let entries = (try? await cache.allEntries()) ?? [:]
+        for key in entries.keys where key.hasPrefix("nutrition.targets") || key.hasPrefix("training.goals") {
+            try? await cache.remove(forKey: key)
+        }
+    }
+
     public func workouts(
         query: WorkoutListQuery = WorkoutListQuery()
     ) -> AsyncStream<Loadable<WorkoutListResponse>> {

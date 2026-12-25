@@ -627,6 +627,8 @@ class ApiClientTest {
 
         "list-goals" -> api.listGoals(decodeRequest<ListGoalsRequest>(requestText))
 
+        "current-goal" -> api.currentGoal()
+
         "create-goal" -> api.createGoal(decodeRequest<CreateGoalRequest>(requestText))
 
         "update-goal" -> api.updateGoal(decodeRequest<UpdateGoalRequest>(requestText))

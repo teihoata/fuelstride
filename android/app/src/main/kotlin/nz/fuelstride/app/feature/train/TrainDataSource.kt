@@ -5,9 +5,7 @@ import nz.fuelstride.app.AppContainer
 import nz.fuelstride.core.model.GeneratePlanBody
 import nz.fuelstride.core.model.GenerateTrainingPlanRequest
 import nz.fuelstride.core.model.GetJobRequest
-import nz.fuelstride.core.model.GoalListQuery
-import nz.fuelstride.core.model.GoalListResponse
-import nz.fuelstride.core.model.GoalStatus
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.IdParams
 import nz.fuelstride.core.model.Job
 import nz.fuelstride.core.model.JobAcceptedResponse
@@ -31,7 +29,7 @@ import nz.fuelstride.core.repository.Loadable
 /** Everything the Train screen reads and writes. */
 @Suppress("TooManyFunctions")
 interface TrainDataSource {
-    fun goals(): Flow<Loadable<GoalListResponse>>
+    fun currentGoal(): Flow<Loadable<GoalCurrentResponse>>
     fun activePlan(): Flow<Loadable<TrainingPlan>>
     fun workouts(): Flow<Loadable<WorkoutListResponse>>
     fun insights(): Flow<Loadable<TrainingInsightsResponse>>
@@ -55,8 +53,7 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
     private val api = container.apiClient
     private val cache = container.responseCache
 
-    override fun goals(): Flow<Loadable<GoalListResponse>> =
-        account.goals(GoalListQuery(status = GoalStatus.ACTIVE, limit = GOAL_PAGE_SIZE))
+    override fun currentGoal(): Flow<Loadable<GoalCurrentResponse>> = account.currentGoal()
 
     override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
 
@@ -117,7 +114,6 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
     override suspend fun rejectProposal(proposalId: String): ApiResult<Proposal> = coach.rejectProposal(proposalId)
 
     private companion object {
-        private const val GOAL_PAGE_SIZE: Int = 20
         private const val PROPOSAL_PAGE_SIZE: Int = 20
         private const val WORKOUT_PAGE_SIZE: Int = 50
         private const val TRAINING_CACHE_AREA: String = "training"

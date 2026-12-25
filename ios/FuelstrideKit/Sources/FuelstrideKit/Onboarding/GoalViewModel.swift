@@ -33,19 +33,23 @@ public final class GoalViewModel {
         didSet { persistDraft() }
     }
 
-    public private(set) var isLoading = false
-    public private(set) var error: OnboardingError?
+    /// Whether a saved weight goal keeps its target weight. The apps do not ask for one, but a goal
+    /// made through the API can have it, and it moves energy targets.
+    public var keepsTargetValue = true
+
+    public internal(set) var isLoading = false
+    public internal(set) var error: OnboardingError?
     public private(set) var titleError: String?
     public private(set) var daysError: String?
     public private(set) var minutesError: String?
     public private(set) var targetDateError: String?
 
-    @ObservationIgnored private let goals: any OnboardingGoalService
+    @ObservationIgnored let goals: any OnboardingGoalService
     @ObservationIgnored private let store: any OnboardingProgressStore
     @ObservationIgnored private let initialProgress: OnboardingProgress
     @ObservationIgnored private let now: @Sendable () -> Date
     /// The account's goal as this step showed it, so an untouched one is left alone.
-    @ObservationIgnored private var saved: (goal: Goal, draft: GoalDraft)?
+    @ObservationIgnored var saved: (goal: Goal, draft: GoalDraft)?
 
     public init(
         goals: any OnboardingGoalService,
@@ -74,23 +78,11 @@ public final class GoalViewModel {
     /// Shows the goal an existing account already has, instead of asking for a second one.
     public func loadSaved() async {
         guard (store.load() ?? initialProgress).goalId == nil, trimmedTitle.isEmpty else { return }
-        let query = GoalListQuery(limit: 1, status: .active)
-        guard case .success(let page) = await goals.listGoals(query: query),
-              let goal = page.items.first,
+        guard case .success(let response) = await goals.currentGoal(),
+              let goal = response.goal,
               trimmedTitle.isEmpty
         else { return }
-        kind = goal.kind
-        sport = goal.sport
-        daysPerWeek = goal.availability.daysPerWeek
-        if let minutes = goal.availability.minutesPerDay.first(where: { $0 > 0 }) {
-            minutesPerDay = String(minutes)
-        }
-        if let date = goal.targetDate.flatMap({ OnboardingDates.date(fromLocalDate: $0) }) {
-            usesTargetDate = true
-            targetDate = date
-        }
-        title = goal.title
-        saved = (goal, currentDraft)
+        show(goal)
         _ = persistOnboardingProgress(store: store, fallback: initialProgress) { progress in
             progress.goalId = goal.id
         }
@@ -131,9 +123,13 @@ public final class GoalViewModel {
         )
     }
 
-    /// The goal update body for the current values. Constraints are not asked here, so none are sent.
+    /// The goal update body for every current value, removing the ones the form leaves empty.
+    /// Constraints are not asked here, so none are sent.
     public func makeUpdateBody() -> GoalUpdateBody {
-        GoalUpdateBody(
+        var clear: [GoalClearableField] = []
+        if sport == nil { clear.append(.sport) }
+        if !usesTargetDate { clear.append(.targetDate) }
+        return GoalUpdateBody(
             kind: kind,
             title: trimmedTitle,
             sport: sport,
@@ -141,7 +137,8 @@ public final class GoalViewModel {
             targetValue: nil,
             availability: availability,
             constraints: nil,
-            status: nil
+            status: nil,
+            clear: clear.isEmpty ? nil : clear
         )
     }
 
@@ -149,7 +146,7 @@ public final class GoalViewModel {
     public func submit() async -> Bool {
         guard !isLoading else { return false }
         error = nil
-        if let saved, saved.draft == currentDraft {
+        if let saved, makeChanges() == nil {
             advance(with: saved.goal)
             return true
         }
@@ -161,7 +158,8 @@ public final class GoalViewModel {
         let existingId = latest.goalId ?? initialProgress.goalId
         let result: APIResult<Goal>
         if let existingId {
-            let updated = await goals.updateGoal(id: existingId, makeUpdateBody())
+            let body = saved.flatMap { $0.goal.id == existingId ? makeChanges() : nil } ?? makeUpdateBody()
+            let updated = await goals.updateGoal(id: existingId, body)
             if case .failure(let apiError) = updated, apiError.code == .notFound {
                 result = await goals.createGoal(makeCreateBody())
             } else {
@@ -202,11 +200,11 @@ public final class GoalViewModel {
         return GoalAvailability(daysPerWeek: daysPerWeek, minutesPerDay: minutes)
     }
 
-    private var trimmedTitle: String {
+    var trimmedTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var targetDateValue: String? {
+    var targetDateValue: String? {
         usesTargetDate ? targetDateString : nil
     }
 
@@ -214,7 +212,7 @@ public final class GoalViewModel {
         Int(minutesPerDay.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    private var availability: GoalAvailability {
+    var availability: GoalAvailability {
         Self.availability(daysPerWeek: daysPerWeek, minutesPerDay: parsedMinutes ?? 1)
     }
 
@@ -244,7 +242,8 @@ public final class GoalViewModel {
     }
 
     private func validateTargetDate() -> String? {
-        guard usesTargetDate else { return nil }
+        // A date already saved stands, even once it has passed.
+        guard usesTargetDate, targetDateString != saved?.goal.targetDate else { return nil }
         let today = OnboardingDates.today(now: now())
         guard targetDateString >= today else {
             return "Choose a target date today or later."
@@ -252,7 +251,7 @@ public final class GoalViewModel {
         return nil
     }
 
-    private var currentDraft: GoalDraft {
+    var currentDraft: GoalDraft {
         GoalDraft(
             kind: kind,
             title: title,

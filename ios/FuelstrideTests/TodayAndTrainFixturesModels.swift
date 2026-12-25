@@ -3,11 +3,10 @@ import FuelstrideKit
 @testable import Fuelstride
 
 enum TestTrainFixtures {
-    static func goals() throws -> GoalListResponse {
+    static func currentGoal() throws -> GoalCurrentResponse {
         let json = """
         {
-          "items": [
-            {
+          "goal": {
               "id": "goal-1",
               "userId": "user-1",
               "kind": "event",
@@ -21,11 +20,9 @@ enum TestTrainFixtures {
               "constraints": ["No running on Mondays"],
               "status": "active"
             }
-          ],
-          "nextCursor": null
         }
         """
-        return try TestFixtures.decode(GoalListResponse.self, from: json)
+        return try TestFixtures.decode(GoalCurrentResponse.self, from: json)
     }
 
     static func targets() throws -> NutritionTargetsResponse {

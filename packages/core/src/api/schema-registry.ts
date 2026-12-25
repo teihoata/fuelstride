@@ -103,7 +103,12 @@ import {
   TrainingInsightWeekSchema,
   WorkoutListResponseSchema,
 } from './data.js';
-import { GoalCreateBodySchema, GoalListResponseSchema, GoalUpdateBodySchema } from './goals.js';
+import {
+  GoalCreateBodySchema,
+  GoalCurrentResponseSchema,
+  GoalListResponseSchema,
+  GoalUpdateBodySchema,
+} from './goals.js';
 import {
   GroceryItemUpdateBodySchema,
   GroceryListCreateBodySchema,
@@ -196,6 +201,7 @@ export const API_SCHEMAS = {
   GoalCreateBody: GoalCreateBodySchema,
   GoalUpdateBody: GoalUpdateBodySchema,
   GoalListResponse: GoalListResponseSchema,
+  GoalCurrentResponse: GoalCurrentResponseSchema,
 
   IngestBatchBody: IngestBatchBodySchema,
   IngestBatchResponse: IngestBatchResponseSchema,

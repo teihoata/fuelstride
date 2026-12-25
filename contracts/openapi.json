@@ -2157,6 +2157,62 @@
         }
       }
     },
+    "/v1/goals/current": {
+      "get": {
+        "operationId": "current-goal",
+        "tags": [
+          "Goals"
+        ],
+        "summary": "The goal in use",
+        "security": [
+          {
+            "sessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The goal in use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalCurrentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error: unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error: rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error: internal_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/goals/{id}": {
       "patch": {
         "operationId": "update-goal",
@@ -7365,6 +7421,25 @@
         ],
         "additionalProperties": false
       },
+      "GoalCurrentResponse": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Goal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "additionalProperties": false
+      },
       "GoalListResponse": {
         "type": "object",
         "properties": {
@@ -7479,6 +7554,18 @@
               "achieved",
               "archived"
             ]
+          },
+          "clear": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sport",
+                "targetDate",
+                "targetValue"
+              ]
+            }
           }
         },
         "additionalProperties": false

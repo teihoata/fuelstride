@@ -24,6 +24,9 @@ struct TodayRootView: View {
         .onReceive(NotificationCenter.default.publisher(for: AppServices.planStopped)) { _ in
             Task { await model?.reload() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .goalChanged)) { _ in
+            Task { await model?.reload() }
+        }
         .task {
             if model == nil {
                 model = TodayViewModel(

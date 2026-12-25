@@ -51,6 +51,40 @@ final class LiveJourneyUITests: LiveServerTestCase {
         expect("No plan")
     }
 
+    /// Changing the goal from Settings keeps it one goal, and what the form shows is what is stored.
+    func testChangeGoal() throws {
+        try start(.full)
+        tab("Today")
+        press("Settings")
+        press("Account")
+        press("Goal")
+        let title = app.textFields["Goal title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "The goal form did not open")
+        // The end of the field, so the addition goes after the saved title.
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" again\n")
+        let dated = app.switches["I have a target date"]
+        if dated.waitForExistence(timeout: 5), dated.value as? String == "1" {
+            // The switch itself, at the trailing end of its row.
+            dated.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        shot("goal-form")
+        press("Save goal")
+        expect("Goal saved.")
+        shot("goal-saved")
+        press("Done")
+        expect("again")
+        press("Goal")
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "The goal form did not open again")
+        XCTAssertEqual((title.value as? String)?.hasSuffix(" again"), true, "The title was not kept")
+        XCTAssertEqual(dated.value as? String, "0", "The removed target date came back")
+        back()
+        back()
+        press("Done")
+        tab("Train")
+        expect("again")
+    }
+
     /// A session the server no longer accepts goes back to sign-in, not round and round "Try again".
     func testSessionEnded() throws {
         try start(.full)

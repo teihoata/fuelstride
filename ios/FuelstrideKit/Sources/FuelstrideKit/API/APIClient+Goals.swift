@@ -5,6 +5,10 @@ extension APIClient {
         await perform(.get, path: "/v1/goals", queryItems: queryItems(query))
     }
 
+    public func currentGoal() async -> APIResult<GoalCurrentResponse> {
+        await perform(.get, path: "/v1/goals/current")
+    }
+
     public func createGoal(_ body: GoalCreateBody) async -> APIResult<Goal> {
         await perform(.post, path: "/v1/goals", bodyData: encodeBody(body))
     }

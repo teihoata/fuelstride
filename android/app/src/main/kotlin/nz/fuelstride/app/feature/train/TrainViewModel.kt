@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
@@ -26,8 +27,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import nz.fuelstride.core.model.ErrorCode
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.Goal
-import nz.fuelstride.core.model.GoalListResponse
-import nz.fuelstride.core.model.GoalStatus
+import nz.fuelstride.core.model.GoalCurrentResponse
 import nz.fuelstride.core.model.JobStatus
 import nz.fuelstride.core.model.PlanWeek
 import nz.fuelstride.core.model.PlannedWorkout
@@ -66,7 +66,7 @@ internal data class TrainContent(
     val weekWorkouts: List<PlannedWorkout>,
     val plan: TrainingPlan?,
     val planWeek: PlanWeek?,
-    val goals: List<Goal>,
+    val goal: Goal?,
     val workouts: List<Workout>,
     val insights: TrainingInsightsResponse?,
     val weeklyVolume: List<WeeklyVolumePoint>,
@@ -114,7 +114,7 @@ internal class TrainViewModel(
     private val pollIntervalMillis: Long = DEFAULT_POLL_INTERVAL_MS
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
-    private val goals = MutableStateFlow<Loadable<GoalListResponse>>(Loadable.Loading)
+    private val goals = MutableStateFlow<Loadable<GoalCurrentResponse>>(Loadable.Loading)
     private val activePlan = MutableStateFlow<Loadable<TrainingPlan>>(Loadable.Loading)
     private val workouts = MutableStateFlow<Loadable<WorkoutListResponse>>(Loadable.Loading)
     private val insights = MutableStateFlow<Loadable<TrainingInsightsResponse>>(Loadable.Loading)
@@ -134,7 +134,7 @@ internal class TrainViewModel(
     private var isStoppingPlan = false
 
     init {
-        collectOnReload(goals) { data.goals() }
+        collectOnReload(goals) { data.currentGoal() }
         collectOnReload(activePlan) { data.activePlan() }
         collectOnReload(workouts) { data.workouts() }
         collectOnReload(insights) { data.insights() }
@@ -249,10 +249,22 @@ internal class TrainViewModel(
     }
 
     fun startGenerate() {
-        val goalList = (goals.value as? Loadable.Content)?.data?.items.orEmpty()
-        val goal = goalList.firstOrNull { it.status == GoalStatus.ACTIVE } ?: goalList.firstOrNull()
+        val goal = currentGoal()
         val hasPlan = activePlan.value is Loadable.Content
         _planFlow.value = if (goal == null) PlanFlowUi.NoGoal else PlanFlowUi.GoalSummary(goal, hasPlan)
+    }
+
+    private fun currentGoal(): Goal? = (goals.value as? Loadable.Content)?.data?.goal
+
+    /** A new plan asked for after changing the goal: waits for the new goal, then the usual flow. */
+    fun generateForNewGoal() {
+        goals.value = Loadable.Loading
+        refresh()
+        viewModelScope.launch {
+            goals.first { it !is Loadable.Loading && !(it is Loadable.Content && it.isStale && !it.refreshFailed) }
+            activePlan.first { it !is Loadable.Loading }
+            startGenerate()
+        }
     }
 
     fun confirmGenerate() {
@@ -505,7 +517,7 @@ internal class TrainViewModel(
             )
         }
         val isStale = all.any { it is Loadable.Content<*> && it.isStale }
-        val goalList = sources.goals.contentOrNull()?.items.orEmpty()
+        val goal = sources.goals.contentOrNull()?.goal
         val plan = sources.plan.contentOrNull()
         val workoutList = sources.workouts.contentOrNull()?.items.orEmpty().sortedByDescending { it.startTime }
         val insightResponse = sources.insights.contentOrNull()
@@ -544,7 +556,7 @@ internal class TrainViewModel(
             weekWorkouts = weekWorkouts,
             plan = plan,
             planWeek = plan?.let { planWeekFor(it, weekStart) },
-            goals = goalList,
+            goal = goal,
             workouts = workoutList,
             insights = insightResponse,
             weeklyVolume = weeklyVolume(workoutList, currentToday, zone),
@@ -558,7 +570,7 @@ internal class TrainViewModel(
     private fun <T> Loadable<T>.contentOrNull(): T? = (this as? Loadable.Content)?.data
 
     private data class TrainSources(
-        val goals: Loadable<GoalListResponse>,
+        val goals: Loadable<GoalCurrentResponse>,
         val plan: Loadable<TrainingPlan>,
         val workouts: Loadable<WorkoutListResponse>,
         val insights: Loadable<TrainingInsightsResponse>,

@@ -42,7 +42,7 @@ class TrainSemanticsTest {
         weekWorkouts = listOf(SampleData.plannedToday, SampleData.plannedIntervals),
         plan = SampleData.plan,
         planWeek = SampleData.plan.weeks.first(),
-        goals = listOf(SampleData.goal),
+        goal = SampleData.goal,
         workouts = listOf(SampleData.workout),
         insights = SampleData.insights,
         weeklyVolume = emptyList(),

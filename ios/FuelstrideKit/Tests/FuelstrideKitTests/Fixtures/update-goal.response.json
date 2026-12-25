@@ -4,7 +4,6 @@
   "kind": "event",
   "title": "Auckland Half Marathon",
   "sport": "run",
-  "targetDate": "2027-04-18",
   "availability": {
     "daysPerWeek": 4,
     "minutesPerDay": [

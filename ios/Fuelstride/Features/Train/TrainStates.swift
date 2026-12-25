@@ -72,6 +72,7 @@ struct TrainEmptyView: View {
             ) {
                 onGenerate(nil)
             }
+            GoalRow()
             Button("Refresh", variant: .tonal, fillsWidth: true) {
                 onRetry()
             }

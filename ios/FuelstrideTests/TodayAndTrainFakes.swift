@@ -73,7 +73,7 @@ final class FakeTrainService: TrainServicing, @unchecked Sendable {
     var planStream: AsyncStream<Loadable<TrainingPlan>> = TestFixtures.stream([.empty])
     var workoutsStream: AsyncStream<Loadable<WorkoutListResponse>> = TestFixtures.stream([.empty])
     var insightsStream: AsyncStream<Loadable<TrainingInsightsResponse>> = TestFixtures.stream([.empty])
-    var goalsStream: AsyncStream<Loadable<GoalListResponse>> = TestFixtures.stream([.empty])
+    var goalStream: AsyncStream<Loadable<GoalCurrentResponse>> = TestFixtures.stream([.empty])
     var proposalsStream: AsyncStream<Loadable<ProposalListResponse>> = TestFixtures.stream([.empty])
     var dailyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
     var workoutStreams: [String: [Loadable<Workout>]] = [:]
@@ -102,8 +102,8 @@ final class FakeTrainService: TrainServicing, @unchecked Sendable {
         insightsStream
     }
 
-    func goals() -> AsyncStream<Loadable<GoalListResponse>> {
-        goalsStream
+    func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>> {
+        goalStream
     }
 
     func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>> {

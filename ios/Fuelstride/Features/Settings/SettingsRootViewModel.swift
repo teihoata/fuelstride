@@ -14,6 +14,7 @@ final class SettingsRootViewModel {
     @ObservationIgnored let onSignOut: @MainActor () -> Void
     @ObservationIgnored let mealPreferences: (any MealPreferencesServicing)?
     @ObservationIgnored private var hasLoaded: Bool
+    @ObservationIgnored private let savedAccount: (@Sendable () async -> MeResponse?)?
 
     private(set) var state: SettingsScreenState<SettingsRootContent>
 
@@ -24,8 +25,10 @@ final class SettingsRootViewModel {
         mcpEndpoint: String,
         onSignOut: @escaping @MainActor () -> Void = {},
         initialState: SettingsScreenState<SettingsRootContent>? = nil,
-        mealPreferences: (any MealPreferencesServicing)? = nil
+        mealPreferences: (any MealPreferencesServicing)? = nil,
+        savedAccount: (@Sendable () async -> MeResponse?)? = nil
     ) {
+        self.savedAccount = savedAccount
         self.mealPreferences = mealPreferences
         self.services = services
         self.healthService = healthService
@@ -57,7 +60,17 @@ final class SettingsRootViewModel {
         case .failure(let error):
             state = .error(.api(error.code))
         case .offline:
-            state = .error(.offline)
+            if let response = await savedAccount?() {
+                state = .content(
+                    SettingsRootContent(
+                        email: response.user.email,
+                        displayName: response.profile.displayName
+                    ),
+                    isStale: true
+                )
+            } else {
+                state = .error(.offline)
+            }
         }
     }
 
@@ -66,7 +79,12 @@ final class SettingsRootViewModel {
     }
 
     func makeAccountModel() -> SettingsAccountViewModel {
-        SettingsAccountViewModel(services: services, onSignOut: onSignOut, mealPreferences: mealPreferences)
+        SettingsAccountViewModel(
+            services: services,
+            onSignOut: onSignOut,
+            mealPreferences: mealPreferences,
+            savedAccount: savedAccount
+        )
     }
 
     func makeConnectionsModel() -> SettingsConnectionsViewModel {

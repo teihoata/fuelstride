@@ -54,6 +54,7 @@ const architectureRoutes = [
   'PUT /v1/settings/ai',
   'DELETE /v1/settings/ai',
   'GET /v1/goals',
+  'GET /v1/goals/current',
   'POST /v1/goals',
   'PATCH /v1/goals/:id',
   'DELETE /v1/goals/:id',

@@ -64,6 +64,7 @@ extension UpdateMeBody: FixtureRoundTrip {}
 extension UpdateConsentBody: FixtureRoundTrip {}
 extension UpdateAiSettingsBody: FixtureRoundTrip {}
 extension AiSettingsResponse: FixtureRoundTrip {}
+extension GoalCurrentResponse: FixtureRoundTrip {}
 extension AccountExportResponse: FixtureRoundTrip {}
 extension GoalCreateBody: FixtureRoundTrip {}
 extension GoalUpdateBody: FixtureRoundTrip {}
@@ -174,6 +175,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "GetWorkoutRequest": GetWorkoutRequest.self,
         "Goal": Goal.self,
         "GoalListResponse": GoalListResponse.self,
+        "GoalCurrentResponse": GoalCurrentResponse.self,
         "GroceryItem": GroceryItem.self,
         "GroceryList": GroceryList.self,
         "GroceryListEstimateResponse": GroceryListEstimateResponse.self,

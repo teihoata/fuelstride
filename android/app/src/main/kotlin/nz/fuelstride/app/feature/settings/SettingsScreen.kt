@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nz.fuelstride.app.BuildConfig
 import nz.fuelstride.app.FuelstrideApplication
+import nz.fuelstride.app.feature.goal.rememberGoalSummary
 import nz.fuelstride.app.navigation.Routes
 import nz.fuelstride.core.ai.AI_KEY_PRIVACY_URL
 import nz.fuelstride.design.Divider
@@ -107,9 +108,11 @@ fun NavGraphBuilder.settingsGraph(
         val state by viewModel.state.collectAsStateWithLifecycle()
         AccountScreen(
             state = state,
+            goalSummary = rememberGoalSummary(),
             actions = AccountActions(
                 onBack = { navController.popBackStack() },
                 onEditProfile = { navController.navigate(SettingsRoutes.ACCOUNT_EDIT) },
+                onOpenGoal = { navController.navigate(Routes.GOAL) },
                 onSignOut = viewModel::signOut,
                 onRequestDelete = viewModel::requestDelete,
                 onDismissDelete = viewModel::dismissDelete,

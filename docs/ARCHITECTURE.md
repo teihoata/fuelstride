@@ -184,7 +184,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | --- | --- |
 | Auth | `GET /v1/auth/methods`, `POST /v1/auth/google/start`, `POST /v1/auth/google/complete`, `POST /v1/auth/otp/request`, `POST /v1/auth/otp/verify`, `POST /v1/auth/refresh`, `POST /v1/auth/logout`, and `GET /v1/auth/google/callback` (below) |
 | Account | `GET/PATCH /v1/me`, `GET/PUT /v1/me/consent`, `GET /v1/me/export`, `DELETE /v1/me` |
-| Goals | `GET/POST /v1/goals`, `PATCH/DELETE /v1/goals/:id` |
+| Goals | `GET/POST /v1/goals`, `GET /v1/goals/current`, `PATCH/DELETE /v1/goals/:id` |
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
 | Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training` |
 | Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
@@ -199,6 +199,11 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 - **Workout list**: `GET /v1/workouts` is newest start time first (equal start times by id,
   descending) and `nextCursor` continues with older workouts. A workout with no measured distance
   has no `distanceM`; a distance of 0 is never served.
+- **The goal in use** is the active goal changed most recently. Targets, meal plans, the coach and
+  MCP work from it, `GET /v1/goals/current` returns it and the apps show and edit it; an account
+  with several active goals keeps the others. `PATCH` removes an optional value named in `clear`
+  (`sport`, `targetDate`, `targetValue`), and changing the kind without a new target value drops
+  the old one.
 - **Newest first**: goals, grocery lists, coach threads and proposals are also served newest first
   (by id, descending), and `nextCursor` continues with older ones.
 - **Nutrition targets** use the recent synced weight, else the profile's (`effectiveWeight`, D-47),
