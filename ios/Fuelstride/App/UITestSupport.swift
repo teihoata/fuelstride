@@ -17,8 +17,8 @@ enum UITestSupport {
     /// Offers Garmin with a personal key in the connection list.
     static let offersGarminKey: Bool = environment["FUELSTRIDE_UI_TEST_GARMIN"] == "1"
     static let showsGallery: Bool = environment["FUELSTRIDE_UI_TEST_GALLERY"] == "1"
-    /// Fails the first grocery-list request so a UI test can check the recovery from the error state.
-    static let failsShopOnce: Bool = environment["FUELSTRIDE_UI_TEST_SHOP_ERROR_ONCE"] == "1"
+    /// Fails the first grocery-list reads so a UI test can check the Shop tab's recovery from empty.
+    static let failsShopEmpty: Bool = environment["FUELSTRIDE_UI_TEST_SHOP_EMPTY"] == "1"
 
     static let tokenStore = InMemoryTokenStore(
         tokens: startsSignedIn
@@ -28,7 +28,7 @@ enum UITestSupport {
     static let transport = UITestStubTransport(
         offersGarminKey: offersGarminKey,
         isNewAccount: !startsOnMain,
-        failsShopOnce: failsShopOnce
+        failsShopEmpty: failsShopEmpty
     )
 
     static func prepare(defaults: UserDefaults = .standard) {
@@ -106,12 +106,16 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
 
     /// An account going through onboarding has no goal yet, so the Goal step starts empty.
     private let isNewAccount: Bool
-    private let failsShopOnce: Bool
-    private var failedShopOnce = false
+    /// The Today tab reads the grocery list once on launch; the Shop tab's first read is next.
+    private var shopFailuresLeft: Int
 
-    init(offersGarminKey: Bool = false, isNewAccount: Bool = false, failsShopOnce: Bool = false) {
+    init(
+        offersGarminKey: Bool = false,
+        isNewAccount: Bool = false,
+        failsShopEmpty: Bool = false
+    ) {
         self.isNewAccount = isNewAccount
-        self.failsShopOnce = failsShopOnce
+        shopFailuresLeft = failsShopEmpty ? 2 : 0
         garmin = offersGarminKey ? UITestGarminStub() : nil
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -174,8 +178,8 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
 
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func response(method: String, path: String, body: String) -> (Int, Data) {
-        if failsShopOnce, !failedShopOnce, method == "GET", path == "/v1/grocery-lists" {
-            failedShopOnce = true
+        if shopFailuresLeft > 0, method == "GET", path == "/v1/grocery-lists" {
+            shopFailuresLeft -= 1
             let error = #"{"error":{"code":"not_found","message":"No grocery lists yet."}}"#
             return (404, Data(error.utf8))
         }
