@@ -110,13 +110,17 @@ export interface NationalAverageAlias {
 export const NATIONAL_AVERAGE_ALIASES: readonly NationalAverageAlias[] = [
   { ingredient: 'Butter', average: 'Salted butter' },
   { ingredient: 'Green beans', average: 'Beans' },
+  { ingredient: 'Green-lipped mussels', average: 'Live mussels' },
+  { ingredient: 'Honey', average: 'Clover creamed honey' },
   { ingredient: 'Hummus', average: 'Hummus dip' },
   { ingredient: 'Milk', average: 'Standard homogenised milk' },
   { ingredient: 'Mixed berries', average: 'Frozen berries' },
+  { ingredient: 'Peanuts', average: 'Salted blanched peanuts' },
   { ingredient: 'Peas', average: 'Frozen peas' },
   { ingredient: 'Pork sausages', average: 'Sausages' },
   { ingredient: 'Prawns', average: 'Frozen prawns' },
   { ingredient: 'Red capsicum', average: 'Capsicum' },
+  { ingredient: 'Salad greens', average: 'Packaged leaf salad' },
   { ingredient: 'Spaghetti', average: 'Dried pasta' },
   { ingredient: 'Wholegrain bread', average: 'Sliced wholegrain bread' },
 ];

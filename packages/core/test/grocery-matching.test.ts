@@ -141,6 +141,10 @@ describe('matchNationalAverageName', () => {
     ).toBe(0.9);
     expect(matchNationalAverageName('Red capsicum', 'Capsicum')?.confidence).toBe(0.9);
     expect(matchNationalAverageName('Mixed berries', 'Frozen berries')?.confidence).toBe(0.9);
+    expect(matchNationalAverageName('Honey', 'Clover creamed honey')?.confidence).toBe(0.9);
+    expect(matchNationalAverageName('Peanuts', 'Salted blanched peanuts')?.confidence).toBe(0.9);
+    expect(matchNationalAverageName('Salad greens', 'Packaged leaf salad')?.confidence).toBe(0.9);
+    expect(matchNationalAverageName('Green-lipped mussels', 'Live mussels')?.confidence).toBe(0.9);
     expect(NATIONAL_AVERAGE_ALIAS_CONFIDENCE).toBe(0.9);
   });
 

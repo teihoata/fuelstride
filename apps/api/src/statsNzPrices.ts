@@ -26,8 +26,8 @@ export interface NationalAveragePriceInput {
 
 export interface SkippedPriceRow {
   item: string;
-  month?: string;
-  quantity?: string;
+  month: string;
+  quantity: string;
   reason: string;
 }
 
@@ -121,10 +121,10 @@ export function parseCsv(text: string): string[][] {
   let field = '';
   let quoted = false;
   for (let index = 0; index < text.length; index += 1) {
-    const char = text[index] ?? '';
+    const char = text.charAt(index);
     if (quoted) {
       if (char === '"') {
-        if (text[index + 1] === '"') {
+        if (text.charAt(index + 1) === '"') {
           field += '"';
           index += 1;
         } else {
@@ -141,7 +141,7 @@ export function parseCsv(text: string): string[][] {
       row.push(field);
       field = '';
     } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && text[index + 1] === '\n') index += 1;
+      if (char === '\r' && text.charAt(index + 1) === '\n') index += 1;
       row.push(field);
       field = '';
       if (row.some((value) => value.trim().length > 0)) rows.push(row);
@@ -169,8 +169,7 @@ function parsePeriod(raw: string): Date | null {
     const year = Number(iso[1]);
     const month = Number(iso[2]);
     const day = iso[3] === undefined ? 1 : Number(iso[3]);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    return Number.isNaN(date.getTime()) ? null : date;
+    return new Date(Date.UTC(year, month - 1, day));
   }
   const dotted = /^(\d{4})\.(\d{1,2})$/.exec(value);
   if (dotted !== null) {
@@ -180,7 +179,7 @@ function parsePeriod(raw: string): Date | null {
   }
   const monthName = /^([A-Za-z]{3,9})[- ](\d{4})$/.exec(value);
   if (monthName !== null) {
-    const parsed = Date.parse(`1 ${monthName[1] ?? ''} ${monthName[2] ?? ''} UTC`);
+    const parsed = Date.parse(`1 ${String(monthName[1])} ${String(monthName[2])} UTC`);
     return Number.isNaN(parsed) ? null : new Date(parsed);
   }
   const parsed = Date.parse(value);
@@ -195,7 +194,6 @@ function parseBasisFromUnits(raw: string): UnitPriceBasis | undefined {
   if (unit.includes('100') && unit.includes('kilogram')) return '100g';
   if (unit.includes('100') && unit.includes('gram')) return '100g';
   if (unit.includes('100') && unit.includes('litre')) return '100ml';
-  if (unit.includes('100') && unit.includes('millilitre')) return '100ml';
   if (unit.includes('kilogram') || unit.includes('kg')) return 'kg';
   if (unit.includes('litre') || unit.includes('liter')) return 'l';
   if (unit.includes('each') || unit.includes('unit') || unit.includes('dozen')) return 'each';
@@ -209,6 +207,10 @@ function columnIndex(header: string[], names: readonly string[]): number {
     if (index !== -1) return index;
   }
   return -1;
+}
+
+function cell(row: readonly string[], index: number): string {
+  return row[index] ?? '';
 }
 
 function splitTitleAndBasis(title: string): { name: string; basis?: UnitPriceBasis } {
@@ -355,8 +357,7 @@ export function parseFigureNzQuantity(raw: string): ParsedQuantity | { skip: str
 function unitPriceFor(
   priceCents: number,
   parsed: ParsedQuantity,
-): { unitPriceCents: number; unitPriceBasis: UnitPriceBasis } | undefined {
-  if (!Number.isFinite(parsed.quantity) || parsed.quantity <= 0) return undefined;
+): { unitPriceCents: number; unitPriceBasis: UnitPriceBasis } {
   switch (parsed.unit) {
     case 'g':
       return {
@@ -377,7 +378,6 @@ function unitPriceFor(
 }
 
 interface FigureNzRow {
-  line: number;
   item: string;
   month: string;
   monthDate: Date;
@@ -393,35 +393,35 @@ interface FigureNzCandidate {
   unitPriceBasis: UnitPriceBasis;
 }
 
-function parseFigureNzRows(rows: string[][]): ParsedStatsNzPrices {
-  const header = rows[0];
-  if (header === undefined) return { prices: [], skipped: [] };
+function hasValue(row: FigureNzRow): row is FigureNzRow & { valueCents: number } {
+  return row.valueCents !== null;
+}
+
+function parseFigureNzRows(rows: string[][], header: string[]): ParsedStatsNzPrices {
   const monthIndex = columnIndex(header, ['month']);
   const itemIndex = columnIndex(header, ['item']);
   const quantityIndex = columnIndex(header, ['quantity']);
   const measureIndex = columnIndex(header, ['measure']);
   const valueIndex = columnIndex(header, ['value']);
   const valueUnitIndex = columnIndex(header, ['value unit', 'value_unit']);
-  if (monthIndex === -1 || itemIndex === -1 || quantityIndex === -1 || valueIndex === -1) {
+  if (valueIndex === -1) {
     throw new Error('Figure.NZ CSV must have Month, Item, Quantity and Value columns');
   }
 
   const byItem = new Map<string, FigureNzRow[]>();
-  for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
-    const row = rows[rowIndex];
-    if (row === undefined) continue;
-    const line = rowIndex + 1;
-    const item = (row[itemIndex] ?? '').trim();
+  for (const [offset, row] of rows.slice(1).entries()) {
+    const line = offset + 2;
+    const item = cell(row, itemIndex).trim();
     if (item.length === 0) continue;
-    const month = (row[monthIndex] ?? '').trim();
+    const month = cell(row, monthIndex).trim();
     const monthDate = parsePeriod(month);
     if (monthDate === null) {
       throw new Error(`Line ${String(line)}: invalid Month "${month}"`);
     }
-    const quantity = (row[quantityIndex] ?? '').trim();
-    const measure = measureIndex === -1 ? '' : (row[measureIndex] ?? '').trim();
-    const rawValue = (row[valueIndex] ?? '').trim();
-    const rawUnit = valueUnitIndex === -1 ? '' : (row[valueUnitIndex] ?? '').trim().toLowerCase();
+    const quantity = cell(row, quantityIndex).trim();
+    const measure = cell(row, measureIndex).trim();
+    const rawValue = cell(row, valueIndex).trim();
+    const rawUnit = cell(row, valueUnitIndex).trim().toLowerCase();
     if (rawUnit.length > 0 && rawUnit !== 'nzd' && rawUnit !== 'nz dollars') {
       throw new Error(`Line ${String(line)}: Value Unit must be NZD, got "${rawUnit}"`);
     }
@@ -434,7 +434,7 @@ function parseFigureNzRows(rows: string[][]): ParsedStatsNzPrices {
       valueCents = Math.round(dollars * 100);
     }
     const list = byItem.get(item) ?? [];
-    list.push({ line, item, month, monthDate, quantity, measure, valueCents });
+    list.push({ item, month, monthDate, quantity, measure, valueCents });
     byItem.set(item, list);
   }
 
@@ -442,9 +442,9 @@ function parseFigureNzRows(rows: string[][]): ParsedStatsNzPrices {
   const skipped: SkippedPriceRow[] = [];
 
   for (const [item, rowsForItem] of byItem) {
-    const withValues = rowsForItem.filter((row) => row.valueCents !== null);
+    const withValues = rowsForItem.filter(hasValue);
     if (withValues.length === 0) {
-      skipped.push({ item, reason: 'no month has a value' });
+      skipped.push({ item, month: '', quantity: '', reason: 'no month has a value' });
       continue;
     }
     const latestTime = Math.max(...withValues.map((row) => row.monthDate.getTime()));
@@ -466,8 +466,7 @@ function parseFigureNzRows(rows: string[][]): ParsedStatsNzPrices {
         skipped.push({ item, month: row.month, quantity: row.quantity, reason: parsed.skip });
         continue;
       }
-      const priceCents = row.valueCents;
-      if (priceCents === null || priceCents <= 0) {
+      if (row.valueCents <= 0) {
         skipped.push({
           item,
           month: row.month,
@@ -476,8 +475,8 @@ function parseFigureNzRows(rows: string[][]): ParsedStatsNzPrices {
         });
         continue;
       }
-      const unitPrice = unitPriceFor(priceCents, parsed);
-      if (unitPrice === undefined || unitPrice.unitPriceCents <= 0) {
+      const unitPrice = unitPriceFor(row.valueCents, parsed);
+      if (unitPrice.unitPriceCents <= 0) {
         skipped.push({
           item,
           month: row.month,
@@ -521,16 +520,10 @@ function parseFigureNzRows(rows: string[][]): ParsedStatsNzPrices {
     }
   }
 
-  prices.sort(
-    (left, right) =>
-      left.name.localeCompare(right.name) ||
-      left.unitPriceBasis.localeCompare(right.unitPriceBasis),
-  );
+  prices.sort((left, right) => left.name.localeCompare(right.name));
   skipped.sort(
     (left, right) =>
-      left.item.localeCompare(right.item) ||
-      (left.quantity ?? '').localeCompare(right.quantity ?? '') ||
-      left.reason.localeCompare(right.reason),
+      left.item.localeCompare(right.item) || left.quantity.localeCompare(right.quantity),
   );
   return { prices, skipped };
 }
@@ -556,15 +549,13 @@ function parseLegacyPrices(rows: string[][], header: string[]): NationalAverageP
   }
 
   const prices: NationalAveragePriceInput[] = [];
-  for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
-    const row = rows[rowIndex];
-    if (row === undefined) continue;
-    const line = rowIndex + 1;
-    const rawName = (row[nameIndex] ?? '').trim();
+  for (const [offset, row] of rows.slice(1).entries()) {
+    const line = offset + 2;
+    const rawName = cell(row, nameIndex).trim();
     if (rawName.length === 0) continue;
     const title = splitTitleAndBasis(rawName);
-    const rawBasis = basisIndex === -1 ? '' : (row[basisIndex] ?? '');
-    const rawUnits = unitsIndex === -1 ? '' : (row[unitsIndex] ?? '');
+    const rawBasis = cell(row, basisIndex);
+    const rawUnits = cell(row, unitsIndex);
     const basis =
       parseBasis(rawBasis) ??
       title.basis ??
@@ -575,13 +566,13 @@ function parseLegacyPrices(rows: string[][], header: string[]): NationalAverageP
     }
     let unitPriceCents: number;
     if (centsIndex !== -1) {
-      const raw = (row[centsIndex] ?? '').trim();
+      const raw = cell(row, centsIndex).trim();
       unitPriceCents = Number(raw);
       if (raw === '' || !Number.isFinite(unitPriceCents)) {
         throw new Error(`Line ${String(line)}: invalid unit price "${raw}"`);
       }
     } else {
-      const raw = (row[valueIndex] ?? '').trim();
+      const raw = cell(row, valueIndex).trim();
       const dollars = Number(raw);
       if (raw === '' || !Number.isFinite(dollars)) {
         throw new Error(`Line ${String(line)}: invalid Data Value "${raw}"`);
@@ -591,7 +582,7 @@ function parseLegacyPrices(rows: string[][], header: string[]): NationalAverageP
     if (!Number.isInteger(unitPriceCents) || unitPriceCents < 0) {
       throw new Error(`Line ${String(line)}: unit price must be whole cents zero or more`);
     }
-    const dateText = dateIndex === -1 ? '' : (row[dateIndex] ?? '');
+    const dateText = cell(row, dateIndex);
     const observedAt = parsePeriod(dateText);
     if (dateText.trim().length > 0 && observedAt === null) {
       throw new Error(`Line ${String(line)}: invalid date "${dateText}"`);
@@ -622,7 +613,7 @@ export function parseStatsNzPricesReport(text: string): ParsedStatsNzPrices {
   const header = rows[0];
   if (header === undefined) return { prices: [], skipped: [] };
   if (isFigureNzHeader(header)) {
-    return parseFigureNzRows(rows);
+    return parseFigureNzRows(rows, header);
   }
   return { prices: parseLegacyPrices(rows, header), skipped: [] };
 }

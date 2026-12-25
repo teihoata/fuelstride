@@ -666,8 +666,11 @@ The owner chose both after testing with a realistic person.
   refused for national averages: a wrong product's price is worse than no estimate (Tomato never
   takes tomato sauce, Apple never apple juice, Water never soft drink, Butter never peanut butter,
   Cream cheese never cream). Aliases cover clear name differences such as Butter → Salted butter,
-  Milk → Standard homogenised milk, Spaghetti → Dried pasta and Wholegrain bread → Sliced
-  wholegrain bread. Counted items sold by weight use their `grams`.
+  Milk → Standard homogenised milk, Spaghetti → Dried pasta, Wholegrain bread → Sliced
+  wholegrain bread, Honey → Clover creamed honey, Peanuts → Salted blanched peanuts, Salad greens
+  → Packaged leaf salad and Green-lipped mussels → Live mussels. Doubtful matches (brown rice to
+  white rice, Edam cheese to mild cheddar, smoked salmon to canned salmon) are left without an
+  estimate. Counted items sold by weight use their `grams`.
 - **One production command.** The importer lives in `apps/api/src/statsNzPrices.ts` and
   `apps/api/src/cli/import-stats-nz-prices.ts`, so `npm run build` emits it into `apps/api/dist`
   and the production image runs it with node and no TypeScript tools:

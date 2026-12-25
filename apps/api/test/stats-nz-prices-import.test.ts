@@ -111,7 +111,7 @@ describe('Figure.NZ Stats NZ price CSV', () => {
     expect(byName.get('Tea bags')).toMatchObject({ unitPriceCents: 6, unitPriceBasis: 'each' });
 
     const skipped = new Map(
-      report.skipped.map((skip) => [`${skip.item}|${skip.quantity ?? ''}`, skip.reason]),
+      report.skipped.map((skip) => [`${skip.item}|${skip.quantity}`, skip.reason]),
     );
     expect(skipped.get('Alfalfa sprouts|')).toContain('no month has a value');
     expect(skipped.get('Burger|1')).toContain('takeaway or restaurant');
@@ -130,6 +130,7 @@ describe('Figure.NZ Stats NZ price CSV', () => {
       error: (message) => logs.push(message),
     });
     const output = logs.join('\n');
+    expect(output).toContain('Skipped Alfalfa sprouts: no month has a value');
     expect(output).toContain('Skipped Burger [2026-06, 1]: takeaway or restaurant item');
     expect(output).toContain('Skipped 8 rows.');
     expect(output).toContain('Dry run: parsed 29 national average prices for 29 items');

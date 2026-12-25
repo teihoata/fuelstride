@@ -35,15 +35,15 @@ const USAGE =
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
-  const stdin = process.stdin as AsyncIterable<Buffer | string>;
+  const stdin = process.stdin as AsyncIterable<Buffer>;
   for await (const chunk of stdin) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString('utf8');
 }
 
 function formatSkipped(skip: SkippedPriceRow): string {
-  const details = [skip.month, skip.quantity].filter((part) => part !== undefined && part !== '');
+  const details = [skip.month, skip.quantity].filter((part) => part.length > 0);
   const suffix = details.length === 0 ? '' : ` [${details.join(', ')}]`;
   return `Skipped ${skip.item}${suffix}: ${skip.reason}`;
 }
@@ -56,11 +56,11 @@ export async function main(argv: readonly string[], io: CliIo = defaultIo): Prom
   const flags = argv.filter((arg) => arg.startsWith('--'));
   const unknown = flags.filter((flag) => flag !== '--dry-run');
   if (unknown.length > 0) {
-    throw new Error(`Unknown option ${unknown[0] ?? ''}. ${USAGE}`);
+    throw new Error(`Unknown option ${unknown.join(', ')}. ${USAGE}`);
   }
   const files = argv.filter((arg) => !arg.startsWith('--'));
-  const file = files[0];
-  if (files.length !== 1 || file === undefined || file.length === 0) {
+  const [file, ...extra] = files;
+  if (file === undefined || file.length === 0 || extra.length > 0) {
     throw new Error(USAGE);
   }
   const dryRun = flags.includes('--dry-run');
