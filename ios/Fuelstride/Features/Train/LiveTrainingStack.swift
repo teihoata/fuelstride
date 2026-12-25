@@ -50,6 +50,10 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
         nutrition.nextMealPlan()
     }
 
+    func refuel() -> AsyncStream<Loadable<RefuelGuidance>> {
+        nutrition.refuel()
+    }
+
     func recipe(id: String) -> AsyncStream<Loadable<Recipe>> {
         nutrition.recipe(id: id)
     }

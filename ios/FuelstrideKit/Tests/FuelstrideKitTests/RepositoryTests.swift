@@ -128,6 +128,19 @@ import Testing
         }
     }
 
+    @Test func theRefuelGuidanceLoadsItsFixture() async throws {
+        let fixture = try FixtureLoader.data(named: "get-refuel.response.json")
+        let transport = StubTransport { request in
+            #expect(request.url?.path == "/v1/nutrition/refuel")
+            return (fixture, try makeHTTPResponse(url: try requireURL(request), status: 200))
+        }
+        let repository = NutritionRepository(
+            api: makeTestClient(transport),
+            cache: InMemoryCacheStore()
+        )
+        #expect(hasContent(await collectStates(repository.refuel())))
+    }
+
     @Test func everyAreaRepositoryLoadsItsFixture() async throws {
         let fixtures: [(String, String)] = [
             ("get-daily.response.json", "/v1/daily"),

@@ -8,6 +8,16 @@ struct TodayUpdateCall: Equatable {
     let body: UpdatePlannedWorkoutBody
 }
 
+final class FakeRefuelMarks: RefuelMarks, @unchecked Sendable {
+    private var date: Date?
+
+    func eatenAt() -> Date? { date }
+
+    func markEaten(at date: Date) {
+        self.date = date
+    }
+}
+
 final class FakeTodayService: TodayServicing, @unchecked Sendable {
     var dailyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
     /// The days before today, read for the HRV baseline.
@@ -47,6 +57,12 @@ final class FakeTodayService: TodayServicing, @unchecked Sendable {
 
     func nextMealPlan() -> AsyncStream<Loadable<MealPlan>> {
         nextMealPlanStream
+    }
+
+    var refuelStream: AsyncStream<Loadable<RefuelGuidance>> = TestFixtures.stream([.empty])
+
+    func refuel() -> AsyncStream<Loadable<RefuelGuidance>> {
+        refuelStream
     }
 
     func currentMealPlan() -> AsyncStream<Loadable<MealPlan>> {

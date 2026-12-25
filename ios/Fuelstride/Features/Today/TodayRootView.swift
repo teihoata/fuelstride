@@ -8,6 +8,7 @@ struct TodayRootView: View {
     let onOpenTab: (AppTab) -> Void
     @State private var model: TodayViewModel?
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.scenePhase) private var scenePhase
 
     init(onOpenSettings: @escaping () -> Void, onOpenTab: @escaping (AppTab) -> Void) {
         self.onOpenSettings = onOpenSettings
@@ -27,6 +28,13 @@ struct TodayRootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .goalChanged)) { _ in
             Task { await model?.reload() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: AppServices.healthUploaded)) { _ in
+            Task { await model?.refreshTraining() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await model?.refreshTraining() }
+        }
         .task {
             if model == nil {
                 model = TodayViewModel(
@@ -37,6 +45,7 @@ struct TodayRootView: View {
             } else {
                 // Coming back to the tab: the list may have been ticked off since.
                 await model?.refreshShop()
+                await model?.refreshTraining()
             }
         }
     }

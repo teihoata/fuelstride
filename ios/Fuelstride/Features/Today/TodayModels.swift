@@ -11,6 +11,7 @@ protocol TodayServicing: Sendable {
     func nutritionTargets(from: String, to: String) -> AsyncStream<Loadable<NutritionTargetsResponse>>
     func currentMealPlan() -> AsyncStream<Loadable<MealPlan>>
     func nextMealPlan() -> AsyncStream<Loadable<MealPlan>>
+    func refuel() -> AsyncStream<Loadable<RefuelGuidance>>
     func recipe(id: String) -> AsyncStream<Loadable<Recipe>>
     func profile() -> AsyncStream<Loadable<MeResponse>>
     func connections() -> AsyncStream<Loadable<ConnectionListResponse>>
@@ -45,6 +46,10 @@ struct TodayContent: Equatable {
     let proposalTab: AppTab
     let shop: TodayShop?
     let syncText: String
+    /// What to eat after today's workout, until its window passes or the person has eaten.
+    var refuel: RefuelCard?
+    /// Today's training is done, planned or not.
+    var isDone = false
 }
 
 enum TodayReadiness: Equatable {

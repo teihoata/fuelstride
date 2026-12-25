@@ -116,7 +116,7 @@ enum TodayPreviewData {
         dateText: "21/12/2026",
         eyebrowDate: "Monday 21/12/2026",
         initials: "AT",
-        statement: "Done. Refuel.",
+        statement: "Done. Recover well.",
         heroEnergy: .stride,
         readiness: .scored(score: 82, drivers: [
             TodayReadinessDriver(key: .hrv, title: "HRV", detail: "66 ms", contribution: 20),
@@ -144,8 +144,68 @@ enum TodayPreviewData {
         pendingProposalMessage: nil,
         proposalTab: .coach,
         shop: TodayShop(itemsLeft: 3, totalCents: nil),
-        syncText: "Last synced 21/12/2026 at 2:15 pm"
+        syncText: "Last synced 21/12/2026 at 2:15 pm",
+        isDone: true
     )
+
+    private static let eatBy = Date(timeIntervalSince1970: 1_797_838_800)
+
+    /// Straight after the session, with dinner planned that covers it.
+    static let refuel = refuelling("Done. Refuel.", nextMeal: "Next: dinner, Chicken rice bowl", RefuelCard(
+        eyebrow: "Eat by 8:40 pm",
+        amounts: RefuelCard.Amounts(carbsG: 75, proteinG: 20, fluid: "600 ml"),
+        reason: "After your hard 52 min run.",
+        mealLine: "Dinner covers it: Chicken rice bowl.",
+        step: .openFuel,
+        eatBy: eatBy
+    ))
+
+    /// The longest card: a second session today, a meal that falls short and no weight.
+    static let refuelShort = refuelling("Done. Refuel.", nextMeal: "Next: lunch, Tuna and bean salad", RefuelCard(
+        eyebrow: "Eat by 12:15 pm",
+        amounts: RefuelCard.Amounts(carbsG: 120, proteinG: 40, fluid: "1.0 L"),
+        reason: "After your hard 2 h 10 min ride. You train again today, so eat soon.",
+        mealLine: "Lunch falls short: Tuna and bean salad has 45 g carbs and 32 g protein.",
+        weightLine: "Based on a typical weight. Add yours in Settings.",
+        step: .askCoach,
+        eatBy: eatBy
+    ))
+
+    /// A short easy session.
+    static let refuelLight = refuelling("Done. Eat as usual.", nextMeal: "Next: dinner, Chicken rice bowl", RefuelCard(
+        eyebrow: "Refuel",
+        amounts: nil,
+        reason: "After your easy 30 min run.",
+        mealLine: "Next: dinner, Chicken rice bowl.",
+        step: .openFuel,
+        eatBy: eatBy
+    ))
+
+    private static func refuelling(_ statement: String, nextMeal: String, _ card: RefuelCard) -> TodayContent {
+        TodayContent(
+            dateText: full.dateText,
+            eyebrowDate: full.eyebrowDate,
+            initials: full.initials,
+            statement: statement,
+            heroEnergy: .stride,
+            readiness: full.readiness,
+            heroStats: full.heroStats,
+            workout: completed.workout,
+            fuel: TodayFuel(
+                targets: full.fuel?.targets,
+                meals: full.fuel?.meals ?? [],
+                mealsMessage: nil,
+                nextMealText: nextMeal
+            ),
+            pendingProposalCount: 0,
+            pendingProposalMessage: nil,
+            proposalTab: .coach,
+            shop: full.shop,
+            syncText: "Last synced 21/12/2026 at 6:42 pm",
+            refuel: card,
+            isDone: true
+        )
+    }
 }
 
 private struct TodayPreviewHost: View {
@@ -183,6 +243,14 @@ private struct TodayPreviewHost: View {
 
 #Preview("Today · Content · Completed workout · Light") {
     TodayPreviewHost(state: .content(TodayPreviewData.completed, isStale: false), mode: .light)
+}
+
+#Preview("Today · Refuel · Light") {
+    TodayPreviewHost(state: .content(TodayPreviewData.refuel, isStale: false), mode: .light)
+}
+
+#Preview("Today · Refuel · Dark") {
+    TodayPreviewHost(state: .content(TodayPreviewData.refuel, isStale: false), mode: .dark)
 }
 
 #Preview("Today · Content · Not enough readiness data · Light") {

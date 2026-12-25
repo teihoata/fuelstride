@@ -15,6 +15,50 @@ public struct NutritionTargets: Codable, Equatable, Sendable {
     }
 }
 
+/// One of today's planned meals as one person eats it: every amount counts `servings`.
+public struct RefuelMeal: Codable, Equatable, Sendable {
+    public let slot: MealSlot
+    public let recipeId: String
+    public let title: String
+    public let servings: Double
+    public let carbsG: Double
+    public let proteinG: Double
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case slot, recipeId, title, servings, carbsG, proteinG
+    }
+}
+
+public struct RefuelAmounts: Codable, Equatable, Sendable {
+    public let carbsG: Double
+    public let proteinG: Double
+    public let fluidMl: Double
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case carbsG, proteinG, fluidMl
+    }
+}
+
+/// What to eat and drink after the workout just finished. No `amounts` means the next meal covers it.
+public struct RefuelGuidance: Codable, Equatable, Sendable {
+    public let workoutId: String
+    public let sport: Sport
+    public let durationMin: Double
+    public let effort: RefuelEffort
+    public let finishedAt: String
+    public let eatBy: String
+    public let amounts: RefuelAmounts?
+    public let weightKnown: Bool
+    public let anotherSessionToday: Bool
+    public let nextMeal: RefuelMeal?
+    public let nextMealCovers: Bool
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case workoutId, sport, durationMin, effort, finishedAt, eatBy, amounts, weightKnown
+        case anotherSessionToday, nextMeal, nextMealCovers
+    }
+}
+
 public struct Nutrition: Codable, Equatable, Sendable {
     public let energyKJ: Double
     public let proteinG: Double

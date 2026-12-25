@@ -45,6 +45,9 @@ enum AppServices {
     /// The training plan was stopped, so screens holding it must load again.
     nonisolated static let planStopped = Notification.Name("nz.fuelstride.planStopped")
 
+    /// A health sync has put new data on the server, so Today reads its training again.
+    nonisolated static let healthUploaded = Notification.Name("nz.fuelstride.healthUploaded")
+
     nonisolated static let sessionEnded = Notification.Name("nz.fuelstride.sessionEnded")
 
     private static var liveClients: [URL: APIClient] = [:]

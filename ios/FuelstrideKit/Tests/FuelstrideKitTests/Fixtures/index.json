@@ -386,6 +386,14 @@
       "schema": "Recipe"
     },
     {
+      "file": "get-refuel.response.json",
+      "route": "get-refuel",
+      "method": "GET",
+      "path": "/v1/nutrition/refuel",
+      "kind": "response",
+      "schema": "RefuelGuidance"
+    },
+    {
       "file": "get-sign-in-methods.response.json",
       "route": "get-sign-in-methods",
       "method": "GET",

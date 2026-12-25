@@ -79,6 +79,9 @@ enum HealthSyncService {
             }
         }
         let result = await context.engine.sync(userId: context.userId)
+        if result.uploaded > 0 {
+            NotificationCenter.default.post(name: AppServices.healthUploaded, object: nil)
+        }
         if result.sourceError == nil, result.error == nil, !result.stoppedOffline {
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastSyncKey)
             return .completed

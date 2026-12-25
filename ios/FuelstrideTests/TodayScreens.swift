@@ -9,6 +9,9 @@ enum TodayScreens {
     static func register() {
         phone("today-content", .content(TodayPreviewData.full, isStale: false))
         phone("today-done", .content(TodayPreviewData.completed, isStale: false))
+        phone("today-refuel", .content(TodayPreviewData.refuel, isStale: false))
+        phone("today-refuel-short", .content(TodayPreviewData.refuelShort, isStale: false))
+        phone("today-refuel-easy-session", .content(TodayPreviewData.refuelLight, isStale: false))
         phone("today-no-plan", .content(TodayPreviewData.insufficient, isStale: false))
         phone("today-offline", .content(TodayPreviewData.full, isStale: true))
         ScreenGallery.registerScreen("today-refresh-failed") {
@@ -23,6 +26,7 @@ enum TodayScreens {
         phone("today-error", .error(.api(APIError(code: .internalError, message: "The server is unavailable."))))
         phone("today-error-offline", .error(.offline))
         column("today-content-whole", TodayPreviewData.full)
+        column("today-refuel-whole", TodayPreviewData.refuelShort)
         column("today-rest-whole", TodayPreviewData.rest)
     }
 
