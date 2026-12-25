@@ -15,6 +15,13 @@ import Testing
         #expect(ShopReceipt.unpricedNote(56) == "Not counted: 56 items have no price")
     }
 
+    @Test func aListNeedsAPricedItemBeforeShowingAZeroTotal() {
+        #expect(!ShopReceipt.hasPriced([.none, .none]))
+        #expect(!ShopReceipt.hasPriced([]))
+        #expect(ShopReceipt.hasPriced([.none, .ownPrice]))
+        #expect(ShopReceipt.hasPriced([.nationalAverage]))
+    }
+
     @Test func voiceOverReadsAislesInStoreOrderThenTheTrolley() {
         let groups = ShopReceipt.groups(entries)
         #expect(groups.map(\.id) == ["produce", "pantry", "trolley"])

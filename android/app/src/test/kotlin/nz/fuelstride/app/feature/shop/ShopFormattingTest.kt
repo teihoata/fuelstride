@@ -261,4 +261,21 @@ class ShopFormattingTest {
         assertEquals("Estimated total · all ticked off", itemsLeftLine(listOf(ticked), true))
         assertEquals("All ticked off", itemsLeftLine(listOf(ticked), false))
     }
+
+    @Test
+    fun noPriceListNeedsAPricedItemAndNamesWhatWasNotCounted() {
+        val none = PriceEstimate(cents = 0, basis = PriceEstimateBasis.NONE)
+        val unpriced = listOf(
+            sampleItem(id = "1", estimate = none),
+            sampleItem(id = "2", name = "Apples", checked = true, estimate = none)
+        )
+        val list = sampleList(items = unpriced)
+        val estimate = sampleEstimateResponse(totalCents = 0, items = unpriced)
+        assertEquals(false, hasPricedItems(estimate))
+        assertEquals(true, hasPricedItems(sampleEstimateResponse(items = listOf(sampleItem()))))
+        assertEquals(1, unpricedItemCount(list, estimate))
+        assertEquals("Not counted: 1 item has no price", unpricedNote(1))
+        assertEquals("Not counted: 56 items have no price", unpricedNote(56))
+        assertNull(unpricedNote(0))
+    }
 }

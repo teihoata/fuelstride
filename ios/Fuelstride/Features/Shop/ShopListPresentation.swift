@@ -45,6 +45,11 @@ extension ShopListViewModel {
         )
     }
 
+    /// Whether any item on the list has a price, so a zero total is not read as free.
+    var hasPricedItem: Bool {
+        ShopReceipt.hasPriced((estimateState.value?.items ?? []).map(\.estimate.basis))
+    }
+
     /// Items still to buy that the total says nothing about.
     var unpricedCount: Int {
         let estimates = estimatesByItem
@@ -52,6 +57,13 @@ extension ShopListViewModel {
             let basis = estimates[entry.id]?.basis
             return !entry.isTicked && (basis == nil || basis == PriceEstimateBasis.none)
         }.count
+    }
+
+    /// The sentence under a list with no prices: what was not counted, then how to add a price.
+    var unpricedDetail: String {
+        let guidance = "Add a price by hand or scan a receipt and it will show here."
+        guard let note = ShopReceipt.unpricedNote(unpricedCount) else { return guidance }
+        return "\(note). \(guidance)"
     }
 
     var priceLegend: [String] {

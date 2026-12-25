@@ -73,6 +73,9 @@ enum TodayPreviewData {
         syncText: "Last synced 21/12/2026 at 6:00 pm"
     )
 
+    /// The same day with an unpriced grocery list, so the Shop tile shows words rather than $0.00.
+    static let noShopPrices = full.withShop(TodayShop(itemsLeft: 68, totalCents: nil))
+
     static let rest = TodayContent(
         dateText: "21/12/2026",
         eyebrowDate: "Monday 21/12/2026",
@@ -204,6 +207,27 @@ enum TodayPreviewData {
             syncText: "Last synced 21/12/2026 at 6:42 pm",
             refuel: card,
             isDone: true
+        )
+    }
+}
+
+extension TodayContent {
+    func withShop(_ shop: TodayShop?) -> TodayContent {
+        TodayContent(
+            dateText: dateText,
+            eyebrowDate: eyebrowDate,
+            initials: initials,
+            statement: statement,
+            heroEnergy: heroEnergy,
+            readiness: readiness,
+            heroStats: heroStats,
+            workout: workout,
+            fuel: fuel,
+            pendingProposalCount: pendingProposalCount,
+            pendingProposalMessage: pendingProposalMessage,
+            proposalTab: proposalTab,
+            shop: shop,
+            syncText: syncText
         )
     }
 }

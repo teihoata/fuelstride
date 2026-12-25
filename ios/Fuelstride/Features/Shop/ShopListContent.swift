@@ -53,7 +53,7 @@ struct ShopTotal: View {
                 Skeleton(width: 200, height: 14, label: "Loading estimate label")
                 Skeleton(width: 240, height: 64, shape: .sm, label: "Loading estimated total")
             }
-        case .content(let estimate, _) where !estimate.items.isEmpty:
+        case .content where model.hasPricedItem:
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
                 TillTotal(cents: model.leftToBuyCents, label: model.totalLabel)
                 Text(model.estimateSummary, role: .bodyMedium)
@@ -65,16 +65,17 @@ struct ShopTotal: View {
                 "Estimate unavailable",
                 error == .offline
                     ? "Connect to see the estimated total."
-                    : "Refresh in a moment to try again."
+                    : "Refresh in a moment to try again.",
+                label: "Estimated total"
             )
         default:
-            message("No estimate yet", "Add a price by hand or scan a receipt and it will show here.")
+            message("No estimate yet", model.unpricedDetail, label: model.totalLabel)
         }
     }
 
-    private func message(_ title: String, _ detail: String) -> some View {
+    private func message(_ title: String, _ detail: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-            Text("Estimated total", role: .eyebrow)
+            Text(label, role: .eyebrow)
             Text(title, role: .headlineLarge)
                 .accessibilityAddTraits(.isHeader)
             Text(detail, role: .bodyMedium)

@@ -17,13 +17,19 @@ enum UITestSupport {
     /// Offers Garmin with a personal key in the connection list.
     static let offersGarminKey: Bool = environment["FUELSTRIDE_UI_TEST_GARMIN"] == "1"
     static let showsGallery: Bool = environment["FUELSTRIDE_UI_TEST_GALLERY"] == "1"
+    /// Fails the first grocery-list request so a UI test can check the recovery from the error state.
+    static let failsShopOnce: Bool = environment["FUELSTRIDE_UI_TEST_SHOP_ERROR_ONCE"] == "1"
 
     static let tokenStore = InMemoryTokenStore(
         tokens: startsSignedIn
             ? AuthTokens(accessToken: "ui-access-token", refreshToken: "ui-refresh-token")
             : nil
     )
-    static let transport = UITestStubTransport(offersGarminKey: offersGarminKey, isNewAccount: !startsOnMain)
+    static let transport = UITestStubTransport(
+        offersGarminKey: offersGarminKey,
+        isNewAccount: !startsOnMain,
+        failsShopOnce: failsShopOnce
+    )
 
     static func prepare(defaults: UserDefaults = .standard) {
         guard isActive else { return }
@@ -100,9 +106,12 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
 
     /// An account going through onboarding has no goal yet, so the Goal step starts empty.
     private let isNewAccount: Bool
+    private let failsShopOnce: Bool
+    private var failedShopOnce = false
 
-    init(offersGarminKey: Bool = false, isNewAccount: Bool = false) {
+    init(offersGarminKey: Bool = false, isNewAccount: Bool = false, failsShopOnce: Bool = false) {
         self.isNewAccount = isNewAccount
+        self.failsShopOnce = failsShopOnce
         garmin = offersGarminKey ? UITestGarminStub() : nil
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -165,6 +174,11 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
 
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func response(method: String, path: String, body: String) -> (Int, Data) {
+        if failsShopOnce, !failedShopOnce, method == "GET", path == "/v1/grocery-lists" {
+            failedShopOnce = true
+            let error = #"{"error":{"code":"internal_error","message":"Could not load your lists."}}"#
+            return (500, Data(error.utf8))
+        }
         switch (method, path) {
         case ("GET", "/v1/me"):
             return profile.response(patch: nil, base: fixture("get-me.response.json"))

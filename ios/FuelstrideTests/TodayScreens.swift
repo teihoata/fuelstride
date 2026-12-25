@@ -8,6 +8,7 @@ import SwiftUI
 enum TodayScreens {
     static func register() {
         phone("today-content", .content(TodayPreviewData.full, isStale: false))
+        phone("today-shop-no-prices", .content(TodayPreviewData.noShopPrices, isStale: false))
         phone("today-done", .content(TodayPreviewData.completed, isStale: false))
         phone("today-refuel", .content(TodayPreviewData.refuel, isStale: false))
         phone("today-refuel-short", .content(TodayPreviewData.refuelShort, isStale: false))

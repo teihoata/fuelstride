@@ -27,6 +27,8 @@ import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.model.NutritionTargetsResponse
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.PriceEstimate
+import nz.fuelstride.core.model.PriceEstimateBasis
 import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.Readiness
 import nz.fuelstride.core.model.RecipeListResponse
@@ -655,6 +657,22 @@ class TodayViewModelTest {
         data.shopFlow = flowOf(sampleShopSnapshot())
         vm.refreshShop()
         assertEquals(2, contentOf(vm).shop?.itemsLeft)
+    }
+
+    @Test
+    fun shopTileWithNoPricesSaysNoEstimateInsteadOfZero() {
+        val data = FakeTodayDataSource()
+        val none = PriceEstimate(cents = 0, basis = PriceEstimateBasis.NONE)
+        val items = sampleShopSnapshot().list.items.map { it.copy(estimate = none) }
+        data.shopFlow = flowOf(
+            ShopSnapshot(
+                sampleList(items = items),
+                sampleEstimateResponse(totalCents = 0, items = items)
+            )
+        )
+        val shop = contentOf(viewModel(data)).shop
+        assertEquals(2, shop?.itemsLeft)
+        assertNull(shop?.totalCents)
     }
 
     @Test

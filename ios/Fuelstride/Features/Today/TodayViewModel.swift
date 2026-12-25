@@ -160,7 +160,9 @@ final class TodayViewModel {
         for await update in shop.estimate(listId: list.id) {
             refreshes.record("shopEstimate", update)
             if case .content(let estimate, _) = update {
-                shopTotalCents = estimate.totalCents
+                shopTotalCents = ShopReceipt.hasPriced(estimate.items.map(\.estimate.basis))
+                    ? estimate.totalCents
+                    : nil
                 recomputeState()
             }
         }

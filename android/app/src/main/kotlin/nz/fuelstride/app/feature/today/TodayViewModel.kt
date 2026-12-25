@@ -41,6 +41,7 @@ import nz.fuelstride.core.model.NutritionTargetsResponse
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.PlannedWorkoutParams
 import nz.fuelstride.core.model.PlannedWorkoutStatus
+import nz.fuelstride.core.model.PriceEstimateBasis
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalListResponse
 import nz.fuelstride.core.model.ProposalStatus
@@ -93,9 +94,14 @@ internal data class TodayShopUi(val itemsLeft: Int, val totalCents: Long?)
 /** The count and the total cover what is still to buy: unticked items only. */
 private fun shopUi(snapshot: ShopSnapshot): TodayShopUi {
     val left = snapshot.list.items.filterNot { it.checked }.map { it.id }.toSet()
+    val hasPrices = snapshot.estimate?.items?.any { it.estimate.basis != PriceEstimateBasis.NONE } == true
     return TodayShopUi(
         itemsLeft = left.size,
-        totalCents = snapshot.estimate?.items?.filter { it.itemId in left }?.sumOf { it.estimate.cents }
+        totalCents = if (hasPrices) {
+            snapshot.estimate?.items?.filter { it.itemId in left }?.sumOf { it.estimate.cents }
+        } else {
+            null
+        }
     )
 }
 

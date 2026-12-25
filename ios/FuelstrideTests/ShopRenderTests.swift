@@ -9,14 +9,17 @@ import UIKit
 /// drawn by `ImageRenderer`, which cannot draw navigation bars or scrolling screens.
 enum ShopScreenState: String, CaseIterable, Sendable {
     case listContent, listTrolley, listLoading, listEmpty, listError, listOffline
-    case listOfflineNotice, listLongNames
+    case listOfflineNotice, listLongNames, listUnpriced
     case pantryContent, pantryLoading, pantryEmpty, pantryError, pantryOffline
     case pricesContent, pricesLoading, pricesEmpty, pricesError, pricesOffline
     case receiptSource, receiptReading, receiptReview, receiptSaved, receiptEmpty, receiptError
     case receiptUnavailable
 
     var isContent: Bool {
-        [.listContent, .listTrolley, .listLongNames, .pantryContent, .pricesContent, .receiptReview].contains(self)
+        [
+            .listContent, .listTrolley, .listLongNames, .listUnpriced, .pantryContent,
+            .pricesContent, .receiptReview
+        ].contains(self)
     }
 }
 
@@ -117,7 +120,7 @@ func shopScreensDirectory() throws -> URL {
     private func screen(_ state: ShopScreenState) -> AnyView {
         switch state {
         case .listContent, .listTrolley, .listLoading, .listEmpty, .listError, .listOffline,
-             .listOfflineNotice, .listLongNames:
+             .listOfflineNotice, .listLongNames, .listUnpriced:
             AnyView(NavigationStack { ShopListScreen(model: listModel(state)) })
         case .pantryContent, .pantryLoading, .pantryEmpty, .pantryError, .pantryOffline:
             AnyView(NavigationStack {
@@ -154,6 +157,11 @@ func shopScreensDirectory() throws -> URL {
             ShopPreviewSupport.listModel(
                 state: .content(ShopRenderData.longNames, isStale: false),
                 estimateState: .content(ShopRenderData.estimate, isStale: false)
+            )
+        case .listUnpriced:
+            ShopPreviewSupport.listModel(
+                state: .content(ShopRenderData.unpricedList, isStale: false),
+                estimateState: .content(ShopRenderData.unpricedEstimate, isStale: false)
             )
         default:
             ShopPreviewSupport.listModel(
@@ -341,6 +349,34 @@ private enum ShopRenderData {
                     observedAt: "2026-12-12T10:30:00Z",
                     retailer: .paknsave
                 )
+            )
+        }
+    )
+
+    /// A week's shop with no prices at all, so the hero must show words rather than $0.00.
+    static let unpricedList: ShopListData = {
+        var list = list(ticked: [])
+        list.items = rows.map { row in
+            ShopItem(
+                id: row.id,
+                name: row.name,
+                quantity: row.quantity,
+                unit: row.unit,
+                aisle: row.aisle,
+                estimate: ShopPriceEstimate(cents: 0, basis: .none, observedAt: nil, retailer: nil),
+                checked: false
+            )
+        }
+        return list
+    }()
+
+    static let unpricedEstimate = ShopEstimateData(
+        listId: ShopPreviewData.listID,
+        totalCents: 0,
+        items: rows.map { row in
+            ShopEstimateItem(
+                itemId: row.id,
+                estimate: ShopPriceEstimate(cents: 0, basis: .none, observedAt: nil, retailer: nil)
             )
         }
     )
