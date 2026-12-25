@@ -71,10 +71,10 @@ email where the server offers it.
 training plan, running, marathon, meal plan, groceries, nz, receipts, health connect, workouts,
 coach, protein
 
-## What's new in 0.4.0
+## What's new in 0.5.0
 
-Grocery lists buy for your household and are no longer empty when you add a week. Days without a
-training plan say No plan.
+Stop a training plan, change your goal from Settings or Train, and see next week's meals beside this
+week's.
 
 ## Store listing assets
 

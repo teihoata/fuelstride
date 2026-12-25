@@ -4,6 +4,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+## [0.5.0] - 25/12/2026
+
 ### Added
 
 - Stop a training plan you no longer want, from Train on both apps. Upcoming sessions go, and
@@ -19,6 +21,24 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - A target date, sport or weight target you remove from a goal is really removed, and changing the
   goal type drops a weight target left from before.
 - Accepting next week's meals keeps this week's. Next week becomes this week by itself on Monday.
+
+### Known limits at 0.5.0
+
+- Meal preferences and allergies can be edited on iPhone only; Android has no editor yet. Check
+  ingredients and labels whatever the app says about allergies.
+- Android can plan this week's meals only. It shows next week once it has been accepted elsewhere.
+- Neither app can set a target weight. An existing one can be kept or removed.
+- Android's setup questions still do not fill in a goal you already have.
+- Stopping a training plan needs a connection and cannot be undone, and Done and Skip cannot be
+  undone.
+- A grocery list is a snapshot: after changing household size, add the week again.
+- An installed 0.4.0 iPhone app keeps showing this week after next week is accepted, but still says
+  the new week is now your active plan.
+- The iOS files attached to the GitHub release are unsigned. Apple Health's own permission does not
+  work in LiveContainer.
+- Not tried for real: these changes on a real phone, an Apple Health export from a real phone,
+  connections to real provider accounts other than Garmin, real Gemini calls and answers from the
+  on-device coach.
 
 ## [0.4.0] - 25/12/2026
 
@@ -234,6 +254,7 @@ First release.
 - `docs/OWNER_CHECKLIST.md` lists the accounts, keys, approvals, declarations and public pages that
   only the owner can provide before a store release.
 
+[0.5.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.5.0
 [0.4.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.4.0
 [0.3.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.3.0
 [0.2.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.2.0
