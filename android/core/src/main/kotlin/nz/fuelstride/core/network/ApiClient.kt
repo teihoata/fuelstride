@@ -87,6 +87,7 @@ import nz.fuelstride.core.model.GetJobRequest
 import nz.fuelstride.core.model.GetNutritionTargetsRequest
 import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
+import nz.fuelstride.core.model.GetWeeklyReviewRequest
 import nz.fuelstride.core.model.GetWorkoutRequest
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.GoalCreateBody
@@ -186,6 +187,7 @@ import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.VerifyOtpBody
 import nz.fuelstride.core.model.VerifyOtpRequest
 import nz.fuelstride.core.model.VerifyOtpResponse
+import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.core.model.Workout
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.session.AuthSession
@@ -413,6 +415,15 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
 
     public suspend fun getTrainingInsights(): ApiResult<TrainingInsightsResponse> =
         getSession("/v1/insights/training", TrainingInsightsResponse.serializer())
+
+    /** The newest finished week, or the one asked for. */
+    public suspend fun getWeeklyReview(request: GetWeeklyReviewRequest): ApiResult<WeeklyReview> = send(
+        method = HttpMethod.Get,
+        path = "/v1/insights/weekly-review",
+        query = listOfNotNull(request.query.weekStart?.let { "weekStart" to it }),
+        auth = AuthMode.SESSION,
+        serializer = WeeklyReview.serializer()
+    )
 
     // Connections
 

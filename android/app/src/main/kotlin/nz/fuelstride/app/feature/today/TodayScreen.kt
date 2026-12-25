@@ -82,6 +82,7 @@ private fun TodayRoute(navigation: TodayNavigation) {
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshShop()
         viewModel.refreshTraining()
+        viewModel.recheckReview()
         onPauseOrDispose {}
     }
     TodayScreen(
@@ -95,6 +96,7 @@ private fun TodayRoute(navigation: TodayNavigation) {
             onOpenFuel = { navigation.openTab(TopLevelDestination.Fuel) },
             onOpenCoach = { navigation.openTab(TopLevelDestination.Coach) },
             onRefuelEaten = viewModel::markRefuelEaten,
+            onOpenReview = navigation.openReview,
             onOpenShop = { navigation.openTab(TopLevelDestination.Shop) },
             onOpenSettings = navigation.openSettings
         )

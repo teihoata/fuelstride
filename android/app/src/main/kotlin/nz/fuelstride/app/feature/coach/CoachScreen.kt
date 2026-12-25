@@ -96,6 +96,11 @@ internal fun CoachRoute(onConnectAi: () -> Unit = {}) {
         }
     )
     LaunchedEffect(viewModel) { viewModel.start() }
+    val draft by CoachSignals.draft.collectAsStateWithLifecycle()
+    LaunchedEffect(draft) {
+        draft?.let(viewModel::onInputChange)
+        CoachSignals.draft.value = null
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     CoachContent(

@@ -53,6 +53,7 @@ import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.core.model.Workout
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
@@ -127,7 +128,9 @@ internal data class TodayContent(
     /** Today's training is done, planned or not. */
     val isDone: Boolean = false,
     /** What to eat after it, until the window passes or the person says they have eaten. */
-    val refuel: RefuelUi? = null
+    val refuel: RefuelUi? = null,
+    /** Last week in review, until it is opened. */
+    val review: TodayReviewUi? = null
 )
 
 internal sealed interface TodayUiState {
@@ -148,10 +151,19 @@ private data class TodayGroupA(
     val targets: Loadable<NutritionTargetsResponse>
 )
 
+/** What never holds back the screen sits here beside the meal plan. */
+private data class TodayMeals(
+    val current: Loadable<MealPlan>,
+    val next: MealPlan?,
+    val refuel: RefuelGuidance?,
+    val review: WeeklyReview?
+)
+
 private data class TodayGroupB(
     val mealPlan: Loadable<MealPlan>,
     val nextMealPlan: MealPlan?,
     val refuel: RefuelGuidance?,
+    val review: WeeklyReview?,
     val recipes: Loadable<RecipeListResponse>,
     val proposals: Loadable<ProposalListResponse>,
     val connections: Loadable<ConnectionListResponse>
@@ -179,7 +191,10 @@ internal class TodayViewModel(
 
     // Usually there is nothing to refuel after, so this never holds back the screen either.
     private val refuel = MutableStateFlow<Loadable<RefuelGuidance>>(Loadable.Loading)
-    private val refuelCheck = MutableStateFlow(0)
+    private val review = MutableStateFlow<Loadable<WeeklyReview>>(Loadable.Loading)
+
+    // Bumped when only the clock or a mark kept on this phone has changed.
+    private val recheck = MutableStateFlow(0)
     private val recipes = MutableStateFlow<Loadable<RecipeListResponse>>(Loadable.Loading)
     private val proposals = MutableStateFlow<Loadable<ProposalListResponse>>(Loadable.Loading)
     private val connections = MutableStateFlow<Loadable<ConnectionListResponse>>(Loadable.Loading)
@@ -205,6 +220,7 @@ internal class TodayViewModel(
         collectOnReload(mealPlan) { data.currentMealPlan() }
         collectOnReload(nextMealPlan) { data.nextMealPlan() }
         collectOnReload(refuel) { data.refuel() }
+        collectOnReload(review) { data.weeklyReview() }
         collectOnReload(recipes) { data.recipes() }
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
@@ -215,7 +231,7 @@ internal class TodayViewModel(
             refuel.collectLatest { value ->
                 val eatBy = value.contentOrNull()?.eatByInstant() ?: return@collectLatest
                 delay(Duration.between(now(), eatBy).toMillis().coerceAtLeast(0))
-                refuelCheck.value += 1
+                recheck.value += 1
             }
         }
         viewModelScope.launch {
@@ -233,15 +249,16 @@ internal class TodayViewModel(
                     ->
                     TodayGroupA(meState, dailyState, plan, workoutList, targetState)
                 }
-            val meals = combine(mealPlan, nextMealPlan, refuel, refuelCheck) { current, next, guidance, _ ->
-                Triple(current, next.contentOrNull(), guidance.contentOrNull())
+            val meals = combine(mealPlan, nextMealPlan, refuel, review, recheck) { current, next, guidance, week, _ ->
+                TodayMeals(current, next.contentOrNull(), guidance.contentOrNull(), week.contentOrNull())
             }
             val groupB =
                 combine(meals, recipes, proposals, connections) { plans, recipeList, proposalsState, connectionList ->
                     TodayGroupB(
-                        plans.first,
-                        plans.second,
-                        plans.third,
+                        plans.current,
+                        plans.next,
+                        plans.refuel,
+                        plans.review,
                         recipeList,
                         proposalsState,
                         connectionList
@@ -271,6 +288,7 @@ internal class TodayViewModel(
     private fun refreshTraining(afterFirstRead: Boolean) {
         readAgain(workouts, afterFirstRead) { data.workouts() }
         readAgain(refuel, afterFirstRead) { data.refuel() }
+        readAgain(review, afterFirstRead) { data.weeklyReview() }
         readAgain(activePlan, afterFirstRead) { data.activePlan().map(::keepSavedOffline) }
         readAgain(daily, afterFirstRead) { data.daily(today().toString()) }
     }
@@ -278,7 +296,12 @@ internal class TodayViewModel(
     /** The person has eaten: the refuel card steps down and stays down for this workout. */
     fun markRefuelEaten() {
         data.markRefuelEaten(now())
-        refuelCheck.value += 1
+        recheck.value += 1
+    }
+
+    /** The review may have been opened since, which takes its card away. */
+    fun recheckReview() {
+        recheck.value += 1
     }
 
     fun dismissNotice() {
@@ -437,8 +460,10 @@ internal class TodayViewModel(
         }.orEmpty()
         val waiting = proposalList?.items?.filter { it.status == ProposalStatus.PENDING }.orEmpty()
         val refuelCard = refuelUi(b.refuel, now(), data.refuelEatenAt(), zone)
+        val reviewCard = todayReviewUi(b.review, data.openedReviewWeek(), date)
         val hasAnyData =
-            refuelCard != null || daySummary != null || plannedWorkout != null || completedToday.isNotEmpty() ||
+            refuelCard != null || reviewCard != null || daySummary != null || plannedWorkout != null ||
+                completedToday.isNotEmpty() ||
                 todayTargets != null || mealDay != null || waiting.isNotEmpty()
         if (!hasAnyData) return TodayUiState.Empty
         val dayType = todayDayType(todayTargets?.dayType, plannedWorkout, plan != null)
@@ -482,7 +507,8 @@ internal class TodayViewModel(
             notice = noticeValue,
             heroStats = heroStats(daySummary, dailyResponse?.days.orEmpty()),
             isDone = isDone,
-            refuel = refuelCard
+            refuel = refuelCard,
+            review = reviewCard
         )
         return TodayUiState.Content(content, isStale)
     }

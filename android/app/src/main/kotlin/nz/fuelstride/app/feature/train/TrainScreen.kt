@@ -48,6 +48,7 @@ import nz.fuelstride.app.feature.goal.GoalRow
 import nz.fuelstride.app.feature.goal.GoalSignals
 import nz.fuelstride.app.feature.goal.OnGoalSaved
 import nz.fuelstride.app.feature.goal.goalSummaryText
+import nz.fuelstride.app.feature.review.WeeklyReviewRow
 import nz.fuelstride.app.feature.settings.SettingsConfirmSheet
 import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.navigation.HeroUnderTopBar
@@ -71,6 +72,7 @@ fun NavGraphBuilder.trainGraph(navController: NavHostController) {
     composable(TopLevelDestination.Train.route) {
         TrainRoute(
             onOpenGoal = { navController.navigate(Routes.GOAL) { launchSingleTop = true } },
+            onOpenReview = { navController.navigate(Routes.WEEKLY_REVIEW) { launchSingleTop = true } },
             onConnectAi = {
                 navController.navigate(SettingsRoutes.AI) { launchSingleTop = true }
             }
@@ -80,7 +82,7 @@ fun NavGraphBuilder.trainGraph(navController: NavHostController) {
 
 @Suppress("LongMethod")
 @Composable
-private fun TrainRoute(onConnectAi: () -> Unit = {}, onOpenGoal: () -> Unit = {}) {
+private fun TrainRoute(onConnectAi: () -> Unit, onOpenGoal: () -> Unit, onOpenReview: () -> Unit) {
     val container = (LocalContext.current.applicationContext as FuelstrideApplication).container
     val factory = remember(container) {
         object : ViewModelProvider.Factory {
@@ -104,7 +106,13 @@ private fun TrainRoute(onConnectAi: () -> Unit = {}, onOpenGoal: () -> Unit = {}
             viewModel.generateForNewGoal()
         }
     }
-    TrainHost(viewModel = viewModel, zone = container.clock.zone, onConnectAi = onConnectAi, onOpenGoal = onOpenGoal)
+    TrainHost(
+        viewModel = viewModel,
+        zone = container.clock.zone,
+        onConnectAi = onConnectAi,
+        onOpenGoal = onOpenGoal,
+        onOpenReview = onOpenReview
+    )
 }
 
 /** The detail on screen: a planned session or a completed workout, and the shape it opened from. */
@@ -116,8 +124,9 @@ private data class Opened(val planned: String? = null, val workout: String? = nu
 private fun TrainHost(
     viewModel: TrainViewModel,
     zone: ZoneId,
-    onConnectAi: () -> Unit = {},
-    onOpenGoal: () -> Unit = {}
+    onConnectAi: () -> Unit,
+    onOpenGoal: () -> Unit,
+    onOpenReview: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val flow by viewModel.planFlow.collectAsStateWithLifecycle()
@@ -166,6 +175,7 @@ private fun TrainHost(
         onStartGenerate = viewModel::startGenerate,
         onStopPlan = { confirmingStop = true },
         onOpenGoal = onOpenGoal,
+        onOpenReview = onOpenReview,
         onDismissNotice = viewModel::dismissNotice,
         onDone = { id ->
             pulse += 1
@@ -351,6 +361,7 @@ private fun TrainContentScreen(
                     Gutter { PlanCalendar(content.weekWorkouts, content.plan != null, actions) }
                 }
             }
+            item(key = "review") { Gutter { WeeklyReviewRow(onClick = actions.onOpenReview) } }
             item(key = "trends") { Gutter { TrendsSection(content) } }
             item(key = "history") { Gutter { HistorySection(content.workouts, zone, actions) } }
         }

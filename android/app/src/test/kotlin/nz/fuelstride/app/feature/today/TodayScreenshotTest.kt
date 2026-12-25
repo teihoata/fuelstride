@@ -23,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 /** A phone screen, and one tall enough to show all of Today at once. */
 private const val PHONE: String = "w411dp-h891dp-xxhdpi"
 private const val TALL: String = "w411dp-h1250dp-xxhdpi"
+private const val REVIEW: String = "w411dp-h1500dp-xxhdpi"
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -154,6 +155,18 @@ class TodayScreenshotTest {
     @Test
     @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
     fun refuelFont200Dark() = capture("refuel-font200-dark", content(TodaySamples.refuelShort), true, 2f)
+
+    @Test
+    @Config(qualifiers = REVIEW)
+    fun reviewLight() = capture("review-light", content(TodaySamples.review))
+
+    @Test
+    @Config(qualifiers = REVIEW)
+    fun reviewDark() = capture("review-dark", content(TodaySamples.review), dark = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h2600dp-xxhdpi")
+    fun reviewFont200() = capture("review-font200", content(TodaySamples.review), fontScale = 2f)
 
     @Test
     @Config(qualifiers = TALL)

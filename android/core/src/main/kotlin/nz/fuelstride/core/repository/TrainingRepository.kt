@@ -11,6 +11,7 @@ import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GetDailyRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
+import nz.fuelstride.core.model.GetWeeklyReviewRequest
 import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
 import nz.fuelstride.core.model.StopTrainingPlanRequest
@@ -19,6 +20,8 @@ import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.TrainingPlanParams
 import nz.fuelstride.core.model.UpdatePlannedWorkoutBody
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.model.WeeklyReview
+import nz.fuelstride.core.model.WeeklyReviewQuery
 import nz.fuelstride.core.network.ApiClient
 import nz.fuelstride.core.network.ApiResult
 
@@ -63,6 +66,16 @@ public class TrainingRepository(
         serializer = TrainingInsightsResponse.serializer(),
         clock = clock,
         fetch = { api.getTrainingInsights() }
+    ).observe()
+
+    /** The newest finished week, or the one starting [weekStart]; [Loadable.Empty] before the first. */
+    public fun weeklyReview(weekStart: String? = null): Flow<Loadable<WeeklyReview>> = CachedRead(
+        cache = cache,
+        cacheKey = "training:weekly-review:${weekStart.orEmpty()}",
+        area = AREA,
+        serializer = WeeklyReview.serializer(),
+        clock = clock,
+        fetch = { api.getWeeklyReview(GetWeeklyReviewRequest(WeeklyReviewQuery(weekStart))) }
     ).observe()
 
     private val stops = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

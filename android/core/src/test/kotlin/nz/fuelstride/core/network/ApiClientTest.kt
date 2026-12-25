@@ -49,6 +49,7 @@ import nz.fuelstride.core.model.GetJobRequest
 import nz.fuelstride.core.model.GetNutritionTargetsRequest
 import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
+import nz.fuelstride.core.model.GetWeeklyReviewRequest
 import nz.fuelstride.core.model.GetWorkoutRequest
 import nz.fuelstride.core.model.ImportFileRequest
 import nz.fuelstride.core.model.IngestBatchRequest
@@ -646,6 +647,8 @@ class ApiClientTest {
         "get-daily" -> api.getDaily(decodeRequest<GetDailyRequest>(requestText))
 
         "get-training-insights" -> api.getTrainingInsights()
+
+        "get-weekly-review" -> api.getWeeklyReview(decodeRequest<GetWeeklyReviewRequest>(requestText))
 
         "list-connections" -> api.listConnections(decodeRequest<ListConnectionsRequest>(requestText))
 

@@ -30,10 +30,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import nz.fuelstride.app.FuelstrideApplication
 import nz.fuelstride.app.R
+import nz.fuelstride.app.feature.coach.CoachSignals
 import nz.fuelstride.app.feature.coach.coachGraph
+import nz.fuelstride.app.feature.fuel.FuelRoutes
 import nz.fuelstride.app.feature.fuel.fuelGraph
 import nz.fuelstride.app.feature.goal.goalGraph
 import nz.fuelstride.app.feature.onboarding.onboardingGraph
+import nz.fuelstride.app.feature.review.weeklyReviewGraph
 import nz.fuelstride.app.feature.settings.SettingsRoutes
 import nz.fuelstride.app.feature.settings.parseConnectionCallback
 import nz.fuelstride.app.feature.settings.settingsGraph
@@ -136,12 +139,31 @@ fun FuelstrideApp(
                         .fillMaxSize()
                         .padding(start = railInset)
                 ) {
-                    todayGraph(TodayNavigation(openTab = navController::navigateToTab, openSettings = openSettings))
+                    todayGraph(
+                        TodayNavigation(
+                            openTab = navController::navigateToTab,
+                            openSettings = openSettings,
+                            openReview = {
+                                navController.navigate(Routes.WEEKLY_REVIEW) { launchSingleTop = true }
+                            }
+                        )
+                    )
                     trainGraph(navController)
                     fuelGraph(navController)
                     shopGraph(navController)
                     coachGraph(navController)
                     goalGraph(navController) { navController.navigateToTab(TopLevelDestination.Train) }
+                    weeklyReviewGraph(
+                        onBack = { navController.popBackStack() },
+                        onPlanMeals = {
+                            navController.navigate(FuelRoutes.GENERATE) { launchSingleTop = true }
+                        },
+                        onAskCoach = { message ->
+                            CoachSignals.draft.value = message
+                            navController.popBackStack()
+                            navController.navigateToTab(TopLevelDestination.Coach)
+                        }
+                    )
                     onboardingGraph(onFinished = navController::finishOnboarding)
                     settingsGraph(
                         navController = navController,
