@@ -116,6 +116,37 @@ class ShopScreenshotTest {
         )
     }
 
+    private fun unpricedListContent(): ShopListState.Content {
+        val none = sampleEstimate(
+            cents = 0,
+            basis = PriceEstimateBasis.NONE,
+            observedAt = null,
+            retailer = null
+        )
+        val items = listOf(
+            sampleItem(estimate = none),
+            sampleItem(
+                id = SECOND_ITEM_ID,
+                name = "Apples",
+                quantity = 6.0,
+                unit = QuantityUnit.EACH,
+                aisle = Aisle.PRODUCE,
+                estimate = none
+            )
+        )
+        val list = sampleList(items = items)
+        return ShopListState.Content(
+            ShopListData(
+                list = list,
+                estimate = sampleEstimateResponse(totalCents = 0, items = items),
+                isStale = false,
+                retailers = retailers,
+                pendingSyncCount = 0,
+                pendingItemIds = emptySet()
+            )
+        )
+    }
+
     private fun receiptLine(
         id: String,
         name: String,
@@ -154,6 +185,7 @@ class ShopScreenshotTest {
             )
         },
         ShopShot("list-content") { ShopContent(listContent(), ShopCallbacks()) },
+        ShopShot("list-unpriced") { ShopContent(unpricedListContent(), ShopCallbacks()) },
         ShopShot("list-all-ticked") {
             ShopContent(listContent(checkedIds = listItems.map { it.id }.toSet()), ShopCallbacks())
         },
@@ -308,7 +340,13 @@ class ShopScreenshotTest {
 
     private fun allShots(): List<ShopShot> = listShots() + pantryShots() + priceBookShots() + receiptShots()
 
-    private val contentShots = setOf("list-content", "pantry-content", "price-book-content", "receipt-review")
+    private val contentShots = setOf(
+        "list-content",
+        "list-unpriced",
+        "pantry-content",
+        "price-book-content",
+        "receipt-review"
+    )
 
     @Test
     fun lightScreenshots() {

@@ -149,6 +149,47 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("15-price-book", app: app)
     }
 
+    func testShopRecoversWithoutMissingRetailerChips() {
+        let app = launchApp(extraEnvironment: ["FUELSTRIDE_UI_TEST_SHOP_EMPTY": "1"])
+        tapTab("Shop", app: app)
+        let retry = app.buttons["Refresh"].firstMatch
+        waitFor(retry)
+        retry.tap()
+        let chip = app.buttons["PAK'nSAVE"]
+        waitFor(chip)
+        assertChipVisibleAndHittable(chip, in: app, after: "recovering from an error")
+
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        waitFor(chip)
+        assertChipVisibleAndHittable(chip, in: app, after: "a refresh")
+
+        tapTab("Today", app: app)
+        tapTab("Shop", app: app)
+        waitFor(chip)
+        assertChipVisibleAndHittable(chip, in: app, after: "returning to the tab")
+    }
+
+    private func assertChipVisibleAndHittable(
+        _ chip: XCUIElement,
+        in app: XCUIApplication,
+        after step: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(chip.exists, "Retailer chip missing after \(step)", file: file, line: line)
+        XCTAssertTrue(chip.isHittable, "Retailer chip covered after \(step)", file: file, line: line)
+        let bar = app.navigationBars.firstMatch
+        XCTAssertGreaterThanOrEqual(
+            chip.frame.minY,
+            bar.frame.maxY,
+            "Retailer chip sits under the top bar after \(step)",
+            file: file,
+            line: line
+        )
+    }
+
     func testCoachFlow() {
         let app = launchApp()
         tapTab("Coach", app: app)

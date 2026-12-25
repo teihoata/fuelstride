@@ -60,6 +60,11 @@ public enum ShopReceipt {
         return "Not counted: \(words)"
     }
 
+    /// Whether any item on the list has a price, so a total of $0.00 means free rather than unknown.
+    public static func hasPriced(_ bases: [PriceEstimateBasis]) -> Bool {
+        bases.contains { $0 != .none }
+    }
+
     /// The mark printed after a price that is not from the person's own price book.
     public static func priceMark(_ basis: PriceEstimateBasis) -> String {
         switch basis {

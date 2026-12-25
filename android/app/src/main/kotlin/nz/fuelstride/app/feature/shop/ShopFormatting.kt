@@ -204,6 +204,27 @@ fun stillToBuyCents(estimate: GroceryListEstimateResponse, items: List<GroceryIt
     return (estimate.totalCents - inTrolley).coerceAtLeast(0L)
 }
 
+/** Whether any item on the list has a price, so a total of $0.00 is not read as free. */
+fun hasPricedItems(estimate: GroceryListEstimateResponse?): Boolean =
+    estimate?.items?.any { it.estimate.basis != PriceEstimateBasis.NONE } == true
+
+/** Unticked items with no price in the estimate or on the item itself. */
+fun unpricedItemCount(list: GroceryList, estimate: GroceryListEstimateResponse?): Int {
+    val bases = estimate?.items.orEmpty().associate { it.itemId to it.estimate.basis }
+    return list.items.count { item ->
+        if (item.checked) return@count false
+        val basis = bases[item.id] ?: item.estimate?.basis
+        basis == null || basis == PriceEstimateBasis.NONE
+    }
+}
+
+/** Said under the total, so it is not read as the price of the whole list. */
+fun unpricedNote(count: Int): String? = when {
+    count <= 0 -> null
+    count == 1 -> "Not counted: 1 item has no price"
+    else -> "Not counted: $count items have no price"
+}
+
 /** The line under the list total. */
 fun itemsLeftLine(items: List<GroceryItem>, hasEstimate: Boolean): String {
     val left = items.count { !it.checked }

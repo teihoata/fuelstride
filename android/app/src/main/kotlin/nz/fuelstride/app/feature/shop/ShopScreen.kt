@@ -429,6 +429,8 @@ private fun RetailerChips(data: ShopListData, onSelect: (Retailer) -> Unit) {
 @Composable
 private fun ShopTotal(data: ShopListData) {
     val estimate = data.estimate
+    val priced = estimate != null && hasPricedItems(estimate)
+    val unpriced = unpricedNote(unpricedItemCount(data.list, estimate))
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -438,8 +440,16 @@ private fun ShopTotal(data: ShopListData) {
                 traversalIndex = -1f
             }
     ) {
-        if (estimate == null) {
+        if (estimate == null || !hasPricedItems(estimate)) {
             Statement(text = "No estimate yet", colorRole = Role.OnSurface)
+            if (unpriced != null) {
+                Text(
+                    text = unpriced,
+                    modifier = Modifier.padding(top = 4.dp),
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
             Text(
                 text = "Add prices in your price book and we'll estimate the list.",
                 modifier = Modifier.padding(top = 4.dp),
@@ -451,9 +461,17 @@ private fun ShopTotal(data: ShopListData) {
                 amountCents = stillToBuyCents(estimate, data.list.items),
                 estimateLabel = estimateSummary(estimate.items.map { it.estimate })
             )
+            if (unpriced != null) {
+                Text(
+                    text = unpriced,
+                    modifier = Modifier.padding(top = 4.dp),
+                    role = TextRole.BodyMedium,
+                    colorRole = Role.OnSurfaceVariant
+                )
+            }
         }
         Text(
-            text = itemsLeftLine(data.list.items, hasEstimate = estimate != null),
+            text = itemsLeftLine(data.list.items, hasEstimate = priced),
             modifier = Modifier.padding(top = 2.dp),
             role = TextRole.TitleMedium
         )

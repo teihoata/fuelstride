@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import nz.fuelstride.core.model.GroceryItem
+import nz.fuelstride.core.model.PriceEstimateBasis
 import nz.fuelstride.design.FuelstrideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -67,6 +68,33 @@ class ShopSemanticsTest {
 
         composeRule.onNode(hasContentDescription("\$0.00", substring = true)).assertExists()
         composeRule.onNodeWithText("Estimated total · all ticked off").assertExists()
+    }
+
+    @Test
+    fun `with no prices the total reads no estimate and names the unpriced items`() {
+        val none = sampleEstimate(cents = 0, basis = PriceEstimateBasis.NONE, observedAt = null, retailer = null)
+        val item = sampleItem(estimate = none)
+        val list = sampleList(items = listOf(item))
+        val state = ShopListState.Content(
+            ShopListData(
+                list = list,
+                estimate = sampleEstimateResponse(totalCents = 0, items = list.items),
+                isStale = false,
+                retailers = emptyList(),
+                pendingSyncCount = 0,
+                pendingItemIds = emptySet()
+            )
+        )
+        composeRule.setContent {
+            FuelstrideTheme(darkTheme = true, dynamicColor = false) {
+                ShopContent(state, ShopCallbacks())
+            }
+        }
+
+        composeRule.onNodeWithText("No estimate yet").assertExists()
+        composeRule.onNodeWithText("Not counted: 1 item has no price").assertExists()
+        composeRule.onNodeWithText("1 item left").assertExists()
+        composeRule.onNode(hasContentDescription("\$0.00", substring = true)).assertDoesNotExist()
     }
 
     @Test

@@ -71,6 +71,44 @@ import Testing
         #expect(shown.totalSummary.hasSuffix(shown.estimateSummary))
     }
 
+    @Test func anUnpricedListHasNoTotalAndKeepsTheUnpricedLine() {
+        let items = ShopPreviewData.list.items.map { item in
+            ShopItem(
+                id: item.id,
+                name: item.name,
+                quantity: item.quantity,
+                unit: item.unit,
+                aisle: item.aisle,
+                estimate: ShopPriceEstimate(cents: 0, basis: .none, observedAt: nil, retailer: nil),
+                checked: item.checked
+            )
+        }
+        let list = ShopListData(
+            id: ShopPreviewData.listID,
+            title: ShopPreviewData.list.title,
+            retailer: ShopPreviewData.list.retailer,
+            items: items
+        )
+        let estimate = ShopEstimateData(
+            listId: ShopPreviewData.listID,
+            totalCents: 0,
+            items: items.map { item in
+                ShopEstimateItem(
+                    itemId: item.id,
+                    estimate: ShopPriceEstimate(cents: 0, basis: .none, observedAt: nil, retailer: nil)
+                )
+            }
+        )
+        let shown = ShopPreviewSupport.listModel(
+            state: .content(list, isStale: false),
+            estimateState: .content(estimate, isStale: false)
+        )
+        #expect(!shown.hasPricedItem)
+        #expect(shown.unpricedCount == 3)
+        #expect(shown.unpricedDetail.contains("Not counted: 3 items have no price"))
+        #expect(model(ShopPreviewData.list).hasPricedItem)
+    }
+
     @Test func syncStatusNamesStaleAndPendingChanges() {
         #expect(model(ShopPreviewData.list).syncStatus == nil)
         let offline = ShopPreviewSupport.listModel(

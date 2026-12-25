@@ -50,8 +50,9 @@ private struct FieldTopBarModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // A large title is not drawn on the coloured bar and leaves it as an empty slab.
-            .navigationBarTitleDisplayMode(isOn ? .inline : .automatic)
+            // Keep the inline title in every state: switching between automatic and inline left the
+            // bar with a large title's height, hiding the hero's retailer chips under a coloured slab.
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(scheme.fieldColors(energy)[0], for: .navigationBar)
             .toolbarBackground(isOn ? Visibility.visible : Visibility.automatic, for: .navigationBar)
             .toolbarColorScheme(isOn ? ColorScheme.dark : nil, for: .navigationBar)

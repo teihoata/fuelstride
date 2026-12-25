@@ -182,4 +182,22 @@ class TodayScreenshotTest {
 
     @Test
     fun firstScreenFont200() = capture("first-screen-font200", content(), fontScale = 2f)
+
+    private val noPriceShop = TodaySamples.hardDay.copy(
+        shop = TodayShopUi(itemsLeft = 68, totalCents = null)
+    )
+
+    @Test
+    fun shopNoPricesLight() = capture("shop-no-prices-light", content(noPriceShop))
+
+    @Test
+    fun shopNoPricesDark() = capture("shop-no-prices-dark", content(noPriceShop), dark = true)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun shopNoPricesFont200() = capture(
+        "shop-no-prices-font200",
+        content(noPriceShop),
+        fontScale = 2f
+    )
 }
