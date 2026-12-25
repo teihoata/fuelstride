@@ -55,8 +55,15 @@ struct GoalRenderTests {
     @Test(arguments: GoalRenderState.allCases, PreviewMode.allCases)
     func rendersTheGoalSheet(state: GoalRenderState, mode: PreviewMode) async throws {
         let model = await model(state)
+        // The app always has a plan service here: without one the offer after saving is hidden.
+        let feature = GoalFeature(
+            goals: RenderGoalService(saved: nil),
+            current: { AsyncStream { $0.finish() } },
+            saved: { _ in },
+            training: FakeTrainService()
+        )
         let view = SettingsPreviewHost(mode) {
-            GoalEditorSheet(model: model, feature: nil) {}
+            GoalEditorSheet(model: model, feature: feature) {}
         }
         let image = try await ScreenSnapshot.write(view, name: "goal-\(state.rawValue)", mode: mode)
         #expect(ScreenSnapshot.hasVisibleContent(image), "Expected \(state.rawValue) to render")
