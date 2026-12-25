@@ -29,6 +29,12 @@ goal and the day's planned or completed workouts.
 - **Fibre** - NRV adequate intake: 30 g/day men, 25 g/day women (19+).
 - **Fluid** - NRV adequate intake: 2.6 L/day men, 2.1 L/day women, plus 500 ml
   per hour of training (ACSM 2016 recommends 0.4-0.8 L/h during exercise).
+- **Refuelling after a workout** (`refuel.ts`, D-51) - AND/DC/ACSM Joint Position Statement,
+  _Nutrition and Athletic Performance_ (2016): 1-1.2 g/kg/h of carbohydrate when under 8 hours
+  separate two sessions, 0.25-0.3 g/kg or 15-25 g of protein within 2 hours, no gain shown above
+  40 g, 0.4-0.8 L/h of fluid. ISSN Position Stand, _Nutrient Timing_ (2017): 20-40 g of protein a
+  serving. The amounts by effort, the floors and caps, and the light-session limits are
+  Fuelstride's own choices inside those ranges.
 - **Sustainable weight change** - deficits and surpluses are limited to a safe
   weekly rate: at most 1% of body weight per week (capped at 1 kg/week) for
   loss, and 0.5 kg/week for gain (ACSM 2016; ISSN _Diets and Body Composition_,
