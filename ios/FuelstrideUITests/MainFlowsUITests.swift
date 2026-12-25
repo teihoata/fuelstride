@@ -152,7 +152,7 @@ final class MainFlowsUITests: FuelstrideUITestCase {
     func testShopRecoversWithoutMissingRetailerChips() {
         let app = launchApp(extraEnvironment: ["FUELSTRIDE_UI_TEST_SHOP_ERROR_ONCE": "1"])
         tapTab("Shop", app: app)
-        let retry = app.buttons["Try again"].firstMatch
+        let retry = app.buttons["Refresh"].firstMatch
         waitFor(retry)
         retry.tap()
         let chip = app.buttons["PAK'nSAVE"]

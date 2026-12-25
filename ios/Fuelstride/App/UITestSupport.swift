@@ -176,8 +176,8 @@ final class UITestStubTransport: HTTPTransport, @unchecked Sendable {
     private func response(method: String, path: String, body: String) -> (Int, Data) {
         if failsShopOnce, !failedShopOnce, method == "GET", path == "/v1/grocery-lists" {
             failedShopOnce = true
-            let error = #"{"error":{"code":"internal_error","message":"Could not load your lists."}}"#
-            return (500, Data(error.utf8))
+            let error = #"{"error":{"code":"not_found","message":"No grocery lists yet."}}"#
+            return (404, Data(error.utf8))
         }
         switch (method, path) {
         case ("GET", "/v1/me"):
