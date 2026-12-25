@@ -125,10 +125,17 @@ npm run contracts                               # regenerate contracts/ from pac
 npm run tokens                                  # regenerate Kotlin/Swift design tokens from design/
 npm run db:generate --workspace=@fuelstride/api # generate a Drizzle migration after schema edits
 npm run prices:import --workspace=@fuelstride/api -- /path/to/stats-nz-prices.csv
+npm run prices:report --workspace=@fuelstride/api -- /path/to/stats-nz-prices.csv
 ```
 
-API tests use PGlite in-process, so they need no database or Docker. The Stats NZ import script and
-its CSV shapes are described in `apps/api/scripts/README.md`.
+In a deployed container, run the compiled importer with no dev tools needed:
+
+```sh
+docker compose exec -T api node apps/api/dist/cli/import-stats-nz-prices.js - < /path/to/figure-nz-weighted-average-prices.csv
+```
+
+API tests use PGlite in-process, so they need no database or Docker. The Stats NZ import command,
+CSV shapes, dry run and skip report are described in `apps/api/scripts/README.md`.
 
 ### Android app
 

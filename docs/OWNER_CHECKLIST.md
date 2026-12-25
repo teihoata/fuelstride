@@ -240,9 +240,11 @@ NAS (the highlighted alternative).
 - [ ] Set `CORS_ALLOWED_ORIGINS` only if a browser client calls the API, and `TRUST_PROXY=true`
       only when the reverse proxy sets `X-Forwarded-For`.
 - [ ] Optional national price fallback: download Stats NZ's Food Price Index selected monthly
-      weighted average prices CSV and run
-      `npm run prices:import --workspace=@fuelstride/api -- /path/to/file.csv` against the
-      database, following `apps/api/scripts/README.md`.
+      weighted average prices CSV from Figure.NZ and run
+      `docker compose exec -T api node apps/api/dist/cli/import-stats-nz-prices.js - < /path/to/figure-nz-weighted-average-prices.csv`
+      against the live container (or `docker exec -i fuelstride-api ...` on the NAS), following
+      `apps/api/scripts/README.md`. Run it with `--dry-run` first if you want to see the skipped
+      rows without changing the database.
 - [ ] Set a backup retention policy, record it in `docs/PRIVACY.md` (changing its effective date), and
       configure server/firewall monitoring.
 
