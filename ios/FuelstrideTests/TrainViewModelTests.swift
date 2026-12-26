@@ -27,6 +27,25 @@ import Testing
             (date: "2026-12-21", load: 200)
         ])
         service.dailyStream = TestFixtures.stream([.loading, .content(series, isStale: isStale)])
+        service.fitnessStream = TestFixtures.stream([
+            .loading,
+            .content(try TestTrainFixtures.fitness(), isStale: isStale)
+        ])
+    }
+
+    @Test func aTrendThatCannotLoadSaysSo() async throws {
+        let service = FakeTrainService()
+        try loadFullData(into: service)
+        service.dailyStream = TestFixtures.stream([.error(.offline)])
+        service.fitnessStream = TestFixtures.stream([.error(.offline)])
+        let model = await loadedModel(service)
+        guard case .content(let content, _) = model.state else {
+            Issue.record("Expected content state")
+            return
+        }
+        #expect(content.trends.daysUnavailable)
+        #expect(content.trends.fitnessPoints.isEmpty)
+        #expect(content.trends.fitnessMessage == TrainViewModel.trendUnavailable)
     }
 
     private func loadedModel(_ service: FakeTrainService) async -> TrainViewModel {
@@ -116,6 +135,8 @@ import Testing
         let firstFitness = try #require(content.trends.fitnessPoints.first?.value)
         #expect(abs(firstFatigue - 13.316) < 0.01)
         #expect(abs(firstFitness - 2.352) < 0.01)
+        #expect(content.trends.formText == "Form −23: fitness minus fatigue.")
+        #expect(content.trends.days.count == 2)
     }
 
     @Test func failedRefreshKeepsSavedPlanAndSaysWhyUntilItLoads() async throws {

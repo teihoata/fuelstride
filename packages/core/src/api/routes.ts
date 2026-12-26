@@ -49,6 +49,7 @@ import {
 import {
   DailyQuerySchema,
   DailyResponseSchema,
+  FitnessTrendResponseSchema,
   TrainingInsightsResponseSchema,
   WeeklyReviewQuerySchema,
   WorkoutListQuerySchema,
@@ -566,6 +567,21 @@ export const ROUTES: readonly RouteDefinition[] = [
       schema: TrainingInsightsResponseSchema,
     },
     errors: SESSION_ERRORS,
+  },
+
+  {
+    name: 'get-fitness-trend',
+    tag: 'Data',
+    method: 'GET',
+    path: '/v1/insights/fitness',
+    auth: 'session',
+    request: { query: DailyQuerySchema },
+    response: {
+      status: 200,
+      description: 'Fitness, fatigue and form by day',
+      schema: FitnessTrendResponseSchema,
+    },
+    errors: READ_ERRORS,
   },
 
   {

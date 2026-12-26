@@ -116,6 +116,8 @@ import {
 } from './connections.js';
 import {
   DailyResponseSchema,
+  FitnessTrendDaySchema,
+  FitnessTrendResponseSchema,
   TrainingInsightsResponseSchema,
   TrainingInsightWeekSchema,
   WorkoutListResponseSchema,
@@ -229,6 +231,8 @@ export const API_SCHEMAS = {
 
   WorkoutListResponse: WorkoutListResponseSchema,
   DailyResponse: DailyResponseSchema,
+  FitnessTrendDay: FitnessTrendDaySchema,
+  FitnessTrendResponse: FitnessTrendResponseSchema,
   TrainingInsightWeek: TrainingInsightWeekSchema,
   TrainingInsightsResponse: TrainingInsightsResponseSchema,
   ReviewFigure: ReviewFigureSchema,

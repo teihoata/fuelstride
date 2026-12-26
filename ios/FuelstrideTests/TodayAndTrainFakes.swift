@@ -114,6 +114,7 @@ final class FakeTrainService: TrainServicing, @unchecked Sendable {
     var goalStream: AsyncStream<Loadable<GoalCurrentResponse>> = TestFixtures.stream([.empty])
     var proposalsStream: AsyncStream<Loadable<ProposalListResponse>> = TestFixtures.stream([.empty])
     var dailyStream: AsyncStream<Loadable<DailyResponse>> = TestFixtures.stream([.empty])
+    var fitnessStream: AsyncStream<Loadable<FitnessTrendResponse>> = TestFixtures.stream([.empty])
     var workoutStreams: [String: [Loadable<Workout>]] = [:]
     var updateResult: APIResult<PlannedWorkout> = .offline
     var generateResult: APIResult<JobAcceptedResponse> = .offline
@@ -138,6 +139,10 @@ final class FakeTrainService: TrainServicing, @unchecked Sendable {
 
     func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>> {
         insightsStream
+    }
+
+    func fitnessTrend(from: String, to: String) -> AsyncStream<Loadable<FitnessTrendResponse>> {
+        fitnessStream
     }
 
     func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>> {

@@ -312,6 +312,14 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
       days: [dailySummaryExample],
     },
   },
+  'get-fitness-trend': {
+    request: { query: { from: '2026-12-20', to: '2026-12-20' } },
+    response: {
+      from: '2026-12-20',
+      to: '2026-12-20',
+      days: [{ date: '2026-12-20', fitness: 42.5, fatigue: 61.25, form: -18.75 }],
+    },
+  },
   'get-weekly-review': {
     request: { query: { weekStart: weeklyReviewExample.weekStart } },
     response: weeklyReviewExample,

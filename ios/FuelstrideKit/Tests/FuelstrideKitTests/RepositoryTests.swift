@@ -156,6 +156,19 @@ import Testing
         #expect(hasContent(await collectStates(repository.weeklyReview(weekStart: "2026-12-14"))))
     }
 
+    @Test func fitnessTrendLoadsItsFixture() async throws {
+        let transport = StubTransport { request in
+            let data = try FixtureLoader.data(named: "get-fitness-trend.response.json")
+            return (data, try makeHTTPResponse(url: try requireURL(request), status: 200))
+        }
+        let repository = TrainingRepository(
+            api: makeTestClient(transport),
+            cache: InMemoryCacheStore(),
+            outbox: InMemoryOutboxStore()
+        )
+        #expect(hasContent(await collectStates(repository.fitnessTrend(from: "2026-12-20", to: "2026-12-20"))))
+    }
+
     @Test func everyAreaRepositoryLoadsItsFixture() async throws {
         let fixtures: [(String, String)] = [
             ("get-daily.response.json", "/v1/daily"),

@@ -9,7 +9,9 @@ import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.model.DailyQuery
 import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.FuelstrideJson
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.GetDailyRequest
+import nz.fuelstride.core.model.GetFitnessTrendRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
 import nz.fuelstride.core.model.GetWeeklyReviewRequest
 import nz.fuelstride.core.model.OkResponse
@@ -57,6 +59,15 @@ public class TrainingRepository(
         serializer = DailyResponse.serializer(),
         clock = clock,
         fetch = { api.getDaily(GetDailyRequest(DailyQuery(from = from, to = to))) }
+    ).observe()
+
+    public fun fitnessTrend(from: String, to: String): Flow<Loadable<FitnessTrendResponse>> = CachedRead(
+        cache = cache,
+        cacheKey = "training:fitness:$from:$to",
+        area = AREA,
+        serializer = FitnessTrendResponse.serializer(),
+        clock = clock,
+        fetch = { api.getFitnessTrend(GetFitnessTrendRequest(DailyQuery(from = from, to = to))) }
     ).observe()
 
     public fun insights(): Flow<Loadable<TrainingInsightsResponse>> = CachedRead(

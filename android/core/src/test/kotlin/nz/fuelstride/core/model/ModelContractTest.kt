@@ -52,6 +52,8 @@ class ModelContractTest {
         "GenerateTrainingPlanRequest" to GenerateTrainingPlanRequest.serializer(),
         "GetCoachThreadRequest" to GetCoachThreadRequest.serializer(),
         "GetDailyRequest" to GetDailyRequest.serializer(),
+        "GetFitnessTrendRequest" to GetFitnessTrendRequest.serializer(),
+        "FitnessTrendResponse" to FitnessTrendResponse.serializer(),
         "GetGroceryEstimateRequest" to GetGroceryEstimateRequest.serializer(),
         "GetGroceryListRequest" to GetGroceryListRequest.serializer(),
         "GetJobRequest" to GetJobRequest.serializer(),

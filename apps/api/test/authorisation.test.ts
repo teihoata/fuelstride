@@ -164,6 +164,7 @@ const AUDIT_CASES: Record<string, RouteAuditCase> = {
   },
   'get-daily': { path: () => '/v1/daily?from=2026-12-01&to=2026-12-21' },
   'get-training-insights': { path: () => '/v1/insights/training' },
+  'get-fitness-trend': { path: () => '/v1/insights/fitness?from=2026-12-01&to=2026-12-21' },
 
   // Connections
   'list-connections': { path: () => '/v1/connections' },

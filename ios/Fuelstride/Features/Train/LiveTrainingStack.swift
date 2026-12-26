@@ -26,6 +26,10 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
         training.insights()
     }
 
+    func fitnessTrend(from: String, to: String) -> AsyncStream<Loadable<FitnessTrendResponse>> {
+        training.fitnessTrend(from: from, to: to)
+    }
+
     func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>> {
         training.currentGoal()
     }

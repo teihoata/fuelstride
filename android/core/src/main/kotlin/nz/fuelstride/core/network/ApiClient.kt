@@ -80,7 +80,9 @@ import nz.fuelstride.core.model.GenerateMealPlanRequest
 import nz.fuelstride.core.model.GeneratePlanBody
 import nz.fuelstride.core.model.GenerateTrainingPlanRequest
 import nz.fuelstride.core.model.GetCoachThreadRequest
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.GetDailyRequest
+import nz.fuelstride.core.model.GetFitnessTrendRequest
 import nz.fuelstride.core.model.GetGroceryEstimateRequest
 import nz.fuelstride.core.model.GetGroceryListRequest
 import nz.fuelstride.core.model.GetJobRequest
@@ -411,6 +413,14 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         query = listOf("from" to request.query.from, "to" to request.query.to),
         auth = AuthMode.SESSION,
         serializer = DailyResponse.serializer()
+    )
+
+    public suspend fun getFitnessTrend(request: GetFitnessTrendRequest): ApiResult<FitnessTrendResponse> = send(
+        method = HttpMethod.Get,
+        path = "/v1/insights/fitness",
+        query = listOf("from" to request.query.from, "to" to request.query.to),
+        auth = AuthMode.SESSION,
+        serializer = FitnessTrendResponse.serializer()
     )
 
     public suspend fun getTrainingInsights(): ApiResult<TrainingInsightsResponse> =

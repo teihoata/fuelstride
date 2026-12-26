@@ -536,4 +536,84 @@ describe('data routes', () => {
       expect(noAuth.status).toBe(401);
     });
   });
+
+  describe('GET /v1/insights/fitness', () => {
+    interface FitnessBody {
+      from: string;
+      to: string;
+      days: { date: string; fitness: number; fatigue: number; form: number }[];
+    }
+
+    const workoutOn = (n: number, date: string, load: number) =>
+      makeWorkout(user.userId, {
+        n,
+        startTime: `${date}T00:00:00Z`,
+        endTime: `${date}T01:00:00Z`,
+        durationS: 3600,
+        load,
+      });
+
+    const fitness = async (from: string, to: string) => {
+      const response = await apiRequest(harness.app, `/v1/insights/fitness?from=${from}&to=${to}`, {
+        token: user.accessToken,
+      });
+      expect(response.status).toBe(200);
+      return readJson<FitnessBody>(response);
+    };
+
+    /** The averages the iPhone used to work out itself (D-20): from zero, over the days it had. */
+    const fromZero = (loads: number[], timeConstant: number) => {
+      let value = 0;
+      return loads.map((load) => (value += (1 - Math.exp(-1 / timeConstant)) * (load - value)));
+    };
+
+    it('matches the averages of daily load when all training is inside the range', async () => {
+      await ingestOk(harness, user.accessToken, {
+        workouts: [workoutOn(1, '2026-12-15', 60), workoutOn(2, '2026-12-18', 90)],
+      });
+      const daily = await apiRequest(harness.app, '/v1/daily?from=2026-11-10&to=2026-12-21', {
+        token: user.accessToken,
+      });
+      const loads = (await readJson<DailyBody>(daily)).days.map((day) => day.load);
+      const body = await fitness('2026-11-10', '2026-12-21');
+
+      // Nothing before the first workout, then every day to today.
+      expect(body.days.map((day) => day.date)[0]).toBe('2026-12-15');
+      expect(body.days.at(-1)?.date).toBe('2026-12-21');
+      expect(body.days).toHaveLength(7);
+      const expectedFitness = fromZero(loads, 42).slice(-7);
+      const expectedFatigue = fromZero(loads, 7).slice(-7);
+      body.days.forEach((day, index) => {
+        expect(day.fitness).toBeCloseTo(expectedFitness[index] ?? Number.NaN, 8);
+        expect(day.fatigue).toBeCloseTo(expectedFatigue[index] ?? Number.NaN, 8);
+        expect(day.form).toBeCloseTo(day.fitness - day.fatigue, 8);
+      });
+    });
+
+    it('counts training from before the range', async () => {
+      await ingestOk(harness, user.accessToken, {
+        workouts: [workoutOn(1, '2026-09-01', 500)],
+      });
+      const body = await fitness('2026-12-20', '2026-12-21');
+      expect(body.days.map((day) => day.date)).toEqual(['2026-12-20', '2026-12-21']);
+      expect(body.days[0]?.fitness).toBeGreaterThan(0);
+    });
+
+    it('sends no days without training, and requires a session and a range', async () => {
+      await expect(fitness('2026-12-01', '2026-12-21')).resolves.toEqual({
+        from: '2026-12-01',
+        to: '2026-12-21',
+        days: [],
+      });
+      const noAuth = await apiRequest(
+        harness.app,
+        '/v1/insights/fitness?from=2026-12-01&to=2026-12-21',
+      );
+      expect(noAuth.status).toBe(401);
+      const noRange = await apiRequest(harness.app, '/v1/insights/fitness', {
+        token: user.accessToken,
+      });
+      expect(noRange.status).toBe(400);
+    });
+  });
 });

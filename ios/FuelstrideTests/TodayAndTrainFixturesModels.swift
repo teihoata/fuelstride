@@ -124,6 +124,21 @@ enum TestTrainFixtures {
         return try TestFixtures.decode(ConnectionListResponse.self, from: json)
     }
 
+    /// What the server sends for 100 then 200 load: the numbers the app used to work out itself.
+    static func fitness() throws -> FitnessTrendResponse {
+        let json = """
+        {
+          "from": "2026-12-20",
+          "to": "2026-12-21",
+          "days": [
+            {"date": "2026-12-20", "fitness": 2.352, "fatigue": 13.316, "form": -10.964},
+            {"date": "2026-12-21", "fitness": 7.000, "fatigue": 30.000, "form": -23.0}
+          ]
+        }
+        """
+        return try TestFixtures.decode(FitnessTrendResponse.self, from: json)
+    }
+
     static func insights() throws -> TrainingInsightsResponse {
         let json = """
         {
