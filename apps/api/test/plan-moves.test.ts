@@ -10,6 +10,7 @@ import {
 } from '@fuelstride/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createCoachDataPort } from '../src/ai/coachDataPort.js';
 import { uuidv7 } from '../src/crypto.js';
 import { insertTrainingPlan } from '../src/jobs/plans/store.js';
 import {
@@ -191,6 +192,21 @@ describe('moving a planned session', () => {
     const after = await targets();
     expect(after[0]!.energyKJ).toBeLessThan(before[0]!.energyKJ);
     expect(after[3]!.energyKJ).toBeGreaterThan(before[3]!.energyKJ);
+  });
+
+  it('shows the new day to the coach at once', async () => {
+    // MCP reads the plan with the same uncached loader as this port.
+    const port = createCoachDataPort(harness.db, user.userId, harness.clock.now);
+    const range = { from: day(3), to: day(3) };
+    const before = await port.getNutritionTargets(range);
+
+    expect((await move(fixture.easy, day(3))).status).toBe(200);
+
+    const plan = await port.getActivePlan();
+    expect(plan!.weeks[0]!.days.find((d) => d.id === fixture.easy.id)!.date).toBe(day(3));
+    expect((await port.getNutritionTargets(range))[0]!.energyKJ).toBeGreaterThan(
+      before[0]!.energyKJ,
+    );
   });
 
   it('undoes a move, even back to a day now in the past', async () => {
