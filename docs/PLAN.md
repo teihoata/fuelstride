@@ -121,6 +121,7 @@ After Release 0.1.0:
 - [x] Refuel card after a workout, on both apps, the coach and MCP (D-52)
 - [x] Weekly review, on both apps, the coach and MCP (D-53)
 - [x] Fitness, fatigue, weight, sleep and HRV trends on both apps (D-54)
+- [x] Move a planned session to another day, on both apps (D-55)
 
 ## Screen specifications
 
