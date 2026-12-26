@@ -145,6 +145,39 @@ public struct TrainingRepository: Sendable {
         return result
     }
 
+    public func moveOptions(
+        planId: String,
+        workoutId: String
+    ) async -> APIResult<PlannedWorkoutMoveOptionsResponse> {
+        await api.getPlannedWorkoutMoveOptions(planId: planId, workoutId: workoutId)
+    }
+
+    /// Moves a session on the server, then puts it on its new day in the saved plans and drops the
+    /// saved fuel targets. It needs a connection and is never queued: by then the day may not be
+    /// allowed.
+    public func movePlannedWorkout(
+        planId: String,
+        workoutId: String,
+        date: String
+    ) async -> APIResult<PlannedWorkout> {
+        let body = UpdatePlannedWorkoutBody(date: date)
+        let result = await api.updatePlannedWorkout(planId: planId, workoutId: workoutId, body: body)
+        guard case .success(let moved) = result else { return result }
+        for key in ["training.plan.active", "training.plan.\(planId)"] {
+            guard let entry = try? await cache.entry(forKey: key),
+                  let plan = try? StrictJSONDecoder().decode(TrainingPlan.self, from: entry.data),
+                  let data = try? JSONEncoder().encode(plan.replacing(moved))
+            else { continue }
+            try? await cache.set(CachedEntry(data: data, fetchedAt: entry.fetchedAt), forKey: key)
+        }
+        let saved = (try? await cache.allEntries()) ?? [:]
+        let prefixes = ["nutrition.targets", "nutrition.refuel"]
+        for key in saved.keys where prefixes.contains(where: key.hasPrefix) {
+            try? await cache.remove(forKey: key)
+        }
+        return result
+    }
+
     public func updatePlannedWorkout(
         planId: String,
         workoutId: String,

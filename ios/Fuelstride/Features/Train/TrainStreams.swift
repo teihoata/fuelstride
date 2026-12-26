@@ -16,6 +16,8 @@ extension TrainViewModel {
         updatingWorkoutId = nil
         actionError = nil
         actionNotice = nil
+        movePicker = nil
+        moved = nil
         activeStreams = 6
         let today = TrainingFormat.todayLocalDate(now: now())
         selectedDate = today

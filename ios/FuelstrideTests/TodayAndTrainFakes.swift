@@ -171,6 +171,19 @@ final class FakeTrainService: TrainServicing, @unchecked Sendable {
         return updateResult
     }
 
+    var optionsResult: APIResult<PlannedWorkoutMoveOptionsResponse> = .offline
+    var moveResult: @Sendable (String) -> APIResult<PlannedWorkout> = { _ in .offline }
+    private(set) var moveCalls: [String] = []
+
+    func moveOptions(planId: String, workoutId: String) async -> APIResult<PlannedWorkoutMoveOptionsResponse> {
+        optionsResult
+    }
+
+    func movePlannedWorkout(planId: String, workoutId: String, date: String) async -> APIResult<PlannedWorkout> {
+        moveCalls.append(date)
+        return moveResult(date)
+    }
+
     var stopResult: APIResult<OkResponse> = .success(OkResponse(ok: true))
     private(set) var stopCalls: [String] = []
 

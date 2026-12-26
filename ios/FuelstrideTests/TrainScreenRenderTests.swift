@@ -36,10 +36,34 @@ enum TrainScreens {
             return TrainScreen(model: model) { _ in }
                 .environment(\.previewGoalState, .goal(GoalRenderData.goal))
         }
+        registerMove(content)
         root("loading", .loading)
         root("empty", .empty)
         root("error", .error(failure))
         root("offline", .error(.offline))
+    }
+
+    private static func registerMove(_ content: TrainScreenState) {
+        let row = TrainPreviewData.plannedRow
+        ScreenGallery.registerScreen("train-moved", fullHeight: true) {
+            let model = TrainViewModel(previewState: content)
+            model.moved = TrainMove(workoutId: row.id, from: "2026-12-21", to: row.date)
+            return TrainScreen(model: model) { _ in }
+                .environment(\.previewGoalState, .goal(GoalRenderData.goal))
+        }
+        var picker = TrainMovePicker(workoutId: row.id, title: row.title, from: row.date)
+        picker.phase = .choose(dates: ["2026-12-23", "2026-12-24", "2026-12-27"], unavailable: nil)
+        var offline = picker
+        offline.error = "Couldn't move it: no connection to Fuelstride. It's still on Tuesday 22/12/2026."
+        var none = picker
+        none.phase = .choose(dates: [], unavailable: "No other day in this plan week is free for this session.")
+        for (name, state) in [("move", picker), ("move-offline", offline), ("move-none", none)] {
+            ScreenGallery.registerScreen("train-\(name)") {
+                let model = TrainViewModel(previewState: content)
+                model.movePicker = state
+                return TrainMoveSheet(model: model)
+            }
+        }
     }
 
     private static func registerDetails() {

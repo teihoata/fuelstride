@@ -32,6 +32,7 @@ extension Readiness: FixtureRoundTrip {}
 extension DailySummary: FixtureRoundTrip {}
 extension WorkoutStep: FixtureRoundTrip {}
 extension PlannedWorkout: FixtureRoundTrip {}
+extension PlannedWorkoutMoveOptionsResponse: FixtureRoundTrip {}
 extension PlanWeek: FixtureRoundTrip {}
 extension PlanGenerator: FixtureRoundTrip {}
 extension TrainingPlan: FixtureRoundTrip {}
@@ -178,6 +179,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "GetRecipeRequest": GetRecipeRequest.self,
         "GetTrainingPlanRequest": GetTrainingPlanRequest.self,
         "StopTrainingPlanRequest": StopTrainingPlanRequest.self,
+        "GetPlannedWorkoutMoveOptionsRequest": GetPlannedWorkoutMoveOptionsRequest.self,
         "GetWorkoutRequest": GetWorkoutRequest.self,
         "Goal": Goal.self,
         "GoalListResponse": GoalListResponse.self,
@@ -213,6 +215,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "PantryItem": PantryItem.self,
         "PantryListResponse": PantryListResponse.self,
         "PlannedWorkout": PlannedWorkout.self,
+        "PlannedWorkoutMoveOptionsResponse": PlannedWorkoutMoveOptionsResponse.self,
         "PriceObservation": PriceObservation.self,
         "Proposal": Proposal.self,
         "ProposalListResponse": ProposalListResponse.self,

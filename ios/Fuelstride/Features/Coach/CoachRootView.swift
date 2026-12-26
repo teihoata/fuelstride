@@ -26,7 +26,7 @@ struct CoachRootView: View {
             onDismiss: { Task { await root?.reload() } },
             content: { SettingsAiKeySheet() }
         )
-        .onReceive(NotificationCenter.default.publisher(for: AppServices.planStopped)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: AppServices.planChanged)) { _ in
             Task { await root?.reload() }
         }
         .task {

@@ -43,7 +43,7 @@ enum AppServices {
 
     /// Posted when the server no longer accepts the stored session, or there is none.
     /// The training plan was stopped, so screens holding it must load again.
-    nonisolated static let planStopped = Notification.Name("nz.fuelstride.planStopped")
+    nonisolated static let planChanged = Notification.Name("nz.fuelstride.planChanged")
 
     /// A health sync has put new data on the server, so Today reads its training again.
     nonisolated static let healthUploaded = Notification.Name("nz.fuelstride.healthUploaded")
