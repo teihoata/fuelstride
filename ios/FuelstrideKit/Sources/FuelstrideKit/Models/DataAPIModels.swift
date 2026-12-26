@@ -79,6 +79,27 @@ public struct DailyResponse: Codable, Equatable, Sendable {
     }
 }
 
+public struct FitnessTrendDay: Codable, Equatable, Sendable {
+    public let date: String
+    public let fitness: Double
+    public let fatigue: Double
+    public let form: Double
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case date, fitness, fatigue, form
+    }
+}
+
+public struct FitnessTrendResponse: Codable, Equatable, Sendable {
+    public let from: String
+    public let to: String
+    public let days: [FitnessTrendDay]
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case from, to, days
+    }
+}
+
 public struct TrainingInsightWeek: Codable, Equatable, Sendable {
     public let weekStart: String
     public let load: Double

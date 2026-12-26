@@ -41,6 +41,24 @@ export const DailyResponseSchema = z.strictObject({
   days: z.array(DailySummarySchema),
 });
 
+export const FitnessTrendDaySchema = z.strictObject({
+  date: LocalDate,
+  /** 42-day exponentially weighted load. */
+  fitness: NonNegativeNumber,
+  /** 7-day exponentially weighted load. */
+  fatigue: NonNegativeNumber,
+  /** Fitness minus fatigue. */
+  form: z.number(),
+});
+export type FitnessTrendDay = z.infer<typeof FitnessTrendDaySchema>;
+
+export const FitnessTrendResponseSchema = z.strictObject({
+  from: LocalDate,
+  to: LocalDate,
+  /** One entry per day from the first recorded workout to today, within the range asked for. */
+  days: z.array(FitnessTrendDaySchema),
+});
+
 export const TrainingInsightWeekSchema = z.strictObject({
   weekStart: LocalDate,
   load: NonNegativeNumber,

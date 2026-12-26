@@ -77,6 +77,16 @@ public struct TrainingRepository: Sendable {
         )
     }
 
+    public func fitnessTrend(from: String, to: String) -> AsyncStream<Loadable<FitnessTrendResponse>> {
+        loader.stream(
+            key: cacheKey("training.fitness", query: DailyQuery(from: from, to: to)),
+            isEmpty: { $0.days.isEmpty },
+            fetch: { [api] in
+                await api.getFitnessTrend(from: from, to: to)
+            }
+        )
+    }
+
     public func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>> {
         loader.stream(
             key: "training.insights",

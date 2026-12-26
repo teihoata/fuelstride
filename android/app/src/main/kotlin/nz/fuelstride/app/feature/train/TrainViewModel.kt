@@ -24,7 +24,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.decodeFromJsonElement
+import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.ErrorCode
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.GoalCurrentResponse
@@ -72,14 +74,22 @@ internal data class TrainContent(
     val weeklyVolume: List<WeeklyVolumePoint>,
     val pendingProposal: Proposal?,
     val notice: String?,
-    val submittingWorkoutId: String? = null
+    val submittingWorkoutId: String? = null,
+    /** The last six weeks of fitness, fatigue and form. */
+    val fitness: Loadable<FitnessTrendResponse> = Loadable.Loading,
+    /** The last year of daily summaries, for weight, sleep and HRV. */
+    val daily: Loadable<DailyResponse> = Loadable.Loading
 )
 
 internal sealed interface TrainUiState {
     data object Loading : TrainUiState
 
-    data class Content(val data: TrainContent, val isStale: Boolean, val refreshFailed: Boolean = false) :
-        TrainUiState
+    data class Content(
+        val data: TrainContent,
+        val isStale: Boolean,
+        val refreshFailed: Boolean = false,
+        val hasNoTraining: Boolean = false
+    ) : TrainUiState
 
     data object Empty : TrainUiState
 
@@ -119,6 +129,8 @@ internal class TrainViewModel(
     private val workouts = MutableStateFlow<Loadable<WorkoutListResponse>>(Loadable.Loading)
     private val insights = MutableStateFlow<Loadable<TrainingInsightsResponse>>(Loadable.Loading)
     private val proposals = MutableStateFlow<Loadable<ProposalListResponse>>(Loadable.Loading)
+    private val fitness = MutableStateFlow<Loadable<FitnessTrendResponse>>(Loadable.Loading)
+    private val daily = MutableStateFlow<Loadable<DailyResponse>>(Loadable.Loading)
     private val selectedWeekStart = MutableStateFlow(mondayOf(today()))
     private val selectedDate = MutableStateFlow(today())
     private val notice = MutableStateFlow<String?>(null)
@@ -139,6 +151,8 @@ internal class TrainViewModel(
         collectOnReload(workouts) { data.workouts() }
         collectOnReload(insights) { data.insights() }
         collectOnReload(proposals) { data.pendingProposals() }
+        collectOnReload(fitness) { data.fitnessTrend(daysAgo(FITNESS_DAYS), today().toString()) }
+        collectOnReload(daily) { data.daily(daysAgo(TrendRange.YEAR.days), today().toString()) }
         viewModelScope.launch {
             val loaded = combine(goals, activePlan, workouts, insights, proposals) { g, p, w, i, pr ->
                 TrainSources(g, p, w, i, pr)
@@ -151,9 +165,14 @@ internal class TrainViewModel(
                 submittingWorkoutId
             ) { sources, weekStart, date, noticeValue, submitting ->
                 buildState(sources, weekStart, date, noticeValue).withSubmitting(submitting)
+            }.combine(combine(fitness, daily, ::Pair)) { state, (fitnessValue, dailyValue) ->
+                state.withTrends(fitnessValue, dailyValue)
             }.collect { _uiState.value = it }
         }
     }
+
+    /** The first date of the [days] ending today. */
+    private fun daysAgo(days: Int): String = today().minusDays(days - 1L).toString()
 
     fun refresh() {
         reload.value += 1
@@ -545,8 +564,7 @@ internal class TrainViewModel(
             )
         }
         val hasInsights = insightResponse?.weeks?.isNotEmpty() == true
-        val isEmpty = plan == null && workoutList.isEmpty() && !hasInsights && pendingProposal == null
-        if (isEmpty) return TrainUiState.Empty
+        val hasNoTraining = plan == null && workoutList.isEmpty() && !hasInsights && pendingProposal == null
         val content = TrainContent(
             today = currentToday,
             weekStart = weekStart,
@@ -564,7 +582,7 @@ internal class TrainViewModel(
             notice = noticeValue
         )
         val refreshFailed = all.any { it is Loadable.Content<*> && it.refreshFailed }
-        return TrainUiState.Content(content, isStale, refreshFailed)
+        return TrainUiState.Content(content, isStale, refreshFailed, hasNoTraining)
     }
 
     private fun <T> Loadable<T>.contentOrNull(): T? = (this as? Loadable.Content)?.data
@@ -580,8 +598,39 @@ internal class TrainViewModel(
     private companion object {
         private const val DEFAULT_POLL_INTERVAL_MS: Long = 1500L
         private const val DAYS_IN_WEEK: Int = 7
+        private const val FITNESS_DAYS: Int = 42
     }
 }
+
+/**
+ * Adds the trends to the screen. They load after the rest, so they never hold it back, except that
+ * an account with no training is only empty once it is known to have no weight, sleep or HRV.
+ */
+private fun TrainUiState.withTrends(
+    fitness: Loadable<FitnessTrendResponse>,
+    daily: Loadable<DailyResponse>
+): TrainUiState = when (this) {
+    is TrainUiState.Content -> when {
+        !hasNoTraining || daily.hasReadings() -> copy(
+            data = data.copy(fitness = fitness, daily = daily),
+            isStale = isStale || fitness.isStale() || daily.isStale(),
+            refreshFailed = refreshFailed || fitness.refreshFailed() || daily.refreshFailed()
+        )
+
+        daily is Loadable.Loading -> TrainUiState.Loading
+
+        else -> TrainUiState.Empty
+    }
+
+    else -> this
+}
+
+private fun Loadable<DailyResponse>.hasReadings(): Boolean = this is Loadable.Content &&
+    data.days.any { day -> HealthMeasure.entries.any { it.value(day) != null } }
+
+private fun Loadable<*>.isStale(): Boolean = this is Loadable.Content && isStale
+
+private fun Loadable<*>.refreshFailed(): Boolean = this is Loadable.Content && refreshFailed
 
 internal fun mondayOf(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 

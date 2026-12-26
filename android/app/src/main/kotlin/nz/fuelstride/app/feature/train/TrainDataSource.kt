@@ -2,6 +2,8 @@ package nz.fuelstride.app.feature.train
 
 import kotlinx.coroutines.flow.Flow
 import nz.fuelstride.app.AppContainer
+import nz.fuelstride.core.model.DailyResponse
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.GeneratePlanBody
 import nz.fuelstride.core.model.GenerateTrainingPlanRequest
 import nz.fuelstride.core.model.GetJobRequest
@@ -34,6 +36,8 @@ interface TrainDataSource {
     fun workouts(): Flow<Loadable<WorkoutListResponse>>
     fun insights(): Flow<Loadable<TrainingInsightsResponse>>
     fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
+    fun fitnessTrend(from: String, to: String): Flow<Loadable<FitnessTrendResponse>>
+    fun daily(from: String, to: String): Flow<Loadable<DailyResponse>>
     suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout>
     suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse>
     suspend fun stopPlan(planId: String): ApiResult<OkResponse>
@@ -67,6 +71,11 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
     )
 
     override fun insights(): Flow<Loadable<TrainingInsightsResponse>> = training.insights()
+
+    override fun fitnessTrend(from: String, to: String): Flow<Loadable<FitnessTrendResponse>> =
+        training.fitnessTrend(from, to)
+
+    override fun daily(from: String, to: String): Flow<Loadable<DailyResponse>> = training.daily(from, to)
 
     override fun pendingProposals(): Flow<Loadable<ProposalListResponse>> = coach.proposals(
         ProposalListQuery(

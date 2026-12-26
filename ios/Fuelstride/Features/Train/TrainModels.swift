@@ -6,6 +6,7 @@ protocol TrainServicing: Sendable {
     func activePlan() -> AsyncStream<Loadable<TrainingPlan>>
     func workouts(query: WorkoutListQuery) -> AsyncStream<Loadable<WorkoutListResponse>>
     func insights() -> AsyncStream<Loadable<TrainingInsightsResponse>>
+    func fitnessTrend(from: String, to: String) -> AsyncStream<Loadable<FitnessTrendResponse>>
     func currentGoal() -> AsyncStream<Loadable<GoalCurrentResponse>>
     func proposals(query: ProposalListQuery) -> AsyncStream<Loadable<ProposalListResponse>>
     func daily(from: String, to: String) -> AsyncStream<Loadable<DailyResponse>>
@@ -89,6 +90,15 @@ struct TrainTrends: Equatable {
     let volumePoints: [TrendPoint]
     let averageWeeklyLoadText: String?
     let volumeUnit: String
+    /// The server's form figure for today; nil without training.
+    var formText: String?
+    /// Why there is no fitness or fatigue chart.
+    var fitnessMessage = "No training yet."
+    /// The last year of daily summaries, for weight, sleep and HRV.
+    var days: [DailySummary] = []
+    var today = ""
+    /// The daily summaries could not be loaded and none were saved.
+    var daysUnavailable = false
 
     static let empty = TrainTrends(
         loadPoints: [],

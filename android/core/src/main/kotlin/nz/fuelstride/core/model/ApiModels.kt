@@ -239,6 +239,21 @@ public data class DailyQuery(public val from: String, public val to: String)
 public data class DailyResponse(public val from: String, public val to: String, public val days: List<DailySummary>)
 
 @Serializable
+public data class FitnessTrendDay(
+    public val date: String,
+    public val fitness: Double,
+    public val fatigue: Double,
+    public val form: Double
+)
+
+@Serializable
+public data class FitnessTrendResponse(
+    public val from: String,
+    public val to: String,
+    public val days: List<FitnessTrendDay>
+)
+
+@Serializable
 public data class TrainingInsightWeek(
     public val weekStart: String,
     public val load: Double,
@@ -640,6 +655,9 @@ public data class GetWorkoutRequest(public val params: IdParams)
 
 @Serializable
 public data class GetDailyRequest(public val query: DailyQuery)
+
+@Serializable
+public data class GetFitnessTrendRequest(public val query: DailyQuery)
 
 @Serializable
 public data class ListConnectionsRequest(public val query: PaginationQuery)

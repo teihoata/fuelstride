@@ -6,6 +6,10 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Added
 
+- Weight, sleep and heart rate variability trends in Train on both apps, over 4 weeks, 3 months or
+  a year. Days without a reading are left as gaps.
+- A fitness and fatigue chart on Android, and today's form on both apps. The numbers now come from
+  the server and count all your training, so they can be higher than iPhone showed before.
 - After a workout, Today says what to eat and drink and by when, in amounts, and whether your next
   planned meal covers it. It steps down once the time passes or you say you have eaten. The coach
   and connected agents can read the same numbers.
@@ -18,6 +22,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 ### Fixed
 
 - A workout that was not in your plan now counts as done on Today.
+- iPhone charts now run from their lowest to their highest value, so changes are no longer
+  flattened, and show their first and last dates.
 
 ## [0.5.0] - 25/12/2026
 

@@ -276,6 +276,7 @@ public typealias GenerateMealPlanRequest = RouteRequest<Empty, Empty, GenerateMe
 public typealias GenerateTrainingPlanRequest = RouteRequest<Empty, Empty, GeneratePlanBody>
 public typealias GetCoachThreadRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetDailyRequest = RouteRequest<Empty, DailyQuery, Empty>
+public typealias GetFitnessTrendRequest = RouteRequest<Empty, DailyQuery, Empty>
 public typealias GetGroceryEstimateRequest = RouteRequest<IdParams, GroceryListEstimateQuery, Empty>
 public typealias GetGroceryListRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetJobRequest = RouteRequest<IdParams, Empty, Empty>

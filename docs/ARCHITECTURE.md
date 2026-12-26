@@ -192,7 +192,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | Account | `GET/PATCH /v1/me`, `GET/PUT /v1/me/consent`, `GET /v1/me/export`, `DELETE /v1/me` |
 | Goals | `GET/POST /v1/goals`, `GET /v1/goals/current`, `PATCH/DELETE /v1/goals/:id` |
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
-| Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training`, `GET /v1/insights/weekly-review?weekStart` |
+| Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training`, `GET /v1/insights/fitness?from&to`, `GET /v1/insights/weekly-review?weekStart` |
 | Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
 | Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `POST /v1/plans/:id/stop`, `PATCH /v1/plans/:id/workouts/:workoutId` |
 | Nutrition | `GET /v1/nutrition/targets?from&to`, `GET /v1/nutrition/refuel`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `GET /v1/meal-plans/next`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |

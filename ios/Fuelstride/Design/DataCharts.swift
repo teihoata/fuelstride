@@ -115,21 +115,36 @@ struct TrendPoint: Identifiable, Equatable, Sendable {
     let id: String
     let label: String
     let value: Double
+    /// Its place on the time axis, for series with missing days; points are side by side without one.
+    let position: Int?
 
-    init(id: String? = nil, label: String, value: Double) {
+    init(id: String? = nil, label: String, value: Double, position: Int? = nil) {
         self.id = id ?? label
         self.label = label
         self.value = value
+        self.position = position
     }
 }
 
-/// A line chart of values over named points, with a visible range and a text accessibility summary.
-struct TrendChart: View {
+/// A run of points with no day missing between them.
+private struct TrendSegment: Identifiable {
+    let id: Int
+    var points: [(position: Int, point: TrendPoint)]
+}
+
+/// A line chart of values over time, scaled from its lowest to its highest value, with both ends
+/// of the time axis written under it and a text accessibility summary. Missing days are gaps.
+struct TrendChart<Controls: View>: View {
     private let title: String
     private let points: [TrendPoint]
     private let unit: String?
     private let colorRole: ColorRole
     private let summaryOverride: String?
+    private let span: Int?
+    private let dates: (first: String, last: String)?
+    private let emptyMessage: String
+    private let formatValue: ((Double) -> String)?
+    private let controls: Controls
 
     @Environment(\.scheme) private var scheme
 
@@ -138,89 +153,169 @@ struct TrendChart: View {
         points: [TrendPoint],
         unit: String? = nil,
         colorRole: ColorRole = .primary,
-        accessibilitySummary: String? = nil
+        accessibilitySummary: String? = nil,
+        span: Int? = nil,
+        dates: (first: String, last: String)? = nil,
+        emptyMessage: String = "No data yet.",
+        formatValue: ((Double) -> String)? = nil,
+        @ViewBuilder controls: () -> Controls
     ) {
         self.title = title
         self.points = points
         self.unit = unit
         self.colorRole = colorRole
         self.summaryOverride = accessibilitySummary
+        self.span = span
+        self.dates = dates
+        self.emptyMessage = emptyMessage
+        self.formatValue = formatValue
+        self.controls = controls()
     }
 
     var body: some View {
         Surface(level: .low, shape: .lg, padding: GeneratedTokens.Spacing.cardPadding) {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
                 Text(title, role: .titleMedium)
-                if points.isEmpty {
-                    Text("No data yet.", role: .bodyMedium, colorRole: .onSurfaceVariant)
-                } else {
-                    VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
-                        Text("High \(valueText(range.high))", role: .eyebrow, colorRole: .onSurfaceVariant)
-                        chart
-                        Text("Low \(valueText(range.low))", role: .eyebrow, colorRole: .onSurfaceVariant)
-                    }
-                }
+                    .accessibilityHidden(true)
+                controls
+                reading
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(title)
+                    .accessibilityValue(spokenValue)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(summaryOverride ?? AccessibilitySummary.trend(values: points.map(\.value), unit: unit))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var reading: some View {
+        if points.isEmpty {
+            Text(emptyMessage, role: .bodyMedium, colorRole: .onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.xs) {
+                Text("High \(valueText(range.high))", role: .eyebrow, colorRole: .onSurfaceVariant)
+                chart
+                Text("Low \(valueText(range.low))", role: .eyebrow, colorRole: .onSurfaceVariant)
+                dateRow
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var spokenValue: String {
+        if points.isEmpty { return emptyMessage }
+        return summaryOverride ?? AccessibilitySummary.trend(values: points.map(\.value), unit: unit)
+    }
+
+    private var dateRow: some View {
+        let first = dates?.first ?? points.first?.label ?? ""
+        let last = dates?.last ?? points.last?.label ?? ""
+        return ViewThatFits(in: .horizontal) {
+            HStack {
+                dateText(first)
+                Spacer(minLength: GeneratedTokens.Spacing.md)
+                dateText(last)
+            }
+            VStack(alignment: .leading) {
+                dateText(first)
+                dateText("to \(last)")
+            }
+        }
+    }
+
+    private func dateText(_ value: String) -> some View {
+        Text(value, role: .labelMedium, colorRole: .onSurfaceVariant, monospacedDigits: true)
     }
 
     private var accent: Color {
         scheme.color(colorRole)
     }
 
-    private var chart: some View {
-        let surface = scheme.color(.surface)
-        return Chart {
-            ForEach(points) { point in
-                AreaMark(
-                    x: .value("Day", point.label),
-                    y: .value("Value", point.value)
-                )
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [accent.opacity(0.38), surface.opacity(0)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                LineMark(
-                    x: .value("Day", point.label),
-                    y: .value("Value", point.value)
-                )
-                .interpolationMethod(.catmullRom)
-                .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                .foregroundStyle(accent)
-            }
-            if let latest = points.last {
-                PointMark(
-                    x: .value("Day", latest.label),
-                    y: .value("Value", latest.value)
-                )
-                .symbolSize(340)
-                .foregroundStyle(accent.opacity(0.22))
-                PointMark(
-                    x: .value("Day", latest.label),
-                    y: .value("Value", latest.value)
-                )
-                .symbolSize(110)
-                .foregroundStyle(accent)
-                PointMark(
-                    x: .value("Day", latest.label),
-                    y: .value("Value", latest.value)
-                )
-                .symbolSize(28)
-                .foregroundStyle(surface)
+    private var segments: [TrendSegment] {
+        var result: [TrendSegment] = []
+        for (index, point) in points.enumerated() {
+            let position = point.position ?? index
+            if let last = result.last?.points.last, position == last.position + 1 {
+                result[result.count - 1].points.append((position, point))
+            } else {
+                result.append(TrendSegment(id: result.count, points: [(position, point)]))
             }
         }
+        return result
+    }
+
+    /// The plotted values run from the lowest to the highest; equal values sit in the middle.
+    private var domain: ClosedRange<Double> {
+        let (low, high) = range
+        guard low < high else {
+            let pad = max(abs(low) * 0.05, 1)
+            return (low - pad)...(low + pad)
+        }
+        return low...high
+    }
+
+    private var chart: some View {
+        let surface = scheme.color(.surface)
+        let domain = domain
+        let positions = max((span ?? points.count) - 1, 1)
+        return Chart {
+            ForEach(segments) { segment in
+                ForEach(segment.points, id: \.position) { item in
+                    AreaMark(
+                        x: .value("Day", item.position),
+                        yStart: .value("Base", domain.lowerBound),
+                        yEnd: .value("Value", item.point.value),
+                        series: .value("Run", segment.id)
+                    )
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [accent.opacity(0.38), surface.opacity(0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    LineMark(
+                        x: .value("Day", item.position),
+                        y: .value("Value", item.point.value),
+                        series: .value("Run", segment.id)
+                    )
+                    .interpolationMethod(.monotone)
+                    .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(accent)
+                }
+                // A day on its own has no line to be part of.
+                if segment.points.count == 1, let only = segment.points.first {
+                    PointMark(x: .value("Day", only.position), y: .value("Value", only.point.value))
+                        .symbolSize(50)
+                        .foregroundStyle(accent)
+                }
+            }
+            if let latest = segments.last?.points.last {
+                dot(latest, size: 340, color: accent.opacity(0.22))
+                dot(latest, size: 110, color: accent)
+                dot(latest, size: 28, color: surface)
+            }
+        }
+        .chartXScale(domain: 0...positions, range: .plotDimension(padding: 12))
+        .chartYScale(domain: domain, range: .plotDimension(padding: 12))
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .frame(height: 140)
         .accessibilityHidden(true)
+    }
+
+    private func dot(
+        _ item: (position: Int, point: TrendPoint),
+        size: CGFloat,
+        color: Color
+    ) -> some ChartContent {
+        PointMark(x: .value("Day", item.position), y: .value("Value", item.point.value))
+            .symbolSize(size)
+            .foregroundStyle(color)
     }
 
     private var range: (low: Double, high: Double) {
@@ -229,7 +324,30 @@ struct TrendChart: View {
     }
 
     private func valueText(_ value: Double) -> String {
+        if let formatValue { return formatValue(value) }
         let suffix = unit.map { " \($0)" } ?? ""
         return "\(DesignFormat.number(value))\(suffix)"
+    }
+}
+
+extension TrendChart where Controls == EmptyView {
+    init(
+        _ title: String,
+        points: [TrendPoint],
+        unit: String? = nil,
+        colorRole: ColorRole = .primary,
+        accessibilitySummary: String? = nil,
+        emptyMessage: String = "No data yet."
+    ) {
+        self.init(
+            title,
+            points: points,
+            unit: unit,
+            colorRole: colorRole,
+            accessibilitySummary: accessibilitySummary,
+            emptyMessage: emptyMessage
+        ) {
+            EmptyView()
+        }
     }
 }

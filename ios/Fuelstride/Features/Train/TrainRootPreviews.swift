@@ -136,12 +136,30 @@ enum TrainPreviewData {
                 TrendPoint(label: "21/12/2026", value: 36)
             ],
             averageWeeklyLoadText: "Average weekly load 310",
-            volumeUnit: "km"
+            volumeUnit: "km",
+            formText: "Form −7: fitness minus fatigue.",
+            days: sampleDays,
+            today: "2026-12-21"
         ),
         pendingProposal: proposal,
         pendingProposalCount: 1,
         generateButtonTitle: "Regenerate plan"
     )
+
+    /// Eight invented weeks with nights and weigh-ins missing, so the gaps show.
+    static let sampleDays: [DailySummary] = {
+        let entries = (0..<56).map { back in
+            let date = HealthTrend.shift("2026-12-21", by: -back)
+            let sleep = back % 9 == 4 || back % 9 == 5 ? "null" : "\(25_200 + (back * 977) % 5_400)"
+            let hrv = back % 11 == 6 ? "null" : "\(55 + (back * 7) % 17)"
+            let weight = back % 3 == 0 || back < 3 ? "\(72.0 + Double(back) / 40)" : "null"
+            return "{\"date\": \"\(date)\", \"sleepS\": \(sleep), \"restingHr\": null, "
+                + "\"hrvMs\": \(hrv), \"steps\": null, \"activeEnergyKJ\": null, "
+                + "\"weightKg\": \(weight), \"load\": 0, \"readiness\": null}"
+        }
+        let json = "[\(entries.joined(separator: ","))]"
+        return (try? StrictJSONDecoder().decode([DailySummary].self, from: Data(json.utf8))) ?? []
+    }()
 
     static let noPlan = TrainContent(
         today: "2026-12-21",

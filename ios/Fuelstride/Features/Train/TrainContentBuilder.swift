@@ -36,13 +36,13 @@ extension TrainViewModel {
 
     private var isAnyStale: Bool {
         isStale(planState) || isStale(workoutsState) || isStale(insightsState)
-            || isStale(proposalsState) || isStale(dailyState)
+            || isStale(proposalsState) || isStale(dailyState) || isStale(fitnessState)
     }
 
     private var resolvedError: LoadError? {
         let errors: [LoadError?] = [
             loadError(planState), loadError(workoutsState), loadError(insightsState),
-            loadError(proposalsState), loadError(dailyState)
+            loadError(proposalsState), loadError(dailyState), loadError(fitnessState)
         ]
         if errors.contains(where: { $0 == .offline }) {
             return .offline
@@ -258,29 +258,43 @@ extension TrainViewModel {
         } else {
             loadPoints = []
         }
-        let dailyDays: [DailySummary]
-        if case .content(let daily, _)? = dailyState {
-            dailyDays = daily.days.sorted { $0.date < $1.date }
-        } else {
-            dailyDays = []
+        var days: [DailySummary] = []
+        var daysUnavailable = false
+        switch dailyState {
+        case .content(let daily, _)?: days = daily.days
+        case .error?: daysUnavailable = true
+        default: break
         }
-        let volume = buildVolume(workouts: workouts, hasOlder: workoutsContent?.nextCursor != nil)
-        let loadTrend = TrainingLoadTrend.fitnessFatigue(from: dailyDays)
+        var fitnessDays: [FitnessTrendDay] = []
+        var fitnessMessage = TrainTrends.empty.fitnessMessage
+        switch fitnessState {
+        case .content(let response, _)?: fitnessDays = response.days
+        case .error?: fitnessMessage = Self.trendUnavailable
+        default: break
+        }
         // Nothing but zeros is an account with no training, not a trend to draw.
-        let hasTraining = loadTrend.fitness.contains { $0.value > 0 }
+        if !fitnessDays.contains(where: { $0.fitness > 0 }) { fitnessDays = [] }
+        let volume = buildVolume(workouts: workouts, hasOlder: workoutsContent?.nextCursor != nil)
         return TrainTrends(
             loadPoints: loadPoints.contains { $0.value > 0 } ? loadPoints : [],
-            fitnessPoints: (hasTraining ? loadTrend.fitness : []).map {
-                TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.value)
+            fitnessPoints: fitnessDays.map {
+                TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.fitness)
             },
-            fatiguePoints: (hasTraining ? loadTrend.fatigue : []).map {
-                TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.value)
+            fatiguePoints: fitnessDays.map {
+                TrendPoint(label: TrainingFormat.dateText($0.date), value: $0.fatigue)
             },
             volumePoints: volume.points,
             averageWeeklyLoadText: averageText,
-            volumeUnit: volume.unit
+            volumeUnit: volume.unit,
+            formText: fitnessDays.last.map { FitnessText.form($0.form) },
+            fitnessMessage: fitnessMessage,
+            days: days,
+            today: TrainingFormat.todayLocalDate(now: now()),
+            daysUnavailable: daysUnavailable
         )
     }
+
+    static let trendUnavailable = "Couldn't load this trend. Pull down to try again."
 
     private func buildVolume(workouts: [Workout], hasOlder: Bool) -> (points: [TrendPoint], unit: String) {
         guard !workouts.isEmpty else { return ([], "km") }

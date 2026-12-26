@@ -1,5 +1,6 @@
 package nz.fuelstride.app.feature.train
 
+import java.time.LocalDate
 import kotlinx.serialization.json.encodeToJsonElement
 import nz.fuelstride.core.model.Aisle
 import nz.fuelstride.core.model.ConnectMethod
@@ -13,6 +14,8 @@ import nz.fuelstride.core.model.DayType
 import nz.fuelstride.core.model.DietaryPattern
 import nz.fuelstride.core.model.DietaryPrefs
 import nz.fuelstride.core.model.EnergyUnit
+import nz.fuelstride.core.model.FitnessTrendDay
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GeneratedBy
 import nz.fuelstride.core.model.Goal
@@ -311,6 +314,37 @@ internal object SampleData {
             TrainingInsightWeek(weekStart = "2026-12-07", load = 280.0, plannedLoad = 300.0),
             TrainingInsightWeek(weekStart = "2026-12-14", load = 320.0, plannedLoad = 320.0)
         )
+    )
+
+    /** Six invented weeks of the server's fitness and fatigue. */
+    val fitness: FitnessTrendResponse = FitnessTrendResponse(
+        from = "2026-11-10",
+        to = "2026-12-21",
+        days = (0 until 42).map { index ->
+            val fitness = 38.0 + index * 0.45
+            val fatigue = 40.0 + index * 0.4 + (index % 7) * 4.0
+            FitnessTrendDay(
+                date = LocalDate.of(2026, 11, 10).plusDays(index.toLong()).toString(),
+                fitness = fitness,
+                fatigue = fatigue,
+                form = fitness - fatigue
+            )
+        }
+    )
+
+    /** Eight invented weeks with nights and weigh-ins missing, so the gaps show. */
+    val trendDays: DailyResponse = DailyResponse(
+        from = "2026-10-27",
+        to = "2026-12-21",
+        days = (55 downTo 0).map { back ->
+            DailySummary(
+                date = LocalDate.of(2026, 12, 21).minusDays(back.toLong()).toString(),
+                sleepS = if (back % 9 == 4 || back % 9 == 5) null else 25_200.0 + (back * 977) % 5_400,
+                hrvMs = if (back % 11 == 6) null else 55.0 + (back * 7) % 17,
+                weightKg = if (back % 3 == 0 || back < 3) 72.0 + back / 40.0 else null,
+                load = 0.0
+            )
+        }
     )
 
     val workouts: WorkoutListResponse = WorkoutListResponse(items = listOf(workout), nextCursor = null)

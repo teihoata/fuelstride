@@ -45,14 +45,72 @@ struct TrainTrendsSection: View {
             if let average = trends.averageWeeklyLoadText {
                 Text(average, role: .bodySmall, colorRole: .onSurfaceVariant, monospacedDigits: true)
             }
-            TrendChart("Fitness", points: trends.fitnessPoints, unit: "load")
-            TrendChart("Fatigue", points: trends.fatiguePoints, unit: "load", colorRole: .secondary)
+            TrendChart(
+                "Fitness",
+                points: trends.fitnessPoints,
+                unit: "load",
+                emptyMessage: trends.fitnessMessage
+            )
+            TrendChart(
+                "Fatigue",
+                points: trends.fatiguePoints,
+                unit: "load",
+                colorRole: .secondary,
+                emptyMessage: trends.fitnessMessage
+            )
+            if let form = trends.formText {
+                Text(form, role: .bodySmall, colorRole: .onSurfaceVariant, monospacedDigits: true)
+            }
             Text(
                 "Fitness is your 42-day load; fatigue is your 7-day load.",
                 role: .bodySmall,
                 colorRole: .onSurfaceVariant
             )
             TrendChart("Weekly volume", points: trends.volumePoints, unit: trends.volumeUnit)
+            ForEach(HealthMeasure.allCases, id: \.self) { measure in
+                HealthTrendCard(measure: measure, trends: trends)
+            }
+        }
+    }
+}
+
+/// Weight, sleep or HRV over a range the person picks. Days without a reading are gaps.
+struct HealthTrendCard: View {
+    let measure: HealthMeasure
+    let trends: TrainTrends
+
+    @State private var range = TrendRange.fourWeeks
+
+    var body: some View {
+        let trend = HealthTrend.make(measure, range: range, days: trends.days, today: trends.today)
+        TrendChart(
+            measure.title,
+            points: trends.daysUnavailable ? [] : trend.points.map {
+                TrendPoint(label: $0.date, value: $0.value, position: $0.position)
+            },
+            colorRole: measure == .weight ? .primary : .secondary,
+            accessibilitySummary: trend.spokenSummary,
+            span: trend.span,
+            dates: (trend.firstDateText, trend.lastDateText),
+            emptyMessage: trends.daysUnavailable
+                ? TrainViewModel.trendUnavailable
+                : trend.emptyMessage ?? "No data yet.",
+            formatValue: measure.text
+        ) {
+            // Chips stack at large text, where a segmented row would break words.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: GeneratedTokens.Spacing.sm) { rangeChips }
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) { rangeChips }
+            }
+            .environment(\.energy, measure == .weight ? .stride : .dusk)
+        }
+    }
+
+    private var rangeChips: some View {
+        ForEach(TrendRange.allCases, id: \.self) { option in
+            Chip(option.label, isSelected: option == range) { range = option }
+                .accessibilityLabel("\(measure.title), \(option.label)")
+                .accessibilityAddTraits(option == range ? .isSelected : [])
         }
     }
 }

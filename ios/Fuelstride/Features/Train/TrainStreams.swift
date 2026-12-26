@@ -8,6 +8,7 @@ extension TrainViewModel {
         planState = nil
         workoutsState = nil
         insightsState = nil
+        fitnessState = nil
         proposalsState = nil
         dailyState = nil
         statusOverrides = [:]
@@ -15,10 +16,12 @@ extension TrainViewModel {
         updatingWorkoutId = nil
         actionError = nil
         actionNotice = nil
-        activeStreams = 5
+        activeStreams = 6
         let today = TrainingFormat.todayLocalDate(now: now())
         selectedDate = today
-        let fromDate = TrainingFormat.addDays(-41, to: today)
+        // Six weeks of fitness and fatigue; a year of daily summaries for the longest trend range.
+        let fitnessFrom = TrainingFormat.addDays(-41, to: today)
+        let fromDate = TrainingFormat.addDays(1 - TrendRange.year.days, to: today)
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
                 await self.consumePlan(service.activePlan())
@@ -33,6 +36,9 @@ extension TrainViewModel {
             group.addTask {
                 let query = ProposalListQuery(limit: 20, kind: .trainingPlan, status: .pending)
                 await self.consumeProposals(service.proposals(query: query))
+            }
+            group.addTask {
+                await self.consumeFitness(service.fitnessTrend(from: fitnessFrom, to: today))
             }
             group.addTask {
                 await self.consumeDaily(service.daily(from: fromDate, to: today))
@@ -66,6 +72,16 @@ extension TrainViewModel {
             if case .loading = update { continue }
             if refreshes.record("insights", update) { continue }
             insightsState = update
+            recomputeState()
+        }
+        finishStream()
+    }
+
+    private func consumeFitness(_ stream: AsyncStream<Loadable<FitnessTrendResponse>>) async {
+        for await update in stream {
+            if case .loading = update { continue }
+            if refreshes.record("fitness", update) { continue }
+            fitnessState = update
             recomputeState()
         }
         finishStream()

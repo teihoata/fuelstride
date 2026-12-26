@@ -17,6 +17,7 @@ final class TrainViewModel {
     var planState: Loadable<TrainingPlan>?
     var workoutsState: Loadable<WorkoutListResponse>?
     var insightsState: Loadable<TrainingInsightsResponse>?
+    var fitnessState: Loadable<FitnessTrendResponse>?
     var proposalsState: Loadable<ProposalListResponse>?
     var dailyState: Loadable<DailyResponse>?
     var statusOverrides: [String: PlannedWorkoutStatus] = [:]

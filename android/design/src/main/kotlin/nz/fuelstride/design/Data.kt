@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -228,29 +229,32 @@ public fun Ring(
 /**
  * A line trend chart drawn with Compose Canvas (docs/DESIGN_LANGUAGE.md §8): 4 dp strokes, a
  * gradient fill fading to the surface, the latest point as a glowing dot and the y-range as two
- * `eyebrow` labels. The full series is exposed as a TalkBack summary.
+ * `eyebrow` labels. The full series is exposed as a TalkBack summary. A null value is a missing
+ * day: it keeps its place on the time axis and the line breaks there.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 public fun TrendChart(
-    values: List<Float>,
+    values: List<Float?>,
     modifier: Modifier = Modifier,
     label: String = "Trend",
     valueFormatter: (Float) -> String = { it.roundToInt().toString() },
     role: Role = Role.Primary,
-    spokenValueFormatter: ((Float) -> String)? = null
+    spokenValueFormatter: ((Float) -> String)? = null,
+    spokenSummary: String? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val lineColor = colorScheme.colorFor(role)
     val surface = colorScheme.surface
-    val minValue = values.minOrNull()
-    val maxValue = values.maxOrNull()
+    val recorded = values.filterNotNull()
+    val minValue = recorded.minOrNull()
+    val maxValue = recorded.maxOrNull()
     val spoken = spokenValueFormatter ?: valueFormatter
-    val summary = if (values.isEmpty()) {
+    val summary = spokenSummary ?: if (recorded.isEmpty()) {
         "$label chart. No data yet."
     } else {
-        "$label chart. ${values.size} points. Low ${spoken(minValue ?: 0f)}, " +
-            "high ${spoken(maxValue ?: 0f)}, latest ${spoken(values.last())}."
+        "$label chart. ${recorded.size} points. Low ${spoken(minValue ?: 0f)}, " +
+            "high ${spoken(maxValue ?: 0f)}, latest ${spoken(recorded.last())}."
     }
     val reduceMotion = LocalReduceMotion.current
     val progress = rememberArriveProgress(reduceMotion = reduceMotion)
@@ -270,82 +274,33 @@ public fun TrendChart(
                     .weight(1f)
                     .fillMaxHeight()
             ) {
-                val inset = 8.dp.toPx()
+                // Room for the glow round the newest point wherever it falls.
+                val inset = GLOW_RADIUS.toPx()
                 val chartWidth = size.width - inset * 2f
                 val chartHeight = size.height - inset * 2f
-                if (chartWidth <= 0f || chartHeight <= 0f || values.isEmpty()) return@Canvas
+                if (chartWidth <= 0f || chartHeight <= 0f || recorded.isEmpty()) return@Canvas
                 val low = minValue ?: 0f
-                val high = maxValue ?: 0f
-                val range = high - low
-                fun pointAt(index: Int): Offset {
+                val range = (maxValue ?: 0f) - low
+                fun pointAt(index: Int, value: Float): Offset {
                     val x = if (values.size == 1) {
                         size.width / 2f
                     } else {
                         inset + chartWidth * index / (values.size - 1).toFloat()
                     }
-                    val normalised = if (range == 0f) 0.5f else (values[index] - low) / range
-                    val y = inset + chartHeight * (1f - normalised)
-                    return Offset(x, y)
+                    val normalised = if (range == 0f) 0.5f else (value - low) / range
+                    return Offset(x, inset + chartHeight * (1f - normalised))
                 }
-                val linePath = Path()
-                val fillPath = Path()
-                val first = pointAt(0)
-                linePath.moveTo(first.x, first.y)
-                fillPath.moveTo(first.x, size.height - inset)
-                fillPath.lineTo(first.x, first.y)
-                for (index in 1 until values.size) {
-                    val point = pointAt(index)
-                    linePath.lineTo(point.x, point.y)
-                    fillPath.lineTo(point.x, point.y)
-                }
-                val last = pointAt(values.size - 1)
-                fillPath.lineTo(last.x, size.height - inset)
-                fillPath.close()
+                val runs = trendRuns(values).map { run -> run.map { (index, value) -> pointAt(index, value) } }
                 clipRect(right = size.width * progress.coerceIn(0f, 1f)) {
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(lineColor.copy(alpha = 0.38f), surface),
-                            startY = inset,
-                            endY = size.height - inset
-                        )
-                    )
-                    drawPath(
-                        path = linePath,
-                        color = lineColor,
-                        style = Stroke(
-                            width = 4.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        )
-                    )
-                    drawCircle(
-                        color = lineColor.copy(alpha = 0.22f),
-                        radius = 18.dp.toPx(),
-                        center = last
-                    )
-                    drawCircle(
-                        color = lineColor.copy(alpha = 0.35f),
-                        radius = 11.dp.toPx(),
-                        center = last
-                    )
-                    drawCircle(
-                        color = lineColor,
-                        radius = 6.dp.toPx(),
-                        center = last
-                    )
-                    drawCircle(
-                        color = surface,
-                        radius = 2.dp.toPx(),
-                        center = last
-                    )
+                    runs.forEach { run -> drawRun(run, lineColor, surface, inset) }
+                    drawLatest(runs.last().last(), lineColor, surface)
                 }
             }
-            if (values.isNotEmpty()) {
+            if (recorded.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = GLOW_RADIUS - LABEL_HALF_HEIGHT),
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -361,6 +316,57 @@ public fun TrendChart(
             }
         }
     }
+}
+
+private val GLOW_RADIUS = 18.dp
+private val LABEL_HALF_HEIGHT = 8.dp
+
+/** The stretches of a series with no missing day, each value with its place. */
+private fun trendRuns(values: List<Float?>): List<List<Pair<Int, Float>>> {
+    val runs = mutableListOf<MutableList<Pair<Int, Float>>>()
+    values.forEachIndexed { index, value ->
+        if (value == null) return@forEachIndexed
+        val run = runs.lastOrNull()?.takeIf { it.last().first == index - 1 }
+        if (run == null) runs += mutableListOf(index to value) else run += index to value
+    }
+    return runs
+}
+
+private fun DrawScope.drawRun(run: List<Offset>, lineColor: Color, surface: Color, inset: Float) {
+    val first = run.first()
+    // A day on its own has no line to be part of.
+    if (run.size == 1) {
+        drawCircle(color = lineColor, radius = 3.dp.toPx(), center = first)
+        return
+    }
+    val linePath = Path().apply { moveTo(first.x, first.y) }
+    run.drop(1).forEach { linePath.lineTo(it.x, it.y) }
+    val fillPath = Path().apply {
+        moveTo(first.x, size.height - inset)
+        run.forEach { lineTo(it.x, it.y) }
+        lineTo(run.last().x, size.height - inset)
+        close()
+    }
+    drawPath(
+        path = fillPath,
+        brush = Brush.verticalGradient(
+            colors = listOf(lineColor.copy(alpha = 0.38f), surface),
+            startY = inset,
+            endY = size.height - inset
+        )
+    )
+    drawPath(
+        path = linePath,
+        color = lineColor,
+        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+}
+
+private fun DrawScope.drawLatest(point: Offset, lineColor: Color, surface: Color) {
+    drawCircle(color = lineColor.copy(alpha = 0.22f), radius = GLOW_RADIUS.toPx(), center = point)
+    drawCircle(color = lineColor.copy(alpha = 0.35f), radius = 11.dp.toPx(), center = point)
+    drawCircle(color = lineColor, radius = 6.dp.toPx(), center = point)
+    drawCircle(color = surface, radius = 2.dp.toPx(), center = point)
 }
 
 /**

@@ -115,6 +115,7 @@ const architectureRoutes = [
   'POST /v1/auth/google/start',
   'POST /v1/auth/google/complete',
   'GET /v1/jobs/:id',
+  'GET /v1/insights/fitness',
 ];
 
 describe('API route table', () => {

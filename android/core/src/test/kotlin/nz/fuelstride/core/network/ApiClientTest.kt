@@ -43,6 +43,7 @@ import nz.fuelstride.core.model.GenerateMealPlanRequest
 import nz.fuelstride.core.model.GenerateTrainingPlanRequest
 import nz.fuelstride.core.model.GetCoachThreadRequest
 import nz.fuelstride.core.model.GetDailyRequest
+import nz.fuelstride.core.model.GetFitnessTrendRequest
 import nz.fuelstride.core.model.GetGroceryEstimateRequest
 import nz.fuelstride.core.model.GetGroceryListRequest
 import nz.fuelstride.core.model.GetJobRequest
@@ -647,6 +648,8 @@ class ApiClientTest {
         "get-daily" -> api.getDaily(decodeRequest<GetDailyRequest>(requestText))
 
         "get-training-insights" -> api.getTrainingInsights()
+
+        "get-fitness-trend" -> api.getFitnessTrend(decodeRequest<GetFitnessTrendRequest>(requestText))
 
         "get-weekly-review" -> api.getWeeklyReview(decodeRequest<GetWeeklyReviewRequest>(requestText))
 

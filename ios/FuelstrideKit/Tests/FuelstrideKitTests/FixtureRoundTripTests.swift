@@ -78,6 +78,8 @@ extension ImportFileBody: FixtureRoundTrip {}
 extension DailyResponse: FixtureRoundTrip {}
 extension TrainingInsightWeek: FixtureRoundTrip {}
 extension TrainingInsightsResponse: FixtureRoundTrip {}
+extension FitnessTrendDay: FixtureRoundTrip {}
+extension FitnessTrendResponse: FixtureRoundTrip {}
 extension Connection: FixtureRoundTrip {}
 extension ConnectionStartResponse: FixtureRoundTrip {}
 extension GeneratePlanBody: FixtureRoundTrip {}
@@ -167,6 +169,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "GenerateTrainingPlanRequest": GenerateTrainingPlanRequest.self,
         "GetCoachThreadRequest": GetCoachThreadRequest.self,
         "GetDailyRequest": GetDailyRequest.self,
+        "GetFitnessTrendRequest": GetFitnessTrendRequest.self,
         "GetWeeklyReviewRequest": GetWeeklyReviewRequest.self,
         "GetGroceryEstimateRequest": GetGroceryEstimateRequest.self,
         "GetGroceryListRequest": GetGroceryListRequest.self,
@@ -231,6 +234,7 @@ extension EmptyResponse: FixtureRoundTrip {}
         "StartGoogleSignInRequest": StartGoogleSignInRequest.self,
         "StartGoogleSignInResponse": StartGoogleSignInResponse.self,
         "TrainingInsightsResponse": TrainingInsightsResponse.self,
+        "FitnessTrendResponse": FitnessTrendResponse.self,
         "TrainingPlan": TrainingPlan.self,
         "UpdateAiSettingsRequest": UpdateAiSettingsRequest.self,
         "UpdateConsentRequest": UpdateConsentRequest.self,

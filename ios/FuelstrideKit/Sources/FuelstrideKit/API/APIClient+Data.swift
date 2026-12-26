@@ -35,6 +35,10 @@ extension APIClient {
         await perform(.get, path: "/v1/daily", queryItems: queryItems(DailyQuery(from: from, to: to)))
     }
 
+    public func getFitnessTrend(from: String, to: String) async -> APIResult<FitnessTrendResponse> {
+        await perform(.get, path: "/v1/insights/fitness", queryItems: queryItems(DailyQuery(from: from, to: to)))
+    }
+
     public func getTrainingInsights() async -> APIResult<TrainingInsightsResponse> {
         await perform(.get, path: "/v1/insights/training")
     }

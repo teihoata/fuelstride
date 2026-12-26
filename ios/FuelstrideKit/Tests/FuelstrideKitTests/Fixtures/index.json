@@ -290,6 +290,22 @@
       "schema": "DailyResponse"
     },
     {
+      "file": "get-fitness-trend.request.json",
+      "route": "get-fitness-trend",
+      "method": "GET",
+      "path": "/v1/insights/fitness",
+      "kind": "request",
+      "schema": "GetFitnessTrendRequest"
+    },
+    {
+      "file": "get-fitness-trend.response.json",
+      "route": "get-fitness-trend",
+      "method": "GET",
+      "path": "/v1/insights/fitness",
+      "kind": "response",
+      "schema": "FitnessTrendResponse"
+    },
+    {
       "file": "get-grocery-estimate.request.json",
       "route": "get-grocery-estimate",
       "method": "GET",
