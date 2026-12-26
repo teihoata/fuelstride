@@ -146,6 +146,8 @@ until configured, like other optional features.
 
 ## D-20 iOS fitness and fatigue trend from server daily load until insights carries it (21/12/2026)
 
+_Replaced by D-54._
+
 `GET /v1/insights/training` carries weekly load and planned load only (`TrainingInsightsResponse`),
 while the Train screen specification asks for a load, fitness and fatigue trend. Until the server
 contract adds acute (7-day) and chronic (42-day) series, the iOS app derives them for display from
@@ -746,3 +748,23 @@ The owner chose both after testing with a realistic person.
 - **MCP** needs all four read scopes, because the answer covers training, recovery, nutrition and
   groceries. The coach and MCP each read through their own source policy, so their review can differ
   from the app's when some data may not be shared with them.
+
+## D-54 Fitness, fatigue and form come from the server; health trends (26/12/2026)
+
+Replaces D-20. `GET /v1/insights/fitness?from&to` returns the server's daily fitness (42-day
+load), fatigue (7-day load) and form (fitness minus fatigue). It is a route of its own because
+installed apps decode strictly: a new field on `/v1/insights/training` would break their Train
+screen. The iPhone's own derivation is gone and both apps draw the server's numbers for the last
+six weeks.
+
+The numbers match what the iPhone showed for anyone whose training all falls inside those six
+weeks (tested against the old formula). With older training they are higher: the iPhone started
+both averages at zero 42 days ago, while the server runs them from the first recorded workout.
+Fitness, the slower average, moves most.
+
+Weight, sleep and HRV trends are drawn from `GET /v1/daily` over the last year, with a range of
+4 weeks, 3 months or 1 year. Days without a reading are gaps. Sleep and HRV need seven recorded
+days in the year before they are drawn, weight two.
+
+iPhone's `TrendChart` now scales from the lowest to the highest value, as its labels say and as
+Android does, and writes the first and last dates under the chart.
