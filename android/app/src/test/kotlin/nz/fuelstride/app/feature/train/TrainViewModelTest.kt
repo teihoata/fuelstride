@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import nz.fuelstride.core.model.ApiError
+import nz.fuelstride.core.model.DailyResponse
 import nz.fuelstride.core.model.ErrorCode
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GeneratedBy
 import nz.fuelstride.core.model.GoalCurrentResponse
@@ -79,6 +81,20 @@ internal class FakeTrainDataSource : TrainDataSource {
     override fun insights(): Flow<Loadable<TrainingInsightsResponse>> = insightsFlow
 
     override fun pendingProposals(): Flow<Loadable<ProposalListResponse>> = proposalsFlow
+
+    var fitnessFlow: Flow<Loadable<FitnessTrendResponse>> = flowOf(content(SampleData.fitness))
+    var dailyFlow: Flow<Loadable<DailyResponse>> = flowOf(content(SampleData.trendDays))
+    val trendRanges = mutableListOf<Pair<String, String>>()
+
+    override fun fitnessTrend(from: String, to: String): Flow<Loadable<FitnessTrendResponse>> {
+        trendRanges += from to to
+        return fitnessFlow
+    }
+
+    override fun daily(from: String, to: String): Flow<Loadable<DailyResponse>> {
+        trendRanges += from to to
+        return dailyFlow
+    }
 
     var updateResult: ApiResult<PlannedWorkout> =
         ApiResult.Success(SampleData.plannedToday.copy(status = PlannedWorkoutStatus.DONE))
@@ -161,6 +177,8 @@ internal class FakeTrainDataSource : TrainDataSource {
             )
         )
         proposalsFlow = flowOf(content(ProposalListResponse(emptyList(), null)))
+        fitnessFlow = flowOf(Loadable.Empty)
+        dailyFlow = flowOf(Loadable.Empty)
     }
 }
 
@@ -256,6 +274,23 @@ class TrainViewModelTest {
     fun noPlanOrHistoryIsEmpty() {
         val data = FakeTrainDataSource().apply { setAllEmpty() }
         assertEquals(TrainUiState.Empty, viewModel(data).uiState.value)
+    }
+
+    @Test
+    fun weightAndSleepAloneAreNotAnEmptyScreen() {
+        val data = FakeTrainDataSource().apply {
+            setAllEmpty()
+            dailyFlow = flowOf(content(SampleData.trendDays))
+        }
+        assertTrue(viewModel(data).uiState.value is TrainUiState.Content)
+    }
+
+    @Test
+    fun trendsAskForSixWeeksAndAYearAndNeverHoldTheScreenBack() {
+        val data = FakeTrainDataSource().apply { dailyFlow = flowOf(Loadable.Loading) }
+        val state = viewModel(data).uiState.value as TrainUiState.Content
+        assertEquals(Loadable.Loading, state.data.daily)
+        assertEquals(listOf("2026-11-10" to "2026-12-21", "2025-12-22" to "2026-12-21"), data.trendRanges)
     }
 
     @Test

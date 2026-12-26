@@ -97,12 +97,20 @@ struct HealthTrendCard: View {
                 : trend.emptyMessage ?? "No data yet.",
             formatValue: measure.text
         ) {
-            SegmentedControl(
-                options: TrendRange.allCases,
-                selection: $range,
-                accessibilityLabel: "\(measure.title) range",
-                title: \.label
-            )
+            // Chips stack at large text, where a segmented row would break words.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: GeneratedTokens.Spacing.sm) { rangeChips }
+                VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.sm) { rangeChips }
+            }
+            .environment(\.energy, measure == .weight ? .stride : .dusk)
+        }
+    }
+
+    private var rangeChips: some View {
+        ForEach(TrendRange.allCases, id: \.self) { option in
+            Chip(option.label, isSelected: option == range) { range = option }
+                .accessibilityLabel("\(measure.title), \(option.label)")
+                .accessibilityAddTraits(option == range ? .isSelected : [])
         }
     }
 }

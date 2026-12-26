@@ -8,8 +8,8 @@ import nz.fuelstride.core.local.Outbox
 import nz.fuelstride.core.local.ResponseCache
 import nz.fuelstride.core.model.DailyQuery
 import nz.fuelstride.core.model.DailyResponse
-import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.FitnessTrendResponse
+import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GetDailyRequest
 import nz.fuelstride.core.model.GetFitnessTrendRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest

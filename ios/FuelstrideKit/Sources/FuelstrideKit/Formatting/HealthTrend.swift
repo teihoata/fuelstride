@@ -165,7 +165,7 @@ public struct HealthTrend: Equatable, Sendable {
     private static func summary(_ measure: HealthMeasure, range: TrendRange, points: [Point]) -> String {
         let values = points.map(\.value)
         guard let low = values.min(), let high = values.max(), let latest = points.last else { return "" }
-        return "The \(range.phrase). Recorded on \(points.count) of \(range.days) days. "
+        return "\(measure.title), \(range.phrase). Recorded on \(points.count) of \(range.days) days. "
             + "Low \(measure.spoken(low)), high \(measure.spoken(high)), "
             + "latest \(measure.spoken(latest.value)) on \(dateText(latest.date))."
     }

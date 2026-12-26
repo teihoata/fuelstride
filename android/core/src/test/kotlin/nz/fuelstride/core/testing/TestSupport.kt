@@ -37,11 +37,11 @@ import nz.fuelstride.core.model.DeleteAccessTokenRequest
 import nz.fuelstride.core.model.DeleteConnectionRequest
 import nz.fuelstride.core.model.DeleteGoalRequest
 import nz.fuelstride.core.model.DeletePantryItemRequest
+import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GenerateMealPlanRequest
 import nz.fuelstride.core.model.GenerateTrainingPlanRequest
 import nz.fuelstride.core.model.GetCoachThreadRequest
-import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.GetDailyRequest
 import nz.fuelstride.core.model.GetFitnessTrendRequest
 import nz.fuelstride.core.model.GetGroceryEstimateRequest

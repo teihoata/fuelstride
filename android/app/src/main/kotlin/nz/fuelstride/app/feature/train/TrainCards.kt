@@ -278,7 +278,9 @@ internal fun TrendsSection(content: TrainContent) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("Trends")
         LoadTrend(content)
+        FitnessTrends(content.fitness)
         VolumeTrend(content.weeklyVolume)
+        HealthMeasure.entries.forEach { HealthTrendCard(it, content.daily, content.today) }
     }
 }
 
@@ -347,20 +349,6 @@ private fun VolumeTrend(weeklyVolume: List<WeeklyVolumePoint>) {
             first = formatDateLabel(weeklyVolume.first().weekStart),
             last = formatDateLabel(weeklyVolume.last().weekStart)
         )
-    }
-}
-
-@Composable
-private fun DateRange(first: String, last: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        listOf(first, last).forEach {
-            Text(text = it, role = TextRole.LabelSmall, colorRole = Role.OnSurfaceVariant, tabularNumbers = true)
-        }
     }
 }
 

@@ -36,7 +36,7 @@ import Testing
         #expect(trend.span == 28)
         #expect(trend.firstDateText == "29/11/2026")
         #expect(trend.lastDateText == "26/12/2026")
-        #expect(trend.spokenSummary == "The last 4 weeks. Recorded on 2 of 28 days. "
+        #expect(trend.spokenSummary == "Weight, last 4 weeks. Recorded on 2 of 28 days. "
             + "Low 72.0 kilograms, high 72.4 kilograms, latest 72.0 kilograms on 24/12/2026.")
     }
 
