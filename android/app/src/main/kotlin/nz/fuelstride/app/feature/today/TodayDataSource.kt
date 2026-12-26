@@ -44,7 +44,7 @@ interface TodayDataSource {
     fun me(): Flow<Loadable<MeResponse>>
 
     /** Emits after the training plan is stopped. */
-    fun planStops(): Flow<Unit> = emptyFlow()
+    fun planChanges(): Flow<Unit> = emptyFlow()
 
     /** Emits when a health sync has put new workouts on the server. */
     fun healthUploads(): Flow<Unit> = emptyFlow()
@@ -93,7 +93,7 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
 
     override fun me(): Flow<Loadable<MeResponse>> = account.me()
 
-    override fun planStops(): Flow<Unit> = training.planStops
+    override fun planChanges(): Flow<Unit> = training.planChanges
 
     override fun healthUploads(): Flow<Unit> = healthSync.uploads
 

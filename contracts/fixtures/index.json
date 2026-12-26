@@ -386,6 +386,22 @@
       "schema": "NutritionTargetsResponse"
     },
     {
+      "file": "get-planned-workout-move-options.request.json",
+      "route": "get-planned-workout-move-options",
+      "method": "GET",
+      "path": "/v1/plans/:id/workouts/:workoutId/move-options",
+      "kind": "request",
+      "schema": "GetPlannedWorkoutMoveOptionsRequest"
+    },
+    {
+      "file": "get-planned-workout-move-options.response.json",
+      "route": "get-planned-workout-move-options",
+      "method": "GET",
+      "path": "/v1/plans/:id/workouts/:workoutId/move-options",
+      "kind": "response",
+      "schema": "PlannedWorkoutMoveOptionsResponse"
+    },
+    {
       "file": "get-recipe.request.json",
       "route": "get-recipe",
       "method": "GET",

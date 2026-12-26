@@ -26,6 +26,10 @@ final class TrainViewModel {
     var isStoppingPlan = false
     var actionError: String?
     var actionNotice: String?
+    /// The day picker while a session is being moved.
+    var movePicker: TrainMovePicker?
+    /// The move just made, offered for undo on the session's card.
+    var moved: TrainMove?
     /// Counts sessions marked done, so the hero field pulses once for each.
     var donePulse = 0
 
@@ -62,6 +66,7 @@ final class TrainViewModel {
     func selectDay(_ id: String) {
         guard id != selectedDate else { return }
         selectedDate = id
+        moved = nil
         recomputeState()
     }
 }

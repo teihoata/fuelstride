@@ -67,6 +67,7 @@ import {
 } from './connections.js';
 import {
   GeneratePlanBodySchema,
+  PlannedWorkoutMoveOptionsResponseSchema,
   PlannedWorkoutParamsSchema,
   TrainingPlanParamsSchema,
   UpdatePlannedWorkoutBodySchema,
@@ -755,6 +756,20 @@ export const ROUTES: readonly RouteDefinition[] = [
       status: 200,
       description: 'The plan is archived; recorded training is kept',
       schema: OkResponseSchema,
+    },
+    errors: WRITE_ERRORS,
+  },
+  {
+    name: 'get-planned-workout-move-options',
+    tag: 'Training',
+    method: 'GET',
+    path: '/v1/plans/:id/workouts/:workoutId/move-options',
+    auth: 'session',
+    request: { params: PlannedWorkoutParamsSchema },
+    response: {
+      status: 200,
+      description: 'The days this session may be moved to',
+      schema: PlannedWorkoutMoveOptionsResponseSchema,
     },
     errors: WRITE_ERRORS,
   },

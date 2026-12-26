@@ -87,6 +87,7 @@ import nz.fuelstride.core.model.GetGroceryEstimateRequest
 import nz.fuelstride.core.model.GetGroceryListRequest
 import nz.fuelstride.core.model.GetJobRequest
 import nz.fuelstride.core.model.GetNutritionTargetsRequest
+import nz.fuelstride.core.model.GetPlannedWorkoutMoveOptionsRequest
 import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
 import nz.fuelstride.core.model.GetWeeklyReviewRequest
@@ -138,6 +139,7 @@ import nz.fuelstride.core.model.PantryItemCreateBody
 import nz.fuelstride.core.model.PantryItemUpdateBody
 import nz.fuelstride.core.model.PantryListResponse
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutMoveOptionsResponse
 import nz.fuelstride.core.model.PriceObservation
 import nz.fuelstride.core.model.PriceObservationCreateBody
 import nz.fuelstride.core.model.Proposal
@@ -516,6 +518,13 @@ public class ApiClient(private val httpClient: HttpClient, baseUrl: String, priv
         path = path("v1", "plans", request.params.id, "stop"),
         auth = AuthMode.SESSION,
         serializer = OkResponse.serializer()
+    )
+
+    public suspend fun getPlannedWorkoutMoveOptions(
+        request: GetPlannedWorkoutMoveOptionsRequest
+    ): ApiResult<PlannedWorkoutMoveOptionsResponse> = getSession(
+        path("v1", "plans", request.params.id, "workouts", request.params.workoutId, "move-options"),
+        PlannedWorkoutMoveOptionsResponse.serializer()
     )
 
     public suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> = send(

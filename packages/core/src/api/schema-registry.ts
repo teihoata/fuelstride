@@ -155,7 +155,11 @@ import {
   UpdateMealPlanBodySchema,
 } from './nutrition.js';
 import { ROUTES, requestSchemaName, routeRequestSchema } from './routes.js';
-import { GeneratePlanBodySchema, UpdatePlannedWorkoutBodySchema } from './training.js';
+import {
+  GeneratePlanBodySchema,
+  PlannedWorkoutMoveOptionsResponseSchema,
+  UpdatePlannedWorkoutBodySchema,
+} from './training.js';
 
 /**
  * Every named schema the API contract refers to. Names are the keys used in
@@ -256,6 +260,7 @@ export const API_SCHEMAS = {
 
   GeneratePlanBody: GeneratePlanBodySchema,
   UpdatePlannedWorkoutBody: UpdatePlannedWorkoutBodySchema,
+  PlannedWorkoutMoveOptionsResponse: PlannedWorkoutMoveOptionsResponseSchema,
 
   NutritionTargetsResponse: NutritionTargetsResponseSchema,
   GenerateMealPlanBody: GenerateMealPlanBodySchema,

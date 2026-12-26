@@ -20,7 +20,7 @@ extension TrainViewModel {
         isStoppingPlan = false
         switch result {
         case .success:
-            NotificationCenter.default.post(name: AppServices.planStopped, object: nil)
+            NotificationCenter.default.post(name: AppServices.planChanged, object: nil)
             await reload()
         case .offline:
             actionError = "Couldn't stop the plan: no connection to Fuelstride. Your plan is unchanged."
@@ -39,6 +39,7 @@ extension TrainViewModel {
         }
         actionError = nil
         actionNotice = nil
+        moved = nil
         updatingWorkoutId = workoutId
         let result = await service.updatePlannedWorkout(
             planId: plan.id,

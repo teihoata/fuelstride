@@ -15,6 +15,7 @@ import nz.fuelstride.core.model.ListProposalsRequest
 import nz.fuelstride.core.model.ListWorkoutsRequest
 import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutMoveOptionsResponse
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalKind
 import nz.fuelstride.core.model.ProposalListQuery
@@ -39,6 +40,8 @@ interface TrainDataSource {
     fun fitnessTrend(from: String, to: String): Flow<Loadable<FitnessTrendResponse>>
     fun daily(from: String, to: String): Flow<Loadable<DailyResponse>>
     suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout>
+    suspend fun moveOptions(planId: String, workoutId: String): ApiResult<PlannedWorkoutMoveOptionsResponse>
+    suspend fun movePlannedWorkout(planId: String, workoutId: String, date: String): ApiResult<PlannedWorkout>
     suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse>
     suspend fun stopPlan(planId: String): ApiResult<OkResponse>
     suspend fun getJob(jobId: String): ApiResult<Job>
@@ -87,6 +90,11 @@ internal class CoreTrainDataSource(container: AppContainer, private val clock: (
 
     override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> =
         training.updatePlannedWorkout(request)
+
+    override suspend fun moveOptions(planId: String, workoutId: String) = training.moveOptions(planId, workoutId)
+
+    override suspend fun movePlannedWorkout(planId: String, workoutId: String, date: String) =
+        training.movePlannedWorkout(planId, workoutId, date)
 
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> =
         api.generateTrainingPlan(GenerateTrainingPlanRequest(GeneratePlanBody(goalId)))

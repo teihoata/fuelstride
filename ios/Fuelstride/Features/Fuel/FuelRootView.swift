@@ -16,7 +16,7 @@ struct FuelRootView: View {
 
     var body: some View {
         FuelHomeView(model: model)
-            .onReceive(NotificationCenter.default.publisher(for: AppServices.planStopped)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: AppServices.planChanged)) { _ in
                 guard model.hasLoaded else { return }
                 Task { await model.load() }
             }

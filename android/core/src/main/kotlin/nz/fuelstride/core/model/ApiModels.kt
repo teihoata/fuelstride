@@ -317,6 +317,18 @@ public data class UpdatePlannedWorkoutBody(
     public val completedWorkoutId: String? = null
 )
 
+/** The days a planned session may move to; [message] says why there is none. */
+@Serializable
+public data class PlannedWorkoutMoveOptionsResponse(
+    public val workoutId: String,
+    public val date: String,
+    public val dates: List<String>,
+    public val message: String? = null
+)
+
+@Serializable
+public data class GetPlannedWorkoutMoveOptionsRequest(public val params: PlannedWorkoutParams)
+
 @Serializable
 public data class NutritionTargetsQuery(public val from: String, public val to: String)
 

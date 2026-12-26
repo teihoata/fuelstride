@@ -48,6 +48,7 @@ import nz.fuelstride.core.model.GetGroceryEstimateRequest
 import nz.fuelstride.core.model.GetGroceryListRequest
 import nz.fuelstride.core.model.GetJobRequest
 import nz.fuelstride.core.model.GetNutritionTargetsRequest
+import nz.fuelstride.core.model.GetPlannedWorkoutMoveOptionsRequest
 import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
 import nz.fuelstride.core.model.GetWeeklyReviewRequest
@@ -676,6 +677,9 @@ class ApiClientTest {
         "stop-training-plan" -> api.stopTrainingPlan(decodeRequest<StopTrainingPlanRequest>(requestText))
 
         "get-training-plan" -> api.getTrainingPlan(decodeRequest<GetTrainingPlanRequest>(requestText))
+
+        "get-planned-workout-move-options" ->
+            api.getPlannedWorkoutMoveOptions(decodeRequest<GetPlannedWorkoutMoveOptionsRequest>(requestText))
 
         "update-planned-workout" ->
             api.updatePlannedWorkout(decodeRequest<UpdatePlannedWorkoutRequest>(requestText))

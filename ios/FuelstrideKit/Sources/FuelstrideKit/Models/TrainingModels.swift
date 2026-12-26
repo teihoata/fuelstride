@@ -40,6 +40,48 @@ public struct PlanWeek: Codable, Equatable, Sendable {
     }
 }
 
+extension TrainingPlan {
+    /// The plan with the session of the same id replaced.
+    public func replacing(_ workout: PlannedWorkout) -> TrainingPlan {
+        TrainingPlan(
+            id: id,
+            userId: userId,
+            goalId: goalId,
+            status: status,
+            startDate: startDate,
+            weeks: weeks.map { week in
+                PlanWeek(
+                    index: week.index,
+                    focus: week.focus,
+                    plannedLoad: week.plannedLoad,
+                    days: week.days.map { $0.id == workout.id ? workout : $0 }
+                )
+            },
+            rationale: rationale,
+            generatedBy: generatedBy
+        )
+    }
+}
+
+/// The days a planned session may move to; `message` says why there is none.
+public struct PlannedWorkoutMoveOptionsResponse: Codable, Equatable, Sendable {
+    public let workoutId: String
+    public let date: String
+    public let dates: [String]
+    public let message: String?
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case workoutId, date, dates, message
+    }
+
+    public init(workoutId: String, date: String, dates: [String], message: String? = nil) {
+        self.workoutId = workoutId
+        self.date = date
+        self.dates = dates
+        self.message = message
+    }
+}
+
 public struct PlanGenerator: Codable, Equatable, Sendable {
     public let model: String
     public let at: String

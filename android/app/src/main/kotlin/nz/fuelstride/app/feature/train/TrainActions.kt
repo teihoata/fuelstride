@@ -17,5 +17,7 @@ internal data class TrainActions(
     val onOpenReview: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
     val onDone: (String) -> Unit = {},
-    val onSkip: (String) -> Unit = {}
+    val onSkip: (String) -> Unit = {},
+    val onMove: (String) -> Unit = {},
+    val onUndoMove: () -> Unit = {}
 )

@@ -16,6 +16,8 @@ protocol TrainServicing: Sendable {
         workoutId: String,
         body: UpdatePlannedWorkoutBody
     ) async -> APIResult<PlannedWorkout>
+    func moveOptions(planId: String, workoutId: String) async -> APIResult<PlannedWorkoutMoveOptionsResponse>
+    func movePlannedWorkout(planId: String, workoutId: String, date: String) async -> APIResult<PlannedWorkout>
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse>
     func stopPlan(id: String) async -> APIResult<OkResponse>
     func job(id: String) async -> APIResult<Job>

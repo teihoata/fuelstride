@@ -26,6 +26,7 @@ import nz.fuelstride.design.ThemeSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -184,6 +185,69 @@ class TrainScreenshotTest {
         }
         composeRule.waitForIdle()
         composeRule.onNode(isDialog()).captureRoboImage("src/test/screenshots/train-stop-confirm-light.png")
+    }
+
+    private fun captureMoveSheet(name: String, dark: Boolean = false, fontScale: Float = 1f, move: MoveUi) {
+        // A sheet is its own window, so the font scale has to be the device's.
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.setContent {
+            FuelstrideTheme(
+                settings = ThemeSettings(
+                    appearance = if (dark) Appearance.Dark else Appearance.Light,
+                    dynamicColor = false
+                ),
+                reduceMotion = true,
+                reduceTransparency = true
+            ) {
+                MoveSheet(move = move, onDismiss = {}, onPick = {}, onRetry = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(isDialog()).captureRoboImage("src/test/screenshots/train-$name.png")
+    }
+
+    private val choices = MoveUi.Choose(
+        workout = SampleData.plannedToday,
+        dates = listOf(today.plusDays(2), today.plusDays(3), today.plusDays(6))
+    )
+
+    @Test
+    fun moveSheetLight() = captureMoveSheet("move-light", move = choices)
+
+    @Test
+    fun moveSheetDark() = captureMoveSheet("move-dark", dark = true, move = choices)
+
+    @Test
+    fun moveSheetFont200() = captureMoveSheet("move-font200", fontScale = 2f, move = choices)
+
+    @Test
+    fun moveSheetOffline() = captureMoveSheet(
+        "move-offline-light",
+        move = choices.copy(
+            error = "Couldn't move it: no connection to Fuelstride. It's still on Monday 21/12/2026."
+        )
+    )
+
+    private fun moved() = sampleContent().copy(
+        moved = MovedUi(SampleData.plannedToday.id, today.plusDays(2), today)
+    )
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun movedLight() = capture("moved-light") {
+        TrainScreen(state = TrainUiState.Content(moved(), isStale = false), actions = TrainActions())
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun movedDark() = capture("moved-dark", dark = true) {
+        TrainScreen(state = TrainUiState.Content(moved(), isStale = false), actions = TrainActions())
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun movedFont200() = capture("moved-font200", fontScale = 2f) {
+        TrainScreen(state = TrainUiState.Content(moved(), isStale = false), actions = TrainActions())
     }
 
     @Test

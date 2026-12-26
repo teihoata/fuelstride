@@ -181,7 +181,9 @@ private fun TrainHost(
             pulse += 1
             viewModel.markDone(id)
         },
-        onSkip = viewModel::skipWorkout
+        onSkip = viewModel::skipWorkout,
+        onMove = viewModel::openMove,
+        onUndoMove = viewModel::undoMove
     )
     val reduceMotion = LocalReduceMotion.current
     SharedTransitionLayout {
@@ -219,6 +221,13 @@ private fun TrainHost(
             }
         }
     }
+    val move by viewModel.moveFlow.collectAsStateWithLifecycle()
+    MoveSheet(
+        move = move,
+        onDismiss = viewModel::closeMove,
+        onPick = viewModel::moveTo,
+        onRetry = viewModel::openMove
+    )
     StopPlanSheet(
         visible = confirmingStop,
         onDismiss = { confirmingStop = false },

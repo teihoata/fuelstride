@@ -68,7 +68,7 @@ internal class CoachViewModel(
     private var hasStarted: Boolean = false
 
     init {
-        viewModelScope.launch { service.planStops().collect { if (hasStarted) refresh() } }
+        viewModelScope.launch { service.planChanges().collect { if (hasStarted) refresh() } }
     }
 
     fun onInputChange(value: String) {

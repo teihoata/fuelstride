@@ -318,5 +318,6 @@ public typealias UpdateGroceryListRequest = RouteRequest<IdParams, Empty, Grocer
 public typealias UpdateMeRequest = RouteRequest<Empty, Empty, UpdateMeBody>
 public typealias UpdateMealPlanRequest = RouteRequest<IdParams, Empty, UpdateMealPlanBody>
 public typealias UpdatePantryItemRequest = RouteRequest<IdParams, Empty, PantryItemUpdateBody>
+public typealias GetPlannedWorkoutMoveOptionsRequest = RouteRequest<PlannedWorkoutParams, Empty, Empty>
 public typealias UpdatePlannedWorkoutRequest = RouteRequest<PlannedWorkoutParams, Empty, UpdatePlannedWorkoutBody>
 public typealias VerifyOtpRequest = RouteRequest<Empty, Empty, VerifyOtpBody>

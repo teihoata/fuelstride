@@ -251,7 +251,7 @@ internal class FuelViewModel(
     }
 
     init {
-        viewModelScope.launch { repository.planStops().collect { refresh() } }
+        viewModelScope.launch { repository.planChanges().collect { refresh() } }
     }
 
     fun retryRecipe() {

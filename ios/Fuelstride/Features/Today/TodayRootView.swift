@@ -30,7 +30,7 @@ struct TodayRootView: View {
             // Opened, so its card goes.
             if !isShowing { model?.recomputeState() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: AppServices.planStopped)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: AppServices.planChanged)) { _ in
             Task { await model?.reload() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .goalChanged)) { _ in

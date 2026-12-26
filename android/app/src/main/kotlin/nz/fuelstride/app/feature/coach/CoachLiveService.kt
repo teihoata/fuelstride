@@ -27,7 +27,7 @@ internal class CoachLiveService(
     private val account: AccountRepository,
     private val training: TrainingRepository
 ) : CoachServicing {
-    override fun planStops(): Flow<Unit> = training.planStops
+    override fun planChanges(): Flow<Unit> = training.planChanges
 
     override fun consent(): Flow<Loadable<Consent>> = account.consent()
 

@@ -75,11 +75,39 @@ internal data class TrainContent(
     val pendingProposal: Proposal?,
     val notice: String?,
     val submittingWorkoutId: String? = null,
+    /** The move just made, offered for undo on the session's card. */
+    val moved: MovedUi? = null,
     /** The last six weeks of fitness, fatigue and form. */
     val fitness: Loadable<FitnessTrendResponse> = Loadable.Loading,
     /** The last year of daily summaries, for weight, sleep and HRV. */
     val daily: Loadable<DailyResponse> = Loadable.Loading
 )
+
+/** A session just moved from [from]; [to] is where it is now. */
+internal data class MovedUi(
+    val workoutId: String,
+    val from: LocalDate,
+    val to: LocalDate,
+    val isUndoing: Boolean = false
+)
+
+/** The day picker for moving one session, which is on [date]. */
+internal sealed interface MoveUi {
+    data object Closed : MoveUi
+
+    data class Loading(val workout: PlannedWorkout) : MoveUi
+
+    data class Choose(
+        val workout: PlannedWorkout,
+        val dates: List<LocalDate>,
+        /** Why there is no day to pick. */
+        val unavailable: String? = null,
+        val movingTo: LocalDate? = null,
+        val error: String? = null
+    ) : MoveUi
+
+    data class Failed(val workout: PlannedWorkout, val message: String) : MoveUi
+}
 
 internal sealed interface TrainUiState {
     data object Loading : TrainUiState
@@ -142,6 +170,12 @@ internal class TrainViewModel(
     private val _planFlow = MutableStateFlow<PlanFlowUi>(PlanFlowUi.Idle)
     val planFlow: StateFlow<PlanFlowUi> = _planFlow.asStateFlow()
 
+    private val moved = MutableStateFlow<MovedUi?>(null)
+
+    private val _moveFlow = MutableStateFlow<MoveUi>(MoveUi.Closed)
+    val moveFlow: StateFlow<MoveUi> = _moveFlow.asStateFlow()
+
+    private var optionsJob: Job? = null
     private var generationJob: Job? = null
     private var isStoppingPlan = false
 
@@ -167,7 +201,8 @@ internal class TrainViewModel(
                 buildState(sources, weekStart, date, noticeValue).withSubmitting(submitting)
             }.combine(combine(fitness, daily, ::Pair)) { state, (fitnessValue, dailyValue) ->
                 state.withTrends(fitnessValue, dailyValue)
-            }.collect { _uiState.value = it }
+            }.combine(moved) { state, movedValue -> state.withMoved(movedValue) }
+                .collect { _uiState.value = it }
         }
     }
 
@@ -177,6 +212,109 @@ internal class TrainViewModel(
     fun refresh() {
         reload.value += 1
     }
+
+    /** Opens the day picker for a session and asks the server which days it may move to. */
+    fun openMove(workoutId: String) {
+        val plan = (activePlan.value as? Loadable.Content)?.data ?: return
+        val workout = plan.weeks.flatMap { it.days }.firstOrNull { it.id == workoutId } ?: return
+        notice.value = null
+        moved.value = null
+        _moveFlow.value = MoveUi.Loading(workout)
+        optionsJob?.cancel()
+        optionsJob = viewModelScope.launch {
+            _moveFlow.value = when (val result = data.moveOptions(plan.id, workoutId)) {
+                is ApiResult.Success -> MoveUi.Choose(
+                    workout = workout,
+                    dates = result.data.dates.mapNotNull(::parseLocalDate),
+                    unavailable = result.data.message
+                )
+
+                is ApiResult.Offline -> MoveUi.Failed(workout, stillThere(workout, "no connection to Fuelstride"))
+
+                is ApiResult.Error -> MoveUi.Failed(
+                    workout,
+                    stillThere(workout, errorMessage(result.code, result.message))
+                )
+            }
+        }
+    }
+
+    fun closeMove() {
+        if ((_moveFlow.value as? MoveUi.Choose)?.movingTo != null) return
+        optionsJob?.cancel()
+        _moveFlow.value = MoveUi.Closed
+    }
+
+    /** Moves the session in the picker. Unlike Done and Skip it is never saved for later. */
+    @Suppress("ReturnCount")
+    fun moveTo(date: LocalDate) {
+        val state = _moveFlow.value as? MoveUi.Choose ?: return
+        val plan = (activePlan.value as? Loadable.Content)?.data ?: return
+        val from = parseLocalDate(state.workout.date) ?: return
+        if (state.movingTo != null) return
+        _moveFlow.value = state.copy(movingTo = date, error = null)
+        viewModelScope.launch {
+            when (val result = data.movePlannedWorkout(plan.id, state.workout.id, date.toString())) {
+                is ApiResult.Success -> {
+                    applyMove(result.data, date)
+                    _moveFlow.value = MoveUi.Closed
+                    if (result.data.status == PlannedWorkoutStatus.PLANNED) {
+                        moved.value = MovedUi(state.workout.id, from, date)
+                    } else {
+                        notice.value = "Moved to today and marked done: today's training matches it."
+                    }
+                }
+
+                is ApiResult.Offline ->
+                    _moveFlow.value = state.copy(error = stillThere(state.workout, "no connection to Fuelstride"))
+
+                is ApiResult.Error ->
+                    _moveFlow.value =
+                        state.copy(error = stillThere(state.workout, errorMessage(result.code, result.message)))
+            }
+        }
+    }
+
+    @Suppress("ReturnCount")
+    fun undoMove() {
+        val move = moved.value ?: return
+        val plan = (activePlan.value as? Loadable.Content)?.data ?: return
+        if (move.isUndoing) return
+        notice.value = null
+        moved.value = move.copy(isUndoing = true)
+        viewModelScope.launch {
+            val failure = when (val result = data.movePlannedWorkout(plan.id, move.workoutId, move.from.toString())) {
+                is ApiResult.Success -> {
+                    applyMove(result.data, move.from)
+                    moved.value = null
+                    null
+                }
+
+                is ApiResult.Offline -> "no connection to Fuelstride"
+
+                is ApiResult.Error -> errorMessage(result.code, result.message)
+            }
+            if (failure != null) {
+                moved.value = move
+                notice.value = "Couldn't undo: ${failure.trimEnd('.')}. It's still on ${formatDay(move.to)}."
+            }
+        }
+    }
+
+    private fun stillThere(workout: PlannedWorkout, reason: String): String {
+        val day = parseLocalDate(workout.date)?.let(::formatDay) ?: workout.date
+        return "Couldn't move it: ${reason.trimEnd('.')}. It's still on $day."
+    }
+
+    /** Shows the moved session on its new day. */
+    private fun applyMove(workout: PlannedWorkout, date: LocalDate) {
+        replaceWorkout(workout.id) { workout }
+        selectedWeekStart.value = mondayOf(date)
+        selectedDate.value = date
+    }
+
+    private fun TrainUiState.withMoved(move: MovedUi?): TrainUiState =
+        if (this is TrainUiState.Content) copy(data = data.copy(moved = move)) else this
 
     fun dismissNotice() {
         notice.value = null
@@ -212,6 +350,7 @@ internal class TrainViewModel(
         val plan = (activePlan.value as? Loadable.Content)?.data ?: return
         if (submittingWorkoutId.value != null) return
         submittingWorkoutId.value = workoutId
+        moved.value = null
         viewModelScope.launch {
             val request = UpdatePlannedWorkoutRequest(
                 params = PlannedWorkoutParams(id = plan.id, workoutId = workoutId),
@@ -253,6 +392,7 @@ internal class TrainViewModel(
         val start = selectedWeekStart.value
         val end = start.plusDays(DAYS_IN_WEEK - 1L)
         if (!date.isBefore(start) && !date.isAfter(end)) {
+            if (date != selectedDate.value) moved.value = null
             selectedDate.value = date
         }
     }
@@ -262,6 +402,7 @@ internal class TrainViewModel(
     fun nextWeek() = shiftWeek(1)
 
     private fun shiftWeek(deltaWeeks: Int) {
+        moved.value = null
         val newStart = selectedWeekStart.value.plusWeeks(deltaWeeks.toLong())
         selectedWeekStart.value = newStart
         selectedDate.value = if (newStart == mondayOf(today())) today() else newStart

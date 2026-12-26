@@ -18,6 +18,7 @@ import nz.fuelstride.core.model.JobAcceptedResponse
 import nz.fuelstride.core.model.JobStatus
 import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutMoveOptionsResponse
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalListResponse
@@ -103,6 +104,29 @@ internal class FakeTrainDataSource : TrainDataSource {
     override suspend fun updatePlannedWorkout(request: UpdatePlannedWorkoutRequest): ApiResult<PlannedWorkout> {
         updates += request
         return updateResult
+    }
+
+    var optionsResult: ApiResult<PlannedWorkoutMoveOptionsResponse> = ApiResult.Success(
+        PlannedWorkoutMoveOptionsResponse(
+            workoutId = SampleData.plannedToday.id,
+            date = SampleData.plannedToday.date,
+            dates = listOf("2026-12-24", "2026-12-28")
+        )
+    )
+    var moveResult: (String) -> ApiResult<PlannedWorkout> = { date ->
+        ApiResult.Success(SampleData.plannedToday.copy(date = date))
+    }
+    val moves = mutableListOf<String>()
+
+    override suspend fun moveOptions(planId: String, workoutId: String) = optionsResult
+
+    override suspend fun movePlannedWorkout(
+        planId: String,
+        workoutId: String,
+        date: String
+    ): ApiResult<PlannedWorkout> {
+        moves += date
+        return moveResult(date)
     }
 
     override suspend fun generatePlan(goalId: String): ApiResult<JobAcceptedResponse> {
@@ -208,6 +232,57 @@ class TrainViewModelTest {
         val content = (viewModel.uiState.value as TrainUiState.Content).data
         assertEquals(PlannedWorkoutStatus.SKIPPED, content.selectedDayWorkouts.single().status)
         assertEquals("Saved offline. It will sync when you're back online.", content.notice)
+    }
+
+    @Test
+    fun movingShowsTheSessionOnItsNewDayAndOffersUndo() {
+        val data = FakeTrainDataSource()
+        val viewModel = viewModel(data)
+        viewModel.openMove(SampleData.plannedToday.id)
+        val choose = viewModel.moveFlow.value as MoveUi.Choose
+        assertEquals(listOf(today.plusDays(3), today.plusDays(7)), choose.dates)
+
+        viewModel.moveTo(today.plusDays(3))
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(MoveUi.Closed, viewModel.moveFlow.value)
+        assertEquals(today.plusDays(3), content.selectedDate)
+        assertEquals(SampleData.plannedToday.id, content.selectedDayWorkouts.single().id)
+        assertEquals(MovedUi(SampleData.plannedToday.id, today, today.plusDays(3)), content.moved)
+
+        viewModel.undoMove()
+        val undone = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(listOf("2026-12-24", "2026-12-21"), data.moves)
+        assertEquals(today, undone.selectedDate)
+        assertNull(undone.moved)
+    }
+
+    @Test
+    fun movingOfflineSaysSoAndLeavesTheSession() {
+        val data = FakeTrainDataSource().apply { moveResult = { ApiResult.Offline } }
+        val viewModel = viewModel(data)
+        viewModel.openMove(SampleData.plannedToday.id)
+        viewModel.moveTo(today.plusDays(3))
+        val choose = viewModel.moveFlow.value as MoveUi.Choose
+        assertEquals(
+            "Couldn't move it: no connection to Fuelstride. It's still on Monday 21/12/2026.",
+            choose.error
+        )
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(SampleData.plannedToday.id, content.selectedDayWorkouts.single().id)
+        assertNull(content.moved)
+    }
+
+    @Test
+    fun aRefusedMoveOrUndoSaysWhy() {
+        val data = FakeTrainDataSource()
+        val viewModel = viewModel(data)
+        viewModel.openMove(SampleData.plannedToday.id)
+        viewModel.moveTo(today.plusDays(3))
+        data.moveResult = { ApiResult.Error(ErrorCode.CONFLICT, "This session cannot move to that day.") }
+        viewModel.undoMove()
+        val content = (viewModel.uiState.value as TrainUiState.Content).data
+        assertEquals(today.plusDays(3), content.moved?.to)
+        assertTrue(content.notice.orEmpty().startsWith("Couldn't undo: "))
     }
 
     @Test

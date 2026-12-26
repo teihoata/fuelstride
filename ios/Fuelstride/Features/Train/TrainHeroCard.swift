@@ -34,6 +34,9 @@ struct TrainSessionCard: View {
             }
             .accessibilityElement(children: .combine)
             actions
+            if let moved = model.moved, moved.workoutId == row.id {
+                TrainMovedNote(model: model, moved: moved)
+            }
         }
         .padding(.leading, GeneratedTokens.Spacing.sm)
     }
@@ -91,6 +94,10 @@ struct TrainSessionCard: View {
         }
         Button("Skip", variant: .tonal) {
             Task { await model.skip(row.id) }
+        }
+        .disabled(model.updatingWorkoutId != nil)
+        Button("Move", variant: .text) {
+            Task { await model.openMove(row.id) }
         }
         .disabled(model.updatingWorkoutId != nil)
     }

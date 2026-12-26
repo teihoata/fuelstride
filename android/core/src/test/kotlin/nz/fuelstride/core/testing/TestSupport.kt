@@ -86,6 +86,7 @@ import nz.fuelstride.core.model.OpenApiDocument
 import nz.fuelstride.core.model.PantryItem
 import nz.fuelstride.core.model.PantryListResponse
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutMoveOptionsResponse
 import nz.fuelstride.core.model.PriceObservation
 import nz.fuelstride.core.model.Proposal
 import nz.fuelstride.core.model.ProposalListResponse
@@ -235,6 +236,7 @@ object ContractSerializers {
         "PantryItem" to PantryItem.serializer(),
         "PantryListResponse" to PantryListResponse.serializer(),
         "PlannedWorkout" to PlannedWorkout.serializer(),
+        "PlannedWorkoutMoveOptionsResponse" to PlannedWorkoutMoveOptionsResponse.serializer(),
         "PriceObservation" to PriceObservation.serializer(),
         "Proposal" to Proposal.serializer(),
         "ProposalListResponse" to ProposalListResponse.serializer(),

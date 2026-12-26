@@ -569,23 +569,28 @@ describe('GET /v1/plans/active, GET /v1/plans/:id and PATCH planned workout', ()
       completedWorkoutId: completed.id,
     });
 
-    const movedDate = addDays(workout.date, 1);
+    // A skipped session stays on its day (plan-moves.test.ts covers where the others may go).
+    const refused = await apiRequest(harness.app, `/v1/plans/${plan.id}/workouts/${workout.id}`, {
+      method: 'PATCH',
+      token: user.accessToken,
+      body: { date: addDays(workout.date, 1) },
+    });
+    expect(refused.status).toBe(409);
     const moved = await apiRequest(harness.app, `/v1/plans/${plan.id}/workouts/${workout.id}`, {
       method: 'PATCH',
       token: user.accessToken,
-      body: { status: 'moved', date: movedDate },
+      body: { status: 'moved' },
     });
     expect(moved.status).toBe(200);
     expect(PlannedWorkoutSchema.parse(await readJson(moved))).toMatchObject({
       status: 'moved',
-      date: movedDate,
     });
 
     const active = await apiRequest(harness.app, '/v1/plans/active', {
       token: user.accessToken,
     });
     const activeBody = TrainingPlanSchema.parse(await readJson(active));
-    expect(activeBody.weeks[0]?.days[0]).toMatchObject({ status: 'moved', date: movedDate });
+    expect(activeBody.weeks[0]?.days[0]).toMatchObject({ status: 'moved' });
 
     const badBody = await apiRequest(harness.app, `/v1/plans/${plan.id}/workouts/${workout.id}`, {
       method: 'PATCH',

@@ -86,6 +86,14 @@ struct LiveTrainingService: TodayServicing, TrainServicing, Sendable {
         await training.updatePlannedWorkout(planId: planId, workoutId: workoutId, body: body)
     }
 
+    func moveOptions(planId: String, workoutId: String) async -> APIResult<PlannedWorkoutMoveOptionsResponse> {
+        await training.moveOptions(planId: planId, workoutId: workoutId)
+    }
+
+    func movePlannedWorkout(planId: String, workoutId: String, date: String) async -> APIResult<PlannedWorkout> {
+        await training.movePlannedWorkout(planId: planId, workoutId: workoutId, date: date)
+    }
+
     func generateTrainingPlan(goalId: String) async -> APIResult<JobAcceptedResponse> {
         await training.generateTrainingPlan(goalId: goalId)
     }

@@ -29,6 +29,10 @@ struct TrainContentColumn: View {
         .overlay(alignment: .bottom) {
             notices
         }
+        .sheet(item: Binding(get: { model.movePicker }, set: { if $0 == nil { model.closeMove() } })) { _ in
+            TrainMoveSheet(model: model)
+                .presentationDetents([.medium, .large])
+        }
         .fuelstrideSensoryFeedback(.selection, trigger: content.selectedDate)
         .alert("Stop this plan?", isPresented: $isConfirmingStop) {
             SwiftUI.Button("Stop plan", role: .destructive) {
