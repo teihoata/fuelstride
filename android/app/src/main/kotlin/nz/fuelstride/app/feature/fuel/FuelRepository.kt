@@ -56,7 +56,7 @@ interface FuelRepository {
     fun activePlan(): Flow<Loadable<TrainingPlan>>
 
     /** Emits after the training plan is stopped. */
-    fun planStops(): Flow<Unit> = emptyFlow()
+    fun planChanges(): Flow<Unit> = emptyFlow()
 
     fun recipe(id: String): Flow<Loadable<Recipe>>
 
@@ -103,7 +103,7 @@ internal class CoreFuelRepository(
 
     override fun activePlan(): Flow<Loadable<TrainingPlan>> = training.activePlan()
 
-    override fun planStops(): Flow<Unit> = training.planStops
+    override fun planChanges(): Flow<Unit> = training.planChanges
 
     override fun recipe(id: String): Flow<Loadable<Recipe>> = nutrition.recipe(id)
 

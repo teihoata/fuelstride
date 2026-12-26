@@ -113,9 +113,13 @@ private fun SessionCard(workout: PlannedWorkout, content: TrainContent, actions:
     if (hero) {
         HeroCard(modifier = modifier, onClick = open, edgeZone = intensityZone(workout.intensity)) {
             SessionBody(workout, actions, busy)
+            MovedNote(workout, content.moved, actions)
         }
     } else {
-        Card(modifier = modifier, onClick = open) { SessionBody(workout, actions, busy) }
+        Card(modifier = modifier, onClick = open) {
+            SessionBody(workout, actions, busy)
+            MovedNote(workout, content.moved, actions)
+        }
     }
 }
 
@@ -181,6 +185,12 @@ private fun SessionActions(workout: PlannedWorkout, actions: TrainActions, busy:
                 text = "Skip",
                 onClick = { actions.onSkip(workout.id) },
                 style = ButtonStyle.Tonal,
+                enabled = !busy
+            )
+            Button(
+                text = "Move",
+                onClick = { actions.onMove(workout.id) },
+                style = ButtonStyle.Text,
                 enabled = !busy
             )
         }

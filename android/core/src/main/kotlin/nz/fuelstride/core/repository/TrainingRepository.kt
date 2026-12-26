@@ -12,10 +12,13 @@ import nz.fuelstride.core.model.FitnessTrendResponse
 import nz.fuelstride.core.model.FuelstrideJson
 import nz.fuelstride.core.model.GetDailyRequest
 import nz.fuelstride.core.model.GetFitnessTrendRequest
+import nz.fuelstride.core.model.GetPlannedWorkoutMoveOptionsRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
 import nz.fuelstride.core.model.GetWeeklyReviewRequest
 import nz.fuelstride.core.model.OkResponse
 import nz.fuelstride.core.model.PlannedWorkout
+import nz.fuelstride.core.model.PlannedWorkoutMoveOptionsResponse
+import nz.fuelstride.core.model.PlannedWorkoutParams
 import nz.fuelstride.core.model.StopTrainingPlanRequest
 import nz.fuelstride.core.model.TrainingInsightsResponse
 import nz.fuelstride.core.model.TrainingPlan
@@ -28,6 +31,7 @@ import nz.fuelstride.core.network.ApiClient
 import nz.fuelstride.core.network.ApiResult
 
 /** Training plans, planned workouts, daily summaries and training insights. */
+@Suppress("TooManyFunctions")
 public class TrainingRepository(
     private val api: ApiClient,
     private val cache: ResponseCache,
@@ -89,10 +93,10 @@ public class TrainingRepository(
         fetch = { api.getWeeklyReview(GetWeeklyReviewRequest(WeeklyReviewQuery(weekStart))) }
     ).observe()
 
-    private val stops = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    /** Emits after a plan is stopped, so screens already holding it load again. */
-    public val planStops: SharedFlow<Unit> = stops.asSharedFlow()
+    /** Emits after a plan is stopped or a session moved, so screens already holding it load again. */
+    public val planChanges: SharedFlow<Unit> = changes.asSharedFlow()
 
     /**
      * Stops the plan on the server, then drops every saved answer that described it, so none of
@@ -105,7 +109,32 @@ public class TrainingRepository(
             cache.delete(planKey(id))
             cache.deleteByPrefix("nutrition:targets:")
             cache.deleteByPrefix("coach:proposals:")
-            stops.tryEmit(Unit)
+            changes.tryEmit(Unit)
+        }
+        return result
+    }
+
+    public suspend fun moveOptions(planId: String, workoutId: String): ApiResult<PlannedWorkoutMoveOptionsResponse> =
+        api.getPlannedWorkoutMoveOptions(
+            GetPlannedWorkoutMoveOptionsRequest(PlannedWorkoutParams(planId, workoutId))
+        )
+
+    /**
+     * Moves a session to [date] on the server, then updates the saved plan and drops the saved
+     * fuel targets. It needs a connection and is never queued: by then the day may not be allowed.
+     */
+    public suspend fun movePlannedWorkout(planId: String, workoutId: String, date: String): ApiResult<PlannedWorkout> {
+        val result = api.updatePlannedWorkout(
+            UpdatePlannedWorkoutRequest(
+                params = PlannedWorkoutParams(planId, workoutId),
+                body = UpdatePlannedWorkoutBody(date = date)
+            )
+        )
+        if (result is ApiResult.Success) {
+            updateCachedPlans(planId, workoutId) { result.data }
+            cache.deleteByPrefix("nutrition:targets:")
+            cache.deleteByPrefix("nutrition:refuel")
+            changes.tryEmit(Unit)
         }
         return result
     }

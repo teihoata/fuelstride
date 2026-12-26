@@ -168,7 +168,7 @@ interface CoachServicing {
     fun pendingProposals(): Flow<Loadable<ProposalListResponse>>
 
     /** Emits after the training plan is stopped. */
-    fun planStops(): Flow<Unit> = emptyFlow()
+    fun planChanges(): Flow<Unit> = emptyFlow()
 
     suspend fun createThread(body: CoachThreadCreateBody): ApiResult<CoachThread>
 

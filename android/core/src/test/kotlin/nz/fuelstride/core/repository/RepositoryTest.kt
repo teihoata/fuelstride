@@ -550,6 +550,7 @@ class RepositoryTest {
             val session = FakeAuthSession("test-access")
             val refused = TrainingRepository(ApiClient(offline, BASE_URL, session), cache, outbox)
             assertEquals(ApiResult.Offline, refused.stopPlan(plan.id))
+            assertEquals(ApiResult.Offline, refused.movePlannedWorkout(plan.id, plan.id, "2026-12-24"))
             saved.forEach { assertNotNull(cache.get(it, TrainingPlan.serializer())) }
             assertTrue(outbox.pending().isEmpty())
 

@@ -224,7 +224,7 @@ internal class TodayViewModel(
         collectOnReload(recipes) { data.recipes() }
         collectOnReload(proposals) { data.proposals() }
         collectOnReload(connections) { data.connections() }
-        viewModelScope.launch { data.planStops().collect { refresh() } }
+        viewModelScope.launch { data.planChanges().collect { refresh() } }
         viewModelScope.launch { data.healthUploads().collect { refreshTraining(afterFirstRead = true) } }
         viewModelScope.launch {
             // The card steps down by itself when its window passes while the screen is open.
