@@ -161,18 +161,18 @@ struct TrainMoveSheet: View {
         case .loading:
             Skeleton(height: 120, label: "Loading the days you can move it to")
         case .failed(let message):
-            message(message)
+            problem(message)
             Button("Try again", variant: .filled) {
                 Task { await model.openMove(picker.workoutId) }
             }
         case .choose(let dates, let unavailable):
             if dates.isEmpty {
-                message(unavailable ?? "No other day is free for this session.")
+                problem(unavailable ?? "No other day is free for this session.")
             } else {
                 Text("Fuel targets change on both days.", role: .bodyLarge, colorRole: .onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
                 if let error = picker.error {
-                    message(error)
+                    problem(error)
                 }
                 ForEach(dates, id: \.self) { date in
                     Button(
@@ -188,7 +188,7 @@ struct TrainMoveSheet: View {
         }
     }
 
-    private func message(_ text: String) -> some View {
+    private func problem(_ text: String) -> some View {
         Text(text, role: .bodyLarge)
             .fixedSize(horizontal: false, vertical: true)
     }
