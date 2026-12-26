@@ -387,6 +387,14 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
     request: { params: { id: trainingPlanExample.id } },
     response: { ok: true },
   },
+  'get-planned-workout-move-options': {
+    request: { params: { id: trainingPlanExample.id, workoutId: plannedWorkoutExample.id } },
+    response: {
+      workoutId: plannedWorkoutExample.id,
+      date: plannedWorkoutExample.date,
+      dates: ['2026-12-22', '2026-12-24'],
+    },
+  },
   'update-planned-workout': {
     request: {
       params: { id: trainingPlanExample.id, workoutId: plannedWorkoutExample.id },

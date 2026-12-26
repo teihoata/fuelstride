@@ -6,6 +6,8 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Added
 
+- Move a planned session to another day of the same plan week from Train, on both apps. Only days it
+  can go to are offered, that day's fuel targets follow it, and you can undo it straight away.
 - Weight, sleep and heart rate variability trends in Train on both apps, over 4 weeks, 3 months or
   a year. Days without a reading are left as gaps.
 - A fitness and fatigue chart on Android, and today's form on both apps. The numbers now come from

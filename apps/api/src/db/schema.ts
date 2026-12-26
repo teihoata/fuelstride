@@ -290,6 +290,8 @@ export const plannedWorkouts = pgTable(
       .notNull()
       .default('planned'),
     completedWorkoutId: uuid('completed_workout_id'),
+    /** The day the session was last moved from, so the move can be undone. */
+    movedFrom: date('moved_from', { mode: 'string' }),
     ...timestampColumns,
   },
   (table) => [

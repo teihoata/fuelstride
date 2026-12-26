@@ -3,6 +3,9 @@ import {
   PlannedWorkoutParamsSchema,
   TrainingPlanParamsSchema,
   UpdatePlannedWorkoutBodySchema,
+  canUndoMove,
+  localDateInTimeZone,
+  moveOptions,
 } from '@fuelstride/core';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
@@ -11,17 +14,21 @@ import type { z } from 'zod';
 import {
   consents,
   plannedWorkouts,
+  profiles,
   proposals,
   trainingPlans,
   users,
   workouts,
+  type PlannedWorkoutRow,
 } from '../db/schema.js';
+import type { Database } from '../db/client.js';
 import { ApiError } from '../errors.js';
 import type { AppEnv } from '../http/app-env.js';
 import type { AppDeps } from '../http/deps.js';
 import { defineRoute } from '../http/route.js';
 import { sessionUser } from '../http/session.js';
 import { TRAINING_PLAN_JOB_KIND, loadGoalForUser } from '../jobs/plans/index.js';
+import { matchRecordedWorkouts } from '../jobs/plans/matching.js';
 import { loadActiveTrainingPlan, loadTrainingPlan } from '../jobs/plans/store.js';
 import { enqueueJob } from '../jobs/runner.js';
 import { toPlannedWorkout } from './mappers.js';
@@ -30,6 +37,42 @@ export type GeneratePlanBody = z.infer<typeof GeneratePlanBodySchema>;
 export type TrainingPlanParams = z.infer<typeof TrainingPlanParamsSchema>;
 export type PlannedWorkoutParams = z.infer<typeof PlannedWorkoutParamsSchema>;
 export type UpdatePlannedWorkoutBody = z.infer<typeof UpdatePlannedWorkoutBodySchema>;
+
+const DEFAULT_TIME_ZONE = 'Pacific/Auckland';
+
+/** Today in the person's time zone. */
+async function todayFor(db: Database, userId: string, at: Date): Promise<string> {
+  const rows = await db
+    .select({ timeZone: profiles.timeZone })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+  return localDateInTimeZone(at.toISOString(), rows[0]?.timeZone ?? DEFAULT_TIME_ZONE);
+}
+
+/** Refuse a move to a day `moveOptions` does not offer, unless it undoes the last move. */
+async function assertCanMove(
+  db: Database,
+  userId: string,
+  planId: string,
+  existing: PlannedWorkoutRow,
+  date: string,
+  today: string,
+): Promise<void> {
+  const plan = await loadTrainingPlan(db, userId, planId);
+  if (plan === null) throw new ApiError('not_found', 'Training plan not found.');
+  const options = moveOptions(plan, existing.id, today);
+  if (options.dates.includes(date)) return;
+  if (date === existing.movedFrom) {
+    const rows = await db
+      .select({ id: plannedWorkouts.id, movedFrom: plannedWorkouts.movedFrom })
+      .from(plannedWorkouts)
+      .where(eq(plannedWorkouts.planId, planId));
+    const moved = new Set(rows.filter((row) => row.movedFrom !== null).map((row) => row.id));
+    if (canUndoMove(plan, existing.id, date, moved)) return;
+  }
+  throw new ApiError('conflict', options.message ?? 'This session cannot move to that day.');
+}
 
 export function registerPlanRoutes(
   app: Hono<AppEnv>,
@@ -142,6 +185,33 @@ export function registerPlanRoutes(
     }),
   );
 
+  app.get(
+    '/v1/plans/:id/workouts/:workoutId/move-options',
+    guard,
+    defineRoute<PlannedWorkoutParams>('get-planned-workout-move-options', async ({ c, params }) => {
+      const user = sessionUser(c);
+      const plan = await loadTrainingPlan(db, user.id, params.id);
+      const workout = plan?.weeks
+        .flatMap((week) => week.days)
+        .find((day) => day.id === params.workoutId);
+      if (plan === null || workout === undefined) {
+        throw new ApiError('not_found', 'Planned workout not found.');
+      }
+      if (plan.status !== 'active') {
+        throw new ApiError('conflict', 'Only the active training plan can be changed.');
+      }
+      const today = await todayFor(db, user.id, now());
+      return {
+        status: 200,
+        body: {
+          workoutId: workout.id,
+          date: workout.date,
+          ...moveOptions(plan, workout.id, today),
+        },
+      };
+    }),
+  );
+
   app.patch(
     '/v1/plans/:id/workouts/:workoutId',
     guard,
@@ -196,7 +266,15 @@ export function registerPlanRoutes(
           const at = now();
           const updates: Partial<typeof plannedWorkouts.$inferInsert> = { updatedAt: at };
           if (body.status !== undefined) updates.status = body.status;
-          if (body.date !== undefined) updates.date = body.date;
+          // The day it lands on, when this is a move and that day is today.
+          let movedToToday: string | undefined;
+          if (body.date !== undefined && body.date !== existing.date) {
+            const today = await todayFor(tx, user.id, at);
+            await assertCanMove(tx, user.id, plan.id, existing, body.date, today);
+            updates.date = body.date;
+            updates.movedFrom = existing.date;
+            if (body.date === today) movedToToday = today;
+          }
           if (body.completedWorkoutId !== undefined) {
             updates.completedWorkoutId = body.completedWorkoutId;
           }
@@ -209,7 +287,14 @@ export function registerPlanRoutes(
             .returning();
           const row = rows[0];
           if (row === undefined) throw new ApiError('not_found', 'Planned workout not found.');
-          return row;
+          if (movedToToday === undefined) return row;
+          // Training already recorded today may be this session.
+          await matchRecordedWorkouts(tx, user.id, movedToToday, at);
+          const matched = await tx
+            .select()
+            .from(plannedWorkouts)
+            .where(eq(plannedWorkouts.id, row.id));
+          return matched[0] ?? row;
         });
         return { status: 200, body: toPlannedWorkout(updated) };
       },

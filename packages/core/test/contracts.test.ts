@@ -40,6 +40,7 @@ const index = JSON.parse(
 ) as FixtureIndex;
 
 const architectureRoutes = [
+  'GET /v1/plans/:id/workouts/:workoutId/move-options',
   'POST /v1/auth/otp/request',
   'POST /v1/auth/otp/verify',
   'POST /v1/auth/refresh',

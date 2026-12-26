@@ -768,3 +768,27 @@ days in the year before they are drawn, weight two.
 
 iPhone's `TrendChart` now scales from the lowest to the highest value, as its labels say and as
 Android does, and writes the first and last dates under the chart.
+
+## D-55 Moving a planned session (26/12/2026)
+
+`PATCH` on a planned session already accepted `date`, with no limits. It now has them, and a new
+route, `GET /v1/plans/:id/workouts/:workoutId/move-options`, gives the apps the days allowed (a
+route of its own because the installed iPhone app rejects unknown fields). That app never sends
+`date`, so it is not affected.
+
+- **Only a session still to come.** Done and skipped sessions stay where they are.
+- **Within its own plan week** (seven days from the plan's start, which need not be Monday to
+  Sunday). The week's planned load belongs to the whole week and sessions carry no load of their
+  own, so a session leaving its week could not take load with it. This also keeps it inside the plan.
+- **Today or later.** A session missed earlier in the week can still be caught up.
+- **A free day only.** Refused rather than stacked or swapped: a stacked day can exceed the time the
+  goal allows, and a swap moves a session the person did not ask about.
+- **No hard sessions back to back**, and the week keeps a rest day, as plan validation requires. The
+  goal's usual training days are not enforced: a move is for when life differs from the usual.
+- **The status stays `planned`.** `moved` means the session no longer counts on any day. A session
+  moved onto today is marked done at once if today's recorded training matches it.
+- **Undo** moves it straight back, even to a day that has passed. The server remembers the day it
+  came from (`planned_workouts.moved_from`, never returned).
+- **Online only.** A move is never queued, because it may be refused by the time it is sent.
+- Fuel targets are worked out from the plan on each read, so both days follow at once. Meals already
+  planned stay as they are.

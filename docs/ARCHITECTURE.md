@@ -194,7 +194,7 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 | Ingest | `POST /v1/ingest/batch` (workouts, samples, sleep; idempotent upsert), `POST /v1/imports/file` |
 | Data | `GET /v1/workouts`, `GET /v1/workouts/:id`, `GET /v1/daily?from&to`, `GET /v1/insights/training`, `GET /v1/insights/fitness?from&to`, `GET /v1/insights/weekly-review?weekStart` |
 | Connections | `GET /v1/connections`, `POST /v1/connections/:provider/start`, `GET /v1/connections/:provider/callback`, `PUT /v1/connections/:provider/key`, `DELETE /v1/connections/:provider`, `POST /v1/webhooks/:provider` |
-| Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `POST /v1/plans/:id/stop`, `PATCH /v1/plans/:id/workouts/:workoutId` |
+| Training | `POST /v1/plans/generate`, `GET /v1/plans/active`, `GET /v1/plans/:id`, `POST /v1/plans/:id/stop`, `GET /v1/plans/:id/workouts/:workoutId/move-options`, `PATCH /v1/plans/:id/workouts/:workoutId` |
 | Nutrition | `GET /v1/nutrition/targets?from&to`, `GET /v1/nutrition/refuel`, `POST /v1/meal-plans/generate`, `GET /v1/meal-plans/current`, `GET /v1/meal-plans/next`, `PATCH /v1/meal-plans/:id/meals`, `GET /v1/recipes/:id`, `GET /v1/recipes` |
 | Grocery | `GET/POST /v1/grocery-lists`, `GET/PATCH /v1/grocery-lists/:id`, `PATCH /v1/grocery-lists/:id/items/:itemId`, `GET /v1/grocery-lists/:id/estimate`, `GET/POST /v1/pantry`, `PATCH/DELETE /v1/pantry/:id`, `POST /v1/prices`, `POST /v1/receipts`, `GET /v1/retailers` |
 | Coach | `GET/POST /v1/coach/threads`, `GET /v1/coach/threads/:id`, `POST /v1/coach/threads/:id/messages` (SSE), `GET /v1/proposals`, `POST /v1/proposals/:id/accept`, `POST /v1/proposals/:id/reject` |
@@ -224,6 +224,11 @@ Errors use one shape: `{ error: { code, message, details? } }` with codes from `
 - **Stopping a plan** (`POST /v1/plans/:id/stop`) archives the person's active plan and rejects its
   pending adjustments. Nothing is deleted. Stopping an archived plan succeeds; another person's or an
   unknown plan is `not_found`. Apps do it online only and drop their cached plan at once.
+- **Moving a session** (D-55): `PATCH` with `date` moves a session still `planned`, and it stays
+  `planned`. `GET …/move-options` lists the days allowed: in the session's own plan week, today or
+  later, with no other session, never next to another hard session when it is hard, and leaving the
+  week a rest day. The one exception is moving it straight back where it came from, even if that day
+  has passed. Anything else is `conflict`. Apps move online only and drop cached plans and targets.
 - **Refuel** (D-52): what to eat and drink after the workout just finished, worked out by
   `packages/core/src/nutrition/refuel.ts` from the workout, weight, today's targets and today's
   planned meals. `not_found` when nothing needs it: no workout, its window (`eatBy`) has passed, or
