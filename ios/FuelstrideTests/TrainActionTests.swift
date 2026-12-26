@@ -75,7 +75,9 @@ import Testing
         service.optionsResult = .success(
             PlannedWorkoutMoveOptionsResponse(workoutId: id, date: workout.date, dates: [target])
         )
-        service.moveResult = { date in .success(workout.moved(to: date)) }
+        let dates = [target, workout.date]
+        let answers = try Dictionary(uniqueKeysWithValues: dates.map { ($0, try workout.moved(to: $0)) })
+        service.moveResult = { date in answers[date].map { .success($0) } ?? .offline }
         await model.openMove(id)
         return Moving(model: model, service: service, workout: workout, target: target)
     }
@@ -167,18 +169,14 @@ import Testing
 }
 
 private extension PlannedWorkout {
-    func moved(to date: String) -> PlannedWorkout {
-        PlannedWorkout(
-            id: id,
-            date: date,
-            sport: sport,
-            title: title,
-            purpose: purpose,
-            durationMin: durationMin,
-            intensity: intensity,
-            steps: steps,
-            status: status,
-            completedWorkoutId: completedWorkoutId
-        )
+    /// The same session on another day, built the way the server's answer is read.
+    func moved(to date: String) throws -> PlannedWorkout {
+        let encoded = try JSONEncoder().encode(self)
+        guard var fields = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] else {
+            throw CancellationError()
+        }
+        fields["date"] = date
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        return try JSONDecoder().decode(PlannedWorkout.self, from: data)
     }
 }
