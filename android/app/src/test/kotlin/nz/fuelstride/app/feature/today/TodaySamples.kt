@@ -8,6 +8,7 @@ import nz.fuelstride.core.model.MealSlot
 import nz.fuelstride.core.model.PlannedWorkoutStatus
 import nz.fuelstride.core.model.ReadinessDriverKey
 import nz.fuelstride.core.model.WorkoutIntensity
+import nz.fuelstride.design.Energy
 
 /** Invented Today content for each kind of day. */
 internal object TodaySamples {
@@ -58,6 +59,15 @@ internal object TodaySamples {
         lastSyncLabel = "Last synced 21/12/2026 10:00",
         notice = null,
         heroStats = stats
+    )
+
+    val review: TodayContent = hardDay.copy(
+        review = TodayReviewUi(
+            eyebrow = "Week of 14/12/2026",
+            headline = "Every session done.",
+            detail = "4 planned sessions, done. 3 h 25 min recorded in all.",
+            energy = Energy.Stride
+        )
     )
 
     val easyDay: TodayContent = hardDay.copy(

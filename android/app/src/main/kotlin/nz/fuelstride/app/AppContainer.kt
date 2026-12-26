@@ -15,6 +15,9 @@ import nz.fuelstride.app.feature.onboarding.OnboardingProgressRepository
 import nz.fuelstride.app.feature.onboarding.OutboxFirstSyncRunner
 import nz.fuelstride.app.feature.onboarding.SharedPreferencesOnboardingProgressStore
 import nz.fuelstride.app.feature.onboarding.UnavailableHealthConnectPermissionReader
+import nz.fuelstride.app.feature.review.CoreReviewGateway
+import nz.fuelstride.app.feature.review.ReviewGateway
+import nz.fuelstride.app.feature.review.ReviewMarkStore
 import nz.fuelstride.app.feature.settings.CoreSettingsGateway
 import nz.fuelstride.app.feature.settings.SettingsGateway
 import nz.fuelstride.app.feature.shop.CoreShopGateway
@@ -53,6 +56,7 @@ interface AppDependencies {
     val onboardingDependencies: OnboardingDependencies
     val settingsGateway: SettingsGateway
     val goalGateway: GoalGateway
+    val reviewGateway: ReviewGateway
 }
 
 /**
@@ -101,6 +105,10 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
     val refuelMarks: RefuelMarkStore = RefuelMarkStore(appContext)
 
     override val todayDataSource: TodayDataSource by lazy { CoreTodayDataSource(this) }
+
+    override val reviewGateway: ReviewGateway by lazy {
+        CoreReviewGateway(trainingRepository, ReviewMarkStore(appContext))
+    }
 
     override val goalGateway: GoalGateway by lazy { CoreGoalGateway(accountRepository, apiClient) }
 

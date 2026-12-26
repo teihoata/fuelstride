@@ -59,12 +59,18 @@ struct CoachRootView: View {
             CoachContentView(model: model) {
                 isShowingAI = true
             }
+            .task(id: CoachDraft.shared.text) {
+                if let draft = CoachDraft.shared.take() { model.input = draft }
+            }
         case .onDevice(let model):
             OnDeviceCoachScreen(
                 model: model,
                 onConnectAI: { isShowingAI = true },
                 onCheckAgain: { Task { await root.reload() } }
             )
+            .task(id: CoachDraft.shared.text) {
+                if let draft = CoachDraft.shared.take() { model.input = draft }
+            }
         case .unavailable(let availability):
             OnDeviceCoachUnavailableScreen(
                 availability: availability,

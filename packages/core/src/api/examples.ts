@@ -20,6 +20,7 @@ import {
   priceObservationExample,
 } from '../examples/grocery.js';
 import { proposalExample } from '../examples/proposals.js';
+import { weeklyReviewExample } from '../examples/review.js';
 
 const jobId = '01936c8e-1c2a-7000-8000-000000000030';
 const threadId = '01936c8e-1c2a-7000-8000-000000000022';
@@ -310,6 +311,10 @@ export const ROUTE_EXAMPLES: Record<string, RouteExample> = {
       to: '2026-12-20',
       days: [dailySummaryExample],
     },
+  },
+  'get-weekly-review': {
+    request: { query: { weekStart: weeklyReviewExample.weekStart } },
+    response: weeklyReviewExample,
   },
   'get-training-insights': {
     response: {

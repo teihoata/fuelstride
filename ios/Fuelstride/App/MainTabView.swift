@@ -28,6 +28,9 @@ struct MainTabView: View {
         .modifier(MinimisingTabBar())
         .tint(scheme.accentColor(selectedTab.energy))
         .fuelstrideSensoryFeedback(.selection, trigger: selectedTab)
+        .onChange(of: CoachDraft.shared.asks) {
+            selectedTab = .coach
+        }
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
                 SettingsRootView()

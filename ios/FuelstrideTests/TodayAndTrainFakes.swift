@@ -8,6 +8,16 @@ struct TodayUpdateCall: Equatable {
     let body: UpdatePlannedWorkoutBody
 }
 
+final class FakeReviewMarks: ReviewMarks, @unchecked Sendable {
+    private var week: String?
+
+    func openedWeek() -> String? { week }
+
+    func markOpened(_ weekStart: String) {
+        week = weekStart
+    }
+}
+
 final class FakeRefuelMarks: RefuelMarks, @unchecked Sendable {
     private var date: Date?
 
@@ -60,6 +70,12 @@ final class FakeTodayService: TodayServicing, @unchecked Sendable {
     }
 
     var refuelStream: AsyncStream<Loadable<RefuelGuidance>> = TestFixtures.stream([.empty])
+
+    var reviewStream: AsyncStream<Loadable<WeeklyReview>> = TestFixtures.stream([.empty])
+
+    func weeklyReview(weekStart: String?) -> AsyncStream<Loadable<WeeklyReview>> {
+        reviewStream
+    }
 
     func refuel() -> AsyncStream<Loadable<RefuelGuidance>> {
         refuelStream

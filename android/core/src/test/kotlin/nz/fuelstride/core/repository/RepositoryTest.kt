@@ -121,6 +121,14 @@ class RepositoryTest {
         ) { api, cache, outbox ->
             NutritionRepository(api, cache, outbox).currentMealPlan()
         },
+        RepoCase(
+            "weekly-review",
+            "/v1/insights/weekly-review",
+            "get-weekly-review.response.json",
+            "WeeklyReview"
+        ) { api, cache, outbox ->
+            TrainingRepository(api, cache, outbox).weeklyReview()
+        },
         RepoCase("refuel", "/v1/nutrition/refuel", "get-refuel.response.json", "RefuelGuidance") {
                 api,
                 cache,
@@ -893,6 +901,7 @@ class RepositoryTest {
         "training" -> "training:active-plan"
         "nutrition" -> "nutrition:current-meal-plan"
         "refuel" -> "nutrition:refuel"
+        "weekly-review" -> "training:weekly-review:"
         "grocery" -> "grocery:lists::"
         "coach" -> "coach:threads::"
         "connections" -> "connections:list::"

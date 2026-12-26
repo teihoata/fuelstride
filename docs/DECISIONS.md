@@ -714,3 +714,35 @@ The owner chose both after testing with a realistic person.
   still to come. "Done. Refuel." is now said only while there is something to refuel with.
 - **Not covered.** A session marked done with no recorded workout has no finish time, so it gets no
   card. The on-device iPhone coach does not read the refuel numbers.
+
+## D-53 The weekly review (25/12/2026)
+
+- **What it is.** One finished Monday-to-Sunday week in three or four plain findings, each with its
+  number, and one suggestion for the week ahead. Rules in `packages/core/src/review/weekly.ts` choose
+  and word them; no AI is involved. The apps, the coach and MCP therefore say the same.
+- **When.** It appears at the start of Monday in the person's time zone. It is worked out on each
+  read and never stored, so a workout that syncs late still counts. There is none for a week still
+  going, or before the person's first record. Past weeks stay reachable.
+- **How findings are ranked.** A quiet week, then a jump in training load, a first week, low
+  readiness, every session done, the rest of the training, then weight, meals and groceries. Weight
+  ranks higher for someone with a weight goal. The jump uses the ramp limit the app already had (a
+  load ratio above 1.3). Within 10% of the last four weeks is steady. Readiness is good from 70 and
+  low under 50, and needs three scored days. Fitness needs 28 days of history. A week with no
+  sessions and under three days of recovery data is quiet, and is not told what it missed.
+- **No blame.** A figure is left out where it would read as blame, sessions not done are not counted
+  aloud, and there are no streaks.
+- **Which numbers count.** Sessions count against the plan in force that week, and those moved to
+  another day are not counted as planned. Recordings under 10 minutes are ignored. Groceries are the
+  prices on receipts saved that week, else the estimate for that week's list: neither is a bank
+  record. Strava data is kept for seven days, so an earlier week can lose it.
+- **The suggestion** is only on the newest review and always leads to something the app already does:
+  planning the week's meals, or the coach with a question ready in its message box. The person sends
+  it, and any plan change still comes back as a proposal.
+- **A new route, `GET /v1/insights/weekly-review`,** rather than fields on an existing answer, because
+  the installed iPhone app rejects unknown fields. `rule` is an open string for the same reason.
+- **Where it lives.** On Today under the readiness tiles until it is opened, so readiness stays the
+  obvious thing. After that in Train, above the trends, since most of it is about training and Train
+  already looks back. "Opened" is kept on the phone, like "I've eaten"; a second phone shows it again.
+- **MCP** needs all four read scopes, because the answer covers training, recovery, nutrition and
+  groceries. The coach and MCP each read through their own source policy, so their review can differ
+  from the app's when some data may not be shared with them.

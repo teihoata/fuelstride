@@ -5,5 +5,6 @@ export * from './training/index.js';
 export * from './errors.js';
 export * from './examples/index.js';
 export * from './nutrition/index.js';
+export * from './review/index.js';
 export * from './grocery/index.js';
 export * from './api/index.js';

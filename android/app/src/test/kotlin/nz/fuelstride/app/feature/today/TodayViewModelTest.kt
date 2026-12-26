@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nz.fuelstride.app.feature.review.ReviewSamples
 import nz.fuelstride.app.feature.shop.sampleEstimateResponse
 import nz.fuelstride.app.feature.shop.sampleItem
 import nz.fuelstride.app.feature.shop.sampleList
@@ -36,6 +37,7 @@ import nz.fuelstride.core.model.RefuelEffort
 import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.LoadErrorKind
@@ -58,6 +60,8 @@ internal class FakeTodayDataSource : TodayDataSource {
     var nextMealPlanFlow: Flow<Loadable<MealPlan>> = flowOf(Loadable.Empty)
     var refuelFlow: Flow<Loadable<RefuelGuidance>> = flowOf(Loadable.Empty)
     var eatenAt: Instant? = null
+    var reviewFlow: Flow<Loadable<WeeklyReview>> = flowOf(Loadable.Empty)
+    var openedWeek: String? = null
     val uploads = MutableSharedFlow<Unit>()
     var recipesFlow: Flow<Loadable<RecipeListResponse>> = flowOf(content(SampleData.recipes))
     var proposalsFlow: Flow<Loadable<ProposalListResponse>> = flowOf(content(SampleData.proposals))
@@ -96,6 +100,10 @@ internal class FakeTodayDataSource : TodayDataSource {
     override fun markRefuelEaten(at: Instant) {
         eatenAt = at
     }
+
+    override fun weeklyReview(): Flow<Loadable<WeeklyReview>> = reviewFlow
+
+    override fun openedReviewWeek(): String? = openedWeek
 
     override fun recipes(): Flow<Loadable<RecipeListResponse>> = recipesFlow
 
@@ -511,6 +519,33 @@ class TodayViewModelTest {
         val content = contentOf(viewModel(withWorkoutAndNoPlan()))
         assertTrue(content.isDone)
         assertEquals("Done. Recover well.", content.statement)
+    }
+
+    @Test
+    fun lastWeeksReviewShowsUntilItIsOpened() {
+        val data = FakeTodayDataSource().apply { reviewFlow = flowOf(content(ReviewSamples.great)) }
+        val vm = viewModel(data)
+        assertEquals(TodaySamples.review.review, contentOf(vm).review)
+
+        data.openedWeek = ReviewSamples.great.weekStart
+        vm.recheckReview()
+        assertNull(contentOf(vm).review)
+    }
+
+    /** Offline on Monday the saved review is of the week before last: old news. */
+    @Test
+    fun anOlderReviewStaysOffToday() {
+        val older = ReviewSamples.great.copy(weekStart = "2026-12-07", weekEnd = "2026-12-13")
+        val data = FakeTodayDataSource().apply { reviewFlow = flowOf(content(older, isStale = true)) }
+        assertNull(contentOf(viewModel(data)).review)
+    }
+
+    @Test
+    fun aReviewThatDoesNotLoadNeverHoldsBackToday() {
+        val waiting = FakeTodayDataSource().apply { reviewFlow = flowOf(Loadable.Loading) }
+        assertNull(contentOf(viewModel(waiting)).review)
+        val failed = FakeTodayDataSource().apply { reviewFlow = flowOf(Loadable.Error(LoadErrorKind.API)) }
+        assertNull(contentOf(viewModel(failed)).review)
     }
 
     @Test

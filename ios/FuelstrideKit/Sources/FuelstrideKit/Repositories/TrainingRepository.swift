@@ -87,6 +87,13 @@ public struct TrainingRepository: Sendable {
         )
     }
 
+    /// The newest finished week, or the one starting `weekStart`; `not_found` before the first ends.
+    public func weeklyReview(weekStart: String? = nil) -> AsyncStream<Loadable<WeeklyReview>> {
+        loader.stream(key: "training.weeklyReview.\(weekStart ?? "newest")") { [api] in
+            await api.getWeeklyReview(weekStart: weekStart)
+        }
+    }
+
     public func activePlan() -> AsyncStream<Loadable<TrainingPlan>> {
         loader.stream(key: "training.plan.active") { [api] in
             await api.getActivePlan()

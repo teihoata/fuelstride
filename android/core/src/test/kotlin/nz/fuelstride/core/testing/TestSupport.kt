@@ -48,6 +48,7 @@ import nz.fuelstride.core.model.GetJobRequest
 import nz.fuelstride.core.model.GetNutritionTargetsRequest
 import nz.fuelstride.core.model.GetRecipeRequest
 import nz.fuelstride.core.model.GetTrainingPlanRequest
+import nz.fuelstride.core.model.GetWeeklyReviewRequest
 import nz.fuelstride.core.model.GetWorkoutRequest
 import nz.fuelstride.core.model.Goal
 import nz.fuelstride.core.model.GoalCurrentResponse
@@ -115,6 +116,7 @@ import nz.fuelstride.core.model.UpdatePantryItemRequest
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
 import nz.fuelstride.core.model.VerifyOtpRequest
 import nz.fuelstride.core.model.VerifyOtpResponse
+import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.core.model.Workout
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.session.AuthSession
@@ -192,6 +194,7 @@ object ContractSerializers {
         "GetJobRequest" to GetJobRequest.serializer(),
         "GetNutritionTargetsRequest" to GetNutritionTargetsRequest.serializer(),
         "GetRecipeRequest" to GetRecipeRequest.serializer(),
+        "GetWeeklyReviewRequest" to GetWeeklyReviewRequest.serializer(),
         "GetTrainingPlanRequest" to GetTrainingPlanRequest.serializer(),
         "GetWorkoutRequest" to GetWorkoutRequest.serializer(),
         "Goal" to Goal.serializer(),
@@ -248,6 +251,7 @@ object ContractSerializers {
         "StartGoogleSignInRequest" to StartGoogleSignInRequest.serializer(),
         "StartGoogleSignInResponse" to StartGoogleSignInResponse.serializer(),
         "TrainingInsightsResponse" to TrainingInsightsResponse.serializer(),
+        "WeeklyReview" to WeeklyReview.serializer(),
         "TrainingPlan" to TrainingPlan.serializer(),
         "UpdateConsentRequest" to UpdateConsentRequest.serializer(),
         "UpdateAiSettingsRequest" to UpdateAiSettingsRequest.serializer(),

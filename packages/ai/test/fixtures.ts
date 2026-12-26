@@ -255,6 +255,7 @@ export function fakePort(overrides: Partial<CoachDataPort> = {}): CoachDataPort 
     getRecoveryTrend: () => Promise.resolve([]),
     getActivePlan: () => Promise.resolve(null),
     getNutritionTargets: () => Promise.resolve(dailyTargets),
+    getWeeklyReview: () => Promise.resolve(null),
     getRefuel: () => Promise.resolve({ guidance: null, timeZone: 'Pacific/Auckland' }),
     getMealPlan: () => Promise.resolve(null),
     getNextMealPlan: () => Promise.resolve(null),

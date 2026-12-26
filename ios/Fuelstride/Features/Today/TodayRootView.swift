@@ -7,6 +7,7 @@ struct TodayRootView: View {
     let onOpenSettings: () -> Void
     let onOpenTab: (AppTab) -> Void
     @State private var model: TodayViewModel?
+    @State private var isShowingReview = false
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
 
@@ -21,7 +22,14 @@ struct TodayRootView: View {
             model: model ?? TodayViewModel(previewState: .loading),
             onOpenSettings: onOpenSettings,
             onOpenTab: onOpenTab
-        )
+        ) {
+            isShowingReview = true
+        }
+        .navigationDestination(isPresented: $isShowingReview) { WeeklyReviewView() }
+        .onChange(of: isShowingReview) { _, isShowing in
+            // Opened, so its card goes.
+            if !isShowing { model?.recomputeState() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: AppServices.planStopped)) { _ in
             Task { await model?.reload() }
         }
@@ -57,6 +65,7 @@ struct TodayScreen: View {
     let model: TodayViewModel
     let onOpenSettings: () -> Void
     var onOpenTab: (AppTab) -> Void = { _ in }
+    var onOpenReview: () -> Void = {}
 
     @Environment(\.scheme) private var scheme
     @Environment(\.isDesignFrozen) private var isFrozen
@@ -137,7 +146,8 @@ struct TodayScreen: View {
                 content: content,
                 topInset: topInset,
                 onOpenSettings: onOpenSettings,
-                onOpenTab: onOpenTab
+                onOpenTab: onOpenTab,
+                onOpenReview: onOpenReview
             )
         }
     }

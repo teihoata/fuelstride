@@ -11,9 +11,14 @@ internal data class TodayActions(
     val onOpenFuel: () -> Unit = {},
     val onOpenCoach: () -> Unit = {},
     val onRefuelEaten: () -> Unit = {},
+    val onOpenReview: () -> Unit = {},
     val onOpenShop: () -> Unit = {},
     val onOpenSettings: () -> Unit = {}
 )
 
-/** Where the Today screen sends the person: the other tabs its tiles open, and Settings. */
-internal data class TodayNavigation(val openTab: (TopLevelDestination) -> Unit = {}, val openSettings: () -> Unit = {})
+/** Where the Today screen sends the person: the other tabs its tiles open, Settings and the weekly review. */
+internal data class TodayNavigation(
+    val openTab: (TopLevelDestination) -> Unit = {},
+    val openSettings: () -> Unit = {},
+    val openReview: () -> Unit = {}
+)

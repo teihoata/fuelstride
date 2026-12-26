@@ -22,6 +22,7 @@ struct TrainContentColumn: View {
             selectedDaySection
             proposalSection
             planCalendarSection
+            WeeklyReviewRow()
             TrainTrendsSection(trends: content.trends)
             TrainHistorySection(model: model, content: content, namespace: namespace)
         }

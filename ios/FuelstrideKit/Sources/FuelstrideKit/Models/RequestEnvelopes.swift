@@ -151,6 +151,19 @@ public struct WorkoutListQuery: Codable, Equatable, Sendable {
     }
 }
 
+/// `weekStart` is a Monday; without one the answer is the newest finished week.
+public struct WeeklyReviewQuery: Codable, Equatable, Sendable {
+    public let weekStart: String?
+
+    public init(weekStart: String? = nil) {
+        self.weekStart = weekStart
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable, StrictCodingKey {
+        case weekStart
+    }
+}
+
 public struct DailyQuery: Codable, Equatable, Sendable {
     public let from: String
     public let to: String
@@ -270,6 +283,7 @@ public typealias GetNutritionTargetsRequest = RouteRequest<Empty, NutritionTarge
 public typealias GetRecipeRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias GetTrainingPlanRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias StopTrainingPlanRequest = RouteRequest<IdParams, Empty, Empty>
+public typealias GetWeeklyReviewRequest = RouteRequest<Empty, WeeklyReviewQuery, Empty>
 public typealias GetWorkoutRequest = RouteRequest<IdParams, Empty, Empty>
 public typealias ImportFileRequest = RouteRequest<Empty, Empty, ImportFileBody>
 public typealias IngestBatchRequest = RouteRequest<Empty, Empty, IngestBatchBody>

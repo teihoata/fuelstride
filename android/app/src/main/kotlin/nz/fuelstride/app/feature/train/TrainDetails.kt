@@ -43,18 +43,19 @@ import nz.fuelstride.design.chromeInsets
 import nz.fuelstride.design.fieldScrim
 
 /**
- * The Stride hero the detail and plan flow screens open with: a back button, an eyebrow and what
- * the screen says. It runs under the top chrome to the screen edges.
+ * The hero the detail and plan flow screens open with, Stride unless told otherwise: a back button,
+ * an eyebrow and what the screen says. It runs under the top chrome to the screen edges.
  */
 @Composable
 internal fun FieldHero(
     eyebrow: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    energy: Energy = Energy.Stride,
     content: @Composable () -> Unit
 ) {
     val top = heroTopInset()
-    EnergyField(energy = Energy.Stride, modifier = modifier.fillMaxWidth()) {
+    EnergyField(energy = energy, modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

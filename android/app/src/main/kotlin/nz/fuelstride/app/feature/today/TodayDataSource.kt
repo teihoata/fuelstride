@@ -30,6 +30,7 @@ import nz.fuelstride.core.model.RecipeListResponse
 import nz.fuelstride.core.model.RefuelGuidance
 import nz.fuelstride.core.model.TrainingPlan
 import nz.fuelstride.core.model.UpdatePlannedWorkoutRequest
+import nz.fuelstride.core.model.WeeklyReview
 import nz.fuelstride.core.model.WorkoutListResponse
 import nz.fuelstride.core.network.ApiResult
 import nz.fuelstride.core.repository.Loadable
@@ -60,6 +61,12 @@ interface TodayDataSource {
     /** When the person last said they had eaten after a workout, kept on this phone. */
     fun refuelEatenAt(): Instant?
     fun markRefuelEaten(at: Instant)
+
+    /** The newest finished week in review. */
+    fun weeklyReview(): Flow<Loadable<WeeklyReview>>
+
+    /** The Monday of the newest review opened on this phone. */
+    fun openedReviewWeek(): String?
     fun recipes(): Flow<Loadable<RecipeListResponse>>
     fun proposals(): Flow<Loadable<ProposalListResponse>>
     fun connections(): Flow<Loadable<ConnectionListResponse>>
@@ -80,6 +87,7 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     private val api = container.apiClient
     private val cache = container.responseCache
     private val healthSync = container.healthSyncEngine
+    private val reviews = container.reviewGateway
     private val refuelMarks = container.refuelMarks
     private val shopGateway = container.shopGateway
 
@@ -109,6 +117,10 @@ internal class CoreTodayDataSource(container: AppContainer) : TodayDataSource {
     override fun refuelEatenAt(): Instant? = refuelMarks.eatenAt()
 
     override fun markRefuelEaten(at: Instant) = refuelMarks.markEaten(at)
+
+    override fun weeklyReview(): Flow<Loadable<WeeklyReview>> = reviews.review()
+
+    override fun openedReviewWeek(): String? = reviews.openedWeek()
 
     override fun recipes(): Flow<Loadable<RecipeListResponse>> =
         nutrition.recipes(RecipeListQuery(limit = RECIPE_PAGE_SIZE))

@@ -57,6 +57,9 @@ extension TodayViewModel {
                 await self.consumeRefuel(service.refuel())
             }
             group.addTask {
+                await self.consumeReview(service.weeklyReview(weekStart: nil))
+            }
+            group.addTask {
                 let query = WorkoutListQuery(from: today, to: today)
                 await self.refreshWorkouts(service.workouts(query: query))
             }

@@ -141,6 +141,21 @@ import Testing
         #expect(hasContent(await collectStates(repository.refuel())))
     }
 
+    @Test func theWeeklyReviewLoadsItsFixtureForTheWeekAskedFor() async throws {
+        let fixture = try FixtureLoader.data(named: "get-weekly-review.response.json")
+        let transport = StubTransport { request in
+            #expect(request.url?.path == "/v1/insights/weekly-review")
+            #expect(request.url?.query == "weekStart=2026-12-14")
+            return (fixture, try makeHTTPResponse(url: try requireURL(request), status: 200))
+        }
+        let repository = TrainingRepository(
+            api: makeTestClient(transport),
+            cache: InMemoryCacheStore(),
+            outbox: InMemoryOutboxStore()
+        )
+        #expect(hasContent(await collectStates(repository.weeklyReview(weekStart: "2026-12-14"))))
+    }
+
     @Test func everyAreaRepositoryLoadsItsFixture() async throws {
         let fixtures: [(String, String)] = [
             ("get-daily.response.json", "/v1/daily"),

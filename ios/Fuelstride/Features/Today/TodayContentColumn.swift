@@ -10,6 +10,7 @@ struct TodayContentColumn: View {
     let topInset: CGFloat
     let onOpenSettings: () -> Void
     let onOpenTab: (AppTab) -> Void
+    var onOpenReview: () -> Void = {}
 
     @Environment(\.isDesignFrozen) private var isFrozen
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -47,6 +48,9 @@ struct TodayContentColumn: View {
             VStack(alignment: .leading, spacing: GeneratedTokens.Spacing.md) {
                 notices
                 rising(1) { readiness }
+                if let review = content.review {
+                    rising(2) { TodayReviewCard(card: review, onOpen: onOpenReview) }
+                }
                 if content.pendingProposalCount > 0, let message = content.pendingProposalMessage {
                     rising(2) { proposal(message) }
                 }

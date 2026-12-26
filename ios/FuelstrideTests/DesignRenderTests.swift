@@ -158,6 +158,7 @@ let designRenderCases: [DesignRenderCase] = DesignSample.allCases.flatMap { samp
 
     @Test func rendersEveryRegisteredScreenInEveryMode() throws {
         TodayScreens.register()
+        ReviewScreens.register()
         FuelScreenCatalog.register()
         HealthImportScreens.register()
         for entry in ScreenGallery.entries {

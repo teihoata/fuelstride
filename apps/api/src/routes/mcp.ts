@@ -13,7 +13,10 @@ import {
   NO_PLAN_NOTE,
   nutritionDayKind,
   refuelForAgents,
+  WEEKLY_REVIEW_TOOL_DESCRIPTION,
+  WeeklyReviewQuerySchema,
   weekdayMondayZero,
+  weeklyReviewForAgents,
   type AccessTokenScope,
   type DailyLoad,
   type DailySummary,
@@ -31,6 +34,7 @@ import { z } from 'zod';
 
 import { loadContextFor } from '../data/loadContext.js';
 import { selectForExternalAgents } from '../data/policy.js';
+import { loadWeeklyReview } from '../data/weeklyReview.js';
 import { profileTimeZone } from '../data/store.js';
 import type { Database } from '../db/client.js';
 import { loadMealWeeks } from '../data/mealPlans.js';
@@ -251,6 +255,13 @@ function weeklyRecoveryTrend(days: readonly DailySummary[]) {
   }));
 }
 
+const WEEKLY_REVIEW_SCOPES: readonly AccessTokenScope[] = [
+  'read:training',
+  'read:recovery',
+  'read:nutrition',
+  'read:grocery',
+];
+
 const EmptyInputSchema = z.strictObject({});
 
 const DEFAULT_TRAINING_SUMMARY_WEEKS = 4;
@@ -322,6 +333,25 @@ function buildServer(context: ToolContext): McpServer {
             to: today,
           });
           return textResult({ from, to: today, weeks: weeklyTrainingSummary(loads) });
+        },
+      ),
+    get_weekly_review: () =>
+      server.registerTool(
+        'get_weekly_review',
+        { description: WEEKLY_REVIEW_TOOL_DESCRIPTION, inputSchema: WeeklyReviewQuerySchema },
+        async ({ weekStart }) => {
+          // It draws on all four, so a token that may not read one may not read it here either.
+          for (const scope of WEEKLY_REVIEW_SCOPES) {
+            requireScope(scopes, scope, 'get_weekly_review');
+          }
+          const review = await loadWeeklyReview(
+            db,
+            userId,
+            selectForExternalAgents,
+            now,
+            weekStart,
+          );
+          return textResult(weeklyReviewForAgents(review));
         },
       ),
     list_workouts: () =>

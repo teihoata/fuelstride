@@ -13,6 +13,7 @@ import type {
   Recipe,
   RefuelGuidance,
   TrainingPlan,
+  WeeklyReview,
   Workout,
 } from '@fuelstride/core';
 
@@ -38,6 +39,8 @@ export interface CoachDataPort {
   getNutritionTargets(range: CoachDataRange): Promise<readonly NutritionTargets[]>;
   /** What to eat and drink after the workout just finished; null when none needs it now. */
   getRefuel(): Promise<{ guidance: RefuelGuidance | null; timeZone: string }>;
+  /** The review of a finished week: the newest, or the one starting on that Monday. */
+  getWeeklyReview(weekStart?: string): Promise<WeeklyReview | null>;
   getMealPlan(): Promise<MealPlan | null>;
   /** The accepted plan for the week after the one `getMealPlan` returns. */
   getNextMealPlan(): Promise<MealPlan | null>;

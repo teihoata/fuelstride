@@ -15,9 +15,12 @@ import {
   PositiveNumber,
   refuelForAgents,
   unsuitableMeals,
+  WEEKLY_REVIEW_TOOL_DESCRIPTION,
   ProposalSchema,
   Uuid,
+  WeeklyReviewQuerySchema,
   weekdayMondayZero,
+  weeklyReviewForAgents,
   type CoachStreamEvent,
   type DailySummary,
   type GroceryItem,
@@ -429,6 +432,19 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
       },
     },
     {
+      name: 'get_weekly_review',
+      description: WEEKLY_REVIEW_TOOL_DESCRIPTION,
+      inputSchema: WeeklyReviewQuerySchema,
+      started: 'Looking at your week',
+      completed: 'Read your weekly review',
+      failed: 'Could not read your weekly review',
+      async run(raw) {
+        const { weekStart } = WeeklyReviewQuerySchema.parse(raw);
+        const review = await context.port.getWeeklyReview(weekStart);
+        return { content: compact(weeklyReviewForAgents(review)) };
+      },
+    },
+    {
       name: 'list_workouts',
       description:
         'List recent workouts as compact summaries (duration, distance, load, heart rate), not raw samples. Defaults to the last 28 days.',
@@ -738,6 +754,7 @@ export function createCoachTools(context: CoachToolContext): CoachModelTool[] {
 export const COACH_TOOL_NAMES = [
   'get_profile_and_goal',
   'get_training_summary',
+  'get_weekly_review',
   'list_workouts',
   'get_recovery_trend',
   'get_active_plan',

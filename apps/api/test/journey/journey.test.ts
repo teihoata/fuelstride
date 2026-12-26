@@ -1088,6 +1088,7 @@ describe('API journey test', () => {
           'get_nutrition_targets',
           'get_recovery_trend',
           'get_refuel',
+          'get_weekly_review',
           'get_training_summary',
           'list_workouts',
         ].sort(),

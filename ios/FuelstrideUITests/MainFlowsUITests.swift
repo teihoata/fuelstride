@@ -95,6 +95,30 @@ final class MainFlowsUITests: FuelstrideUITestCase {
         capture("11b-planned-workout", app: app)
     }
 
+    func testWeeklyReviewFlow() {
+        let app = launchApp()
+        tapTab("Train", app: app)
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your week'")).firstMatch
+        for _ in 0..<8 where !row.isHittable {
+            app.swipeUp()
+        }
+        row.tap()
+        waitFor(labelled("Every session done.", app: app))
+        capture("26-weekly-review", app: app)
+
+        let ask = app.buttons["Ask the coach"]
+        for _ in 0..<4 where !ask.isHittable {
+            app.swipeUp()
+        }
+        ask.tap()
+        // The coach opens with the question waiting to be sent.
+        let composer = app.textFields["Message the coach"].firstMatch
+        waitFor(composer)
+        capture("27-coach-question", app: app)
+        let isFilled = NSPredicate(format: "value BEGINSWITH 'How was my week'")
+        wait(for: [XCTNSPredicateExpectation(predicate: isFilled, object: composer)], timeout: 10)
+    }
+
     func testFuelFlow() {
         let app = launchApp()
         tapTab("Fuel", app: app)

@@ -14,6 +14,7 @@ internal data class TrainActions(
     val onStartGenerate: () -> Unit = {},
     val onStopPlan: () -> Unit = {},
     val onOpenGoal: () -> Unit = {},
+    val onOpenReview: () -> Unit = {},
     val onDismissNotice: () -> Unit = {},
     val onDone: (String) -> Unit = {},
     val onSkip: (String) -> Unit = {}

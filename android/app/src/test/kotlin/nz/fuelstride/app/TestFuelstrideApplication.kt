@@ -15,6 +15,8 @@ import nz.fuelstride.app.feature.onboarding.FakeSyncRunner
 import nz.fuelstride.app.feature.onboarding.OnboardingDependencies
 import nz.fuelstride.app.feature.onboarding.OnboardingProgress
 import nz.fuelstride.app.feature.onboarding.testRepository
+import nz.fuelstride.app.feature.review.FakeReviewGateway
+import nz.fuelstride.app.feature.review.ReviewGateway
 import nz.fuelstride.app.feature.settings.FakeSettingsGateway
 import nz.fuelstride.app.feature.settings.SettingsGateway
 import nz.fuelstride.app.feature.shop.FakeShopGateway
@@ -39,7 +41,8 @@ internal class FakeAppDependencies(
     override val coachService: CoachServicing = FakeCoachService(),
     override val onboardingDependencies: OnboardingDependencies = fakeOnboardingDependencies(),
     override val settingsGateway: SettingsGateway = FakeSettingsGateway(),
-    override val goalGateway: GoalGateway = FakeGoalGateway()
+    override val goalGateway: GoalGateway = FakeGoalGateway(),
+    override val reviewGateway: ReviewGateway = FakeReviewGateway()
 ) : AppDependencies
 
 internal fun fakeOnboardingDependencies(completed: Boolean = true): OnboardingDependencies {

@@ -7,6 +7,7 @@ import {
   SportSchema,
   WorkoutSchema,
 } from '../schemas/health.js';
+import { weekdayMondayZero } from '../training/dates.js';
 import { PaginationFields, pageOf } from './common.js';
 
 export const WorkoutListQuerySchema = z
@@ -46,6 +47,13 @@ export const TrainingInsightWeekSchema = z.strictObject({
   plannedLoad: NonNegativeNumber.optional(),
 });
 export type TrainingInsightWeek = z.infer<typeof TrainingInsightWeekSchema>;
+
+export const WeeklyReviewQuerySchema = z.strictObject({
+  /** A Monday; the newest finished week when left out. */
+  weekStart: LocalDate.refine((date) => weekdayMondayZero(date) === 0, {
+    error: 'weekStart must be a Monday',
+  }).optional(),
+});
 
 export const TrainingInsightsResponseSchema = z.strictObject({
   generatedAt: IsoDateTime,

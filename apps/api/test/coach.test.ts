@@ -567,6 +567,7 @@ describe('coach message stream', () => {
           { name: 'get_recovery_trend', input: { days: 14 } },
           { name: 'get_active_plan', input: {} },
           { name: 'get_nutrition_targets', input: { from: '2026-12-21', to: '2026-12-22' } },
+          { name: 'get_weekly_review', input: {} },
           { name: 'get_refuel', input: {} },
           { name: 'get_meal_plan', input: {} },
           { name: 'get_grocery_list', input: {} },
@@ -578,7 +579,7 @@ describe('coach message stream', () => {
 
     const result = await sendAndCollect(harness, user.accessToken, thread.id, 'Catch me up');
     expect(result.response.status).toBe(200);
-    expect(result.events.filter((event) => event.type === 'tool_activity')).toHaveLength(20);
+    expect(result.events.filter((event) => event.type === 'tool_activity')).toHaveLength(22);
     expect(result.events.at(-1)?.type).toBe('done');
 
     const rows = await harness.db
