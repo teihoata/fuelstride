@@ -6,11 +6,15 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import nz.fuelstride.core.model.DailySummary
 
+private const val FOUR_WEEKS_DAYS = 28
+private const val THREE_MONTHS_DAYS = 91
+private const val YEAR_DAYS = 365
+
 /** How far back a weight, sleep or HRV trend looks. */
 internal enum class TrendRange(val days: Int, val label: String, val phrase: String) {
-    FOUR_WEEKS(28, "4 weeks", "last 4 weeks"),
-    THREE_MONTHS(91, "3 months", "last 3 months"),
-    YEAR(365, "1 year", "last year")
+    FOUR_WEEKS(FOUR_WEEKS_DAYS, "4 weeks", "last 4 weeks"),
+    THREE_MONTHS(THREE_MONTHS_DAYS, "3 months", "last 3 months"),
+    YEAR(YEAR_DAYS, "1 year", "last year")
 }
 
 /** A measure from the daily summaries that Train charts. */
@@ -50,12 +54,7 @@ internal enum class HealthMeasure(val title: String, val minimumDays: Int, priva
     /** The same value as TalkBack should say it. */
     fun spoken(value: Double): String = when (this) {
         WEIGHT -> "${oneDecimal(value)} kilograms"
-
-        SLEEP -> hoursAndMinutes(value).let { (hours, minutes) ->
-            val hourText = "$hours ${if (hours == 1) "hour" else "hours"}"
-            if (minutes == 0) hourText else "$hourText $minutes ${if (minutes == 1) "minute" else "minutes"}"
-        }
-
+        SLEEP -> spokenDuration(value)
         HRV -> "${value.roundToInt()} milliseconds"
     }
 }
@@ -129,6 +128,12 @@ private const val SECONDS_PER_MINUTE = 60.0
 private const val MINUTES_PER_HOUR = 60
 
 private fun oneDecimal(value: Double): String = String.format(Locale.forLanguageTag("en-NZ"), "%.1f", value)
+
+private fun spokenDuration(seconds: Double): String {
+    val (hours, minutes) = hoursAndMinutes(seconds)
+    val hourText = "$hours ${if (hours == 1) "hour" else "hours"}"
+    return if (minutes == 0) hourText else "$hourText $minutes ${if (minutes == 1) "minute" else "minutes"}"
+}
 
 private fun hoursAndMinutes(seconds: Double): Pair<Int, Int> {
     val minutes = (seconds / SECONDS_PER_MINUTE).roundToInt()
