@@ -71,10 +71,10 @@ email where the server offers it.
 training plan, running, marathon, meal plan, groceries, nz, receipts, health connect, workouts,
 coach, protein
 
-## What's new in 0.5.0
+## What's new in 0.6.0
 
-Stop a training plan, change your goal from Settings or Train, and see next week's meals beside this
-week's.
+After a workout, see what to eat and drink. Get a weekly review, move a planned session and
+follow fitness, weight and sleep trends.
 
 ## Store listing assets
 

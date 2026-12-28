@@ -4,8 +4,14 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ## [Unreleased]
 
+## [0.6.0] - 28/12/2026
+
 ### Added
 
+- National average grocery prices from Stats NZ, once the server's operator has imported them. Many
+  items now show a labelled estimate, though many still have none. This work is based on Stats NZ's
+  data, via Figure.NZ, which are licensed by Stats NZ for reuse under the Creative Commons
+  Attribution 4.0 International licence.
 - Move a planned session to another day of the same plan week from Train, on both apps. Only days it
   can go to are offered, that day's fuel targets follow it, and you can undo it straight away.
 - Weight, sleep and heart rate variability trends in Train on both apps, over 4 weeks, 3 months or
@@ -23,6 +29,9 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- The iPhone Shop header stays its normal height, so the supermarket choices stay visible.
+- When no grocery item has a price, Shop and Today's Shop tile on both apps say "No estimate yet"
+  instead of $0.00.
 - Android goes back to sign in, and says why, when your sign-in has ended. Before, screens only
   offered "Try again".
 - A shared or copied shopping list on Android says how many items have no price, as iPhone does.
@@ -33,6 +42,31 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 - A workout that was not in your plan now counts as done on Today.
 - iPhone charts now run from their lowest to their highest value, so changes are no longer
   flattened, and show their first and last dates.
+
+### Known limits at 0.6.0
+
+- Meal preferences and allergies can be edited on iPhone only; Android has no editor yet. Check
+  ingredients and labels whatever the app says about allergies.
+- Android can plan this week's meals only. It shows next week once it has been accepted elsewhere.
+- Neither app can set a target weight. An existing one can be kept or removed.
+- Android's setup questions still do not fill in a goal you already have. After a sign-in has ended,
+  both apps take you through setup again.
+- Stopping a training plan needs a connection and cannot be undone, and Done and Skip cannot be
+  undone. Moving a session also needs a connection.
+- Moving a session does not re-choose meals already planned, and a change the coach proposes is not
+  held to the same limits on which day a session can go to.
+- "I've eaten" and an opened weekly review are remembered on one phone only. A session marked done
+  without a recorded workout gets no refuel card, and the on-device coach does not read the refuel
+  numbers.
+- Train's workout history stops at 50 workouts.
+- Many grocery items still have no price, and there are none from Stats NZ until the server's
+  operator imports them. A grocery list is a snapshot: after changing household size, add the week
+  again.
+- The iOS files attached to the GitHub release are unsigned. Apple Health's own permission does not
+  work in LiveContainer.
+- Not tried for real: these changes on a real phone, an Apple Health export from a real phone,
+  connections to real provider accounts other than Garmin, real Gemini calls and answers from the
+  on-device coach.
 
 ## [0.5.0] - 25/12/2026
 
@@ -284,6 +318,7 @@ First release.
 - `docs/OWNER_CHECKLIST.md` lists the accounts, keys, approvals, declarations and public pages that
   only the owner can provide before a store release.
 
+[0.6.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.6.0
 [0.5.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.5.0
 [0.4.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.4.0
 [0.3.0]: https://github.com/teihoata/fuelstride/releases/tag/v0.3.0

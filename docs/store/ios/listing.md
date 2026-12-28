@@ -81,10 +81,10 @@ training plan,running,marathon,meal plan,groceries,nz,receipts,health,workouts,c
 
 (94 characters, comma separated, no spaces.)
 
-## What's new in 0.5.0
+## What's new in 0.6.0
 
-Stop a training plan, change your goal from Settings or Train, and see next week's meals beside this
-week's. Accepting next week no longer replaces the rest of this week.
+After a workout, see what to eat and drink and by when. Get a review of each finished week, move a
+planned session to another day, and follow weight, sleep and heart rate variability trends.
 
 ## App Review contact and notes
 
