@@ -3,6 +3,8 @@ package nz.fuelstride.app
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import nz.fuelstride.app.feature.coach.CoachServicing
 import nz.fuelstride.app.feature.coach.FakeCoachService
 import nz.fuelstride.app.feature.fuel.FakeFuelRepository
@@ -42,7 +44,8 @@ internal class FakeAppDependencies(
     override val onboardingDependencies: OnboardingDependencies = fakeOnboardingDependencies(),
     override val settingsGateway: SettingsGateway = FakeSettingsGateway(),
     override val goalGateway: GoalGateway = FakeGoalGateway(),
-    override val reviewGateway: ReviewGateway = FakeReviewGateway()
+    override val reviewGateway: ReviewGateway = FakeReviewGateway(),
+    override val sessionEnded: Flow<Boolean> = flowOf(false)
 ) : AppDependencies
 
 internal fun fakeOnboardingDependencies(completed: Boolean = true): OnboardingDependencies {

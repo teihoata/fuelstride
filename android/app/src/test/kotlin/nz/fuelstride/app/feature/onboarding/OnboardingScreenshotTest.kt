@@ -67,7 +67,8 @@ class OnboardingScreenshotTest {
         "sign-in-methods-loading",
         "sign-in-methods-offline",
         "sign-in-methods-error",
-        "sign-in-not-set-up"
+        "sign-in-not-set-up",
+        "sign-in-session-ended"
     )
 
     @Test
@@ -83,6 +84,22 @@ class OnboardingScreenshotTest {
     @Test
     fun fontScale200Screenshots() {
         captureAll(dark = false, suffix = "font200", fontScale = 2f)
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun sessionEndedWideScreenshot() {
+        selected.intValue = screens.indexOf("sign-in-session-ended")
+        composeRule.setContent {
+            FuelstrideTheme(
+                settings = ThemeSettings(appearance = Appearance.Light, dynamicColor = false),
+                reduceMotion = true,
+                reduceTransparency = true
+            ) {
+                OnboardingScreenshotScreen(selected.intValue)
+            }
+        }
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/onboarding-sign-in-session-ended-wide.png")
     }
 
     private fun captureAll(dark: Boolean, suffix: String, fontScale: Float = 1f) {
@@ -344,6 +361,20 @@ private fun OnboardingScreenshotScreen(index: Int) {
         )
 
         19, 20, 21, 22, 23, 24, 25, 26 -> GoogleSignInShot(index)
+
+        27 -> SignInScreen(
+            state = SignInUiState(
+                methods = SignInMethodsState.Ready(SignInMethods(google = true, emailCode = true)),
+                notice = SESSION_ENDED_NOTICE
+            ),
+            onEmailChange = {},
+            onCodeChange = {},
+            onRequestCode = {},
+            onResendCode = {},
+            onVerifyCode = {},
+            onBackToEmail = {},
+            onBack = {}
+        )
 
         else -> FirstPlanScreen(
             state = FirstPlanUiState(

@@ -23,9 +23,11 @@ import { addDays, eachLocalDate } from './dates.js';
  *   load (16)        acute (7-day EWMA) / chronic (42-day EWMA) ratio
  *                    sub-score = clamp01(0.5 + (1 - acwr) * 1.25)
  *
- * A ratio of 1 for HRV, resting HR or sleep gives a neutral sub-score of 0.5,
- * so a perfectly average day scores 50. A missing current value, or a missing
- * baseline, uses the neutral 0.5 sub-score. When chronic load is zero (no
+ * A ratio of 1 for HRV or resting HR (at baseline) or for load (steady) gives a
+ * neutral sub-score of 0.5. Sleep is measured against need, not a baseline, so
+ * meeting the need earns it in full: an average day with enough sleep scores 62.
+ * A missing current value, or a missing baseline, uses the neutral 0.5
+ * sub-score. When chronic load is zero (no
  * recorded training), the load sub-score is 1. Each driver's contribution is
  * rounded to a whole point and the score is their clamped sum.
  *

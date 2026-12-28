@@ -213,4 +213,24 @@ class TodayScreenshotTest {
         content(noPriceShop),
         fontScale = 2f
     )
+
+    private val noReadings = TodaySamples.hardDay.copy(
+        readiness = (TodaySamples.hardDay.readiness as ReadinessUi.Ready).copy(noReading = listOf("sleep", "HRV"))
+    )
+
+    @Test
+    @Config(qualifiers = "w411dp-h1300dp-xxhdpi")
+    fun noReadingLight() = capture("no-reading-light", content(noReadings))
+
+    @Test
+    @Config(qualifiers = "w411dp-h1300dp-xxhdpi")
+    fun noReadingDark() = capture("no-reading-dark", content(noReadings), dark = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun noReadingFont200() = capture("no-reading-font200", content(noReadings), fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w1280dp-h1000dp-mdpi")
+    fun noReadingWide() = capture("no-reading-wide", content(noReadings))
 }

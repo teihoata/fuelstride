@@ -74,6 +74,7 @@ internal fun TodayContentColumn(content: TodayContent, isStale: Boolean, screenH
             verticalArrangement = Arrangement.spacedBy(GAP)
         ) {
             DriverTiles(content.readiness)
+            NoReadingNote(content.readiness)
             content.review?.let { TodayReviewCard(it, actions.onOpenReview) }
             ProposalTicket(content, actions.onOpenTrain)
             Text(

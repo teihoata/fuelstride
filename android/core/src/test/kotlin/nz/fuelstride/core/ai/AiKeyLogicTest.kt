@@ -19,6 +19,11 @@ class AiKeyLogicTest {
         )
 
     @Test
+    fun privacyLinkOpensTheServedPrivacyPage() {
+        assertEquals("https://fuelstride.marcusball.nz/privacy", AI_KEY_PRIVACY_URL)
+    }
+
+    @Test
     fun statusLinesUsePlainWordsAndOnlyTheKeyHint() {
         assertEquals(
             "Using your Gemini key (ends 1a2b)",

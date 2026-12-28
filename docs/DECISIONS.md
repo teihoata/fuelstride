@@ -792,3 +792,16 @@ route of its own because the installed iPhone app rejects unknown fields). That 
 - **Online only.** A move is never queued, because it may be refused by the time it is sent.
 - Fuel targets are worked out from the plan on each read, so both days follow at once. Meals already
   planned stay as they are.
+
+## D-56 Catch-up fixes: ended sessions, clean-up, privacy page, readiness (28/12/2026)
+
+- **Ended session (Android).** The session store records a sign-out the person asked for. No tokens
+  without that record means the session ended, so the app goes back to sign in and says why, also
+  after a restart. As on iPhone, onboarding carries on from sign in.
+- **Retention purge.** One is queued 30 seconds after the server starts, unless one is waiting or
+  was queued in the last hour, so restarts neither skip nor pile up clean-ups.
+- **Privacy link.** Both apps and the store listings point at the page the server publishes (D-41).
+- **Readiness is unchanged.** An average day with a full night's sleep scores 62, not 50: sleep is
+  scored against need, so meeting it is good rather than middling. The comment was wrong. A measure
+  with no reading still counts as average, and the apps now say so under the drivers (iPhone
+  already wrote "No reading"). The API is unchanged.

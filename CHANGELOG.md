@@ -23,6 +23,13 @@ All notable changes to Fuelstride are recorded here. Dates are dd/mm/yyyy.
 
 ### Fixed
 
+- Android goes back to sign in, and says why, when your sign-in has ended. Before, screens only
+  offered "Try again".
+- A shared or copied shopping list on Android says how many items have no price, as iPhone does.
+- Android's readiness drivers say when there is no sleep, HRV or resting heart rate reading today.
+- Both apps' privacy links open the privacy page the server publishes.
+- The daily clean-up also runs shortly after the server starts, so frequent restarts no longer
+  delay it.
 - A workout that was not in your plan now counts as done on Today.
 - iPhone charts now run from their lowest to their highest value, so changes are no longer
   flattened, and show their first and last dates.

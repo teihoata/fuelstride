@@ -55,7 +55,7 @@ import Testing
         let claude = try #require(AIPortal.claudeKeyPageURL)
         #expect(claude.absoluteString == "https://platform.claude.com/keys/api-keys")
         let privacy = try #require(AIPortal.privacyTextURL)
-        #expect(privacy.absoluteString.contains("/docs/PRIVACY.md"))
+        #expect(privacy.absoluteString == "https://fuelstride.marcusball.nz/privacy")
         #expect(AIPortal.keyPageURL(for: .gemini) == gemini)
         #expect(AIPortal.keyPageURL(for: .anthropic) == claude)
 

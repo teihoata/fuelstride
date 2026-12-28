@@ -65,7 +65,9 @@ import nz.fuelstride.core.todayStatement
 internal data class DriverUi(val key: ReadinessDriverKey, val label: String, val contribution: Double)
 
 internal sealed interface ReadinessUi {
-    data class Ready(val score: Int, val drivers: List<DriverUi>) : ReadinessUi
+    /** [noReading] names the measures with nothing for today, which the score counts as average. */
+    data class Ready(val score: Int, val drivers: List<DriverUi>, val noReading: List<String> = emptyList()) :
+        ReadinessUi
 
     data class NotEnough(val missing: List<String>, val needsSevenDays: Boolean) : ReadinessUi
 }
@@ -549,26 +551,26 @@ internal class TodayViewModel(
     private fun readiness(day: DailySummary?): ReadinessUi = when (val value = day?.readiness) {
         is Readiness.Ok -> ReadinessUi.Ready(
             score = value.score,
+            noReading = missingReadings(day),
             drivers = value.drivers.map { driver ->
                 DriverUi(driver.key, label = driverLabel(driver), contribution = driver.contribution)
             }
         )
 
         is Readiness.InsufficientData, null -> {
-            val missing = buildList {
-                if (day == null) {
-                    add("sleep")
-                    add("HRV")
-                    add("resting heart rate")
-                    add("recent load")
-                } else {
-                    if (day.sleepS == null) add("sleep")
-                    if (day.hrvMs == null) add("HRV")
-                    if (day.restingHr == null) add("resting heart rate")
-                }
+            val missing = if (day == null) {
+                listOf("sleep", "HRV", "resting heart rate", "recent load")
+            } else {
+                missingReadings(day)
             }
             ReadinessUi.NotEnough(missing = missing, needsSevenDays = missing.isEmpty())
         }
+    }
+
+    private fun missingReadings(day: DailySummary): List<String> = buildList {
+        if (day.sleepS == null) add("sleep")
+        if (day.hrvMs == null) add("HRV")
+        if (day.restingHr == null) add("resting heart rate")
     }
 
     private fun driverLabel(driver: ReadinessDriver): String = when (driver.key) {

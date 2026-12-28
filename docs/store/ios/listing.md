@@ -14,7 +14,7 @@ Copy is in New Zealand English, metric units, kilojoules by default and `dd/mm/y
 | Age rating | 4+ (no objectionable content; general wellbeing information, not medical advice) |
 | Support URL | `https://fuelstride.nz/support` |
 | Marketing URL | `https://fuelstride.nz` |
-| Privacy policy URL | `https://fuelstride.nz/privacy` (the draft lives in `docs/PRIVACY.md`, R01) |
+| Privacy policy URL | `https://fuelstride.marcusball.nz/privacy` (the draft lives in `docs/PRIVACY.md`, R01) |
 | Copyright | © 2026 Fuelstride |
 
 The URLs are the production host defaults in `ios/Config/Release.xcconfig`; confirm the live

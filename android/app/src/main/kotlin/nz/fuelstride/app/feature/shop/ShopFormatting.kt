@@ -257,6 +257,7 @@ fun shareListText(list: GroceryList, estimate: GroceryListEstimateResponse?): St
     if (estimate != null) {
         val label = estimateTotalLabel(estimate.items.map { it.estimate })
         lines += "Estimated total: ${formatMoney(estimate.totalCents)} ($label)"
+        unpricedNote(unpricedItemCount(list, estimate))?.let { lines += it }
     }
     groupByAisle(list.items).forEach { (aisle, items) ->
         lines += ""

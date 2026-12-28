@@ -17,7 +17,7 @@ type declaration** forms. They match `android/app/src/main/AndroidManifest.xml`,
 | Does the app share health data with third parties for advertising or analytics? | No. There are no advertising, analytics or crash-reporting SDKs. |
 | Does the app share health data with service providers? | Only to provide the user's requested features: Health Connect data is synced over HTTPS to the user's Fuelstride account, and when the user turns on AI processing for a source, the relevant summary is sent to the configured AI provider (Anthropic Claude or Google Gemini) for that user's request. The user controls this per source and can turn it off. |
 | Does the app allow users to delete their health data? | Yes: disconnect a source in Settings › Connections, delete the account in Settings › Account, or export in Settings › Privacy and data. |
-| Privacy policy link | `https://fuelstride.nz/privacy` (shown in the Health Connect rationale screen and in the store listing; the live page is an owner item in `docs/OWNER_CHECKLIST.md`). |
+| Privacy policy link | `https://fuelstride.marcusball.nz/privacy` (shown in the Health Connect rationale screen and in the store listing; the live page is an owner item in `docs/OWNER_CHECKLIST.md`). |
 
 ## Health Connect permissions and why each is requested
 
@@ -64,4 +64,4 @@ only, no AI, 7-day retention) is enforced on the server.
 
 The in-app rationale screen shows the title **Health Connect permissions**, the paragraph from
 `android/app/src/main/res/values/strings.xml` (`health_rationale_body`) and a **Read the privacy
-policy** button linking to `https://fuelstride.nz/privacy`.
+policy** button linking to `https://fuelstride.marcusball.nz/privacy`.

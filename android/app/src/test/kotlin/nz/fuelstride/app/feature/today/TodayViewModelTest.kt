@@ -284,6 +284,19 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun aScoreNamesTheMeasuresWithNoReadingToday() {
+        val day = SampleData.daily.days.first().copy(sleepS = null, hrvMs = null)
+        val data = FakeTodayDataSource().apply {
+            dailyFlow = flowOf(Loadable.Content(SampleData.daily.copy(days = listOf(day)), isStale = false))
+        }
+
+        val readiness = contentOf(viewModel(data)).readiness as ReadinessUi.Ready
+
+        assertEquals("No sleep or HRV reading today, so each counts as average.", noReadingNote(readiness.noReading))
+        assertEquals(null, noReadingNote(emptyList()))
+    }
+
+    @Test
     fun contentCombinesReadinessWorkoutFuelProposalsAndSync() {
         val data = FakeTodayDataSource()
         val vm = viewModel(data)
