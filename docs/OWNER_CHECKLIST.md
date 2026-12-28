@@ -18,8 +18,7 @@ landed yet, the task is named in `docs/PLAN.md`.
 - [x] The API server publishes `/privacy` and `/terms`
       (`https://fuelstride.marcusball.nz/privacy`). Both app stores require an active privacy policy
       URL.
-- [ ] Point the apps and store listings at it. The apps still link to the GitHub copy or to
-      `https://fuelstride.nz/privacy`.
+- [x] Point the apps and store listing drafts at it (enter the same URL in the store consoles).
 - [ ] Code gaps found while writing the policy; close them or keep the policy's wording matching:
   - Sign-in code rows for addresses that never complete sign-up are not removed by a cleanup job.
   - Job rows can hold copies of submitted health data (for example an imported workout file) until
@@ -27,8 +26,6 @@ landed yet, the task is named in `docs/PLAN.md`.
   - The export does not include coach conversations, connections or personal access tokens.
   - Account deletion erases local tokens and data but does not call provider revocation endpoints;
     disconnecting a provider first does.
-  - The daily clean-up job first runs 24 hours after the server starts, so frequent restarts
-    delay the deletion of expired Strava records (they are still hidden).
   - The apps' About screens credit FOODfiles, but the recipe library uses Fuelstride's own values.
 - [ ] Decide and record the facts the policy leaves out: backup schedule, location, encryption and
       retention; how you handle a privacy breach; what you do if an account belongs to a child;
@@ -72,7 +69,7 @@ landed yet, the task is named in `docs/PLAN.md`.
       [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
       and [Health Connect permissions guidance](https://support.google.com/googleplay/android-developer/answer/12991134?hl=en).
 - [ ] Put the live privacy policy link in the store listing. The Android Health Connect rationale
-      screen already links to `https://fuelstride.nz/privacy`; make that page live before
+      screen already links to `https://fuelstride.marcusball.nz/privacy`; check it loads before
       submission.
 - [ ] Use the `docs/store/android` listing text, declarations and screenshots, and upload the
       signed bundle.

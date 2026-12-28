@@ -76,6 +76,17 @@ describe('readiness', () => {
     accepts(ReadinessSchema, result);
   });
 
+  it('scores an average day with enough sleep 62, above the halfway mark', () => {
+    // Steady load for long enough that the acute and chronic averages agree.
+    const history = historyDays(365, TARGET, {
+      hrvMs: 50,
+      restingHr: 50,
+      sleepS: DEFAULT_SLEEP_NEED_S,
+      load: 100,
+    });
+    expect(readiness({ date: TARGET, history })).toMatchObject({ status: 'ok', score: 62 });
+  });
+
   it('raises or lowers each driver against its baseline', () => {
     const goodHistory = historyDays(6, addDays(TARGET, -1), {
       hrvMs: 50,
