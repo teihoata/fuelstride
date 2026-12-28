@@ -123,14 +123,17 @@ class ShopFormattingTest {
                     unit = QuantityUnit.EACH,
                     aisle = Aisle.PRODUCE,
                     checked = true
-                )
+                ),
+                sampleItem(id = "unpriced-item", name = "Saffron", estimate = null)
             )
         )
+        // The estimate says nothing about the saffron.
         val text = shareListText(list, sampleEstimateResponse(totalCents = 450))
         assertTrue(text.startsWith("Week of 21/12/2026 — PAK'nSAVE"))
         assertTrue(text.contains("Estimated total: $4.50 (From your prices, 12/12/2026)"))
         assertTrue(text.contains("Produce\n[x] Apples — 1 each"))
         assertTrue(text.contains("Pantry\n[ ] Rolled oats — 500 g"))
+        assertTrue(text.contains("(From your prices, 12/12/2026)\nNot counted: 1 item has no price"))
     }
 
     @Test
