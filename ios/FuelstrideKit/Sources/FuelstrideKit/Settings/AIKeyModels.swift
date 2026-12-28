@@ -14,8 +14,7 @@ extension APIClient: AiKeyServicing {}
 public enum AIPortal {
     public static let geminiKeyPageURLString = "https://aistudio.google.com/apikey"
     public static let claudeKeyPageURLString = "https://platform.claude.com/keys/api-keys"
-    public static let privacyTextURLString =
-        "https://github.com/teihoata/fuelstride/blob/main/docs/PRIVACY.md"
+    public static let privacyTextURLString = "https://fuelstride.marcusball.nz/privacy"
 
     public static var geminiKeyPageURL: URL? {
         URL(string: geminiKeyPageURLString)

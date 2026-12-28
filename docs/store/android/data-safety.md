@@ -70,5 +70,5 @@ Notes for the form:
 ## Privacy policy
 
 The privacy policy URL for the listing and the Health Connect rationale is
-`https://fuelstride.nz/privacy`; the draft lives in `docs/PRIVACY.md` and the owner completes the
+`https://fuelstride.marcusball.nz/privacy`; the draft lives in `docs/PRIVACY.md` and the owner completes the
 placeholders and chooses the live domain in `docs/OWNER_CHECKLIST.md`.

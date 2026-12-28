@@ -11,7 +11,7 @@ public const val GEMINI_API_KEY_URL: String = "https://aistudio.google.com/api-k
 public const val CLAUDE_API_KEY_URL: String = "https://platform.claude.com/keys/api-keys"
 
 /** The public privacy policy page linked from the AI key screen. */
-public const val AI_KEY_PRIVACY_URL: String = "https://fuelstride.nz/privacy"
+public const val AI_KEY_PRIVACY_URL: String = "https://fuelstride.marcusball.nz/privacy"
 
 /** Plain provider name used in labels and status lines. */
 public fun aiProviderLabel(provider: AiProvider): String = when (provider) {
