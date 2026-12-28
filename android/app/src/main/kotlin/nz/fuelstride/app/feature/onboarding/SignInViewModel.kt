@@ -45,6 +45,8 @@ data class SignInUiState(
 private val SignInUiState.isBusy: Boolean
     get() = isLoading || isStartingGoogle || isCompletingGoogle
 
+internal const val SESSION_ENDED_NOTICE: String = "You've been signed out. Sign in again to carry on."
+
 private val EMAIL_PATTERN: Regex = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 private val CODE_PATTERN: Regex = Regex("^\\d{6}$")
 
@@ -56,7 +58,12 @@ class SignInViewModel(
     private val googleSignIn: GoogleSignInSession,
     private val onNext: () -> Unit
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SignInUiState(email = progressRepository.progress.value.email))
+    private val mutableState = MutableStateFlow(
+        SignInUiState(
+            email = progressRepository.progress.value.email,
+            notice = SESSION_ENDED_NOTICE.takeIf { progressRepository.progress.value.sessionExpired }
+        )
+    )
 
     val state: StateFlow<SignInUiState> = mutableState.asStateFlow()
 
@@ -142,7 +149,7 @@ class SignInViewModel(
         viewModelScope.launch {
             when (val result = gateway.completeGoogleSignIn(code, attempt.codeVerifier)) {
                 is ApiResult.Success -> {
-                    progressRepository.update { it.copy(signedIn = true) }
+                    progressRepository.update { it.copy(signedIn = true, sessionExpired = false) }
                     mutableState.value = mutableState.value.copy(isCompletingGoogle = false)
                     onNext()
                 }
@@ -215,7 +222,7 @@ class SignInViewModel(
         viewModelScope.launch {
             when (val result = gateway.verifyOtp(email, current.code)) {
                 is ApiResult.Success -> {
-                    progressRepository.update { it.copy(email = email, signedIn = true) }
+                    progressRepository.update { it.copy(email = email, signedIn = true, sessionExpired = false) }
                     mutableState.value = mutableState.value.copy(isLoading = false)
                     onNext()
                 }

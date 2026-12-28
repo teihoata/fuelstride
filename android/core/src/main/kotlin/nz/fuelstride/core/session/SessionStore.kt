@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import nz.fuelstride.core.model.AuthTokens
 
@@ -23,37 +25,44 @@ import nz.fuelstride.core.model.AuthTokens
  * one with [TokenCipher] before they reach disk.
  */
 public class SessionStore(private val dataStore: DataStore<Preferences>, private val cipher: TokenCipher) {
-    public val tokens: Flow<AuthTokens?> = dataStore.data
+    private val preferences: Flow<Preferences> = dataStore.data
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
-        .map { preferences ->
-            val encryptedAccess = preferences[ACCESS_TOKEN_KEY]
-            val encryptedRefresh = preferences[REFRESH_TOKEN_KEY]
-            if (encryptedAccess == null || encryptedRefresh == null) {
-                null
-            } else {
-                val accessToken = cipher.decrypt(encryptedAccess)
-                val refreshToken = cipher.decrypt(encryptedRefresh)
-                if (accessToken == null || refreshToken == null) {
-                    null
-                } else {
-                    AuthTokens(accessToken = accessToken, refreshToken = refreshToken)
-                }
-            }
+
+    public val tokens: Flow<AuthTokens?> = preferences.map(::readTokens)
+
+    /** True when there are no usable tokens and the person did not sign out themselves. */
+    public val endedWithoutSignOut: Flow<Boolean> = preferences
+        .map { readTokens(it) == null && it[SIGNED_OUT_KEY] != true }
+        .distinctUntilChanged()
+
+    private fun readTokens(preferences: Preferences): AuthTokens? {
+        val encryptedAccess = preferences[ACCESS_TOKEN_KEY] ?: return null
+        val encryptedRefresh = preferences[REFRESH_TOKEN_KEY] ?: return null
+        val accessToken = cipher.decrypt(encryptedAccess)
+        val refreshToken = cipher.decrypt(encryptedRefresh)
+        return if (accessToken == null || refreshToken == null) {
+            null
+        } else {
+            AuthTokens(accessToken = accessToken, refreshToken = refreshToken)
         }
+    }
 
     public suspend fun save(tokens: AuthTokens) {
         dataStore.edit { preferences ->
             preferences[ACCESS_TOKEN_KEY] = cipher.encrypt(tokens.accessToken)
             preferences[REFRESH_TOKEN_KEY] = cipher.encrypt(tokens.refreshToken)
+            preferences.remove(SIGNED_OUT_KEY)
         }
     }
 
-    public suspend fun clear() {
+    /** Removes the tokens. [bySignOut] records that the person asked for it. */
+    public suspend fun clear(bySignOut: Boolean = false) {
         dataStore.edit { preferences ->
             preferences.remove(ACCESS_TOKEN_KEY)
             preferences.remove(REFRESH_TOKEN_KEY)
+            if (bySignOut) preferences[SIGNED_OUT_KEY] = true
         }
     }
 
@@ -84,5 +93,6 @@ public class SessionStore(private val dataStore: DataStore<Preferences>, private
 
         private val ACCESS_TOKEN_KEY = stringPreferencesKey("access_token")
         private val REFRESH_TOKEN_KEY = stringPreferencesKey("refresh_token")
+        private val SIGNED_OUT_KEY = booleanPreferencesKey("signed_out")
     }
 }

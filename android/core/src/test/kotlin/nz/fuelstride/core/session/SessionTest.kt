@@ -68,6 +68,23 @@ class SessionTest {
     }
 
     @Test
+    fun tellsAnEndedSessionFromASignOut() = runTest {
+        val file = File(temporaryFolder.newFolder(), "session.preferences_pb")
+        val session = SessionManager(SessionStore.createForFile(file, ReversibleCipher(), backgroundScope), backgroundScope)
+
+        session.signIn(AuthTokens("access", "refresh"))
+        assertFalse(session.ended.first())
+
+        // The server refused the refresh token.
+        session.clearTokens()
+        assertTrue(session.ended.first())
+
+        session.signIn(AuthTokens("access", "refresh"))
+        session.signOut()
+        assertFalse(session.ended.first())
+    }
+
+    @Test
     fun restoresStoredSessionIntoSignedInState() = runTest {
         val file = File(temporaryFolder.newFolder(), "session.preferences_pb")
         val cipher = ReversibleCipher()

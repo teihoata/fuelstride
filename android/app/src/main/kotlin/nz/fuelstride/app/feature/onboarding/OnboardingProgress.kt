@@ -44,7 +44,9 @@ data class OnboardingProgress(
     val aiSources: Set<SourceId> = emptySet(),
     val aiSourcesTouched: Boolean = false,
     val firstPlanStarted: Boolean = false,
-    val completed: Boolean = false
+    val completed: Boolean = false,
+    /** Sign-in was shown again because the session ended, so it says why. */
+    val sessionExpired: Boolean = false
 ) {
     companion object {
         /** Index of "Prefer not to say" in the About you sex control. */
@@ -91,7 +93,8 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
         aiSources = readSources(),
         aiSourcesTouched = preferences.getBoolean(KEY_AI_SOURCES_TOUCHED, false),
         firstPlanStarted = preferences.getBoolean(KEY_FIRST_PLAN_STARTED, false),
-        completed = preferences.getBoolean(KEY_COMPLETED, false)
+        completed = preferences.getBoolean(KEY_COMPLETED, false),
+        sessionExpired = preferences.getBoolean(KEY_SESSION_EXPIRED, false)
     )
 
     override fun save(progress: OnboardingProgress) {
@@ -116,6 +119,7 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
             .putBoolean(KEY_AI_SOURCES_TOUCHED, progress.aiSourcesTouched)
             .putBoolean(KEY_FIRST_PLAN_STARTED, progress.firstPlanStarted)
             .putBoolean(KEY_COMPLETED, progress.completed)
+            .putBoolean(KEY_SESSION_EXPIRED, progress.sessionExpired)
             .apply()
     }
 
@@ -162,6 +166,7 @@ class SharedPreferencesOnboardingProgressStore(context: Context) : OnboardingPro
         const val KEY_AI_SOURCES_TOUCHED: String = "ai_sources_touched"
         const val KEY_FIRST_PLAN_STARTED: String = "first_plan_started"
         const val KEY_COMPLETED: String = "completed"
+        const val KEY_SESSION_EXPIRED: String = "session_expired"
         const val NO_DATE: Long = -1L
     }
 }
@@ -181,6 +186,24 @@ class OnboardingProgressRepository(private val store: OnboardingProgressStore) {
     /** Marks onboarding finished so the next launch opens the main tabs. */
     fun complete() {
         update { OnboardingProgress(completed = true) }
+    }
+
+    /**
+     * Goes back to sign in after the session ended, keeping what was typed. Does nothing for
+     * someone who has not got past sign in.
+     */
+    fun returnToSignIn(): Boolean {
+        val current = mutableProgress.value
+        if (!current.completed && current.step <= OnboardingStep.SIGN_IN) return false
+        update {
+            it.copy(
+                step = OnboardingStep.SIGN_IN,
+                signedIn = false,
+                completed = false,
+                sessionExpired = true
+            )
+        }
+        return true
     }
 
     fun reset() {

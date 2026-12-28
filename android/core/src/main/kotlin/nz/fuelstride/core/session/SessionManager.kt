@@ -1,6 +1,7 @@
 package nz.fuelstride.core.session
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +26,12 @@ public class SessionManager(private val store: SessionStore, scope: CoroutineSco
     private val mutableState = MutableStateFlow<SignInState>(SignInState.SignedOut)
 
     public val state: StateFlow<SignInState> = mutableState.asStateFlow()
+
+    /**
+     * True when the session is gone without the person signing out, for example because the
+     * server refused to refresh it. Stored, so it survives the app being closed.
+     */
+    public val ended: Flow<Boolean> = store.endedWithoutSignOut
 
     init {
         scope.launch {
@@ -53,6 +60,7 @@ public class SessionManager(private val store: SessionStore, scope: CoroutineSco
     }
 
     public suspend fun signOut() {
-        clearTokens()
+        store.clear(bySignOut = true)
+        mutableState.value = SignInState.SignedOut
     }
 }

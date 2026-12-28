@@ -3,6 +3,7 @@ package nz.fuelstride.app
 import android.content.Context
 import java.time.Clock
 import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
 import nz.fuelstride.app.feature.coach.CoachLiveService
 import nz.fuelstride.app.feature.coach.CoachServicing
 import nz.fuelstride.app.feature.fuel.CoreFuelRepository
@@ -57,6 +58,9 @@ interface AppDependencies {
     val settingsGateway: SettingsGateway
     val goalGateway: GoalGateway
     val reviewGateway: ReviewGateway
+
+    /** True when the sign-in has ended without the person signing out. */
+    val sessionEnded: Flow<Boolean>
 }
 
 /**
@@ -79,6 +83,8 @@ internal class AppContainer(context: Context, val apiBaseUrl: String) : AppDepen
     val syncCursors: SyncCursorStore = core.syncCursors
 
     val session: SessionManager = core.session
+
+    override val sessionEnded: Flow<Boolean> = core.session.ended
 
     val apiClient: ApiClient = core.apiClient
 

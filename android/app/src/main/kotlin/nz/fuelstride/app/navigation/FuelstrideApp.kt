@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -102,6 +103,9 @@ fun FuelstrideApp(
         topBarState.expand()
     }
     val openSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+
+    // Waits for the first back stack entry: the graph is not set before it.
+    SessionEndedEffect(navController, ready = backStackEntry != null)
 
     StatusBarIcons(overField = heroScrolled == false)
 
@@ -192,6 +196,25 @@ fun FuelstrideApp(
                             .onSizeChanged { tabBarHeightPx = it.height }
                     )
                 }
+            }
+        }
+    }
+}
+
+/** When the session ends, every screen would only fail, so go back to sign in. */
+@Composable
+private fun SessionEndedEffect(navController: NavHostController, ready: Boolean) {
+    val context = LocalContext.current
+    val container = remember(context) { (context.applicationContext as? FuelstrideApplication)?.container } ?: return
+    val ended by container.sessionEnded.collectAsStateWithLifecycle(initialValue = false)
+    LaunchedEffect(ended, ready) {
+        if (!ended || !ready) return@LaunchedEffect
+        if (!container.onboardingDependencies.progressRepository.returnToSignIn()) return@LaunchedEffect
+        // Already in onboarding: the saved step moves it to sign in.
+        if (navController.currentDestination?.route != Routes.ONBOARDING) {
+            navController.navigate(Routes.ONBOARDING) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
             }
         }
     }
