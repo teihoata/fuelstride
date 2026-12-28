@@ -127,6 +127,27 @@ describe('source retention purge', () => {
     expect(finished?.result).toEqual({ workouts: 1, samples: 1, sleep: 1, total: 3 });
   });
 
+  it('queues one purge soon after start, however often the server restarts', async () => {
+    const purgeJobs = () =>
+      harness.db.select().from(jobs).where(eq(jobs.kind, PURGE_EXPIRED_RECORDS_JOB));
+    const start = async (): Promise<void> => {
+      const stop = scheduleDailyPurge({ db: harness.db, logger: harness.logger, startDelayMs: 1 });
+      await wait(100);
+      stop();
+    };
+    await start();
+    expect(await purgeJobs()).toHaveLength(1);
+    await start();
+    // A finished purge from moments ago counts too.
+    await harness.db.update(jobs).set({ status: 'succeeded' });
+    await start();
+    expect(await purgeJobs()).toHaveLength(1);
+    // An old one does not.
+    await harness.db.update(jobs).set({ createdAt: new Date(Date.now() - 2 * 3_600_000) });
+    await start();
+    expect(await purgeJobs()).toHaveLength(2);
+  });
+
   it('schedules daily purge jobs and stops cleanly', async () => {
     const before = await harness.db
       .select()
