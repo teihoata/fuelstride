@@ -70,7 +70,8 @@ class SessionTest {
     @Test
     fun tellsAnEndedSessionFromASignOut() = runTest {
         val file = File(temporaryFolder.newFolder(), "session.preferences_pb")
-        val session = SessionManager(SessionStore.createForFile(file, ReversibleCipher(), backgroundScope), backgroundScope)
+        val store = SessionStore.createForFile(file, ReversibleCipher(), backgroundScope)
+        val session = SessionManager(store, backgroundScope)
 
         session.signIn(AuthTokens("access", "refresh"))
         assertFalse(session.ended.first())

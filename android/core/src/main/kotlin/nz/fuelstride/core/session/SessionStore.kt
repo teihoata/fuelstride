@@ -38,10 +38,8 @@ public class SessionStore(private val dataStore: DataStore<Preferences>, private
         .distinctUntilChanged()
 
     private fun readTokens(preferences: Preferences): AuthTokens? {
-        val encryptedAccess = preferences[ACCESS_TOKEN_KEY] ?: return null
-        val encryptedRefresh = preferences[REFRESH_TOKEN_KEY] ?: return null
-        val accessToken = cipher.decrypt(encryptedAccess)
-        val refreshToken = cipher.decrypt(encryptedRefresh)
+        val accessToken = preferences[ACCESS_TOKEN_KEY]?.let(cipher::decrypt)
+        val refreshToken = preferences[REFRESH_TOKEN_KEY]?.let(cipher::decrypt)
         return if (accessToken == null || refreshToken == null) {
             null
         } else {
